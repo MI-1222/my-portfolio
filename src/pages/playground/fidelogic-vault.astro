@@ -1,0 +1,33 @@
+---
+/**
+ * fidelogic-vault の Playground ページ (/playground/fidelogic-vault)。
+ * 配布物の SDK と Wasm をブラウザの中で動かし、Vault の作成から施錠までを操作できる。
+ * このパスには、Wasm 用の CSP と COOP / COEP / CORP を Worker が付ける。
+ */
+import Container from '../../components/common/Container.astro';
+import VaultPlayground from '../../components/islands/vault/VaultPlayground';
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout
+  title="fidelogic-vault Playground | MI-1222"
+  description="fidelogic-vault の SDK と Wasm をブラウザの中で動かし、Vault の作成、解錠、保存、施錠と、ファイルのバイト列を確かめられます。"
+>
+  <Container size="default" class="py-10 sm:py-16">
+    <header class="space-y-3 pb-8">
+      <p class="font-mono text-xs text-accent-green">
+        PLAYGROUND // v0.2.0-beta.1
+      </p>
+      <h1 class="text-3xl font-extrabold tracking-tight text-text-primary sm:text-4xl">
+        fidelogic-vault Playground
+      </h1>
+      <p class="max-w-3xl text-sm leading-relaxed text-text-secondary sm:text-base">
+        Release で配布している SDK と Wasm を、このページの中だけで動かします。
+        サーバーには何も送らず、Vault
+        はブラウザのメモリ上のファイルとして保管します。
+      </p>
+    </header>
+
+    <VaultPlayground client:load />
+  </Container>
+</Layout>
