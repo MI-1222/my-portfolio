@@ -17,60 +17,64 @@ const KIND_STYLES: Record<
 > = {
   header: {
     name: 'ヘッダー',
-    frame: 'bg-accent-cyan/45',
-    body: 'bg-accent-cyan/20',
+    frame: 'bg-accent-cyan/65',
+    body: 'bg-accent-cyan/30',
   },
   slotCount: {
     name: 'スロットの数',
-    frame: 'bg-accent-cyan/25',
-    body: 'bg-accent-cyan/25',
+    frame: 'bg-accent-cyan/35',
+    body: 'bg-accent-cyan/35',
   },
   slot0: {
     name: 'KEK スロット',
-    frame: 'bg-accent-green/45',
-    body: 'bg-accent-green/18',
+    frame: 'bg-accent-green/65',
+    body: 'bg-accent-green/30',
   },
   slot1: {
     name: 'KEK スロット',
-    frame: 'bg-accent-green/45',
-    body: 'bg-accent-green/18',
+    frame: 'bg-accent-green/65',
+    body: 'bg-accent-green/30',
   },
   slot2: {
     name: 'KEK スロット',
-    frame: 'bg-accent-green/45',
-    body: 'bg-accent-green/18',
+    frame: 'bg-accent-green/65',
+    body: 'bg-accent-green/30',
   },
   unknownSlot: {
     name: '未知のスロット',
-    frame: 'bg-accent-purple/45',
-    body: 'bg-accent-purple/18',
+    frame: 'bg-accent-purple/65',
+    body: 'bg-accent-purple/30',
   },
   recordCount: {
     name: 'レコードの数',
-    frame: 'bg-accent-coral/25',
-    body: 'bg-accent-coral/25',
+    frame: 'bg-accent-coral/35',
+    body: 'bg-accent-coral/35',
   },
   manifest: {
     name: 'マニフェスト',
-    frame: 'bg-accent-coral/55',
-    body: 'bg-accent-coral/22',
+    frame: 'bg-accent-coral/70',
+    body: 'bg-accent-coral/32',
   },
   entry: {
     name: 'エントリのチャンク',
-    frame: 'bg-accent-coral/45',
-    body: 'bg-accent-coral/14',
+    frame: 'bg-accent-coral/55',
+    body: 'bg-accent-coral/26',
   },
   unknownRecord: {
     name: '未知のレコード',
-    frame: 'bg-accent-purple/45',
-    body: 'bg-accent-purple/18',
+    frame: 'bg-accent-purple/65',
+    body: 'bg-accent-purple/30',
   },
   unparsed: {
     name: '未解析',
-    frame: 'bg-border-strong/50',
-    body: 'bg-border-strong/30',
+    frame: 'bg-border-strong/60',
+    body: 'bg-border-strong/35',
   },
 };
+
+/** 区間の先頭に付ける、境目の縦線。隣り合う同系色の区間を見分けるために使う。 */
+const SEGMENT_START_CLASS =
+  'shadow-[inset_1px_0_0_0_var(--color-text-secondary)]';
 
 /** 凡例に並べる順序。同じ名前の種類は、先に現れたものだけを出す。 */
 const LEGEND_ORDER: readonly SegmentKind[] = [
@@ -177,26 +181,28 @@ export default function HexView({ bytes }: HexViewProps): JSX.Element {
   const active: VaultSegment | undefined =
     activeIndex === undefined ? undefined : segments[activeIndex];
 
-  /** 区間の背景のクラス。 */
-  const classOf = (segmentIndex: number): string => {
-    const segment = segments[segmentIndex];
+  /** 区間の背景のクラス。区間の先頭のバイトには、境目の縦線を足す。 */
+  const classOf = (run: Run): string => {
+    const segment = segments[run.segmentIndex];
     if (!segment) {
       return '';
     }
     const style = KIND_STYLES[segment.kind];
+    const edge = run.start === segment.start ? ` ${SEGMENT_START_CLASS}` : '';
     const highlight =
-      segmentIndex === activeIndex
+      run.segmentIndex === activeIndex
         ? ' underline decoration-text-primary decoration-2 underline-offset-2'
         : '';
-    return `${segment.role === 'frame' ? style.frame : style.body}${highlight}`;
+    return `${segment.role === 'frame' ? style.frame : style.body}${edge}${highlight}`;
   };
 
+  /** 凡例の 1 項目が表す区間か。3 種の KEK スロットは、1 項目にまとめる。 */
+  const isInLegendItem = (kind: SegmentKind, segment: VaultSegment): boolean =>
+    segment.kind === kind ||
+    (kind === 'slot0' && /^slot[12]$/.test(segment.kind));
+
   const legendKinds = LEGEND_ORDER.filter((kind) =>
-    segments.some(
-      (segment) =>
-        segment.kind === kind ||
-        (kind === 'slot0' && /^slot[12]$/.test(segment.kind)),
-    ),
+    segments.some((segment) => isInLegendItem(kind, segment)),
   );
 
   return (
@@ -217,7 +223,7 @@ export default function HexView({ bytes }: HexViewProps): JSX.Element {
               {row.runs.map((run) => (
                 <span
                   key={run.start}
-                  class={classOf(run.segmentIndex)}
+                  class={classOf(run)}
                   onPointerEnter={() => setActiveIndex(run.segmentIndex)}
                   onClick={() => setActiveIndex(run.segmentIndex)}
                 >
@@ -244,15 +250,25 @@ export default function HexView({ bytes }: HexViewProps): JSX.Element {
       >
         {legendKinds.map((kind) => (
           <li key={kind} class="inline-flex items-center gap-1.5">
-            <span
-              class={`inline-block h-3 w-5 rounded-sm ${KIND_STYLES[kind].frame}`}
-              aria-hidden="true"
-            ></span>
+            <span class="inline-flex" aria-hidden="true">
+              <span
+                class={`inline-block h-3 w-4 rounded-l-sm ${KIND_STYLES[kind].frame}`}
+              ></span>
+              {segments.some(
+                (segment) =>
+                  segment.role === 'body' && isInLegendItem(kind, segment),
+              ) && (
+                <span
+                  class={`inline-block h-3 w-4 rounded-r-sm ${KIND_STYLES[kind].body}`}
+                ></span>
+              )}
+            </span>
             {KIND_STYLES[kind].name}
           </li>
         ))}
         <li class="text-text-muted">
-          濃い部分が枠 (ID、長さ、タグ)、薄い部分が中身
+          見本の左 (濃い色) が枠 (ID、長さ、タグ)、右 (薄い色)
+          が中身。区間の先頭に縦線
         </li>
       </ul>
 
