@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'preact/hooks';
-import type { ComponentChildren, JSX } from 'preact';
+import type { JSX } from 'preact';
+import ApiAttackerCards from './ApiAttackerCards';
+import { AttackCard, Verdict, formatMs } from './attackerParts';
 import { BUILT_IN_CANDIDATES, MAX_CUSTOM_CANDIDATES } from './dictionaryAttack';
 import {
   listTamperTargets,
@@ -20,24 +22,9 @@ import type {
 } from './useVaultPlayground';
 import type { VaultMetadata } from './vaultSdk';
 
-/** 判定の種類。 */
-type VerdictTone = 'blocked' | 'notBlocked' | 'pending';
-
-/** 判定の種類ごとの、枠と点のクラス。文字の色は、ライトテーマで読めるよう `text-text-primary` にそろえる。 */
-const VERDICT_STYLES: Record<VerdictTone, { frame: string; dot: string }> = {
-  blocked: {
-    frame: 'border-accent-green/50 bg-accent-green/10',
-    dot: 'bg-accent-green',
-  },
-  notBlocked: {
-    frame: 'border-accent-coral/50 bg-accent-coral/10',
-    dot: 'bg-accent-coral',
-  },
-  pending: {
-    frame: 'border-border-subtle bg-surface-subtle/40',
-    dot: 'bg-text-muted',
-  },
-};
+/** API を呼べる者の段階の説明。JSX の改行が空白になるため、文字列で持つ。 */
+const API_ATTACKER_INTRO =
+  'SDK の API を呼べる攻撃者を再現します。利用者の Vault には触れず、パスワードを知っている試験用の Vault を、この段階のために作って使います。パスワードを知らない攻撃者と、解錠済みのセッションを手にした攻撃者の、2 通りを試します。';
 
 /** 平文の探索で、一覧に出す一致の上限。 */
 const MAX_LISTED_MATCHES = 12;
@@ -70,11 +57,6 @@ function formatMetadata(metadata: VaultMetadata): string {
   return `{ version: ${metadata.version}, suiteId: ${metadata.suiteId}, epoch: ${metadata.epoch}n }`;
 }
 
-/** ミリ秒を、小数点以下 0 桁で書く。 */
-function formatMs(value: number): string {
-  return `${Math.round(value).toLocaleString('ja-JP')} ms`;
-}
-
 /** 数値の中央値。空の場合は `undefined`。 */
 function median(values: readonly number[]): number | undefined {
   if (values.length === 0) {
@@ -85,82 +67,6 @@ function median(values: readonly number[]): number | undefined {
   return sorted.length % 2 === 1
     ? sorted[middle]
     : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
-}
-
-interface VerdictProps {
-  readonly tone: VerdictTone;
-  /** 判定の名前。 */
-  readonly label: string;
-  /** 止めた層。止めていない場合は `undefined`。 */
-  readonly layer?: string;
-  /** 判定の根拠。 */
-  readonly basis: string;
-}
-
-/**
- * 攻撃の判定のバッジ。止めた層と根拠を、実際の結果と保証の範囲に合わせて示す。
- *
- * @returns 判定の JSX 要素。
- */
-function Verdict({ tone, label, layer, basis }: VerdictProps): JSX.Element {
-  const style = VERDICT_STYLES[tone];
-  return (
-    <div
-      class={`space-y-1 rounded-md border px-3 py-2 font-mono text-xs leading-relaxed text-text-primary ${style.frame}`}
-    >
-      <p class="flex items-center gap-2 font-semibold">
-        <span
-          class={`inline-block size-2 shrink-0 rounded-full ${style.dot}`}
-          aria-hidden="true"
-        ></span>
-        判定: {label}
-      </p>
-      {layer && <p class="text-text-secondary">止めた層: {layer}</p>}
-      <p class="text-text-secondary">根拠: {basis}</p>
-    </div>
-  );
-}
-
-interface AttackCardProps {
-  /** 見出し。 */
-  readonly title: string;
-  /** 見出しの横に付ける、読むか書くかの印。 */
-  readonly access: '読む' | '書く';
-  /** 攻撃の説明。 */
-  readonly description: string;
-  /** 追加のクラス。 */
-  readonly class?: string;
-  readonly children: ComponentChildren;
-}
-
-/**
- * 攻撃 1 つ分のカード。
- *
- * @returns カードの JSX 要素。
- */
-function AttackCard({
-  title,
-  access,
-  description,
-  class: extraClass = '',
-  children,
-}: AttackCardProps): JSX.Element {
-  return (
-    <article
-      class={`min-w-0 space-y-3 rounded-lg border border-border-subtle bg-canvas/60 p-4 ${extraClass}`}
-    >
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h3 class="font-mono text-sm font-semibold text-text-primary">
-          {title}
-        </h3>
-        <span class="rounded-full border border-border-subtle px-2 py-0.5 font-mono text-[11px] text-text-secondary">
-          ファイルを{access}
-        </span>
-      </div>
-      <p class="text-sm leading-relaxed text-text-secondary">{description}</p>
-      {children}
-    </article>
-  );
 }
 
 interface CardProps {
@@ -811,40 +717,61 @@ export default function AttackerPanel({
 
   return (
     <section
-      class="space-y-4 rounded-xl border border-accent-coral/30 bg-surface/80 p-5"
+      class="space-y-5 rounded-xl border border-accent-coral/30 bg-surface/80 p-5"
       aria-labelledby="attacker-panel-heading"
     >
-      <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="space-y-2">
         <h2
           id="attacker-panel-heading"
           class="font-mono text-sm font-semibold tracking-wide text-text-primary"
         >
           攻撃者のパネル
         </h2>
-        <span class="rounded-full border border-accent-coral/50 px-2.5 py-0.5 font-mono text-[11px] text-text-primary">
-          L1: ファイルを持ち出した者
-        </span>
-      </div>
-      <p class="text-sm leading-relaxed text-text-secondary">
-        保管先のファイルを読み書きできる攻撃者を再現します。読む攻撃はファイルの複製に対して行い、
-        書く攻撃は保管先を書き換えます。書き換えの結果は、利用者のパネルで解錠すると分かります。
-      </p>
-
-      {playground.storedVault === undefined ? (
-        <p class="rounded-lg border border-dashed border-border-subtle p-6 text-center font-mono text-xs text-text-muted">
-          {playground.phase === 'loadFailed'
-            ? 'SDK の読み込みに失敗したため、攻撃を試せません。'
-            : 'Vault を作成すると、攻撃を試せます。'}
+        <p class="text-sm leading-relaxed text-text-secondary">
+          攻撃者の持つ力を、段階ごとに再現します。防げる攻撃も、防げない攻撃も、SDK
+          を実際に動かして結果を示します。
         </p>
-      ) : (
-        <div class="grid gap-4 md:grid-cols-2">
-          <SearchCard playground={playground} attacker={attacker} />
-          <MetadataCard playground={playground} attacker={attacker} />
-          <TamperCard playground={playground} attacker={attacker} />
-          <RollbackCard playground={playground} attacker={attacker} />
-          <DictionaryCard playground={playground} attacker={attacker} />
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="rounded-full border border-accent-coral/50 px-2.5 py-0.5 font-mono text-[11px] font-normal text-text-primary">
+            L1: ファイルを持ち出した者
+          </h3>
         </div>
-      )}
+        <p class="text-sm leading-relaxed text-text-secondary">
+          保管先のファイルを読み書きできる攻撃者を再現します。読む攻撃はファイルの複製に対して行い、
+          書く攻撃は保管先を書き換えます。書き換えの結果は、利用者のパネルで解錠すると分かります。
+        </p>
+
+        {playground.storedVault === undefined ? (
+          <p class="rounded-lg border border-dashed border-border-subtle p-6 text-center font-mono text-xs text-text-muted">
+            {playground.phase === 'loadFailed'
+              ? 'SDK の読み込みに失敗したため、攻撃を試せません。'
+              : 'Vault を作成すると、攻撃を試せます。'}
+          </p>
+        ) : (
+          <div class="grid gap-4 md:grid-cols-2">
+            <SearchCard playground={playground} attacker={attacker} />
+            <MetadataCard playground={playground} attacker={attacker} />
+            <TamperCard playground={playground} attacker={attacker} />
+            <RollbackCard playground={playground} attacker={attacker} />
+            <DictionaryCard playground={playground} attacker={attacker} />
+          </div>
+        )}
+      </div>
+
+      <div class="space-y-3 border-t border-border-subtle pt-5">
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="rounded-full border border-accent-coral/50 px-2.5 py-0.5 font-mono text-[11px] font-normal text-text-primary">
+            L2: API を呼べる者
+          </h3>
+        </div>
+        <p class="text-sm leading-relaxed text-text-secondary">
+          {API_ATTACKER_INTRO}
+        </p>
+        <ApiAttackerCards playground={playground} />
+      </div>
     </section>
   );
 }

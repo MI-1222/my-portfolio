@@ -51,6 +51,12 @@ export type LockReason = 'expired' | 'hidden' | 'pagehide';
 export interface OpenVaultOptions {
   /** `lock()` によらずに施錠されたときに呼ぶ。 */
   readonly onLocked?: (_reason: LockReason) => void;
+  /** 無操作の期限 (ミリ秒)。解錠してから、操作が無いままこの時間が経つと施錠する。既定は 300,000。 */
+  readonly idleLimitMs?: number;
+  /** 再認証の有効期間 (ミリ秒)。特権操作は、直前の再認証からこの間だけ許可する。既定は 60,000。 */
+  readonly reauthWindowMs?: number;
+  /** 再認証の連続失敗の上限。この回数に達すると施錠する。既定は 5。 */
+  readonly maxReauthFailures?: number;
 }
 
 /** 1 件の Vault のセッション。 */
@@ -61,6 +67,16 @@ export interface VaultSession {
   unlockWithPassword(_password: Uint8Array): Promise<void>;
   /** リカバリーコードで解錠する。渡した配列はゼロで上書きされる。 */
   unlockWithRecoveryCode(_code: Uint8Array): Promise<void>;
+  /** PRF の出力で解錠する。渡した配列はゼロで上書きされる。 */
+  unlockWithPrf(_prfOutput: Uint8Array): Promise<void>;
+  /** 解錠したセッションを、マスターパスワードで再認証する。渡した配列はゼロで上書きされる。 */
+  reauthWithPassword(_password: Uint8Array): Promise<void>;
+  /** マスターパスワードを変える。直前の再認証から有効期間の間だけ実行できる。渡した配列はゼロで上書きされる。 */
+  changePassword(_newPassword: Uint8Array): Promise<void>;
+  /** Slot 1 (WebAuthn PRF) を追加する。再認証が要る。渡した `prfOutput` はゼロで上書きされる。 */
+  addPrfSlot(_prfOutput: Uint8Array, _salt: Uint8Array): Promise<void>;
+  /** Slot 1 (WebAuthn PRF) を取り除く。再認証が要る。 */
+  removePrfSlot(): Promise<void>;
   /** 全エントリの要約を取得する。 */
   listEntries(): Promise<EntrySummary[]>;
   /** エントリを追加する。渡した配列はゼロで上書きされる。 */
