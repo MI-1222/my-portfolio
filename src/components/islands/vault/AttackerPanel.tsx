@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import ApiAttackerCards from './ApiAttackerCards';
+import type { AttackId } from './assuranceMatrix';
 import { AttackCard, Verdict, formatMs } from './attackerParts';
 import { BUILT_IN_CANDIDATES, MAX_CUSTOM_CANDIDATES } from './dictionaryAttack';
 import {
@@ -15,6 +16,7 @@ import {
   SECONDARY_BUTTON_CLASS,
 } from './panelStyles';
 import MemoryScanReplay from './MemoryScanReplay';
+import { useApiAttacker, type ApiAttacker } from './useApiAttacker';
 import { useFileAttacker, type FileAttacker } from './useFileAttacker';
 import type {
   UnlockMethod,
@@ -720,6 +722,8 @@ function DictionaryCard({ playground, attacker }: CardProps): JSX.Element {
 interface AttackerPanelProps {
   /** 利用者のパネルの状態と操作。攻撃は、その保管先のファイルに対して行う。 */
   readonly playground: VaultPlayground;
+  /** 攻撃を実行した直後に呼ぶ。保証のマトリクスの強調に使う。 */
+  readonly onAttack: (_attack: AttackId) => void;
 }
 
 /**
@@ -734,8 +738,41 @@ interface AttackerPanelProps {
  */
 export default function AttackerPanel({
   playground,
+  onAttack,
 }: AttackerPanelProps): JSX.Element {
-  const attacker = useFileAttacker(playground);
+  const fileAttacker = useFileAttacker(playground);
+  const baseApiAttacker = useApiAttacker(playground);
+  // 攻撃の実行を呼び出しの時点で通知するため、実行する操作を包む。
+  const attacker: FileAttacker = {
+    ...fileAttacker,
+    searchPlaintext: (query) => {
+      onAttack('search');
+      fileAttacker.searchPlaintext(query);
+    },
+    readMetadata: () => {
+      onAttack('metadata');
+      fileAttacker.readMetadata();
+    },
+    tamper: (target) => {
+      onAttack('tamper');
+      fileAttacker.tamper(target);
+    },
+    rollback: (snapshot) => {
+      onAttack('rollback');
+      fileAttacker.rollback(snapshot);
+    },
+    runDictionary: (candidates) => {
+      onAttack('dictionary');
+      return fileAttacker.runDictionary(candidates);
+    },
+  };
+  const apiAttacker: ApiAttacker = {
+    ...baseApiAttacker,
+    run: (attack) => {
+      onAttack(attack);
+      return baseApiAttacker.run(attack);
+    },
+  };
 
   return (
     <section
@@ -789,7 +826,7 @@ export default function AttackerPanel({
         <p class="text-sm leading-relaxed text-text-secondary">
           {API_ATTACKER_INTRO}
         </p>
-        <ApiAttackerCards playground={playground} />
+        <ApiAttackerCards playground={playground} attacker={apiAttacker} />
       </div>
 
       <div class="space-y-3 border-t border-border-subtle pt-5">
@@ -802,7 +839,7 @@ export default function AttackerPanel({
           {MEMORY_ATTACKER_INTRO}
         </p>
         <div class="grid gap-4 md:grid-cols-2">
-          <MemoryScanReplay />
+          <MemoryScanReplay onReplay={() => onAttack('memoryScan')} />
         </div>
       </div>
 

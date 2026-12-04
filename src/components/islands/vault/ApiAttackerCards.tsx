@@ -18,7 +18,6 @@ import {
 import { PRIMARY_BUTTON_CLASS } from './panelStyles';
 import {
   MEASURE_ROUNDS,
-  useApiAttacker,
   type ApiAttackId,
   type ApiAttacker,
 } from './useApiAttacker';
@@ -533,6 +532,8 @@ function LimitsCard({ attacker }: CardProps): JSX.Element {
 
 interface ApiAttackerCardsProps {
   readonly playground: VaultPlayground;
+  /** 攻撃の状態と操作。実行した攻撃を、ほかの表示 (保証のマトリクス) でも使うため、呼び出し側が持つ。 */
+  readonly attacker: ApiAttacker;
 }
 
 /**
@@ -545,9 +546,8 @@ interface ApiAttackerCardsProps {
  */
 export default function ApiAttackerCards({
   playground,
+  attacker,
 }: ApiAttackerCardsProps): JSX.Element {
-  const attacker = useApiAttacker(playground);
-
   return (
     <div class="space-y-3">
       {!attacker.ready && (

@@ -156,6 +156,11 @@ function Provenance(): JSX.Element {
   );
 }
 
+interface MemoryScanReplayProps {
+  /** 再生を始めたときに呼ぶ。「再生」と「全行を表示」の両方が当たる。 */
+  readonly onReplay?: () => void;
+}
+
 /**
  * 攻撃者のパネルのうち、メモリを覗ける者 (L3) のカード。
  *
@@ -164,7 +169,9 @@ function Provenance(): JSX.Element {
  *
  * @returns カードの JSX 要素。
  */
-export default function MemoryScanReplay(): JSX.Element {
+export default function MemoryScanReplay({
+  onReplay,
+}: MemoryScanReplayProps): JSX.Element {
   const lines = SCAN_RECORD.lines;
   const summary = useMemo(() => summarizeRecord(lines), [lines]);
   const [step, setStep] = useState(0);
@@ -188,6 +195,7 @@ export default function MemoryScanReplay(): JSX.Element {
   }, [playing, finished]);
 
   function play(): void {
+    onReplay?.();
     if (prefersReducedMotion()) {
       setStep(lines.length);
       return;
@@ -197,6 +205,7 @@ export default function MemoryScanReplay(): JSX.Element {
   }
 
   function showAll(): void {
+    onReplay?.();
     setPlaying(false);
     setStep(lines.length);
   }
