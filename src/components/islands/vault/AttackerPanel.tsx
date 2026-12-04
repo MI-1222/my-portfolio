@@ -31,6 +31,22 @@ const API_ATTACKER_INTRO =
 const MEMORY_ATTACKER_INTRO =
   'Wasm の線形メモリを覗ける攻撃者を扱います。この段階だけは、ブラウザで走査せず、題材のテストを手元で実行したときの出力を再生して見せます。ブラウザでの線形メモリの走査は、この Playground では行いません。';
 
+/** 攻撃者のパネル全体の説明。JSX の折り返しで、半角英数字の前後の空白が落ちるため、文字列で持つ。 */
+const PANEL_INTRO =
+  '攻撃者の持つ力を、段階ごとに再現します。防げる攻撃も、防げない攻撃も、SDK を実際に動かして結果を示します。ただし、L3 は実行ではなく記録の再生で、L4 は箇条書きの説明です。';
+
+/** ページの中とハードウェアの段階の説明。JSX の改行が空白になるため、文字列で持つ。 */
+const PAGE_THREATS_INTRO =
+  'ページの中と、ハードウェアに近い層の攻撃は、SDK の保証の範囲の外にあります。';
+
+/** ページの中とハードウェアの段階の項目。題材の保証の範囲と手引きの記述に基づく。 */
+const PAGE_THREATS: readonly string[] = [
+  'XSS: ページに攻撃者のスクリプトが入ると、SDK は秘密を守れません。備えは、アプリの責任です。',
+  '拡張機能、クリップボード、画面、自動入力: SDK の外に出た値は、SDK が消去できません。拡張機能は、題材の文書に記述が無く、一般的な説明です。',
+  'CPU のサイドチャネル (Spectre 系、キャッシュ、電力): 保証の対象外です。ブラウザのプロセスの隔離と、COOP / COEP の設定が備えになります。',
+  'JIT / AOT コンパイラ、エンジンの内部 (レジスタ、スタック): 確かめていません。実行時間も保証しません。',
+];
+
 /** 平文の探索で、一覧に出す一致の上限。 */
 const MAX_LISTED_MATCHES = 12;
 
@@ -707,7 +723,7 @@ interface AttackerPanelProps {
 }
 
 /**
- * 攻撃者のパネル (L1: ファイルを持ち出した者、L2: API を呼べる者、L3: メモリを覗ける者)。
+ * 攻撃者のパネル (L1: ファイルを持ち出した者、L2: API を呼べる者、L3: メモリを覗ける者、L4: ページの中、ハードウェア)。
  *
  * 平文の探索、メタデータの読み取り、辞書攻撃は、保管先のファイルの複製に対して行う。
  * 1 バイトの改ざんと巻き戻しは、施錠中の保管先を書き換え、利用者の解錠の結果で判定する。
@@ -733,11 +749,7 @@ export default function AttackerPanel({
         >
           攻撃者のパネル
         </h2>
-        <p class="text-sm leading-relaxed text-text-secondary">
-          攻撃者の持つ力を、段階ごとに再現します。防げる攻撃も、防げない攻撃も、SDK
-          を実際に動かして結果を示します。ただし L3
-          だけは、実行ではなく記録の再生です。
-        </p>
+        <p class="text-sm leading-relaxed text-text-secondary">{PANEL_INTRO}</p>
       </div>
 
       <div class="space-y-3">
@@ -792,6 +804,22 @@ export default function AttackerPanel({
         <div class="grid gap-4 md:grid-cols-2">
           <MemoryScanReplay />
         </div>
+      </div>
+
+      <div class="space-y-3 border-t border-border-subtle pt-5">
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="rounded-full border border-accent-coral/50 px-2.5 py-0.5 font-mono text-[11px] font-normal text-text-primary">
+            L4: ページの中、ハードウェア
+          </h3>
+        </div>
+        <p class="text-sm leading-relaxed text-text-secondary">
+          {PAGE_THREATS_INTRO}
+        </p>
+        <ul class="list-disc space-y-1 pl-5 text-sm leading-relaxed text-text-secondary">
+          {PAGE_THREATS.map((threat) => (
+            <li key={threat}>{threat}</li>
+          ))}
+        </ul>
       </div>
     </section>
   );
