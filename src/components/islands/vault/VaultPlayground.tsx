@@ -1,11 +1,12 @@
 import type { JSX } from 'preact';
 import HexView from './HexView';
+import LifecyclePanel from './LifecyclePanel';
 import UserPanel from './UserPanel';
 import { useVaultPlayground } from './useVaultPlayground';
 
 /**
  * fidelogic-vault の Playground の本体。
- * 利用者のパネルと、保管しているファイルの hex 表示を並べる。
+ * 利用者のパネルと、セッションの状態機械の表示、保管しているファイルの hex 表示を並べる。
  *
  * @returns Playground の JSX 要素。
  */
@@ -15,7 +16,10 @@ export default function VaultPlayground(): JSX.Element {
 
   return (
     <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <UserPanel playground={playground} />
+      <div class="min-w-0 space-y-6">
+        <UserPanel playground={playground} />
+        <LifecyclePanel lifecycle={playground.lifecycle} />
+      </div>
 
       <section
         class="min-w-0 space-y-4 rounded-xl border border-border-subtle bg-surface/80 p-5"

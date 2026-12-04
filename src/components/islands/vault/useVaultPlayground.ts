@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import {
+  INITIAL_LIFECYCLE,
+  transitionLifecycle,
+  type LifecycleEvent,
+  type LifecycleSnapshot,
+} from './sessionLifecycle';
+import {
   describeFailure,
   loadVault,
   type EntryFields,
@@ -61,6 +67,8 @@ export interface VaultPlayground {
   readonly entries: readonly EntryView[];
   /** 保存していない変更があるか。 */
   readonly dirty: boolean;
+  /** 直近のセッションの生涯の段階。次のセッションを開くか、Vault を捨てるまで、前のセッションの最後の段階を残す。 */
+  readonly lifecycle: LifecycleSnapshot;
   /** 控えの確認を待っているリカバリーコード。待っていない場合は `undefined`。 */
   readonly recoveryCode: string | undefined;
   /** パスワードから Vault を作る。配列は、操作を実行しなかった場合も含めて、ゼロで上書きされる。 */
@@ -156,6 +164,8 @@ export function useVaultPlayground(): VaultPlayground {
   const [storedVault, setStoredVault] = useState<Uint8Array | undefined>();
   const [entries, setEntries] = useState<readonly EntryView[]>([]);
   const [dirty, setDirty] = useState(false);
+  const [lifecycle, setLifecycle] =
+    useState<LifecycleSnapshot>(INITIAL_LIFECYCLE);
   const [recoveryCode, setRecoveryCode] = useState<string | undefined>();
 
   const loadedRef = useRef<LoadedVault | undefined>(undefined);
@@ -176,6 +186,13 @@ export function useVaultPlayground(): VaultPlayground {
   const markDirty = (value: boolean): void => {
     dirtyRef.current = value;
     setDirty(value);
+  };
+
+  /** セッションの生涯の段階を進める。アンマウント後は何もしない。 */
+  const advanceLifecycle = (event: LifecycleEvent): void => {
+    if (aliveRef.current) {
+      setLifecycle((current) => transitionLifecycle(current, event));
+    }
   };
 
   /** 結果を表示する。アンマウント後は何もしない。 */
@@ -337,6 +354,7 @@ export function useVaultPlayground(): VaultPlayground {
                 return;
               }
               const lost = dirtyRef.current;
+              advanceLifecycle(reason === 'expired' ? 'expired' : 'pageLocked');
               if (aliveRef.current) {
                 showLocked();
                 report(
@@ -352,12 +370,16 @@ export function useVaultPlayground(): VaultPlayground {
           secret.fill(0);
           throw error;
         }
+        advanceLifecycle('opened');
+        let reachedUnlocked = false;
         try {
           if (method === 'password') {
             await opened.unlockWithPassword(secret);
           } else {
             await opened.unlockWithRecoveryCode(secret);
           }
+          reachedUnlocked = true;
+          advanceLifecycle('unlocked');
           // 解錠の後は SDK が見張りを始めるため、一覧の取得を待つ間の自動施錠も受けられるように、先に記録する。
           sessionRef.current = opened;
           const summaries = await opened.listEntries();
@@ -374,6 +396,8 @@ export function useVaultPlayground(): VaultPlayground {
             sessionRef.current = undefined;
           }
           await opened.lock().catch(() => undefined);
+          // 解錠に失敗した場合と、解錠の後の一覧の取得に失敗した場合で、段階を進める事象が違う。
+          advanceLifecycle(reachedUnlocked ? 'locked' : 'unlockFailed');
           throw error;
         }
         return {
@@ -444,6 +468,7 @@ export function useVaultPlayground(): VaultPlayground {
       } finally {
         // 施錠の確認に失敗しても、Worker は停止しているため、解錠中の画面は残さない。
         showLocked();
+        advanceLifecycle('locked');
       }
       return {
         message: lost
@@ -460,6 +485,8 @@ export function useVaultPlayground(): VaultPlayground {
       return;
     }
     replaceStored(undefined);
+    // 捨てた Vault のセッションの段階は、次の Vault と無関係のため、点灯を消す。セッションの事象ではない。
+    setLifecycle(INITIAL_LIFECYCLE);
     setPhase('empty');
     setStatus({
       message: '保管していた Vault を捨てました。新しく作成できます。',
@@ -475,6 +502,7 @@ export function useVaultPlayground(): VaultPlayground {
     storedVault,
     entries,
     dirty,
+    lifecycle,
     recoveryCode,
     createVault,
     confirmRecoveryCode,
