@@ -1,5 +1,10 @@
 import { useState } from 'preact/hooks';
 import type { JSX } from 'preact';
+import {
+  INPUT_CLASS,
+  PRIMARY_BUTTON_CLASS,
+  SECONDARY_BUTTON_CLASS,
+} from './panelStyles';
 import type { EntryFields } from './vaultSdk';
 import type {
   PlaygroundPhase,
@@ -8,18 +13,6 @@ import type {
 } from './useVaultPlayground';
 
 const encoder = new TextEncoder();
-
-/** 入力欄の共通のクラス。 */
-const INPUT_CLASS =
-  'w-full rounded-md border border-border-subtle bg-canvas px-3 py-2 font-mono text-sm text-text-primary placeholder:text-text-muted focus:border-accent-cyan focus:outline-none';
-
-/** 主な操作のボタンのクラス。 */
-const PRIMARY_BUTTON_CLASS =
-  'cursor-pointer rounded-md border border-accent-cyan/50 bg-accent-cyan/10 px-3 py-1.5 font-mono text-sm text-accent-cyan transition-colors hover:bg-accent-cyan/20 disabled:cursor-not-allowed disabled:opacity-50';
-
-/** 補助の操作のボタンのクラス。 */
-const SECONDARY_BUTTON_CLASS =
-  'cursor-pointer rounded-md border border-border-subtle bg-surface-subtle/40 px-3 py-1.5 font-mono text-sm text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50';
 
 /** 結果の種類ごとの、状態表示のクラス。 */
 const STATUS_CLASSES: Record<VaultPlayground['status']['tone'], string> = {
