@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import type { FileSnapshot } from './fileAttacks';
 import {
   INITIAL_LIFECYCLE,
   transitionLifecycle,
@@ -54,6 +55,23 @@ export interface EntryView {
   readonly hasPassword: boolean;
 }
 
+/**
+ * 直近の解錠の結果。`method` は解錠に使った秘密の種類である。
+ * 成功した場合は、開いたファイルの世代と、エントリの件数を持つ。失敗した場合は、失敗の識別子を持つ。
+ */
+export type UnlockOutcome =
+  | {
+      readonly succeeded: true;
+      readonly method: UnlockMethod;
+      readonly epoch: bigint;
+      readonly entryCount: number;
+    }
+  | {
+      readonly succeeded: false;
+      readonly method: UnlockMethod;
+      readonly code: string;
+    };
+
 /** {@link useVaultPlayground} の戻り値。 */
 export interface VaultPlayground {
   readonly phase: PlaygroundPhase;
@@ -71,6 +89,20 @@ export interface VaultPlayground {
   readonly lifecycle: LifecycleSnapshot;
   /** 控えの確認を待っているリカバリーコード。待っていない場合は `undefined`。 */
   readonly recoveryCode: string | undefined;
+  /** 作成と保存で保管したファイルの履歴 (古い順)。保管先を外から書き換えたファイルは含まない。 */
+  readonly history: readonly FileSnapshot[];
+  /** 直近の解錠の結果。保管先を外から書き換えると、`undefined` に戻る。 */
+  readonly lastUnlock: UnlockOutcome | undefined;
+  /** 読み込んだ SDK とクライアント。読み込み前と、読み込みに失敗した場合は `undefined`。 */
+  getLoaded(): LoadedVault | undefined;
+  /**
+   * 保管しているファイルを、利用者の操作によらずに書き換える。攻撃者の操作の再現に使う。
+   * 施錠中で、実行中の操作が無い場合だけ書き換える。履歴には加えない。
+   *
+   * @param vault 新しいファイルのバイト列。
+   * @returns 書き換えた場合は `true`。
+   */
+  overwriteStored(_vault: Uint8Array): boolean;
   /** パスワードから Vault を作る。配列は、操作を実行しなかった場合も含めて、ゼロで上書きされる。 */
   createVault(_password: Uint8Array): Promise<void>;
   /** リカバリーコードを控えたと確認し、Vault を保管する。 */
@@ -167,6 +199,8 @@ export function useVaultPlayground(): VaultPlayground {
   const [lifecycle, setLifecycle] =
     useState<LifecycleSnapshot>(INITIAL_LIFECYCLE);
   const [recoveryCode, setRecoveryCode] = useState<string | undefined>();
+  const [history, setHistory] = useState<readonly FileSnapshot[]>([]);
+  const [lastUnlock, setLastUnlock] = useState<UnlockOutcome | undefined>();
 
   const loadedRef = useRef<LoadedVault | undefined>(undefined);
   const sessionRef = useRef<VaultSession | undefined>(undefined);
@@ -180,6 +214,18 @@ export function useVaultPlayground(): VaultPlayground {
   const replaceStored = (vault: Uint8Array | undefined): void => {
     storedRef.current = vault;
     setStoredVault(vault);
+  };
+
+  /** 作成と保存で保管したファイルを、履歴に加える。 */
+  const recordHistory = (vault: Uint8Array, epoch: bigint): void => {
+    setHistory((current) => [...current, { bytes: vault, epoch }]);
+  };
+
+  /** 解錠の結果を残す。アンマウント後は何もしない。 */
+  const recordUnlock = (outcome: UnlockOutcome): void => {
+    if (aliveRef.current) {
+      setLastUnlock(outcome);
+    }
   };
 
   /** 保存していない変更の有無を設定する。 */
@@ -311,6 +357,7 @@ export function useVaultPlayground(): VaultPlayground {
           confirmRecoveryRef.current = undefined;
           setRecoveryCode(undefined);
           replaceStored(created.vault);
+          recordHistory(created.vault, created.metadata.epoch);
           setPhase('locked');
           return {
             message: `Vault の作成に成功。保管したファイルは ${created.vault.length} バイト。`,
@@ -368,6 +415,11 @@ export function useVaultPlayground(): VaultPlayground {
           });
         } catch (error) {
           secret.fill(0);
+          recordUnlock({
+            succeeded: false,
+            method,
+            code: describeFailure(loaded.sdk, error).code,
+          });
           throw error;
         }
         advanceLifecycle('opened');
@@ -391,10 +443,21 @@ export function useVaultPlayground(): VaultPlayground {
           setEntries(summaries.map(toEntryView));
           markDirty(false);
           setPhase('unlocked');
+          recordUnlock({
+            succeeded: true,
+            method,
+            epoch: opened.metadata.epoch,
+            entryCount,
+          });
         } catch (error) {
           if (sessionRef.current === opened) {
             sessionRef.current = undefined;
           }
+          recordUnlock({
+            succeeded: false,
+            method,
+            code: describeFailure(loaded.sdk, error).code,
+          });
           await opened.lock().catch(() => undefined);
           // 解錠に失敗した場合と、解錠の後の一覧の取得に失敗した場合で、段階を進める事象が違う。
           advanceLifecycle(reachedUnlocked ? 'locked' : 'unlockFailed');
@@ -447,6 +510,7 @@ export function useVaultPlayground(): VaultPlayground {
       const expectedEpoch = loaded.sdk.readVaultMetadata(stored).epoch;
       const sealed = await session.seal(expectedEpoch);
       replaceStored(sealed.vault);
+      recordHistory(sealed.vault, sealed.metadata.epoch);
       markDirty(false);
       return {
         message: `保存に成功。世代は ${sealed.metadata.epoch} になりました。ファイルは ${sealed.vault.length} バイト。`,
@@ -485,6 +549,8 @@ export function useVaultPlayground(): VaultPlayground {
       return;
     }
     replaceStored(undefined);
+    setHistory([]);
+    setLastUnlock(undefined);
     // 捨てた Vault のセッションの段階は、次の Vault と無関係のため、点灯を消す。セッションの事象ではない。
     setLifecycle(INITIAL_LIFECYCLE);
     setPhase('empty');
@@ -493,6 +559,17 @@ export function useVaultPlayground(): VaultPlayground {
       code: undefined,
       tone: 'info',
     });
+  };
+
+  const getLoaded = (): LoadedVault | undefined => loadedRef.current;
+
+  const overwriteStored = (vault: Uint8Array): boolean => {
+    if (!storedRef.current || sessionRef.current || busyRef.current) {
+      return false;
+    }
+    replaceStored(vault);
+    setLastUnlock(undefined);
+    return true;
   };
 
   return {
@@ -504,6 +581,10 @@ export function useVaultPlayground(): VaultPlayground {
     dirty,
     lifecycle,
     recoveryCode,
+    history,
+    lastUnlock,
+    getLoaded,
+    overwriteStored,
     createVault,
     confirmRecoveryCode,
     unlock,
