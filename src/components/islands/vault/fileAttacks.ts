@@ -62,6 +62,14 @@ export interface VisibleStructure {
   readonly complete: boolean;
 }
 
+/** 平文の探索で一致した位置 1 つ。 */
+export interface PlaintextMatch {
+  /** 一致した先頭のオフセット。 */
+  readonly offset: number;
+  /** 一致した先頭を含む区間の名前 ({@link describeVaultLayout} の区間の `label`)。 */
+  readonly region: string;
+}
+
 /** 攻撃者が持ち出したファイル 1 つ。 */
 export interface FileSnapshot {
   /** ファイルのバイト列。 */
@@ -148,6 +156,34 @@ export function findBytes(haystack: Uint8Array, needle: Uint8Array): number[] {
     }
   }
   return offsets;
+}
+
+/**
+ * ファイルから平文のバイト列を探し、一致した位置と、その位置を含む区間の名前を返す。
+ *
+ * 区間は {@link describeVaultLayout} で分ける。区間はファイル全体を覆うため、
+ * 構造をたどれない部分の一致は、「未解析」の区間に入る。どの区間にも入らない位置は、「不明」とする。
+ *
+ * @param bytes 探す対象のファイル。
+ * @param needle 探すバイト列。空の場合は一致なしとする。
+ * @returns 一致した位置の昇順の配列。重なる一致も含む。
+ */
+export function locatePlaintext(
+  bytes: Uint8Array,
+  needle: Uint8Array,
+): PlaintextMatch[] {
+  const offsets = findBytes(bytes, needle);
+  if (offsets.length === 0) {
+    return [];
+  }
+  const { segments } = describeVaultLayout(bytes);
+  return offsets.map((offset) => ({
+    offset,
+    region:
+      segments.find(
+        (segment) => segment.start <= offset && offset < segment.end,
+      )?.label ?? '不明',
+  }));
 }
 
 /**

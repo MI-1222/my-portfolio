@@ -1,38 +1,20 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { tryCandidates, type DictionaryAttempt } from './dictionaryAttack';
 import {
-  findBytes,
   flipLowestBit,
+  locatePlaintext,
   readVisibleStructure,
   type FileSnapshot,
+  type PlaintextMatch,
   type TamperTarget,
   type VisibleStructure,
 } from './fileAttacks';
-import { describeVaultLayout } from './vaultLayout';
 import type { UnlockOutcome, VaultPlayground } from './useVaultPlayground';
 import {
   describeFailure,
   type VaultMetadata,
   type VaultSession,
 } from './vaultSdk';
-
-/** 辞書攻撃で、利用者が足せる候補の上限。 */
-export const MAX_CUSTOM_CANDIDATES = 20;
-
-/** 辞書攻撃の既定の候補。よく使われる弱いパスワードの例である。 */
-export const BUILT_IN_CANDIDATES: readonly string[] = [
-  '123456',
-  'password',
-  '123456789',
-  'qwerty',
-  '111111',
-  'abc123',
-  'password1',
-  'iloveyou',
-  'admin',
-  'letmein',
-  'welcome',
-  'monkey',
-];
 
 /** 平文の探索の結果。 */
 export interface SearchResult {
@@ -41,10 +23,7 @@ export interface SearchResult {
   /** 探した文字列の UTF-8 のバイト長。 */
   readonly queryLength: number;
   /** 一致した位置と、その位置を含む区間の名前。 */
-  readonly matches: readonly {
-    readonly offset: number;
-    readonly region: string;
-  }[];
+  readonly matches: readonly PlaintextMatch[];
   /** 探したファイルのバイト長。 */
   readonly fileLength: number;
 }
@@ -73,18 +52,6 @@ export interface StoredOverwrite {
    * 利用者の保存で書き換えが外れた後の解錠は、含めない。
    */
   readonly outcome: UnlockOutcome | undefined;
-}
-
-/** 辞書攻撃の 1 回の試行。 */
-export interface DictionaryAttempt {
-  /** 試した候補。 */
-  readonly candidate: string;
-  /** `unlockWithPassword` の呼び出しから決着までの時間 (ミリ秒)。 */
-  readonly elapsedMs: number;
-  /** 解錠に成功したか。 */
-  readonly succeeded: boolean;
-  /** 失敗の識別子。成功した場合は `undefined`。 */
-  readonly code: string | undefined;
 }
 
 /** 辞書攻撃の経過と結果。 */
@@ -205,17 +172,10 @@ export function useFileAttacker(playground: VaultPlayground): FileAttacker {
       return;
     }
     const needle = encoder.encode(query);
-    const { segments } = describeVaultLayout(storedVault);
     setSearch({
       query,
       queryLength: needle.length,
-      matches: findBytes(storedVault, needle).map((offset) => ({
-        offset,
-        region:
-          segments.find(
-            (segment) => segment.start <= offset && offset < segment.end,
-          )?.label ?? '不明',
-      })),
+      matches: locatePlaintext(storedVault, needle),
       fileLength: storedVault.length,
     });
   };
@@ -322,37 +282,20 @@ export function useFileAttacker(playground: VaultPlayground): FileAttacker {
       // 保管先の配列を SDK に渡さないよう、複製を開く。
       session = await loaded.client.openVault(new Uint8Array(storedVault));
       sessionRef.current = session;
-      for (const candidate of candidates) {
-        if (cancelRef.current) {
-          break;
-        }
-        const started = performance.now();
-        try {
-          await session.unlockWithPassword(encoder.encode(candidate));
-        } catch (error) {
-          const report = describeFailure(loaded.sdk, error);
-          attempts.push({
-            candidate,
-            elapsedMs: performance.now() - started,
-            succeeded: false,
-            code: report.code,
-          });
-          publish(true);
-          if (report.code === 'authenticationFailed') {
-            continue;
+      const result = await tryCandidates(session, candidates, {
+        describe: (error) => describeFailure(loaded.sdk, error),
+        isCancelled: () => cancelRef.current,
+        onAttempt: (attempt) => {
+          attempts.push(attempt);
+          // 成功した試行は、エントリの件数を数えた後の結果とまとめて表示する。
+          if (!attempt.succeeded) {
+            publish(true);
           }
-          // 認証の失敗以外は、セッションが使えないため止める。
-          failure = report;
-          break;
-        }
-        attempts.push({
-          candidate,
-          elapsedMs: performance.now() - started,
-          succeeded: true,
-          code: undefined,
-        });
+        },
+      });
+      failure = result.failure;
+      if (result.hit) {
         entryCount = (await session.listEntries()).length;
-        break;
       }
     } catch (error) {
       failure = describeFailure(loaded.sdk, error);

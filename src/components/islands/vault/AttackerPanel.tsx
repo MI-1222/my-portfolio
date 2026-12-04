@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { ComponentChildren, JSX } from 'preact';
+import { BUILT_IN_CANDIDATES, MAX_CUSTOM_CANDIDATES } from './dictionaryAttack';
 import {
   listTamperTargets,
   olderSnapshots,
@@ -11,12 +12,7 @@ import {
   PRIMARY_BUTTON_CLASS,
   SECONDARY_BUTTON_CLASS,
 } from './panelStyles';
-import {
-  BUILT_IN_CANDIDATES,
-  MAX_CUSTOM_CANDIDATES,
-  useFileAttacker,
-  type FileAttacker,
-} from './useFileAttacker';
+import { useFileAttacker, type FileAttacker } from './useFileAttacker';
 import type {
   UnlockMethod,
   UnlockOutcome,
