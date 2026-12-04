@@ -44,6 +44,18 @@ function nonEmpty(value: Uint8Array): Uint8Array | undefined {
   return value.length > 0 ? value : undefined;
 }
 
+/** 解錠の入力欄で、`password` と `text` の両方に共通して付ける属性。 */
+const UNLOCK_SECRET_INPUT_PROPS = {
+  name: 'secret',
+  required: true,
+  autocomplete: 'off',
+  autocapitalize: 'off',
+  spellcheck: false,
+  'data-1p-ignore': true,
+  'data-lpignore': 'true',
+  class: INPUT_CLASS,
+} as const;
+
 interface UserPanelProps {
   /** 利用者のパネルの状態と操作。 */
   readonly playground: VaultPlayground;
@@ -123,6 +135,7 @@ export default function UserPanel({ playground }: UserPanelProps): JSX.Element {
           <p class="text-sm leading-relaxed text-text-secondary">
             マスターパスワードから、エントリの無い Vault を作成します。
             作成すると、リカバリーコードが 1 度だけ表示されます。
+            実際のパスワードは入力せず、検証用の仮の文字列を使ってください。
           </p>
           <label class="block space-y-1.5">
             <span class="font-mono text-xs text-text-secondary">
@@ -199,17 +212,11 @@ export default function UserPanel({ playground }: UserPanelProps): JSX.Element {
                   ? 'マスターパスワード'
                   : 'リカバリーコード'}
               </span>
-              <input
-                name="secret"
-                type={unlockMethod === 'password' ? 'password' : 'text'}
-                required
-                autocomplete="off"
-                autocapitalize="off"
-                spellcheck={false}
-                data-1p-ignore
-                data-lpignore="true"
-                class={INPUT_CLASS}
-              />
+              {unlockMethod === 'password' ? (
+                <input {...UNLOCK_SECRET_INPUT_PROPS} type="password" />
+              ) : (
+                <input {...UNLOCK_SECRET_INPUT_PROPS} type="text" />
+              )}
             </label>
             <div class="flex flex-wrap gap-2">
               <button
@@ -291,9 +298,14 @@ export default function UserPanel({ playground }: UserPanelProps): JSX.Element {
           </div>
 
           <form class="space-y-3" onSubmit={handleAddEntry}>
-            <h3 class="font-mono text-xs text-text-secondary">
-              エントリの追加
-            </h3>
+            <div class="space-y-1">
+              <h3 class="font-mono text-xs text-text-secondary">
+                エントリの追加
+              </h3>
+              <p class="text-xs leading-relaxed text-text-secondary">
+                実際のパスワードや本物の秘密情報は入力しないでください。
+              </p>
+            </div>
             <div class="grid gap-3 sm:grid-cols-2">
               <label class="block space-y-1.5">
                 <span class="font-mono text-xs text-text-secondary">
