@@ -14,6 +14,7 @@ import {
   PRIMARY_BUTTON_CLASS,
   SECONDARY_BUTTON_CLASS,
 } from './panelStyles';
+import MemoryScanReplay from './MemoryScanReplay';
 import { useFileAttacker, type FileAttacker } from './useFileAttacker';
 import type {
   UnlockMethod,
@@ -25,6 +26,10 @@ import type { VaultMetadata } from './vaultSdk';
 /** API を呼べる者の段階の説明。JSX の改行が空白になるため、文字列で持つ。 */
 const API_ATTACKER_INTRO =
   'SDK の API を呼べる攻撃者を再現します。利用者の Vault には触れず、パスワードを知っている試験用の Vault を、この段階のために作って使います。パスワードを知らない攻撃者と、解錠済みのセッションを手にした攻撃者の、2 通りを試します。';
+
+/** メモリを覗ける者の段階の説明。JSX の改行が空白になるため、文字列で持つ。 */
+const MEMORY_ATTACKER_INTRO =
+  'Wasm の線形メモリを覗ける攻撃者を扱います。この段階だけは、ブラウザで走査せず、題材のテストを手元で実行したときの出力を再生して見せます。ブラウザでの線形メモリの走査は、この Playground では行いません。';
 
 /** 平文の探索で、一覧に出す一致の上限。 */
 const MAX_LISTED_MATCHES = 12;
@@ -702,11 +707,12 @@ interface AttackerPanelProps {
 }
 
 /**
- * 攻撃者のパネル (L1: ファイルを持ち出した者)。
+ * 攻撃者のパネル (L1: ファイルを持ち出した者、L2: API を呼べる者、L3: メモリを覗ける者)。
  *
  * 平文の探索、メタデータの読み取り、辞書攻撃は、保管先のファイルの複製に対して行う。
  * 1 バイトの改ざんと巻き戻しは、施錠中の保管先を書き換え、利用者の解錠の結果で判定する。
  * 判定のバッジは、実際の結果と、題材の保証の範囲 (止めた層と根拠) に合わせて出す。
+ * メモリを覗ける者の段階は、ブラウザでは走査せず、題材のテストの出力の記録を再生する。
  *
  * @returns 攻撃者のパネルの JSX 要素。
  */
@@ -729,7 +735,8 @@ export default function AttackerPanel({
         </h2>
         <p class="text-sm leading-relaxed text-text-secondary">
           攻撃者の持つ力を、段階ごとに再現します。防げる攻撃も、防げない攻撃も、SDK
-          を実際に動かして結果を示します。
+          を実際に動かして結果を示します。ただし L3
+          だけは、実行ではなく記録の再生です。
         </p>
       </div>
 
@@ -771,6 +778,20 @@ export default function AttackerPanel({
           {API_ATTACKER_INTRO}
         </p>
         <ApiAttackerCards playground={playground} />
+      </div>
+
+      <div class="space-y-3 border-t border-border-subtle pt-5">
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="rounded-full border border-accent-coral/50 px-2.5 py-0.5 font-mono text-[11px] font-normal text-text-primary">
+            L3: メモリを覗ける者
+          </h3>
+        </div>
+        <p class="text-sm leading-relaxed text-text-secondary">
+          {MEMORY_ATTACKER_INTRO}
+        </p>
+        <div class="grid gap-4 md:grid-cols-2">
+          <MemoryScanReplay />
+        </div>
       </div>
     </section>
   );

@@ -1,5 +1,5 @@
 /**
- * 攻撃者のパネルの各段階 (ファイルを持ち出した者、API を呼べる者) で共通に使う、判定のバッジとカードの部品。
+ * 攻撃者のパネルの各段階 (ファイルを持ち出した者、API を呼べる者、メモリを覗ける者) で共通に使う、判定のバッジとカードの部品。
  */
 import type { ComponentChildren, JSX } from 'preact';
 
@@ -67,13 +67,14 @@ export function Verdict({
 }
 
 /** 攻撃の手段。見出しの横の印になる。 */
-export type AttackAccess = '読む' | '書く' | 'API';
+export type AttackAccess = '読む' | '書く' | 'API' | 'メモリ';
 
 /** 攻撃の手段ごとの、印の文言。 */
 const ACCESS_LABELS: Record<AttackAccess, string> = {
   読む: 'ファイルを読む',
   書く: 'ファイルを書く',
   API: 'API を呼ぶ',
+  メモリ: 'メモリを覗く (記録の再生)',
 };
 
 interface AttackCardProps {
