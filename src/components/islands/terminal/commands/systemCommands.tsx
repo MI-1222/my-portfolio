@@ -27,13 +27,13 @@ export const systemCommands: CommandDefinition[] = [
             </div>
             <div class="grid grid-cols-1 gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
               <div>
-                <span class="inline-block w-24 font-bold text-accent-green">
+                <span class="inline-block w-32 font-bold text-accent-green">
                   help
                 </span>
                 <span class="text-text-secondary">コマンド一覧を表示</span>
               </div>
               <div>
-                <span class="inline-block w-24 font-bold text-accent-green">
+                <span class="inline-block w-32 font-bold text-accent-green">
                   whoami
                 </span>
                 <span class="text-text-secondary">
@@ -41,13 +41,13 @@ export const systemCommands: CommandDefinition[] = [
                 </span>
               </div>
               <div>
-                <span class="inline-block w-24 font-bold text-accent-green">
+                <span class="inline-block w-32 font-bold text-accent-green">
                   projects
                 </span>
                 <span class="text-text-secondary">制作物一覧・詳細の探査</span>
               </div>
               <div>
-                <span class="inline-block w-24 font-bold text-accent-green">
+                <span class="inline-block w-32 font-bold text-accent-green">
                   history
                 </span>
                 <span class="text-text-secondary">
@@ -55,13 +55,13 @@ export const systemCommands: CommandDefinition[] = [
                 </span>
               </div>
               <div>
-                <span class="inline-block w-24 font-bold text-accent-green">
+                <span class="inline-block w-32 font-bold text-accent-green">
                   skills
                 </span>
                 <span class="text-text-secondary">言語・技術スタック一覧</span>
               </div>
               <div>
-                <span class="inline-block w-24 font-bold text-accent-green">
+                <span class="inline-block w-32 font-bold text-accent-green">
                   ls / cat
                 </span>
                 <span class="text-text-secondary">
@@ -69,13 +69,13 @@ export const systemCommands: CommandDefinition[] = [
                 </span>
               </div>
               <div>
-                <span class="inline-block w-24 font-bold text-accent-green">
+                <span class="inline-block w-32 font-bold text-accent-green">
                   neofetch
                 </span>
                 <span class="text-text-secondary">システム情報とASCIIロゴ</span>
               </div>
               <div>
-                <span class="inline-block w-24 font-bold text-accent-green">
+                <span class="inline-block w-32 font-bold text-accent-green">
                   sokuto
                 </span>
                 <span class="text-text-secondary">
@@ -83,7 +83,15 @@ export const systemCommands: CommandDefinition[] = [
                 </span>
               </div>
               <div>
-                <span class="inline-block w-24 font-bold text-accent-green">
+                <span class="inline-block w-32 font-bold text-accent-green">
+                  fidelogic-vault
+                </span>
+                <span class="text-text-secondary">
+                  CI監査ゲート(Rocq・WAT)の再現
+                </span>
+              </div>
+              <div>
+                <span class="inline-block w-32 font-bold text-accent-green">
                   lean
                 </span>
                 <span class="text-text-secondary">
@@ -91,7 +99,7 @@ export const systemCommands: CommandDefinition[] = [
                 </span>
               </div>
               <div>
-                <span class="inline-block w-24 font-bold text-accent-green">
+                <span class="inline-block w-32 font-bold text-accent-green">
                   theme
                 </span>
                 <span class="text-text-secondary">
@@ -99,13 +107,13 @@ export const systemCommands: CommandDefinition[] = [
                 </span>
               </div>
               <div>
-                <span class="inline-block w-24 font-bold text-accent-green">
+                <span class="inline-block w-32 font-bold text-accent-green">
                   clear
                 </span>
                 <span class="text-text-secondary">画面ログの消去 (Ctrl+L)</span>
               </div>
               <div>
-                <span class="inline-block w-24 font-bold text-accent-green">
+                <span class="inline-block w-32 font-bold text-accent-green">
                   exit
                 </span>
                 <span class="text-text-secondary">ターミナルを終了 (Esc)</span>
