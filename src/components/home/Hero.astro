@@ -4,6 +4,7 @@
  * サイバーミニマルなHUDメタデータ、静的疑似ターミナルプロンプト、アイデンティティステートメントを提示する。
  */
 import Container from '../common/Container.astro';
+import { profile } from '../../data/profile';
 ---
 
 <section
@@ -27,7 +28,7 @@ import Container from '../common/Container.astro';
           class="inline-block rounded border border-border-subtle bg-surface/80 px-2 py-0.5 text-accent-cyan tabular-nums"
           data-animate="hud-item"
         >
-          [SYS.ID: MI-1222]
+          [SYS.ID: {profile.handle}]
         </span>
         <span
           class="inline-block rounded border border-border-subtle bg-surface/80 px-2 py-0.5 tabular-nums"
@@ -52,10 +53,10 @@ import Container from '../common/Container.astro';
       <!-- 2. タイトル & 専門領域見出し。LCP防衛のためアニメーション属性を付与せず即時確定する。 -->
       <div class="space-y-3">
         <h1 class="text-3xl font-extrabold tracking-tight text-text-primary sm:text-5xl lg:text-6xl">
-          MI-1222
+          {profile.handle}
         </h1>
         <p class="font-mono text-base font-medium text-accent-cyan sm:text-xl">
-          Systems & Cloud Architecture Engineer
+          {profile.role}
         </p>
       </div>
 
@@ -99,7 +100,7 @@ import Container from '../common/Container.astro';
           課題の本質を見抜き、低レイヤ・基盤からWebまで最適な技術を選び抜く自走型エンジニア。
         </p>
         <p class="text-sm leading-relaxed text-text-secondary sm:text-base">
-          東京科学大学(旧 東京工業大学)在学。
+          {profile.affiliation}。
           知的好奇心を原点に、OS・構文解析からクラウドエッジ基盤まで深く探求。
           既存ツールの非効率をプロトコルや構文木(CST)のレベルから根本解決します。
         </p>

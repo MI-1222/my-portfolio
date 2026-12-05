@@ -6,6 +6,7 @@
 import Container from './Container.astro';
 import OpenInNewSvg from '../svg/OpenInNew.astro';
 import GitHubIcon from '../svg/GitHubIcon.astro';
+import { profile } from '../../data/profile';
 ---
 
 <footer class="border-t border-border-subtle bg-surface/50 py-12 transition-colors">
@@ -19,7 +20,10 @@ import GitHubIcon from '../svg/GitHubIcon.astro';
         </div>
         <div class="space-y-1 font-mono text-xs text-text-muted">
           <p>HOST: Cloudflare Workers (Static Assets) / Edge CDN</p>
-          <p>BUILD: Astro 7.x SSG / Tailwind CSS v4 / Minimal Vanilla JS</p>
+          <p>
+            BUILD: {profile.astroVersion} SSG / Tailwind CSS v4 / Minimal
+            Vanilla JS
+          </p>
           <p>STATUS: 200 OK / All Systems Operational</p>
         </div>
       </div>
@@ -27,7 +31,7 @@ import GitHubIcon from '../svg/GitHubIcon.astro';
       <!-- 右側: 外部リンク集約, ページトップリンク。 -->
       <div class="flex flex-wrap items-center gap-6 font-mono text-xs">
         <a
-          href="https://github.com/MI-1222"
+          href={profile.githubUrl}
           target="_blank"
           rel="noopener noreferrer"
           class="group inline-flex items-center gap-1.5 text-text-secondary transition-colors hover:text-text-primary"

@@ -9,6 +9,7 @@ import Footer from '../components/common/Footer.astro';
 import CommandPalette from '../components/islands/cmdk/CommandPalette';
 import TerminalModal from '../components/islands/terminal/TerminalModal';
 import '../styles/global.css';
+import { profile } from '../data/profile';
 
 interface Props {
   /** ページのタイトル。 */
@@ -24,8 +25,8 @@ interface Props {
 }
 
 const {
-  title = 'MI-1222 | Systems & Cloud Architecture Engineer',
-  description = 'Systems, Cloud Architecture, and Developer Experience Portfolio of MI-1222.',
+  title = `${profile.handle} | ${profile.role}`,
+  description = `Systems, Cloud Architecture, and Developer Experience Portfolio of ${profile.handle}.`,
   hideHeader = false,
   hideFooter = false,
   noindex = false,

@@ -5,6 +5,7 @@
  */
 import Card from '../common/Card.astro';
 import Container from '../common/Container.astro';
+import { profile } from '../../data/profile';
 ---
 
 <section class="border-b border-border-subtle py-16 sm:py-24">
@@ -30,7 +31,7 @@ import Container from '../common/Container.astro';
           東工大 × 独学ソフトウェア探求
         </h3>
         <p class="text-xs leading-relaxed text-text-secondary">
-          東京科学大学(旧 東京工業大学)在学。
+          {profile.affiliation}。
           知的好奇心を原点にRust、Go、TypeScriptを独学で探求し、数学全般(特に圏論や代数学)への関心も深める。
         </p>
       </Card>

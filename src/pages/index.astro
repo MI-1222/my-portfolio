@@ -7,11 +7,12 @@ import AboutSnippet from '../components/home/AboutSnippet.astro';
 import Hero from '../components/home/Hero.astro';
 import WorksGrid from '../components/home/WorksGrid.astro';
 import Layout from '../layouts/Layout.astro';
+import { profile } from '../data/profile';
 ---
 
 <Layout
-  title="MI-1222 | Systems & Cloud Architecture Engineer"
-  description="東京工業大学(現 東京科学大学)在学。Rust, Go, TypeScript, Lean 4を軸に、低レイヤ・計算基盤からクラウド・Webまで自走開拓するエンジニアのポートフォリオ。"
+  title={`${profile.handle} | ${profile.role}`}
+  description={`${profile.affiliation}。${profile.coreLanguages.join(', ')}を軸に、低レイヤ・計算基盤からクラウド・Webまで自走開拓するエンジニアのポートフォリオ。`}
 >
   <Hero />
   <WorksGrid />

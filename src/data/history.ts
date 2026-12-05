@@ -3,6 +3,8 @@
  * Gitコミットログ、ブランチ、PRマージ、関連Issueのデータモデルを一元管理する。
  */
 
+import { profile } from './profile';
+
 /**
  * プロフィール基本情報のインターフェース。
  */
@@ -153,10 +155,10 @@ export interface TimelineCommitItem {
  * プロフィール基本スペックデータ。
  */
 export const historyProfile: HistoryProfile = {
-  handle: 'MI-1222',
-  affiliation: '東京科学大学(旧 東京工業大学) 在学',
-  credentials: ['応用情報技術者試験(AP)'],
-  systemStatus: 'NOMINAL // REPOSITORY_ONLINE',
+  handle: profile.handle,
+  affiliation: profile.affiliation,
+  credentials: profile.credentials,
+  systemStatus: profile.systemStatus,
 };
 
 /**

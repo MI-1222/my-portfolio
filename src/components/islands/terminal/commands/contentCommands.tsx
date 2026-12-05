@@ -1,6 +1,7 @@
 import type { CommandDefinition, CommandContext } from '../types';
 import { projects } from '../../../../data/projects';
 import { timelineCommits } from '../../../../data/history';
+import { profile } from '../../../../data/profile';
 
 /**
  * プロジェクト・経歴・プロフィールなどのコンテンツ系コマンド群。
@@ -16,11 +17,9 @@ export const contentCommands: CommandDefinition[] = [
         node: (
           <div class="space-y-1.5 py-1 text-xs">
             <div class="text-sm font-bold tracking-wide text-accent-cyan">
-              MI-1222 | Systems, Cloud & Developer Experience Engineer
+              {profile.handle} | {profile.role}
             </div>
-            <div class="text-text-secondary">
-              東京科学大学 (旧 東京工業大学) 所属。
-            </div>
+            <div class="text-text-secondary">{profile.affiliation}。</div>
             <div class="leading-relaxed text-text-primary">
               Rust による非自己回帰型推論エンジンや高精度パーサー、Go / Cloud
               Run によるマイクロサービス、Lean 4
@@ -40,7 +39,7 @@ export const contentCommands: CommandDefinition[] = [
                 Cloudflare Workers
               </span>
               <span class="rounded border border-border-subtle bg-surface px-2 py-0.5 text-text-secondary">
-                Astro 5.x
+                {profile.astroVersion}
               </span>
             </div>
             <div class="pt-1 text-[11px] text-text-muted">
@@ -315,14 +314,17 @@ export const contentCommands: CommandDefinition[] = [
                   Frontend & Edge:
                 </span>
                 <span class="text-text-primary">
-                  Astro 5.x, TypeScript, Preact, Tailwind CSS v4, WebAssembly
+                  {profile.astroVersion}, TypeScript, Preact, Tailwind CSS v4,
+                  WebAssembly
                 </span>
               </div>
               <div>
                 <span class="inline-block w-28 font-bold text-accent-green">
                   Certifications:
                 </span>
-                <span class="text-text-primary">応用情報技術者 (AP)</span>
+                <span class="text-text-primary">
+                  {profile.credentials.join(', ')}
+                </span>
               </div>
             </div>
             <div class="pt-1 text-[11px] text-text-muted">

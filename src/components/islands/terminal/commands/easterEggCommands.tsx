@@ -1,4 +1,5 @@
 import type { CommandDefinition, CommandContext } from '../types';
+import { profile } from '../../../../data/profile';
 
 /**
  * ユーモアと技術スタックの深さを表現するイースターエッグコマンド群。
@@ -13,14 +14,14 @@ export const easterEggCommands: CommandDefinition[] = [
     handler: (_args: string[], context: CommandContext) => {
       const asciiLogo = `
       /\\
-     /  \\       MI-1222 OS
+     /  \\       ${profile.handle} OS
     /\\   \\      -------------------
    /  \\   \\     OS: WebAssembly / Cloudflare Workers
   /    \\  /     Host: Apple M4 Max (Emulated)
- /  /\\  \\/      Kernel: Astro 5.x + Preact 11
+ /  /\\  \\/      Kernel: ${profile.astroVersion} + Preact 11
 /  /  \\  \\      Uptime: 2004-12-22 ~ Present
 \\ /    \\ /      Shell: mi-sh v1.0.0
- \\______/       Languages: Rust, Go, TS, Lean 4
+ \\______/       Languages: ${profile.coreLanguages.join(', ')}
                 Terminal: Interactive Web CLI [>_]
                 Theme: Cyber Minimalist Slate
 `;
@@ -164,7 +165,7 @@ export const easterEggCommands: CommandDefinition[] = [
     name: 'curl',
     description: '指定されたURLまたはリソースの内容を取得する。',
     usage: 'curl [-sL] <url|resume>',
-    subCommands: ['resume', '/api/resume', 'https://mi1222.dev'],
+    subCommands: ['resume', '/api/resume'],
     handler: (args: string[], context: CommandContext) => {
       const target = args.find((a) => !a.startsWith('-'))?.toLowerCase();
 
@@ -178,17 +179,17 @@ export const easterEggCommands: CommandDefinition[] = [
           node: (
             <div class="space-y-1 rounded border border-border-subtle bg-surface/50 p-2 py-1 font-mono text-xs">
               <div class="border-b border-border-subtle pb-1 font-bold text-accent-cyan">
-                RESUME BRIEF // MI-1222
+                RESUME BRIEF // {profile.handle}
               </div>
               <div class="text-text-secondary">
-                - Education: Institute of Science Tokyo (formerly Tokyo Tech)
+                - Education: {profile.affiliationEn}
               </div>
               <div class="text-text-secondary">
                 - Core Focus: Systems Programming, Non-autoregressive Inference,
                 Edge Workers
               </div>
               <div class="text-text-secondary">
-                - Primary Stack: Rust, Go, TypeScript, Lean 4, Astro
+                - Primary Stack: {profile.coreLanguages.join(', ')}, Astro
               </div>
               <div class="text-text-secondary">
                 - Credentials: AP (Applied Information Technology Engineer)

@@ -1,16 +1,17 @@
 import type { VirtualFile } from './types';
+import { profile } from '../../../data/profile';
 
 /** 仮想ファイルシステムに格納される静的ファイル一覧。 */
 export const VIRTUAL_FILES: Record<string, VirtualFile> = {
   'about.md': {
     name: 'about.md',
     description: 'プロフィールと設計思想の要約。',
-    content: `# MI-1222 | Profile & Engineering Focus
+    content: `# ${profile.handle} | Profile & Engineering Focus
 
-- 所属: 東京科学大学 (旧 東京工業大学)
+- 所属: ${profile.affiliation}
 - 領域: Systems Software, Cloud Edge Architecture, Formal Verification
 - 思想: 決定論的挙動、極小オーバーヘッド、型の恩恵を最大化する設計。
-- 言語: Rust, Go, TypeScript, Lean 4
+- 言語: ${profile.coreLanguages.join(', ')}
 - 探求テーマ: 非自己回帰型モデルの超低遅延推論、定理証明系による安全性の数学的保証。
 `,
   },
@@ -28,7 +29,7 @@ MI-1222 Technical Matrix
 
 [Web & Cloud Platform]
 - Cloudflare: Workers, D1, R2, Pages (Edge-native SSG/SSR)
-- Astro 5.x: Content-driven Architecture, Zero-JS by default
+- ${profile.astroVersion}: Content-driven Architecture, Zero-JS by default
 - TypeScript & Tailwind CSS v4: Strict Type Safety & Token Design
 
 [Engineering Standards]
@@ -38,8 +39,8 @@ MI-1222 Technical Matrix
   'contact.txt': {
     name: 'contact.txt',
     description: '公開連絡先とリポジトリリンク。',
-    content: `[GitHub] https://github.com/MI-1222
-[Portfolio] https://mi-1222.com (or current origin)
+    content: `[GitHub] ${profile.githubUrl}
+[Portfolio] ${profile.portfolioOriginLabel}
 [Interactive] Use Command Palette (⌘K) or Terminal ([>_]) for fast navigation.
 `,
   },
