@@ -67,6 +67,20 @@ export interface ProjectItem {
 }
 
 /**
+ * `/projects/<slug>` 形式の内部リンクからスラッグを抽出する。
+ * クエリ文字列・ハッシュ・末尾スラッシュを除去し、対象外のリンクの場合は `null` を返す。
+ */
+export function extractProjectSlug(link?: string): string | null {
+  if (!link || !link.startsWith('/projects/')) {
+    return null;
+  }
+  const withoutPrefix = link.slice('/projects/'.length);
+  const pathOnly = withoutPrefix.split(/[?#]/, 1)[0] ?? '';
+  const slug = pathOnly.replace(/\/+$/, '');
+  return slug || null;
+}
+
+/**
  * 全制作物および看板作品のリスト。
  * 配列先頭に3大看板作品を配置し、続いて各カテゴリの通常作品を展開する。
  */

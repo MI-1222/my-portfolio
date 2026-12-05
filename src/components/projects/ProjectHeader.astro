@@ -26,8 +26,8 @@ interface Props {
   status: 'OSS' | 'RESEARCH' | 'INTERNAL' | 'PLANNING';
   /** テーマアクセントカラー。 */
   accent: 'cyan' | 'green' | 'coral' | 'purple';
-  /** 初回公開日。 */
-  publishedAt: Date;
+  /** 初回公開日(準備中ページでは省略可能)。 */
+  publishedAt?: Date;
   /** 最終更新日。 */
   updatedAt?: Date;
   /** 関連技術スタックタグ一覧。 */
@@ -88,6 +88,7 @@ const accentBorderMap = {
   coral: 'border-accent-coral/30 text-accent-coral',
   purple: 'border-accent-purple/30 text-accent-purple',
 };
+const displayDate = updatedAt || publishedAt;
 ---
 
 <header class="border-b border-border-subtle pb-10 pt-6">
@@ -104,7 +105,9 @@ const accentBorderMap = {
       <span>SYS.SPEC //</span>
       <span class="text-text-secondary uppercase">{status}</span>
       <span>//</span>
-      <span>REV.{formatDate(updatedAt || publishedAt)}</span>
+      <span>
+        {displayDate ? `REV.${formatDate(displayDate)}` : 'DRAFT (WIP)'}
+      </span>
     </div>
   </div>
 

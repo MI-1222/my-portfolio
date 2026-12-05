@@ -1,7 +1,7 @@
 ---
 /**
  * 制作物詳細(技術仕様解説)の動的ルーティングページ。
- * 2カラム・エディトリアルレイアウト、HUDヘッダー、Sticky目次を提供する。
+ * 本記事(MDX)の2カラム・エディトリアルレイアウトと、記事未執筆の制作物向け準備中ページを提供する。
  */
 import { getCollection, render } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
@@ -9,10 +9,16 @@ import Layout from '../../layouts/Layout.astro';
 import Container from '../../components/common/Container.astro';
 import ProjectHeader from '../../components/projects/ProjectHeader.astro';
 import TableOfContents from '../../components/projects/TableOfContents.astro';
+import GitHubIcon from '../../components/svg/GitHubIcon.astro';
+import OpenInNewSvg from '../../components/svg/OpenInNew.astro';
+import {
+  extractProjectSlug,
+  projects as catalogProjects,
+  type ProjectItem,
+} from '../../data/projects';
 import 'katex/dist/katex.min.css';
 
-/** 全制作物の静的パス一覧と前後ナビゲーションプロパティを生成する。 */
-/** 全制作物の静的パス一覧と前後ナビゲーションプロパティを生成する。 */
+/** 全制作物の静的パス一覧と前後ナビゲーション・準備中フォールバックプロパティを生成する。 */
 export async function getStaticPaths() {
   const allProjects = await getCollection('projects');
 
@@ -20,119 +26,296 @@ export async function getStaticPaths() {
     (a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime(),
   );
 
-  return sorted.map((project, index) => {
+  const articleIds = new Set(sorted.map((entry) => entry.id));
+  const seenWipSlugs = new Set<string>();
+
+  const articlePaths = sorted.map((project, index) => {
     const prevProject = index > 0 ? sorted[index - 1] : null;
     const nextProject = index < sorted.length - 1 ? sorted[index + 1] : null;
 
     return {
       params: { slug: project.id },
       props: {
+        kind: 'article' as const,
         project,
         prevProject,
         nextProject,
+        publishedArticles: sorted,
       },
     };
   });
+
+  const wipPaths = catalogProjects
+    .map((item) => {
+      const slug = extractProjectSlug(item.link);
+      if (!slug || articleIds.has(slug) || seenWipSlugs.has(slug)) {
+        return null;
+      }
+      seenWipSlugs.add(slug);
+      return {
+        params: { slug },
+        props: {
+          kind: 'wip' as const,
+          slug,
+          wipProject: item,
+          publishedArticles: sorted,
+        },
+      };
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+
+  return [...articlePaths, ...wipPaths];
 }
 
-/** 記事詳細ページのプロパティ定義。 */
-interface Props {
+/** 本記事ページ用のプロパティ定義。 */
+interface ArticleProps {
+  /** ページ種別(本記事)。 */
+  kind: 'article';
   /** 現在表示中の記事データ。 */
   project: CollectionEntry<'projects'>;
   /** 前の記事データ(存在する場合)。 */
   prevProject: CollectionEntry<'projects'> | null;
   /** 次の記事データ(存在する場合)。 */
   nextProject: CollectionEntry<'projects'> | null;
+  /** 公開済み記事一覧。 */
+  publishedArticles: CollectionEntry<'projects'>[];
 }
 
-const { project, prevProject, nextProject } = Astro.props;
-const { Content, headings } = await render(project);
+/** 準備中ページ用のプロパティ定義。 */
+interface WipProps {
+  /** ページ種別(準備中)。 */
+  kind: 'wip';
+  /** URL スラッグ。 */
+  slug: string;
+  /** 準備中対象の制作物メタデータ。 */
+  wipProject: ProjectItem;
+  /** 公開済み記事一覧。 */
+  publishedArticles: CollectionEntry<'projects'>[];
+}
+
+/** 記事詳細ページのプロパティ定義。 */
+type Props = ArticleProps | WipProps;
+
+const props = Astro.props;
+const isWip = props.kind === 'wip';
+
+const renderedArticle =
+  props.kind === 'article' ? await render(props.project) : null;
+
+const pageTitle = isWip
+  ? `${props.wipProject.title} (準備中) | MI-1222`
+  : `${props.project.data.title} | MI-1222`;
+
+const pageDescription = isWip
+  ? props.wipProject.summary
+  : props.project.data.summary;
 ---
 
-<Layout
-  title={`${project.data.title} | MI-1222`}
-  description={project.data.summary}
->
+<Layout title={pageTitle} description={pageDescription} noindex={isWip}>
   <main class="py-10 sm:py-16">
     <Container size="default">
-      <ProjectHeader
-        title={project.data.title}
-        subtitle={project.data.subtitle}
-        categoryLabel={project.data.categoryLabel}
-        status={project.data.status}
-        accent={project.data.accent}
-        publishedAt={project.data.publishedAt}
-        updatedAt={project.data.updatedAt}
-        tags={project.data.tags}
-        metrics={project.data.metrics}
-        githubUrl={project.data.githubUrl}
-        demoUrl={project.data.demoUrl}
-        verifiedVersions={project.data.verifiedVersions}
-        cliCommand={project.data.cliCommand}
-      />
+      {props.kind === 'article' ? (
+        <ProjectHeader
+          title={props.project.data.title}
+          subtitle={props.project.data.subtitle}
+          categoryLabel={props.project.data.categoryLabel}
+          status={props.project.data.status}
+          accent={props.project.data.accent}
+          publishedAt={props.project.data.publishedAt}
+          updatedAt={props.project.data.updatedAt}
+          tags={props.project.data.tags}
+          metrics={props.project.data.metrics}
+          githubUrl={props.project.data.githubUrl}
+          demoUrl={props.project.data.demoUrl}
+          verifiedVersions={props.project.data.verifiedVersions}
+          cliCommand={props.project.data.cliCommand}
+        />
+      ) : (
+        <ProjectHeader
+          title={props.wipProject.title}
+          subtitle={props.wipProject.subtitle}
+          categoryLabel={props.wipProject.categoryLabel}
+          status={props.wipProject.status}
+          accent={props.wipProject.accent}
+          tags={props.wipProject.tags}
+          metrics={props.wipProject.metrics}
+          githubUrl={props.wipProject.githubUrl}
+        />
+      )}
 
-      <div class="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-12">
-        <div class="min-w-0 lg:col-span-8">
-          <article class="prose max-w-none">
-            <Content />
-          </article>
+      {props.kind === 'article' && renderedArticle ? (
+        <div class="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-12">
+          <div class="min-w-0 lg:col-span-8">
+            <article class="prose max-w-none">
+              <renderedArticle.Content />
+            </article>
 
-          <nav
-            class="mt-16 flex flex-col gap-4 border-t border-border-subtle pt-8 sm:flex-row sm:items-center sm:justify-between font-mono text-xs"
-            aria-label="前後のナビゲーション"
-          >
-            {prevProject ? (
-              <a
-                href={`/projects/${prevProject.id}`}
-                class="group flex flex-col gap-1 rounded-lg border border-border-subtle bg-surface p-4 transition-colors hover:border-border-strong sm:max-w-[48%]"
-              >
-                <span class="text-text-muted transition-transform group-hover:-translate-x-1">
-                  ← PREV DOSSIER
-                </span>
-                <span class="font-bold text-text-primary group-hover:text-accent-cyan truncate">
-                  {prevProject.data.title}
-                </span>
-              </a>
-            ) : (
-              <div class="hidden sm:block" />
-            )}
-
-            {nextProject ? (
-              <a
-                href={`/projects/${nextProject.id}`}
-                class="group flex flex-col items-end gap-1 rounded-lg border border-border-subtle bg-surface p-4 transition-colors hover:border-border-strong sm:max-w-[48%]"
-              >
-                <span class="text-text-muted transition-transform group-hover:translate-x-1">
-                  NEXT DOSSIER →
-                </span>
-                <span class="font-bold text-text-primary group-hover:text-accent-cyan truncate text-right">
-                  {nextProject.data.title}
-                </span>
-              </a>
-            ) : (
-              <div class="hidden sm:block" />
-            )}
-          </nav>
-
-          <div class="mt-8 border-t border-border-subtle/40 pt-6 text-center font-mono text-xs">
-            <a
-              href="/#works"
-              class="inline-flex items-center gap-2 text-text-secondary transition-colors hover:text-accent-cyan"
+            <nav
+              class="mt-16 flex flex-col gap-4 border-t border-border-subtle pt-8 font-mono text-xs sm:flex-row sm:items-center sm:justify-between"
+              aria-label="前後のナビゲーション"
             >
-              <span>← Back to Index of Works</span>
-            </a>
-          </div>
-        </div>
+              {props.prevProject ? (
+                <a
+                  href={`/projects/${props.prevProject.id}`}
+                  class="group flex flex-col gap-1 rounded-lg border border-border-subtle bg-surface p-4 transition-colors hover:border-border-strong sm:max-w-[48%]"
+                >
+                  <span class="text-text-muted transition-transform group-hover:-translate-x-1">
+                    ← PREV DOSSIER
+                  </span>
+                  <span class="truncate font-bold text-text-primary group-hover:text-accent-cyan">
+                    {props.prevProject.data.title}
+                  </span>
+                </a>
+              ) : (
+                <div class="hidden sm:block" />
+              )}
 
-        <aside class="hidden lg:col-span-4 lg:block">
-          <TableOfContents headings={headings} />
-        </aside>
-      </div>
+              {props.nextProject ? (
+                <a
+                  href={`/projects/${props.nextProject.id}`}
+                  class="group flex flex-col items-end gap-1 rounded-lg border border-border-subtle bg-surface p-4 transition-colors hover:border-border-strong sm:max-w-[48%]"
+                >
+                  <span class="text-text-muted transition-transform group-hover:translate-x-1">
+                    NEXT DOSSIER →
+                  </span>
+                  <span class="truncate text-right font-bold text-text-primary group-hover:text-accent-cyan">
+                    {props.nextProject.data.title}
+                  </span>
+                </a>
+              ) : (
+                <div class="hidden sm:block" />
+              )}
+            </nav>
+
+            <div class="mt-8 border-t border-border-subtle/40 pt-6 text-center font-mono text-xs">
+              <a
+                href="/#works"
+                class="inline-flex items-center gap-2 text-text-secondary transition-colors hover:text-accent-cyan"
+              >
+                <span>← Back to Index of Works</span>
+              </a>
+            </div>
+          </div>
+
+          <aside class="hidden lg:col-span-4 lg:block">
+            <TableOfContents headings={renderedArticle.headings} />
+          </aside>
+        </div>
+      ) : (
+        <div class="mt-12 space-y-10">
+          <section
+            aria-label="記事準備中の案内"
+            class="relative overflow-hidden rounded-xl border border-border-subtle bg-surface/80 p-6 shadow-xl backdrop-blur-md sm:p-10"
+          >
+            <div
+              class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(var(--color-border-subtle)_1px,transparent_1px)] bg-size-[16px_16px] opacity-20"
+              aria-hidden="true"
+            />
+
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle/80 pb-4 font-mono text-xs">
+              <div class="flex items-center gap-2 text-accent-cyan">
+                <span class="inline-block size-2 rounded-full bg-accent-cyan animate-pulse" />
+                <span>DOSSIER_STATUS: IN_PREPARATION</span>
+              </div>
+              <span class="text-text-muted">STAGE: DRAFTING_SPEC</span>
+            </div>
+
+            <div class="space-y-4">
+              <h2 class="font-mono text-xl font-bold tracking-tight text-text-primary sm:text-2xl">
+                技術解説記事は現在準備中です
+              </h2>
+              <p class="max-w-3xl text-sm leading-relaxed text-text-secondary sm:text-base">
+                {props.wipProject.summary}
+              </p>
+              {props.wipProject.architectureHighlight && (
+                <p class="max-w-3xl rounded-lg border border-border-subtle bg-canvas/70 px-4 py-3 font-mono text-xs text-text-secondary">
+                  <span class="text-accent-green">CORE_NOTE // </span>
+                  {props.wipProject.architectureHighlight}
+                </p>
+              )}
+
+              <div class="rounded-lg border border-border-subtle bg-canvas/90 p-4 font-mono text-xs text-text-secondary">
+                <div class="space-y-1.5 leading-relaxed">
+                  <p>
+                    <span class="text-accent-cyan">$</span>{' '}
+                    {`cat /projects/${props.slug}.mdx`}
+                  </p>
+                  <p class="text-accent-cyan">
+                    STATUS: 200 OK (Temporary Preview / WIP)
+                  </p>
+                  <p class="text-text-muted">
+                    &gt; Message:
+                    詳細な設計解説と検証記録を執筆中です。ソースコードは GitHub
+                    リポジトリにて参照できます。
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-4 pt-2 font-mono text-xs">
+                {props.wipProject.githubUrl && (
+                  <a
+                    href={props.wipProject.githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-2 rounded-lg bg-text-primary px-5 py-2.5 font-semibold text-canvas transition-opacity hover:opacity-90"
+                  >
+                    <span class="size-4">
+                      <GitHubIcon />
+                    </span>
+                    <span>View Source on GitHub</span>
+                    <span class="size-3">
+                      <OpenInNewSvg />
+                    </span>
+                  </a>
+                )}
+                <a
+                  href="/#works"
+                  class="inline-flex items-center gap-2 rounded-lg border border-border-subtle bg-surface px-4 py-2.5 font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-subtle"
+                >
+                  <span>← Back to Index of Works</span>
+                </a>
+              </div>
+            </div>
+          </section>
+
+          {props.publishedArticles.length > 0 && (
+            <section aria-label="公開中の技術解説記事" class="space-y-4">
+              <div class="flex items-center gap-2 font-mono text-xs text-text-muted">
+                <span>AVAILABLE DOSSIERS //</span>
+                <span>公開中の技術解説記事</span>
+              </div>
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {props.publishedArticles.map((article) => (
+                  <a
+                    href={`/projects/${article.id}`}
+                    class="group flex flex-col justify-between gap-2 rounded-lg border border-border-subtle bg-surface p-5 transition-colors hover:border-border-strong"
+                  >
+                    <div class="space-y-1.5">
+                      <div class="flex items-center justify-between font-mono text-[11px] text-text-muted">
+                        <span>{article.data.categoryLabel}</span>
+                        <span class="text-accent-cyan transition-transform group-hover:translate-x-0.5">
+                          READ →
+                        </span>
+                      </div>
+                      <h3 class="text-base font-bold text-text-primary group-hover:text-accent-cyan">
+                        {article.data.title}
+                      </h3>
+                      <p class="line-clamp-2 text-xs leading-relaxed text-text-secondary">
+                        {article.data.subtitle}
+                      </p>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      )}
     </Container>
   </main>
 </Layout>
 
-<script>
+{!isWip && <script>
   import { renderMermaidElement } from '../../lib/mermaid';
 
   /** 記事内の Mermaid コードブロックを Pele コンポーネントへ置換描画する。 */
@@ -175,4 +358,4 @@ const { Content, headings } = await render(project);
   // 初回ロードおよび Astro ページ遷移時に描画する。
   renderArticleMermaidCharts();
   document.addEventListener('astro:page-load', renderArticleMermaidCharts);
-</script>
+</script>}
