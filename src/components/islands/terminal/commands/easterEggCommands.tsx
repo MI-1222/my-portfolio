@@ -6,6 +6,7 @@ import type { CommandDefinition, CommandContext } from '../types';
 export const easterEggCommands: CommandDefinition[] = [
   {
     name: 'neofetch',
+    aliases: ['sysinfo'],
     description: 'システム情報とASCIIアートロゴを表示する。',
     usage: 'neofetch',
     subCommands: ['--short'],
@@ -32,16 +33,6 @@ export const easterEggCommands: CommandDefinition[] = [
           </div>
         ),
       });
-    },
-  },
-  {
-    name: 'sysinfo',
-    description:
-      'システム構成とランタイム情報を表示する (neofetchのエイリアス)。',
-    usage: 'sysinfo',
-    handler: (args: string[], context: CommandContext) => {
-      const neofetch = easterEggCommands.find((c) => c.name === 'neofetch');
-      neofetch?.handler(args, context);
     },
   },
   {

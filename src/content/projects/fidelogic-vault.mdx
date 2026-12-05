@@ -1,0 +1,538 @@
+---
+title: 'fidelogic-vault: Wasm全入力の安全性を夢見て、4層の境界にたどり着くまで'
+subtitle: 'Rocq証明・Rust実装・WAT逆アセンブル検査と、手放した機能たちの記録'
+category: 'systems'
+categoryLabel: 'Systems & Foundations / Security'
+status: 'OSS'
+accent: 'cyan'
+publishedAt: '2026-12-05'
+updatedAt: '2026-12-05'
+tags:
+  - 'Rocq'
+  - 'Rust'
+  - 'WebAssembly'
+  - 'Zero-Knowledge'
+  - 'Formal Verification'
+summary: 'Wasmへの全入力に対する安全性証明を目指して始まったゼロ知識暗号化Vault基盤。空虚な証明, メモリ残留, 最適化とのいたちごっこを経て、4層の信頼境界と「保証しないこと」の地図を描くまでの設計判断と敗北の記録。'
+githubUrl: 'https://github.com/MI-1222/fidelogic-vault'
+demoUrl: '/playground/fidelogic-vault/'
+metrics:
+  - label: 'Vault Wasm Size'
+    value: '138.5 KiB (53.2 KiB br)'
+  - label: 'Audited Theorems'
+    value: '354'
+  - label: 'Rust / SDK Tests'
+    value: '1,051 / 1,751'
+  - label: 'Verified Target'
+    value: 'v0.2.0-beta.1'
+verifiedVersions:
+  - 'v0.2.0-beta.1 / Rocq 9.3.0 / Rust (no_std)'
+cliCommand: 'projects fidelogic-vault'
+searchKeywords:
+  - 'fidelogic-vault'
+  - 'rocq'
+  - 'coq'
+  - 'rust'
+  - 'wasm'
+  - 'zero-knowledge'
+---
+
+import TerminalRunner from '../../components/projects/TerminalRunner.astro';
+import InteractiveTabs from '../../components/projects/InteractiveTabs.astro';
+import Callout from '../../components/projects/Callout.astro';
+import ArchifyDiagram from '../../components/projects/ArchifyDiagram.astro';
+
+`fidelogic-vault`は、ブラウザ上だけで秘密メモや鍵を守るゼロ知識暗号化Vault基盤だ。
+設計の看板だけを並べるとやたら強い。
+定理証明器Rocqでの形式検証, `no_std`のRustコア, `wasm-opt -Oz` 通過後のWAT逆アセンブル検査, 実行後の線形メモリ全走査 の4段構えになっている。
+
+...と強気なスペックを並べた直後で恐縮だが、先に白状しておく。
+**嘘は言ってない、ただ全部を証明したとは言っていない(ここ重要)**。
+公理監査を通したはずのRocqのモデルにはRust実装に存在しない仮定が残ったし、DSE検査を通ったはずの本番メモリからは秘密鍵がそのまま見つかったし、
+最適化器の挙動や検査スクリプトのバグでは何度もコケた。
+
+この記事はWasmへの全入力を形式検証で保証しようとして壁にぶつかった人間が、
+理想を少しずつ手放しながら「どこまでが証明で、どこからがテストと割り切りなのか」の4層の境界線を引き直すまでの記録である。
+厳密な仕様や定理の全一覧はリポジトリの[`docs/`](https://github.com/MI-1222/fidelogic-vault/tree/main/docs)へ、実機を触って壊す体験はPlaygroundへ逃がしたので、
+ここでは設計判断と失敗の経緯を気楽に追っていこう。
+
+<TerminalRunner
+  command="fidelogic-vault --audit"
+  label="CI監査ゲート (Rocq 354定理 + WAT逆アセンブル検査) をターミナルで再現"
+  description="v0.2.0-beta.1 時点の公理監査と DSE / DCE / 定数時間チェック出力"
+  disclaimer="※ ブラウザ上の対話型ターミナルによるCI検証ログの再現シミュレーションです(ローカル環境での実バイナリ実行ではありません)。"
+/>
+
+<Callout type="tip" title="講釈の前に、実機で殴って壊してみたい方へ">
+
+長い背景を読む前に手元で触ってみたい場合は、<a href="/playground/fidelogic-vault/" data-astro-reload>fidelogic-vault Playground</a> へどうぞ。
+配布中の`v0.2.0-beta.1` (`vault.wasm`)をブラウザ上で動かし、L1〜L4攻撃による改ざんやタイミング差の検証, 施錠後の線形メモリ走査リプレイ をそのまま試せます。
+
+</Callout>
+
+## 01 // なぜ作ったか: Wasm全入力の安全性証明という夢と、Rust沼への脱線
+
+最初のきっかけは、AIがLeanで数学の難問を次々に解いている最近の流行や、[`theorem-labs/oss-verify-proofs`](https://github.com/theorem-labs/oss-verify-proofs)のような取り組みへの純粋な興味だった。
+任意の入力に対してソフトウェアの安全性を数学的に証明しきる、そのアプローチに憧れてしまったのである。
+
+ちなみに、まさにこの構想を思いついたタイミングで「そもそもAIに形式証明を書かせる道具から作ろう」と欲張った結果、エージェント向けスキル集の [`MI-1222/rocq-ltac-skills`](https://github.com/MI-1222/rocq-ltac-skills) と [`MI-1222/lean4-skills`](https://github.com/MI-1222/lean4-skills) まで同時に作り始めてしまった。
+本リポジトリのRocq証明も手元に置いた`rocq-ltac-skills`をフル稼働させて書いている。
+どちらも無料のOSSなので財布は一切痛まないし、AIにLeanやRocqを書かせるなら使わない手はないでしょう。
+意外と、GitHubであんまりRocqとLean4のSkills見つからなかったですよ。
+...流行っているから作ったのではありません！見当たらないから、作らざるを得なかったのです！
+
+宣伝はこの辺にして本題へ戻すと、どうせ挑むならWasmへ飛んでくるどんな入力に対しても安全性を保証できる基盤を作ってみたい。
+そして「そこまで厳密でないと困る題材」として思い浮かんだのが、パスワードのような機密情報を預かるゼロ知識暗号化Vaultだった。
+
+暗号, バイナリ形式, 状態遷移 のすべてが絡み、小さなバグが即アウトに直結する題材なら誤魔化しが効かない。
+そこでまずは`Charon`と`Aeneas`でRustのTLVパーサ(`tlv.rs`)をRocqへ抽出し、
+ラウンドトリップや全域性の証明を積み上げるところから着手した。
+実際、最初の大きなプルリクエスト(PR #1)の時点では、リポジトリ内のコード量のうち約70%をRocqが占めていた。
+このまま定理証明を主役に据えた、清く正しい形式検証プロジェクトになるはずだったのだ。
+
+...と、崇高な建前を並べてみたが、途中から正直な本音に負けた。
+**証明を書くより、Rustでゴリゴリ実装を組むほうが楽しくなってしまったのである**。
+
+端末のPTY制御, `mlock`でのメモリ保護, 時間経過でクリップボードを掃除して終了するバックグラウンドワーカー まで組み込み始める始末である。
+
+例えば`mlock`について、最初は「秘密鍵がスワップ領域へ落ちないように固定するだけ」の軽い気持ちでエージェントに振ったのだが、
+返ってきたのは「`mlock`と`munlock`はカーネルがページ単位の参照カウントを持たないため、同じページに並んだ別の鍵を解放するとロックまで道連れで外れます」という旨だった。
+結局、鍵1本ごとに`mmap`で独立した専用ページを確保し、Linuxでは`MADV_DONTDUMP`、個別抑止のAPIが無いmacOSではCLI起動時に `RLIMIT_CORE = 0` や`PT_DENY_ATTACH`まで掛けてプロセスごと固める仕組みに膨らんだ。
+何それ、そんなこともできるんだ、しないといけないんだ。
+よく分からないけどカーネルの都合ならそれでいいやと頷いた結果、ただ鍵を固定するだけの話がOS別の重装備へ化けてしまった。
+
+ファイルの保存処理も似たような調子だった。
+保存の途中で強制終了してもVaultが壊れないことを確かめるため、エージェントの提案で`failpoint`機構まで組み込むことになった。
+`after-lock`, `partial-temp-write`, `before-rename` の各地点で実行ファイル自身を一時停止させ、待機中に外からテストが`SIGKILL`を撃ち込んでファイルとロックの無事を確かめる。
+テストのために自作CLIへ専用の停止ポイントを仕込む発想には面食らったが、強制終了を実測で潰せるなら文句はない。
+
+しかも現実的な壁もすぐに見えてきた。
+外部の暗号クレート, `unsafe`を含むWasm境界, `wasm-opt -Oz` の最適化器 まで丸ごとRocqに抽出して、単一の証明で縛り切るのはさすがに無茶がある。
+
+気がつけば、`v0.2.0-beta.1`時点のコード比率はRustが約62%, ブラウザSDKのTypeScriptが約20%, 肝心のRocqは約13%まで縮んでいた。
+もはや証明コードよりTypeScriptのほうが多い。なんでさ。
+認めたくないものだな、自分自身の、若さ故の過ちというものを...などと気取ってみたくもなるが、単に実装が楽しくて寄り道しただけなので許してほしい。
+
+Wasmへの全入力を証明で保証する夢は、こうして早々に折れた。
+では、全部を証明できない代わりに、どこをRocqで固め、どこからを Rustのテスト, Wasm逆アセンブル検査, 実測 で繋ぎ止めるのか。
+その現実解として引き直したのが、次に示す4層の境界線である。
+(これ、ただ普通に堅牢なRustプロジェクトを目指しているだけなのでは？気づかないふりをする。)
+
+## 02 // 「証明済み」の 4 つの層と信頼の境界
+
+単一の証明で丸ごと縛るのが無理なら、責務を4つの層に切り分けてそれぞれ最強の道具を当てればいい。
+Rocqの定理, Rustのテスト, Wasmの静的検査, 線形メモリの走査 という4段構えの防衛ラインを組めば死角はゼロである。
+まさに鉄壁の布陣だ(という建前にしておく)。
+
+<ArchifyDiagram
+  src="/diagrams/fidelogic-vault/trust-layers.html"
+  title="fidelogic-vault 信頼境界と検証の 4 層アーキテクチャ"
+  subtitle="Rocq モデル (354 定理)・Rust テスト・WAT 静的検査・線形メモリ走査の連結と非保証境界"
+  height="680px"
+/>
+
+もっとも、「4つの層で検証している」と胸を張る前に、各層が何を見ていて、**層のあいだにどんな溝があるか**を白状しておかねばならない。
+実はこれらの層は自動で1本に繋がっているわけではなく、人間とテストが力技のバケツリレーで隙間を繋いでいる。
+
+1. **Rocqの定理 (監査済み354件)**:
+   [`audited_theorems.json`](https://github.com/MI-1222/fidelogic-vault/blob/main/proofs/audited_theorems.json) に登録された354件の定理と補題が、状態遷移やTLV解析の数学的性質を証明する。
+   ただしここが一番の落とし穴である。`Charon`と`Aeneas`でRustの`tlv.rs`から自動抽出しているのはわずか8関数(`FidelogicCore.v`)だけなんです。残りの `EnvelopeFsm.v`, `HandleTableFsm.v`, `TimedHandleTableFsm.v`, `PrecisProfile.v`, `NonInterference.v`, ... はすべて**手書きモデル**である。
+   つまりRocqの証明が通ったところで、そのモデルが本当にRust実装と一致しているかは定理だけでは一切分からない。
+   任意の構造のプロジェクトについて、立てる定理が正しいことを証明するツールがあるはずないよね。
+2. **Rustのテスト (1,051件 + ゴールデンベクタ + プロパティテスト)**:
+   Rocqの手書きモデルとRust実装のあいだに空いた深い溝を埋めるのがこの層だ。
+   Rocqモデルと共有するゴールデンベクタ(モデル上で入力と期待出力の一致を確かめた正解データ集)をRustテストに読み込ませて実装の出力と突き合わせ、ベクタから漏れる入力空間はプロパティテスト(`proptest`)で総当たり気味に突き続ける。
+   スマートな自動連携などではなく、完全に手作業と物量の橋渡しである。
+3. **Wasmの静的逆アセンブル検査 (`wasm-opt -Oz` 後のWAT)**:
+   Rustのテストが通っても、コンパイラと`wasm-opt -Oz`は良かれと思って「このゼロ埋め、あとで読まないから消しておきますね」とセキュリティ処理を勝手に消し飛ばしてくる。
+   そこで最適化後のバイナリを`wasm2wat`で逆アセンブルし、ゼロ消去の生存(DSE), ダミー演算の残存(DCE), 照合処理の定数時間性, 浮動小数点命令の禁止, 命令セット, エクスポート許可リスト のCI検査で睨みを利かせる。
+4. **線形メモリの走査 (実実行後の残留チェック)**:
+   生成された命令列を静的にチェックするだけでは、外部の暗号ライブラリが裏で一時的に使った作業領域(ヒープや 64 KiB のスタック上のコピー)までは見切れない。
+   最後は本番用のプログラム(`vault.wasm`と TypeScript SDK)を実際に動かし、Vaultを閉じて片付ける直前に、使っていたメモリ領域の端から端まで パスワード, 秘密鍵 の断片が残っていないか実測でチェックする(終了直前のWasm線形メモリ全走査)。
+
+さらにその外側を包むのが TypeScript SDK (WasmのSRI検証, Workerの隔離と破棄, 自動施錠, 厳しいCSP下の実ブラウザ動作 をテストで確認)だ。
+最初は「引数は`Uint8Array`で受け取ればいいや」くらいの軽い気持ちだったのだが、ここでもエージェントが独自ESLintルール(`no-unlisted-string`)まで提案してきた。
+後からゼロ上書きできない`string`型をプロジェクトから締め出すには、そこまで固めた方がいいらしい(そうかな...そうかも...)。
+型注釈の省略や`any`はもちろん、許可リスト外の`string`型や `TextDecoder`, `JSON.stringify`, `normalize`, `subtle` の呼び出しまでlintで禁止している(ソース側のコメントによる無効化も不可)。
+...とSDK層までは妙に気合を入れて固めたが、そのまた外側の JSアプリ層, DOM, ブラウザのJIT機械語, CPUの投機的実行 については、**完全に保証範囲外**となる。(そこはアプリ側のCSPや Trusted Types 次第です。知ったこっちゃありません。)
+どの性質をどの層で確かめ、何を切り捨てたかの厳密な境界表は [`docs/assurance-scope.md`](https://github.com/MI-1222/fidelogic-vault/blob/main/docs/assurance-scope.md) にすべて逃がしており、各層の効き目はPlaygroundの保証マトリクスでそのまま触って確かめられる。
+
+理論のRocq, 橋渡しのRust, 最適化監視のWAT, 実測のメモリ走査 の4層。
+数理モデルから本番バイナリのメモリ末端まで、隙間だらけのところをテストとCIで無理やり縫い合わせ、ついに鉄壁の監視網が完成した。**勝ったッ！第2章完！**
+
+ほーお、それでだれがこの「完全な証明」のかわりをつとめるんだ？まさか、その隙間だらけのバケツリレーのわけはないよな？
+
+はい、バケツリレーの繋ぎ目はそう甘くないです。
+100円のバケツみたいに盛大に穴が開けば確かに見通しは良好だが、お日様をたくさん描いたところで穴は塞がらない。
+待っていたのは **証明は通ったのに実装側にその関数が存在しなかった虚無**, **DSE検査を難なくパスしたはずの本番メモリに秘密鍵が平然と生き残っていた悪夢** という、何もうまく行かなくなって下を向きたくなる現実ばかりだった。
+次の章でたっぷり懺悔しよう。
+
+## 03 // 空虚な証明と、本番メモリに生き残った鍵たち
+
+### 3.1 空虚な証明と「そもそも実装に無い」という二段オチ
+
+まずはRocqのモデル側でやらかした、「証明は通ったのに、現実を1ミリも守っていなかった」話から告白する。
+
+暗号化Vaultの情報流モデルである `NonInterference.v` には `pad_to_bucket_equal` という補題が置かれていた。
+見直してみたら、初期の主張はこういう代物だった。
+
+「パディング後の長さが一致するならば、パディング後の長さは一致する(`exact H.`)。」
+
+同じ値なら同じ値に決まっている。
+こんなものを証明済み定理のカウントに混ぜて涼しい顔をしていたのだから、頭を抱えるしかない。
+慌ててコミット `e695a65` で「同じバケット区間 `(k * bucket_size, (k + 1) * bucket_size]` に収まるならパディング長が一致する」という本来の導出へ書き直したのだが、悲劇はここで終わらなかった。
+
+あとになって証明とRust実装を真面目に突き合わせたところ、
+そもそもモデル側で長さ隠蔽を抽象化するために置いていた `pad_to_bucket`自体が、**Rustのv1実装に存在しなかった**のである。
+...っておい、前提の関数が実装に無いじゃねえか。
+モデルの上では「バケット境界に揃えたから長さは漏れない」と優雅に証明が通るのに、現実のRust実装は平文の長さに近いサイズをそのまま吐き出す。
+さすがにこれは誤魔化せないと思い直し、証明を盛る方向は諦めて [`docs/assurance-scope.md`](https://github.com/MI-1222/fidelogic-vault/blob/main/docs/assurance-scope.md) と定理コメントに「Rustの実装にバケットパディングは無く、長さの隠蔽は保証しない」と正直に白状した。
+
+この手の「理論の仮定が現実と噛み合っていない」穴は他にも転がっていた。
+
+<div class="overflow-x-auto">
+
+| 箇所                | 当初の建前                         | 現実のギャップ                                                                    |
+| :------------------ | :--------------------------------- | :-------------------------------------------------------------------------------- |
+| `NonInterference.v` | パディング後の非干渉性を証明済み   | `pad_to_bucket` がRust実装に無く、長さの一致を前提にするだけ                      |
+| `TlvTotality.v`     | 任意のバイト列に対する解析の全域性 | 部品解析が失敗しない未証明の前提(`tlv_deserializer_non_failure_env`)依存          |
+| `audit_axioms.py`   | CIで354定理の公理依存を自動監査    | 承認済み公理も使うと、検査を無効化した定義への依存を見逃していた(`de57440`で修正) |
+
+</div>
+
+しかも `audited_theorems.json` (354件)の外には未登録の補題も残っているし、自動抽出(`FidelogicCore.v`)が直接結ぶのも`tlv.rs`の8関数だけだ。
+(まるで成長していない...)
+完璧な形式検証を夢見ていたはずが、気づけば「前提条件でガードした理想の世界」を磨くばかりで、肝心の実装にはもっと生々しい問題が転がっていた。
+
+### 3.2 本番メモリに生き残った鍵たち: お掃除おじさんへの転落
+
+Wasm化を進める前から、スタックや外部クレートの作業領域に秘密の断片が残る懸念はずっと引っかかっていた。
+ただ、Wasmには「実行メモリが単一の線形メモリに閉じている」というテスト上の強みがある。
+そこで本番ビルドの`vault.wasm`をJS側から動かし、施錠と破棄の直後に線形メモリ全体をダンプして走査するテスト(`memory-residue.test.ts`)を書いた。
+
+すでにWATのDSE検査(`check_zeroize_dse.sh`)もRustのヒープ検査(`memory_hygiene_zeroize.rs`)も通っていたし、少しほころびが見つかれば上等で「何とでもなるはずだ!!」と走査を回した。
+ところがフタを開けてみたら、予想を遥かに上回るゴミ屋敷だった(サブキーだと!?)。
+
+最初はエントリの`Credential`の `title`, `url`, 作成途中のリカバリーコードの断片 が線形メモリからそのまま拾われ、DEKの復号に直結する3つの秘密も揃って生き残っていた。
+
+1. Slot 0 のKEK: 復号や作成の途中でスタックへ乗った一時コピー
+2. Argon2id の作業メモリ: `argon2::hash_password_into` が内部で確保した既定 46 MiB のブロック列を消さずに解放するため、末尾 1 KiB のブロックからKEKを再計算できてしまう
+3. XChaCha20 のサブキー: HChaCha20 や Poly1305 の中間鍵がそのままスタックに残留
+
+<InteractiveTabs
+  title="修正前後の対比: 空虚な定理とメモリ掃除"
+  defaultTab="rocq"
+  tabs={[
+    { id: 'rocq', label: 'Rocq: 恒等命題の修正 (e695a65)', badge: 'NonInterference.v' },
+    { id: 'rust', label: 'Rust: 作業メモリとスタック掃除 (efca96e)', badge: 'kdf.rs / lib.rs' },
+  ]}
+>
+  <div slot="rocq" class="space-y-3">
+
+```coq
+(* Before: P -> P を exact H. で通していただけ *)
+Lemma pad_to_bucket_equal : forall (bucket_size len1 len2 : nat),
+  pad_to_bucket bucket_size len1 = pad_to_bucket bucket_size len2 ->
+  pad_to_bucket bucket_size len1 = pad_to_bucket bucket_size len2.
+
+(* After (e695a65): 同一バケット区間からの導出へ修正。ただしRustに実装は無い *)
+Lemma pad_to_bucket_equal : forall (bucket_size k len1 len2 : nat),
+  (bucket_size > 0)%nat ->
+  (k * bucket_size < len1)%nat -> (len1 <= (k + 1) * bucket_size)%nat ->
+  (k * bucket_size < len2)%nat -> (len2 <= (k + 1) * bucket_size)%nat ->
+  pad_to_bucket bucket_size len1 = pad_to_bucket bucket_size len2.
+```
+
+  </div>
+  <div slot="rust" class="space-y-3">
+
+```rust
+// Before (kdf.rs): クレート内部が確保した作業メモリを消去せず解放していた
+if argon2.hash_password_into(password, salt, out).is_err() { /* ... */ }
+
+// After (efca96e): 自前で Zeroizing 確保 ＋ エクスポート終了時に 64 KiB スタック消去
+let mut blocks = ::zeroize::Zeroizing::new(alloc::vec![
+    Block::default(); argon2.params().block_count()
+]);
+if argon2.hash_password_into_with_memory(password, salt, out, &mut blocks[..]).is_err() {
+    crate::zeroize::volatile_zeroize(out);
+    return Err(CryptoError::KeyDerivationFailed);
+}
+// さらに lib.rs の with_stack_wipe で 64 KiB の局所配列を volatile_zeroize
+```
+
+  </div>
+</InteractiveTabs>
+
+こうして定理証明の理想を追い求めていたはずの私は、
+実行のたびに既定 46 MiB の作業領域を`Zeroizing`で拭き、関数から戻るたびに`with_stack_wipe`で 64 KiB (実測の最大スタック深さは約 10 KiB) のスタックに雑巾がけをし、Workerが故障した異常系でも通知前に線形メモリを丸ごとゼロで塗りつぶす、
+ただのメモリお掃除おじさんへと転落した。
+
+しかしここまで掃除しても、**CPUレジスタとWasmエンジンの内部スタックに置かれた値は、RustからもJSからも1バイトも消せない**。
+やはり「ゼロ消去の保証対象は線形メモリに限る」と正直に仕様書へ刻む羽目になった。
+
+まあでも、これでモデルの限界は書ききったし、メモリのゴミも全部掃除した。
+あとはWasmをコンパイルしてCIの静的検査を流せば、ようやく平和な日々が訪れるはずだった。
+ところが、序盤からずっと味方づらをして並走していた**CI検査スクリプト自身**が、実は最初から穴だらけの黒幕だった。次は最適化器との泥試合だ。
+
+## 04 // WAT で定数時間を検査する方式と、最適化とのいたちごっこ
+
+Wasmへの全入力を証明で監視するのは無理だった。
+ならばせめてソースコード上の処理だけでも守ろうと、`subtle`での定数時間比較や`zeroize`でのゼロ消去を律儀に書いた。
+ところがコンパイルしてみると、LLVMと `wasm-opt -Oz` が裏で善意から消去処理を消し飛ばしたり、命令を勝手に変形させたりしてくる。
+結局「吐かれた後のWAT(`wasm2wat`で逆アセンブルしたテキスト表現)をCIで直接見張り続けるしかない」という、力技の監視網を組む羽目になった。
+
+### 4.1 「犯人はCI」: 壊れていた検査スクリプト
+
+このWAT検査網、当初は頼もしい相棒のつもりで運用していた。
+しかし後から自分の検査を疑って欠陥注入テスト(わざと消去や定数時間比較を壊したバイナリを流す監査)を回したところ、**そもそも監視役のスクリプト側がバグだらけだった**ことが発覚して青ざめる。
+
+1つ目はDSE検査(`check_zeroize_dse.sh`)の1行バグだ。
+ゼロ消去のストア命令が残っているか見たあと、2つ目の判定で「呼び出し先にゼロ消去ループが無いとき」を弾くつもりだったのに、条件式に `and not matched_stores` がくっついていた。
+直前の分岐を通った時点で `matched_stores` は必ず空でない。つまり2つ目の判定は論理的に**常に偽**になり、片翼が完全に死んでいたのだ。
+
+2つ目はもっと笑えない。
+検査用ビルド(`ci-inspection`)専用の関数を指す変数名やエラー表示が検査スクリプトの中で本番のまま残っており、サマリ表示も検査用と本番の区別がない無印になっていた時期があった。
+しかも初期の配布用本番ビルド(`*_prod_opt.wasm`)には 命令セット, DSE, DCE, 定数時間 の4検査がそもそも掛かっていなかったのである。
+
+悲しい事件でしたが、これで事件解決ですね(解決してない。)。
+
+```python
+# scripts/ci/check_zeroize_dse.sh: 検査の抜本修正前に見つかった 2 つの落とし穴
+
+# 1. 直前 (if not matched_stores:) を抜けた時点で not matched_stores は常に False
+if not (target_callees & zero_loop_funcs) and not matched_stores:
+#                                         ^^^^^^^^^^^^^^^^^^^^^^ ↑コイツが犯人
+    sys.exit(1)
+
+# 2. ci-inspection 限定へ移した関数を、変数名もエラー文も本番扱い (本番ビルド自体は別修正まで未検査)
+if profile == "profile-vault":
+    prod_symbols.extend(["fidelogic_wasm_vault_encrypt", ...])
+#   ^^^^^^^^^^^^ ↑コイツも犯人 (実は ci-inspection 限定)
+```
+
+### 4.2 名前なし本番WATの逆探知と、`wasm-opt -Oz`との消耗戦
+
+慌てて配布用の本番ビルドにも4本の検査を掛けたのだが、ここから `wasm-opt -Oz` との終わらないいたちごっこが始まる。
+
+まず本番バイナリ(`--strip-debug`)には関数名が一切残らず、WAT上では `(;125;)` のような連番しか出てこない。
+おかげで検査スクリプトは`fidelogic_wasm_dealloc`の呼び出し先からゼロ消去関数を特定し、`(param i32) (result i32)` で呼び出しも制御構造も無く同じオフセットへ `i32.store8` と `i32.load8_u` を1回ずつ持つ形から `subtle` バリア関数を逆探知することを強いられた。
+
+そのうえ最適化器はまったく遠慮がない。
+呼び出し元が1つに減ると `#[inline(never)]` を平然と貫通してインライン化し(再認証のDEK比較 `deks_match` では呼び出し元を2つに保って回避した)、解錠経路に関数ポインタが混ざれば `call_indirect` が残って追跡不能エラーで落ちる(`impl FnOnce` 化で回避)、ガード付きループの `if` は早期脱出と誤認される。
+
+トドメがダミー暗号演算のDCE検査(`check_dummy_slot_dce.sh`)で踏んだ罠である。
+当初はダミー定数の先頭アドレス `i32.const <addr>` だけを文字列一致で追っていた。すると `wasm-opt` がアドレス加算をロード命令の `offset=` に畳み込んだ途端に誤って失敗し、逆に数値比較(`i32.eqz`等)に現れた同じ整数リテラルを定数参照と勘違いして素通りするバグまで見つかった。
+
+```wat
+;; scripts/ci/check_dummy_slot_dce.sh / check_constant_time.sh が追う命令形
+
+;; (1) wasm-opt の offset= 畳み込み対策: 3 種類の参照形を範囲 [start, end) で判定
+i32.const <addr>         ;; 直指定
+i32.const <base>
+*.load* offset=<delta>   ;; <base> + <delta> がダミー定数範囲内なら参照
+local.get <idx>
+*.load* offset=<delta>   ;; 動的基底時は <delta> が範囲内なら参照
+;; (直後が i32.eqz / i32.eq / i32.xor 等なら数値比較として除外)
+
+;; (2) 名前が消えた本番 WAT での subtle バリア特定 (番号 (;N;) しか無い)
+(func (;N;) (param i32) (result i32)
+  ... ;; call* / loop / block / if / br* 無し、同一オフセットの i32.store8 と i32.load8_u が各1回
+)
+```
+
+<Callout type="warning" title="WAT がきれいでも、実行時間は 1 ミリ秒も保証されない">
+
+ここまでWATを睨みつけても、静的に言えるのは「最適化後のWasmバイトコードに `br_if`, `if`, `br_table` や `f32`/`f64`, `call_indirect` が混ざっていないこと」までだ。
+ブラウザのJIT/AOTコンパイラが吐き出す ネイティブ機械語, CPUの投機的実行(`Spectre`), ネットワークやOS越しに漏れる実測実行時間 までは、Wasm側からは1ミリも制御できない。
+
+</Callout>
+
+最適化が検査をすり抜けるなら、もっと細かいWAT検査を書けばいい。検査が壊れるなら、さらに監視を増やせばいい。
+過去の自分なら迷わずそう言い張っただろうが、それは、血を吐きながら続ける、悲しいマラソンですよ...。
+守るべきエクスポートや経路を増やすたび、パターン照合も `ci-inspection` と本番ビルドの二重管理も際限なく膨らんでいく。
+そもそも「全部入りを背負ったまま全部を守り切る」という発想自体が無理筋だったのでは？
+こうして私は、ようやく機能を手放す「引き算の決断」へ追い込まれていった。
+
+## 05 // 減らす判断: 「全部入り認証基盤」を諦めてコアに絞るまで
+
+検証の手が回らないまま機能を積み上げても消耗するだけなので、まずは守る対象そのものを減らすことにした。
+`v0.2.0-beta.1`にたどり着くまでに私が実際に行ったのは、機能と責任範囲を削って「自分の手で検証しきれるサイズ」へ戻す3つの割り切りだった。
+
+### 5.1 鍵をJSへ渡さない C ABI への作り直し
+
+最初はWasm化の疎通を優先し、`fidelogic_wasm_kdf_derive_key`, `fidelogic_wasm_vault_encrypt`, `fidelogic_wasm_vault_decrypt`, `fidelogic_wasm_x25519_dh` という、
+導出した鍵や共有秘密をJSのバッファへ直接書き出す暫定の C ABI を組んでいた。
+だが少し考えれば分かる通り、Rust側でどれだけ丁寧にゼロ消去しても、鍵そのものをJS側へ渡した時点でメモリ衛生も隔離も意味が薄れる。
+
+そこでこれら4関数を本番ビルドから外し、世代付きの `u32` ハンドル表(`handle_table.rs`: 下位8ビットが表の添字, 上位24ビットが世代, 最大8行)と`TimedHandleTableFsm`ベースのセッション管理へ丸ごと作り直した。
+解錠したDEKはWasm内の表に閉じ込めて一歩も外へ出さず、JSやWorker には不透明なハンドル番号だけを渡す。
+ちなみに旧4関数はWAT逆アセンブル検査の起点として残っていたため完全には消せず、`ci-inspection`ビルド専用という微妙な感じになった。
+
+### 5.2 OPAQUE 自前実装の撤回と「3スロットの鍵管理コア」への集中
+
+開発初期の設計案にはパスワード認証鍵交換プロトコル `OPAQUE` (RFC 9807)の自前実装と Web セッション管理まで載せていた。
+もっとも、サーバー通信を伴う汎用認証基盤へ踏み込めば `Better Auth` や `Bitwarden` の劣化コピーになり、Rocqの証明もテストも収拾がつかなくなることは設計の最初から見えていた。
+実際に `opaque-ke` などの依存クレートも無い状態で `OPAQUE` のプロトコルを自前で抱えるのは個人開発の現実ラインを超えており、実用面でも無理がある。
+
+そこで `OPAQUE` とWebセッション管理は計画から撤回し、ブラウザ単体でVaultを守る最小コア(Slot 0 の Argon2id, Slot 1 の WebAuthn PRF, Slot 2 のリカバリーコード の3スロット鍵管理)だけに集中する方針へ切り替えた。
+なお、`precis.rs`に `OpaqueString` という型が残っているが、これは RFC 8265 (PRECIS)のパスワード正規化プロファイルの名前であって `OPAQUE` の亡霊ではない。
+
+### 5.3 npm公開を止め、GitHub Release 配布へ割り切る
+
+最後に手放したのはnpmレジストリへのパッケージ公開だ。
+当初は何も考えず `@fidelogic/vault` としてnpmからインポートできるようにする前提だったが、まだnpmに存在しない新規パッケージでは Trusted Publishing が使えず、最初の公開工程がCIで止まってしまった。
+初回だけ手動の公開トークンを発行する代わりに、`private: true` のまま `Dockerfile.dist`での再現ビルド, `SHA256SUMS`, 来歴証明(`artifact attestation`)を付けた GitHub Release 配布へ割り切った([`docs/reproducible-build.md`](https://github.com/MI-1222/fidelogic-vault/blob/main/docs/reproducible-build.md) 参照)。
+読み込み側の `loadVaultModule` もURL指定時は `integrity` (SRIハッシュ)を必須にし、検証を通った`vault.wasm`だけをWorkerへ渡す作りにしてある。
+
+こうして旧ABIも背伸びした認証基盤もnpm公開の運用負担も手放した結果、実行時のコアは次のように単純な1本の流れへ落ち着いた。
+
+```mermaid
+sequenceDiagram
+  participant App as VaultClient（メインスレッド）
+  participant Worker as SessionWorker（使い捨て）
+  participant Wasm as vault.wasm（ハンドル表・Slot 0〜2）
+
+  Note over App: loadVaultModuleでSRI検証済みのWasmを準備
+  App->>Worker: openVault（専用Workerを1つ起動・モジュールを渡す）
+  Worker->>Wasm: vault_open（世代付きu32ハンドルを取得・Worker内で保持）
+  App->>Worker: Slot 0〜2 のいずれかで解錠要求
+  Worker->>Wasm: 入力バイト列で解錠（DEKは表内に隔離して外へ出さない）
+  App->>Worker: 秘密フィールド1件を要求（withSecretField）
+  Wasm-->>Worker: 該当フィールドの値のみ出力（DEKは渡さない）
+  Worker-->>App: 値を転送・コールバック終了後にUint8Arrayをゼロ消去
+  App->>Worker: 施錠（または無操作上限・故障で停止）
+  Worker->>Wasm: vault_lock / vault_destroy（メモリ消去後にWorkerを破棄）
+```
+
+必要なときだけ使い捨てのWorkerを起こし、DEKはWasmのハンドル表から一歩も出さず、使い終わったらメモリを拭いてWorkerごと捨てる。
+ここまで削ってようやく、第2章の4層検証で現実的に守り切れるサイズへ収まった。
+ただ、ふと振り返ってみると、最初は「Wasm全入力を数学で縛り切る」という豪華な設計を企画したはずなのに、招待したはずの証明も機能も次々と辞退して誰も来なくなり、結局残った保証範囲は当初の絵空事より随分こぢんまりしてしまった。
+何が形式証明じゃあい!ちくしょおおおおおおおお(クリスマスの季語)。
+とはいえ、どれだけ最小コアに絞っても「原理的に防げない穴」や「そもそも保証しない領域」は残る。
+最後の章では、列挙したくない保証外の事項とPlaygroundを見ていこう。
+
+## 06 // 保証しないことの地図と、壊しに来る場所
+
+形式検証を謳う以上、最後は「できること」ではなく「保証できないこと」を並べておかなければ綺麗事になる。
+正直に白状すると、先ほどまで強気に4層検証を語っておいて「これを使えば絶対に安全ですか？」と問われたら、答えはNOである。
+
+そもそも何をどこまで守れて、どこから先を諦めているのか。
+Playgroundで再現している攻撃者レベル(L1〜L4)に沿って、現実を1枚に並べてみよう。
+
+<div class="overflow-x-auto">
+
+| 攻撃者レベル                    | 止められるもの                                                                                     | 保証しないもの                                                                                                | 誰の責務か                                       |
+| :------------------------------ | :------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------ | :----------------------------------------------- |
+| **L1** ファイルを持ち出した者   | 平文の読み取り, 1バイト改ざん(解錠時に検知), 版/マジックバイト不正                                 | ヘッダー・KEKスロット・レコード数の読み取り, 読み込み前のファイル巻き戻し, 弱いパスワードの辞書攻撃, 長さ隠蔽 | ファイル形式 + アプリ(`epoch_id` 記憶)           |
+| **L2** APIを呼べる者            | 施錠・破棄済みハンドルの再利用, エラー理由の一様性, 連続失敗上限と無操作期限, 再認証無しの特権操作 | 不正形式やダミー演算の所要時間差, 時計の正しさ, 経過時間通知が来ない環境での自動施錠                          | ハンドル表FSM + SDK/ホストの通知                 |
+| **L3** メモリを覗ける者         | 施錠・破棄後の線形メモリ残留(決めた操作列での実測), 故障検知時の全ゼロ上書き                       | 解錠中のDEKとVault本体, 応答停止・強制終了Workerの残留, CPUレジスタ, Wasmエンジン内部スタック                 | 線形メモリ走査 + 実行環境の限界                  |
+| **L4** ページの中とハードウェア | **なし (すべて保証範囲外)**                                                                        | JSアプリ層, DOMと画面上の平文, XSS, 拡張機能, JIT生成機械語, CPU投機実行(`Spectre`), 電力・キャッシュ         | 組み込むアプリ(CSP / Trusted Types / COOP・COEP) |
+
+</div>
+
+### 6.1 攻撃者レベル別の「防げる / 防げない」
+
+表の各段階をもう少し生々しく噛み砕くと、各層の割り切りがはっきり見えてくる。
+
+#### L1 (ファイルを持ち出した者)
+
+エントリの秘密はAEAD(`XChaCha20-Poly1305` / `AES-256-GCM-SIV`)で守られ、1バイトでも壊せば解錠時の認証タグかマニフェストの結合ダイジェストで弾かれる。
+ただし改ざんの検知は解錠するまで分からないし、ヘッダー(14バイト), KEKスロット一覧, レコード数 は平文のまま読める。
+さらに厄介なのが古い世代のファイルへ丸ごと差し替える巻き戻し攻撃で、ファイル単体では見抜けないため「最後に見た `epoch_id` を覚えておき、それより小さい世代を拒否する」仕事はアプリ側へ渡している。
+(ちなみに `pad_to_bucket` も未実装なので、サイズからのデータ量推測も止められない。)
+
+#### L2 (APIを呼べる者)
+
+世代付き`u32`ハンドル表と`TimedHandleTableFsm`のおかげで、施錠後や破棄後のハンドル再利用, 再認証無しのパスワード変更, 失敗理由の切り分け は一通り止められる。
+一方で「所要時間が常に一定か」と聞かれると全くそんなことはない。
+形式が壊れた入力は鍵導出の前に即座に落ちるし、Slot 0 が欠損・破損したVaultではダミー演算がWasm既定の`46 MiB`(`t=1, p=1`)を使うため、元のパラメータと違えば普通に時間差が出る。
+また自動施錠も呼び出し側からの経過時間通知が前提で、通知が来なければ時計は進まない。
+
+#### L3 (メモリを覗ける者)
+
+本番`vault.wasm`を動かして施錠・破棄の直後に線形メモリを総点検する走査テスト(`memory-residue.test.ts`)は通っているし、Workerが故障した異常系では停止前に線形メモリをゼロで塗りつぶす。
+だが裏を返せば、**解錠中のDEKと読み込んだVault自体は線形メモリ上に丸ごと乗っている**し、応答しないままタイムアウトしたWorkerやスレッドごと強制終了したWorkerの上書きは間に合わない。
+CPUレジスタとWasmエンジン内部のスタックにはRustからもJSからも指一本触れられないし、走査テストが確かめているのもNode.js上で決めた操作列と探索パターンの範囲に限られる。
+
+#### L4 (ページの中とハードウェア)
+
+ここは潔く白旗を上げている。
+SDKがゼロ消去できるのは自身が受け渡した`Uint8Array`までで、DOMの入力欄, 画面に出した平文, ブラウザ拡張機能, クリップボード には手を出せない。
+同じオリジンでXSSが発火すればページとWorkerの通信ごと抜かれるし、JITコンパイラが吐くネイティブ機械語もCPUの投機的実行もWasmモジュールの外側だ。
+ほかにもホストから受け取る乱数(`fidelogic_host_random`)の品質, 依存クレートやツールチェイン(`rustc`, LLVM, `wasm-opt`)の正しさ, 354件の監査対象から外れた補助補題 までは面倒を見きれない。
+
+<Callout type="caution" title="「形式検証済み」を盾にしてはいけない境界">
+
+`fidelogic-vault`を使ったからといって、アプリ全体のXSSやサイドチャネルまで自動で防げるわけではない。
+ページのスクリプトの完全性(CSP, Trusted Types, SRI), プロセス隔離を効かせる `COOP` / `COEP` の設定, 入力前後の平文の寿命管理 はどこまで行っても組み込むアプリ側の仕事として残る。
+
+</Callout>
+
+### 6.2 実際に壊しに来る場所: Playground の案内
+
+ここまで並べてきた「止められるもの」と「保証しないもの」は、言葉で眺めるより実物を殴って確かめたほうが早い。
+記事ページにはWasm用のCSPと `COOP` / `COEP` ヘッダーが付いていないため実機は置けないが、別ページに用意したPlaygroundでは配布中の`v0.2.0-beta.1`(`vault.wasm`)をブラウザのWorker上でそのまま動かせる。
+
+<div class="not-prose my-6 space-y-4 rounded-xl border border-accent-cyan/40 bg-surface/80 p-5">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="space-y-1">
+      <p class="font-mono text-xs text-accent-cyan">
+        PLAYGROUND // v0.2.0-beta.1
+      </p>
+      <h4 class="text-lg font-bold text-text-primary">
+        fidelogic-vault Playground で実機を壊してみる
+      </h4>
+    </div>
+    <a
+      href="/playground/fidelogic-vault/"
+      data-astro-reload
+      class="inline-flex items-center gap-2 rounded-lg border border-accent-cyan/50 bg-accent-cyan/15 px-4 py-2 font-mono text-xs font-semibold text-text-primary transition-colors hover:border-accent-cyan hover:bg-accent-cyan/25"
+    >
+      Playgroundを開く -&gt;
+    </a>
+  </div>
+  <p class="text-sm leading-relaxed text-text-secondary">
+    Vaultの作成, 解錠,
+    施錠と同時に、ファイル構造のHexビューアと攻撃者パネル(L1〜L4)を並べて触れます。操作に応じて右側の「保証のマトリクス」の対応セルが光るので、どこをどの層が止めていて、どこが素通りするかを実機で確認できます(beta版のデモなので、普段使いのパスワードはあんまり入れないでください)。
+  </p>
+  <ul class="my-0! grid list-none! grid-cols-1 gap-2 pl-0! text-xs text-text-secondary sm:grid-cols-2">
+    <li class="my-0! rounded-lg border border-border-subtle bg-surface-subtle/40 px-3 py-2">
+      <span class="font-mono font-semibold text-accent-coral">
+        L1 / L2 実動攻撃:
+      </span>{' '}
+      1バイト改ざん, 巻き戻し, 辞書攻撃, 無効ハンドル呼び出し, 所要時間差
+    </li>
+    <li class="my-0! rounded-lg border border-border-subtle bg-surface-subtle/40 px-3 py-2">
+      <span class="font-mono font-semibold text-accent-green">
+        L3 メモリ走査リプレイ:
+      </span>{' '}
+      手元で実行した線形メモリ走査ログの再生(ブラウザ上では走査しない)
+    </li>
+  </ul>
+</div>
+
+### 6.3 夢の境界線と、同期向けの形式 v2 への続き
+
+こうして振り返ると、「Wasmへ飛んでくる全入力を証明で縛り切る」という最初の理想は、`v0.2.0-beta.1`の時点ではだいぶ現実的な線へ着地した。
+ただ、それは理想を完全に捨てたというより、「いまのローカル単体モデルで言い切れる境界線」をようやく引き直しただけでもある。
+
+実はこの先、**同期向けの形式v2とパディング**という次の構想が控えている。
+第3章で「Rust実装が無い」と白状したパディングは`checked_pad_to_bucket`を実装したうえで抽出による証明へ乗せ、`NonInterference.v`をv2へ拡張して長さ隠蔽の宿題を回収するつもり。
+さらに先ほど「ファイル単体では防げない」と認めた巻き戻しやローカル単体の限界に対しても、
+鍵の分離と鍵コミットメント, 単一ブロブ符号化とローカルスナップショット用のダミーレコード, 因果DAG・墓標・バッチ連鎖, v1からの移行, ダウングレードを遮断する`SyncAnchor`, 同期の状態機械のRocqモデルと C ABI 拡張 などの計画を進めている。
+
+...と、また新しい証明と機能の夢を大真面目に並べ始めた時点で、第1章のときからまるで懲りていない気もする。
+それでも少なくとも今は「**どこまでが証明で、どこからがテストと割り切りで、どこから先が嘘になるか**」だけは嘘偽りなく描き切れたと思う。
+まずは夢のv2が出来上がるのを待つ前に、いま目の前にある`v0.2.0-beta.1`の限界ごと、Playgroundで穴を確認してほしい。
+
+---
+
+### 詳しい仕様・リポジトリ文書
+
+仕様の全表やCIスクリプトの詳細は、リポジトリの`docs/`側に置いている。
+
+- [`docs/assurance-scope.md`](https://github.com/MI-1222/fidelogic-vault/blob/main/docs/assurance-scope.md) — 4つの検証層と保証しない範囲の完全な対応表
+- [`docs/sdk-integration.md`](https://github.com/MI-1222/fidelogic-vault/blob/main/docs/sdk-integration.md) — CSP, Trusted Types, SRI, COOP / COEP を含むアプリ側の実装手引き
+- [`docs/vault-format-v1.md`](https://github.com/MI-1222/fidelogic-vault/blob/main/docs/vault-format-v1.md) — 凍結済み Vault v1 バイナリ仕様と世代管理
+- [`docs/reproducible-build.md`](https://github.com/MI-1222/fidelogic-vault/blob/main/docs/reproducible-build.md) — `Dockerfile.dist` による再現ビルドと `gh attestation verify` 手順

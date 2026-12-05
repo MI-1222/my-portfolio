@@ -60,6 +60,11 @@ const {
   cliCommand,
 } = Astro.props;
 
+/** `demoUrl` が `/` 始まりのサイト内相対パスかどうかを判定する。 */
+const isInternalDemo = Boolean(
+  demoUrl && demoUrl.startsWith('/') && !demoUrl.startsWith('//'),
+);
+
 /** 日付を `YYYY.MM.DD` 形式の文字列に変換する。 */
 function formatDate(date: Date): string {
   const y = date.getFullYear();
@@ -180,14 +185,19 @@ const accentBorderMap = {
       {demoUrl && (
         <a
           href={demoUrl}
-          target="_blank"
-          rel="noopener noreferrer"
+          target={isInternalDemo ? undefined : '_blank'}
+          rel={isInternalDemo ? undefined : 'noopener noreferrer'}
+          data-astro-reload={isInternalDemo}
           class="inline-flex items-center gap-2 rounded-md border border-accent-cyan/40 bg-accent-cyan/10 px-3.5 py-2 font-mono text-xs font-semibold text-accent-cyan transition-colors hover:bg-accent-cyan/20"
         >
           <span>Live Demo</span>
-          <span class="size-3">
-            <OpenInNewSvg />
-          </span>
+          {isInternalDemo ? (
+            <span aria-hidden="true">→</span>
+          ) : (
+            <span class="size-3">
+              <OpenInNewSvg />
+            </span>
+          )}
         </a>
       )}
     </div>

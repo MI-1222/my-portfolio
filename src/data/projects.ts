@@ -108,36 +108,43 @@ export const projects: ProjectItem[] = [
     ],
   },
   {
-    id: 'patto-md',
-    title: 'patto-md',
+    id: 'fidelogic-vault',
+    title:
+      'fidelogic-vault: Wasm全入力の安全性を夢見て、4層の境界にたどり着くまで',
     subtitle:
-      'ローカルのMarkdownと添付画像をD&Dで即座にWeb公開するサーバーレス共有基盤',
-    category: 'cloud',
-    categoryLabel: 'Cloud & Web Platforms',
-    tags: ['Cloudflare Workers', 'Astro', 'Cloudflare R2', 'TypeScript'],
+      'Rocq証明・Rust実装・WAT逆アセンブル検査と、手放した機能たちの記録',
+    category: 'systems',
+    categoryLabel: 'Systems & Foundations / Security',
+    tags: [
+      'Rocq',
+      'Rust',
+      'WebAssembly',
+      'Zero-Knowledge',
+      'Formal Verification',
+    ],
     summary:
-      '複雑なCMSやログインの壁を排し、手元のMarkdown文書と画像をブラウザへD&Dするだけでパーマリンク発行と即時Web共有を実現。Workers・D1・R2 Presigned PUTの連携により、完全ゼロコスト運用と高速エッジ配信を両立。',
+      'Wasmへの全入力に対する安全性証明を目指して始まったゼロ知識暗号化Vault基盤。空虚な証明, メモリ残留, 最適化とのいたちごっこを経て、4層の信頼境界と「保証しないこと」の地図を描くまでの設計判断と敗北の記録。',
     status: 'OSS',
     accent: 'cyan',
     featured: true,
-    link: '/projects/patto-md',
-    githubUrl: 'https://github.com/MI-1222/patto-md',
     isPublic: true,
+    link: '/projects/fidelogic-vault',
+    githubUrl: 'https://github.com/MI-1222/fidelogic-vault',
     metrics: [
-      { label: 'Running Cost', value: '$0 / mo' },
-      { label: 'Upload Path', value: 'Direct R2 PUT' },
-      { label: 'Architecture', value: 'Edge Native' },
+      { label: 'Vault Wasm Size', value: '138.5 KiB (53.2 KiB br)' },
+      { label: 'Audited Theorems', value: '354' },
+      { label: 'Rust / SDK Tests', value: '1,051 / 1,751' },
+      { label: 'Verified Target', value: 'v0.2.0-beta.1' },
     ],
     architectureHighlight:
-      'Workers + D1 + R2 Presigned URLによる完全サーバーレス・ゼロコピー共有。',
+      '定理証明器Rocqによるモデル検証、no_std Rustコア、WAT静的逆アセンブル検査、実ブラウザ線形メモリ走査の4層構成。',
     searchKeywords: [
-      'patto-md',
-      'Cloudflare Workers',
-      'D1',
-      'R2',
-      'Astro',
-      'Markdown',
-      'Serverless',
+      'fidelogic-vault',
+      'rocq',
+      'coq',
+      'rust',
+      'wasm',
+      'zero-knowledge',
     ],
   },
   {
@@ -266,6 +273,39 @@ export const projects: ProjectItem[] = [
   // --------------------------------------------------------------------------
   // Category 2: Cloud & Web Platforms
   // --------------------------------------------------------------------------
+  {
+    id: 'patto-md',
+    title: 'patto-md',
+    subtitle:
+      'ローカルのMarkdownと添付画像をD&Dで即座にWeb公開するサーバーレス共有基盤',
+    category: 'cloud',
+    categoryLabel: 'Cloud & Web Platforms',
+    tags: ['Cloudflare Workers', 'Astro', 'Cloudflare R2', 'TypeScript'],
+    summary:
+      '複雑なCMSやログインの壁を排し、手元のMarkdown文書と画像をブラウザへD&Dするだけでパーマリンク発行と即時Web共有を実現。Workers・D1・R2 Presigned PUTの連携により、完全ゼロコスト運用と高速エッジ配信を両立。',
+    status: 'OSS',
+    accent: 'cyan',
+    featured: false,
+    link: '/projects/patto-md',
+    githubUrl: 'https://github.com/MI-1222/patto-md',
+    isPublic: true,
+    metrics: [
+      { label: 'Running Cost', value: '$0 / mo' },
+      { label: 'Upload Path', value: 'Direct R2 PUT' },
+      { label: 'Architecture', value: 'Edge Native' },
+    ],
+    architectureHighlight:
+      'Workers + D1 + R2 Presigned URLによる完全サーバーレス・ゼロコピー共有。',
+    searchKeywords: [
+      'patto-md',
+      'Cloudflare Workers',
+      'D1',
+      'R2',
+      'Astro',
+      'Markdown',
+      'Serverless',
+    ],
+  },
   {
     id: 'tex-tikz-server',
     title: 'TikZ / LaTeX SVG Rendering API',

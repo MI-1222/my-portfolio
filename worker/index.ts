@@ -14,6 +14,44 @@ export interface Env {
 }
 
 /**
+ * 全パス共通の CSP のディレクティブ。
+ */
+const BASE_CSP_DIRECTIVES: Record<string, string> = {
+  'default-src': "'self'",
+  'script-src': "'self' 'unsafe-inline'",
+  'style-src': "'self' 'unsafe-inline' https://fonts.googleapis.com",
+  'font-src': "'self' https://fonts.gstatic.com data:",
+  'img-src': "'self' data: https:",
+  'connect-src': "'self'",
+  'frame-src': "'self'",
+  'frame-ancestors': "'self'",
+  'base-uri': "'self'",
+  'form-action': "'self'",
+};
+
+/**
+ * Wasm を実行するパスで、共通の CSP に上書きまたは追加するディレクティブ。
+ * `'wasm-unsafe-eval'` はページと `worker.js` の応答の両方に要る。
+ * Firefox と WebKit は、Worker の CSP に無いと Wasm のインスタンスを作れない。
+ */
+const WASM_CSP_OVERRIDES: Record<string, string> = {
+  'script-src': "'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+  'worker-src': "'self'",
+};
+
+/**
+ * ディレクティブのマップを CSP のヘッダー値に直列化する。
+ *
+ * @param directives ディレクティブ名と値のマップ。
+ * @returns `; ` で連結した CSP の文字列。
+ */
+function serializeCsp(directives: Record<string, string>): string {
+  return Object.entries(directives)
+    .map(([name, value]) => `${name} ${value}`)
+    .join('; ');
+}
+
+/**
  * セキュリティヘッダー定義マップ。
  */
 const SECURITY_HEADERS: Record<string, string> = {
@@ -34,19 +72,41 @@ const SECURITY_HEADERS: Record<string, string> = {
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
 
   // コンテンツセキュリティポリシー(CSP)。
-  'Content-Security-Policy': [
-    "default-src 'self'",
-    "script-src 'self' 'unsafe-inline'",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com data:",
-    "img-src 'self' data: https:",
-    "connect-src 'self'",
-    "frame-src 'self'",
-    "frame-ancestors 'self'",
-    "base-uri 'self'",
-    "form-action 'self'",
-  ].join('; '),
+  'Content-Security-Policy': serializeCsp(BASE_CSP_DIRECTIVES),
 };
+
+/**
+ * Wasm を実行するパスにだけ適用するヘッダー。
+ * 共通のヘッダーの後にセットし、同じキーを上書きする。
+ * COOP / COEP / CORP は、別オリジンのリソースの読み込みを制限するため、サイト全体には付けない。
+ */
+const WASM_HEADERS: Record<string, string> = {
+  'Content-Security-Policy': serializeCsp({
+    ...BASE_CSP_DIRECTIVES,
+    ...WASM_CSP_OVERRIDES,
+  }),
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Embedder-Policy': 'require-corp',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+};
+
+/**
+ * Wasm を実行するパスのルート。配下のすべてのパスが対象で、`/demos/<名前>/<版>/worker.js` を含む。
+ */
+const WASM_PATH_ROOTS: readonly string[] = ['/playground', '/demos'];
+
+/**
+ * パスが Wasm を実行するパスの配下かを判定する。
+ * `/playground-foo` のような、ルートを接頭辞に持つだけの別のパスは対象にしない。
+ *
+ * @param pathname リクエストの URL のパス部分。
+ * @returns 対象なら `true`。
+ */
+function isWasmPath(pathname: string): boolean {
+  return WASM_PATH_ROOTS.some(
+    (root) => pathname === root || pathname.startsWith(`${root}/`),
+  );
+}
 
 export default {
   /**
@@ -68,8 +128,15 @@ export default {
       newHeaders.set(key, value);
     }
 
-    // 静的キャッシュ制御(不変なハッシュ付きファイル等の最適化)。
+    // Wasm を実行するパスには、共通の値を上書きして厳しいヘッダーを付与。
     const url = new URL(request.url);
+    if (isWasmPath(url.pathname)) {
+      for (const [key, value] of Object.entries(WASM_HEADERS)) {
+        newHeaders.set(key, value);
+      }
+    }
+
+    // 静的キャッシュ制御(不変なハッシュ付きファイル等の最適化)。
     if (url.pathname.startsWith('/_astro/')) {
       newHeaders.set('Cache-Control', 'public, max-age=31536000, immutable');
     }

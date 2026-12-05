@@ -132,6 +132,31 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
         linkUrl: '/history',
       },
     },
+    {
+      id: 'nav-playground',
+      title: 'fidelogic-vault Playground へ移動',
+      subtitle: 'Interactive Wasm Sandbox (/playground/fidelogic-vault/)',
+      category: 'navigation',
+      categoryLabel: 'Navigation',
+      keywords: [
+        'playground',
+        'demo',
+        'sandbox',
+        'wasm',
+        'fidelogic-vault',
+        '実験場',
+        'デモ',
+      ],
+      action: () => {
+        closePalette();
+        window.location.assign('/playground/fidelogic-vault/');
+      },
+      detail: {
+        summary:
+          'ブラウザ上で vault.wasm を動かし、暗号化操作と L1〜L4 攻撃検証を体験。',
+        linkUrl: '/playground/fidelogic-vault/',
+      },
+    },
   );
 
   for (const project of projects) {
@@ -297,14 +322,7 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
       subtitle: 'Show Profile Summary (/history)',
       category: 'actions',
       categoryLabel: 'Quick Actions',
-      keywords: [
-        'whoami',
-        'profile',
-        'engineer',
-        'status',
-        '経歴',
-        '自己紹介',
-      ],
+      keywords: ['whoami', 'profile', 'engineer', 'status', '経歴', '自己紹介'],
       action: () => {
         handleNavigate('/history', closePalette);
       },

@@ -12,6 +12,7 @@
     "astro": "astro",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "test": "node --import ./scripts/resolve-ts-extensions.mjs --test 'src/**/*.test.ts'",
     "format": "prettier --write src astro.config.mjs eslint.config.js tsconfig.json README.md",
     "deploy": "wrangler deploy"
   },
@@ -31,6 +32,7 @@
   },
   "devDependencies": {
     "@tailwindcss/typography": "^0.5.20",
+    "@types/node": "^22.20.7",
     "eslint": "^10.13.0",
     "eslint-plugin-astro": "^3.2.1",
     "eslint-plugin-tailwindcss": "^4.4.0",

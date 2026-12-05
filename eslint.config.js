@@ -4,7 +4,14 @@ import tseslint from 'typescript-eslint';
 
 export default [
   {
-    ignores: ['dist/**', '.astro/**', '.agent/**', '.local/**', '.wrangler/**'],
+    ignores: [
+      'dist/**',
+      '.astro/**',
+      '.agent/**',
+      '.local/**',
+      '.wrangler/**',
+      'public/demos/**',
+    ],
   },
 
   // TypeScriptの推奨ルール。

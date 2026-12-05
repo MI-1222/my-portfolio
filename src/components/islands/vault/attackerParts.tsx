@@ -1,0 +1,120 @@
+/**
+ * 攻撃者のパネルの各段階 (ファイルを持ち出した者、API を呼べる者、メモリを覗ける者) で共通に使う、判定のバッジとカードの部品。
+ */
+import type { ComponentChildren, JSX } from 'preact';
+
+/** 判定の種類。 */
+export type VerdictTone = 'blocked' | 'notBlocked' | 'pending';
+
+/** 判定の種類ごとの、枠と点のクラス。文字の色は、ライトテーマで読めるよう `text-text-primary` にそろえる。 */
+const VERDICT_STYLES: Record<VerdictTone, { frame: string; dot: string }> = {
+  blocked: {
+    frame: 'border-accent-green/50 bg-accent-green/10',
+    dot: 'bg-accent-green',
+  },
+  notBlocked: {
+    frame: 'border-accent-coral/50 bg-accent-coral/10',
+    dot: 'bg-accent-coral',
+  },
+  pending: {
+    frame: 'border-border-subtle bg-surface-subtle/40',
+    dot: 'bg-text-muted',
+  },
+};
+
+/** ミリ秒を、小数点以下 0 桁で書く。 */
+export function formatMs(value: number): string {
+  return `${Math.round(value).toLocaleString('ja-JP')} ms`;
+}
+
+interface VerdictProps {
+  readonly tone: VerdictTone;
+  /** 判定の名前。 */
+  readonly label: string;
+  /** 止めた層。止めていない場合は `undefined`。 */
+  readonly layer?: string;
+  /** 判定の根拠。 */
+  readonly basis: string;
+}
+
+/**
+ * 攻撃の判定のバッジ。止めた層と根拠を、実際の結果と保証の範囲に合わせて示す。
+ *
+ * @returns 判定の JSX 要素。
+ */
+export function Verdict({
+  tone,
+  label,
+  layer,
+  basis,
+}: VerdictProps): JSX.Element {
+  const style = VERDICT_STYLES[tone];
+  return (
+    <div
+      class={`space-y-1 rounded-md border px-3 py-2 font-mono text-xs leading-relaxed text-text-primary ${style.frame}`}
+    >
+      <p class="flex items-center gap-2 font-semibold">
+        <span
+          class={`inline-block size-2 shrink-0 rounded-full ${style.dot}`}
+          aria-hidden="true"
+        ></span>
+        判定: {label}
+      </p>
+      {layer && <p class="text-text-secondary">止めた層: {layer}</p>}
+      <p class="text-text-secondary">根拠: {basis}</p>
+    </div>
+  );
+}
+
+/** 攻撃の手段。見出しの横の印になる。 */
+export type AttackAccess = '読む' | '書く' | 'API' | 'メモリ';
+
+/** 攻撃の手段ごとの、印の文言。 */
+const ACCESS_LABELS: Record<AttackAccess, string> = {
+  読む: 'ファイルを読む',
+  書く: 'ファイルを書く',
+  API: 'API を呼ぶ',
+  メモリ: 'メモリを覗く (記録の再生)',
+};
+
+interface AttackCardProps {
+  /** 見出し。 */
+  readonly title: string;
+  /** 見出しの横に付ける、攻撃の手段の印。 */
+  readonly access: AttackAccess;
+  /** 攻撃の説明。 */
+  readonly description: string;
+  /** 追加のクラス。 */
+  readonly class?: string;
+  readonly children: ComponentChildren;
+}
+
+/**
+ * 攻撃 1 つ分のカード。
+ *
+ * @returns カードの JSX 要素。
+ */
+export function AttackCard({
+  title,
+  access,
+  description,
+  class: extraClass = '',
+  children,
+}: AttackCardProps): JSX.Element {
+  return (
+    <article
+      class={`min-w-0 space-y-3 rounded-lg border border-border-subtle bg-canvas/60 p-4 ${extraClass}`}
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h4 class="font-mono text-sm font-semibold text-text-primary">
+          {title}
+        </h4>
+        <span class="rounded-full border border-border-subtle px-2 py-0.5 font-mono text-[11px] text-text-secondary">
+          {ACCESS_LABELS[access]}
+        </span>
+      </div>
+      <p class="text-sm leading-relaxed text-text-secondary">{description}</p>
+      {children}
+    </article>
+  );
+}

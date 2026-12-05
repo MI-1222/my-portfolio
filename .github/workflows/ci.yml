@@ -36,5 +36,8 @@ jobs:
       - name: 静的コード解析（Lint）。
         run: pnpm run lint
 
+      - name: テストの実行。
+        run: pnpm run test
+
       - name: Astro プロジェクトのビルド。
         run: pnpm run build

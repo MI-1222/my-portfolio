@@ -44,9 +44,19 @@ const projects = defineCollection({
     /** 課題と解決アプローチの要約文。 */
     summary: z.string(),
     /** GitHub リポジトリ URL。 */
-    githubUrl: z.string().url().optional(),
-    /** デモまたは公開サイト URL。 */
-    demoUrl: z.string().url().optional(),
+    githubUrl: z.url().optional(),
+    /** デモまたは公開サイト URL。外部 URL または `/` 始まりのサイト内相対パス。 */
+    demoUrl: z
+      .union([
+        z.url(),
+        z
+          .string()
+          .regex(
+            /^\/(?!\/)/,
+            'サイト内相対パスは `/` 始まりで指定してください。',
+          ),
+      ])
+      .optional(),
     /** 定量的改善指標一覧。 */
     metrics: z.array(metricSchema).optional(),
     /** アーキテクチャの核心要約。 */
