@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { TargetedKeyboardEvent } from 'preact';
 import { navigate } from 'astro:transitions/client';
-import type { TerminalLine, CommandContext } from './types';
+import type { TerminalLine, CommandContext, NavigateOptions } from './types';
 import { executeCommand, computeCompletion } from './commands/registry';
 import { playClickSound, playKeySound } from '../../../scripts/motion/soundFX';
 
@@ -61,8 +61,12 @@ export function useTerminal() {
 
   /** ページ遷移を実行する。 */
   const navigateTo = useCallback(
-    (url: string) => {
+    (url: string, options?: NavigateOptions) => {
       closeTerminal();
+      if (options?.reload) {
+        window.location.assign(url);
+        return;
+      }
       if (url.startsWith('/#')) {
         const hash = url.replace('/', '');
         if (

@@ -17,6 +17,9 @@ import {
 /** ターミナルセッション内で保持する擬似 Vault の現在状態。 */
 let vaultSessionState: VaultSimState = INITIAL_VAULT_SIM_STATE;
 
+/** Playground ページの URL。 */
+const PLAYGROUND_URL = '/playground/fidelogic-vault/';
+
 /** 有効な `tamper` アクション一覧。 */
 const VALID_TAMPER_ACTIONS: readonly TamperAction[] = [
   'record',
@@ -25,6 +28,14 @@ const VALID_TAMPER_ACTIONS: readonly TamperAction[] = [
   'rollback',
   'restore',
 ];
+
+/**
+ * Playground へブラウザ再読み込みを伴うハード遷移で移動する。
+ * Wasm 実行に必要な COOP / COEP および CSP ヘッダーを応答から取得するため、ソフト遷移を避ける。
+ */
+function openPlayground(context: CommandContext): void {
+  context.navigateTo(PLAYGROUND_URL, { reload: true });
+}
 
 /** 擬似 Vault のエラーを整形して出力する。 */
 function printSimError(context: CommandContext, error: VaultSimError): void {
@@ -175,8 +186,7 @@ function renderVaultOverview(context: CommandContext): void {
               type="button"
               class="cursor-pointer text-accent-cyan hover:underline"
               onClick={() => {
-                context.closeTerminal();
-                context.navigateTo('/playground/fidelogic-vault/');
+                openPlayground(context);
               }}
             >
               Playground を開く →
@@ -403,8 +413,7 @@ function renderAssuranceScope(context: CommandContext): void {
             type="button"
             class="cursor-pointer text-accent-cyan hover:underline"
             onClick={() => {
-              context.closeTerminal();
-              context.navigateTo('/playground/fidelogic-vault/');
+              openPlayground(context);
             }}
           >
             Playground のマトリクスを見る →
@@ -527,9 +536,9 @@ export const vaultCommands: CommandDefinition[] = [
       if (sub === 'playground' || sub === '--playground') {
         context.addLine({
           type: 'system',
-          text: 'Navigating to /playground/fidelogic-vault/ ...',
+          text: `Navigating to ${PLAYGROUND_URL} ...`,
         });
-        context.navigateTo('/playground/fidelogic-vault/');
+        openPlayground(context);
         return;
       }
 

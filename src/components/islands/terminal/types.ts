@@ -26,6 +26,12 @@ export interface VirtualFile {
   content: string;
 }
 
+/** ページ遷移時のオプション。 */
+export interface NavigateOptions {
+  /** ソフト遷移を使わず、ブラウザの再読み込みを伴うハード遷移を行うか。 */
+  reload?: boolean;
+}
+
 /** コマンド実行時に渡される実行コンテキスト。 */
 export interface CommandContext {
   /** ログ行を追加する。 */
@@ -39,7 +45,7 @@ export interface CommandContext {
   /** サイト全体の配色テーマを切り替える。 */
   setTheme: (_theme: 'dark' | 'light') => void;
   /** ページ遷移を実行する。 */
-  navigateTo: (_url: string) => void;
+  navigateTo: (_url: string, _options?: NavigateOptions) => void;
   /** コマンド実行中のビジー状態を設定する。 */
   setBusy: (_busy: boolean) => void;
   /** コマンド実行中のビジー状態を取得する。 */
