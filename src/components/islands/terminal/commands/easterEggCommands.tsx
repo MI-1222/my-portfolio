@@ -191,7 +191,7 @@ export const easterEggCommands: CommandDefinition[] = [
                 - Primary Stack: Rust, Go, TypeScript, Lean 4, Astro
               </div>
               <div class="text-text-secondary">
-                - Credentials: AP (Applied Information Technology Engineer), FE
+                - Credentials: AP (Applied Information Technology Engineer)
               </div>
               <div class="pt-1 text-[11px] text-text-muted">
                 Full timeline and history available at: /history

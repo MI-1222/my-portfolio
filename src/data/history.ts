@@ -155,7 +155,7 @@ export interface TimelineCommitItem {
 export const historyProfile: HistoryProfile = {
   handle: 'MI-1222',
   affiliation: '東京科学大学(旧 東京工業大学) 在学',
-  credentials: ['応用情報技術者試験(AP) 合格', '基本情報技術者試験(FE) 合格'],
+  credentials: ['応用情報技術者試験(AP)'],
   systemStatus: 'NOMINAL // REPOSITORY_ONLINE',
 };
 
@@ -394,7 +394,7 @@ export const timelineCommits: TimelineCommitItem[] = [
     commitLane: 2,
     activeLanes: [0, 1, 2, 3],
     graphType: 'branch-commit',
-    isDefaultOpen: true,
+    isDefaultOpen: false,
   },
   {
     hash: 'cadf4e0a',

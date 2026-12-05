@@ -322,9 +322,7 @@ export const contentCommands: CommandDefinition[] = [
                 <span class="inline-block w-28 font-bold text-accent-green">
                   Certifications:
                 </span>
-                <span class="text-text-primary">
-                  応用情報技術者 (AP), 基本情報技術者 (FE), LPIC-1
-                </span>
+                <span class="text-text-primary">応用情報技術者 (AP)</span>
               </div>
             </div>
             <div class="pt-1 text-[11px] text-text-muted">
