@@ -68,11 +68,11 @@ export interface ProjectItem {
 
 /**
  * 全制作物および看板作品のリスト。
- * 配列先頭に看板作品を配置し、続いて各カテゴリの通常作品を展開する。
+ * 配列先頭に3大看板作品を配置し、続いて各カテゴリの通常作品を展開する。
  */
 export const projects: ProjectItem[] = [
   // --------------------------------------------------------------------------
-  // Featured 看板作品 (Systems / Cloud / Productivity)
+  // Featured 3大看板作品 (Systems / Cloud / Productivity)
   // --------------------------------------------------------------------------
   {
     id: 'sokuto',
@@ -145,39 +145,6 @@ export const projects: ProjectItem[] = [
       'rust',
       'wasm',
       'zero-knowledge',
-    ],
-  },
-  {
-    id: 'patto-md',
-    title: 'patto-md',
-    subtitle:
-      'ローカルのMarkdownと添付画像をD&Dで即座にWeb公開するサーバーレス共有基盤',
-    category: 'cloud',
-    categoryLabel: 'Cloud & Web Platforms',
-    tags: ['Cloudflare Workers', 'Astro', 'Cloudflare R2', 'TypeScript'],
-    summary:
-      '複雑なCMSやログインの壁を排し、手元のMarkdown文書と画像をブラウザへD&Dするだけでパーマリンク発行と即時Web共有を実現。Workers・D1・R2 Presigned PUTの連携により、完全ゼロコスト運用と高速エッジ配信を両立。',
-    status: 'OSS',
-    accent: 'cyan',
-    featured: true,
-    link: '/projects/patto-md',
-    githubUrl: 'https://github.com/MI-1222/patto-md',
-    isPublic: true,
-    metrics: [
-      { label: 'Running Cost', value: '$0 / mo' },
-      { label: 'Upload Path', value: 'Direct R2 PUT' },
-      { label: 'Architecture', value: 'Edge Native' },
-    ],
-    architectureHighlight:
-      'Workers + D1 + R2 Presigned URLによる完全サーバーレス・ゼロコピー共有。',
-    searchKeywords: [
-      'patto-md',
-      'Cloudflare Workers',
-      'D1',
-      'R2',
-      'Astro',
-      'Markdown',
-      'Serverless',
     ],
   },
   {
@@ -306,6 +273,39 @@ export const projects: ProjectItem[] = [
   // --------------------------------------------------------------------------
   // Category 2: Cloud & Web Platforms
   // --------------------------------------------------------------------------
+  {
+    id: 'patto-md',
+    title: 'patto-md',
+    subtitle:
+      'ローカルのMarkdownと添付画像をD&Dで即座にWeb公開するサーバーレス共有基盤',
+    category: 'cloud',
+    categoryLabel: 'Cloud & Web Platforms',
+    tags: ['Cloudflare Workers', 'Astro', 'Cloudflare R2', 'TypeScript'],
+    summary:
+      '複雑なCMSやログインの壁を排し、手元のMarkdown文書と画像をブラウザへD&Dするだけでパーマリンク発行と即時Web共有を実現。Workers・D1・R2 Presigned PUTの連携により、完全ゼロコスト運用と高速エッジ配信を両立。',
+    status: 'OSS',
+    accent: 'cyan',
+    featured: false,
+    link: '/projects/patto-md',
+    githubUrl: 'https://github.com/MI-1222/patto-md',
+    isPublic: true,
+    metrics: [
+      { label: 'Running Cost', value: '$0 / mo' },
+      { label: 'Upload Path', value: 'Direct R2 PUT' },
+      { label: 'Architecture', value: 'Edge Native' },
+    ],
+    architectureHighlight:
+      'Workers + D1 + R2 Presigned URLによる完全サーバーレス・ゼロコピー共有。',
+    searchKeywords: [
+      'patto-md',
+      'Cloudflare Workers',
+      'D1',
+      'R2',
+      'Astro',
+      'Markdown',
+      'Serverless',
+    ],
+  },
   {
     id: 'tex-tikz-server',
     title: 'TikZ / LaTeX SVG Rendering API',
