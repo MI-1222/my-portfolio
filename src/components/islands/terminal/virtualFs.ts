@@ -50,4 +50,20 @@ MI-1222 Technical Matrix
 Note: You found the hidden dotfile. No vulnerabilities here, only determinism!
 `,
   },
+  '.mishrc': {
+    name: '.mishrc',
+    description: 'mi-sh v1.0.0 起動設定およびエイリアス定義ファイル。',
+    content: `# ~/.mishrc - mi-sh v1.0.0 runtime configuration
+
+# Prompt & Environment
+export SHELL="mi-sh"
+export EDITOR="vim"
+
+# Command Aliases
+alias fv='fidelogic-vault'
+alias sysinfo='neofetch'
+
+# Hint: 'alias' コマンドでも登録済みの短縮コマンド一覧を確認できます。
+`,
+  },
 };
