@@ -42,7 +42,7 @@ const ROLE_CLASSES: Readonly<Record<TestRole, string>> = {
 
 /** 再生であることを伝える注記。JSX の折り返しで、半角英数字の前後の空白が落ちるため、文字列で持つ。 */
 const REPLAY_NOTICE =
-  'これは再生です。CI で流すものと同じテストを、事前に手元で実行して記録した出力を、そのまま再生しています。ブラウザでは走査していません。記録の Wasm は手元のビルドで、Release の配布物とは別のバイナリです。';
+  'これはテスト記録の再生です。CI と同じテストを事前に実行して記録した出力を、加工せずに再生しています (ブラウザ上では走査していません)。記録に使った Wasm は Release とは別にビルドしたバイナリであり、この Playground の配布物とは一致しません (条件の詳細は下部の「この記録の取得条件」を参照)。';
 
 /** 記録の判定ごとの、バッジの種類。 */
 const ABSENCE_TONES: Readonly<Record<RecordJudgement, VerdictTone>> = {
@@ -105,16 +105,20 @@ function ReplayLine({ raw }: ReplayLineProps): JSX.Element {
   );
 }
 
+/** 別途ビルドと Release ビルドの比較説明。JSX の折り返しで空白が落ちないよう文字列で持つ。 */
+const PROVENANCE_NOTE =
+  '記録した出力は本番ビルドの profile-vault を CI のサイズゲートと同じ関数で別途ビルドして得ました。このビルドの Wasm は Release の vault.wasm とバイト列が一致しないため、この記録は Release の配布物そのものを走査した結果ではありません。同じテストは対象タグ時点の CI でも成功しています。';
+
 /** 取得の条件の表示。 */
 function Provenance(): JSX.Element {
   const record = SCAN_RECORD;
   const rows: readonly (readonly [string, JSX.Element | string])[] = [
-    ['題材', `${record.repository} ${record.tag} (${record.commit})`],
+    ['対象リポジトリ', `${record.repository} ${record.tag} (${record.commit})`],
     ['コマンド', record.command],
     ['取得した日', record.recordedOn],
     ['環境', record.environment],
-    ['手元でビルドした Wasm の SHA-256', record.builtWasmSha256],
-    ['この Playground が動かす Wasm の SHA-256', record.releaseWasmSha256],
+    ['記録時の Wasm (SHA-256)', record.builtWasmSha256],
+    ['この Playground の Wasm (SHA-256)', record.releaseWasmSha256],
   ];
   return (
     <div class="space-y-2">
@@ -127,12 +131,7 @@ function Provenance(): JSX.Element {
         ))}
       </dl>
       <p class="text-xs leading-relaxed text-text-secondary">
-        記録した出力は、本番ビルドの profile-vault を、題材の CI
-        のサイズゲートと同じ関数でビルドして得ました。手元でビルドした Wasm
-        は、Release の vault.wasm
-        とバイト列が一致しません。そのため、この記録は、Release
-        の配布物そのものを走査した結果ではありません。同じテストは、タグの時点の
-        CI でも成功しています。
+        {PROVENANCE_NOTE}
       </p>
       <p class="flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs">
         <a
@@ -222,7 +221,7 @@ export default function MemoryScanReplay({
     <AttackCard
       title="線形メモリの走査 (記録の再生)"
       access="メモリ"
-      description="Wasm の線形メモリを覗ける攻撃者が、解錠の後や施錠の後にメモリを調べたら、何が見えるかを調べたテストです。題材の CI のテストは、決めた操作の列を本番ビルドで実行した後に、線形メモリの全体を走査します。"
+      description="Wasm の線形メモリを覗ける攻撃者が、解錠の後や施錠の後にメモリを調べたら何が見えるかを確かめたテストです。fidelogic-vault の CI テストでは、決められた操作列を本番ビルドで実行した後に線形メモリの全体を走査します。"
       class="md:col-span-2"
     >
       <p
@@ -319,7 +318,7 @@ export default function MemoryScanReplay({
 
       <details class="rounded-md border border-border-subtle p-3">
         <summary class="cursor-pointer font-mono text-xs text-text-secondary">
-          この記録の取得の条件
+          この記録の取得条件
         </summary>
         <div class="mt-3">
           <Provenance />

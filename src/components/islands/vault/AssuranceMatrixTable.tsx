@@ -23,7 +23,7 @@ const MATRIX_LEGEND =
 
 /** 末尾の補足。JSX の折り返しで、半角英数字の前後の空白が落ちるため、文字列で持つ。 */
 const MATRIX_NOTES =
-  '強調は、攻撃が関わる性質と、題材がそれを確かめる層です (確かめる層が無い性質は、全層)。攻撃を止めた層とは限りません。止めた層は、各カードの判定を参照してください。上の 9 行は題材の表のままで、下の 5 行は、表に無い性質です。題材の文書に確かめる記述が無い層は ❌ にしています。';
+  '強調されたセルは攻撃に関係する性質と、fidelogic-vault でそれを確かめている層を示します (どの層でも確かめていない性質は全層を強調します)。実際に攻撃を止めた層は各カードの判定を確認してください。上段の 9 行は docs/assurance-scope.md の表そのままの内容で、下段の 5 行は同表にない関連項目です (文書に確かめる記述が無い層は ❌ としています)。';
 
 /** 強調するセルの装飾。色だけに頼らないよう、太字と枠線で示す。 */
 const HIGHLIGHT_CLASS =
@@ -229,7 +229,7 @@ export default function AssuranceMatrixTable({
                 colSpan={ASSURANCE_LAYERS.length + 1}
                 class="px-3 py-1 text-left text-[11px] font-normal text-text-secondary"
               >
-                題材の表の 9 行
+                保証の範囲の一覧 (9 行)
               </th>
             </tr>
             <MatrixRows rows={scopeRows} executed={executed} />
@@ -241,7 +241,7 @@ export default function AssuranceMatrixTable({
                 colSpan={ASSURANCE_LAYERS.length + 1}
                 class="px-3 py-1 text-left text-[11px] font-normal text-text-secondary"
               >
-                題材の表に無い項目 (補足)
+                その他の関連項目 (補足)
               </th>
             </tr>
             <MatrixRows rows={supplementRows} executed={executed} />

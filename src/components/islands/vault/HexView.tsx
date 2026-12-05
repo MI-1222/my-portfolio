@@ -268,7 +268,7 @@ export default function HexView({ bytes }: HexViewProps): JSX.Element {
         ))}
         <li class="text-text-muted">
           見本の左 (濃い色) が枠 (ID、長さ、タグ)、右 (薄い色)
-          が中身。区間の先頭に縦線
+          が中身で、区間の先頭に縦線が入ります。
         </li>
       </ul>
 
@@ -296,7 +296,7 @@ export default function HexView({ bytes }: HexViewProps): JSX.Element {
 
       {layout.error && (
         <p class="rounded-lg border border-accent-coral/40 bg-accent-coral/10 p-3 font-mono text-xs text-accent-coral">
-          構造をたどれなかった: {layout.error}
+          構造を解析できませんでした: {layout.error}
         </p>
       )}
 
