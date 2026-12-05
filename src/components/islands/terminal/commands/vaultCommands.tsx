@@ -607,10 +607,6 @@ export const vaultCommands: CommandDefinition[] = [
                   ※ 仕様に基づく擬似 CLI 出力です (vault.wasm 実機は
                   /playground/fidelogic-vault/ で動かせます)。
                 </div>
-                <div class="mt-1 text-[11px] text-text-muted">
-                  ※ 仕様に基づく擬似 CLI 出力です (vault.wasm 実機は
-                  /playground/fidelogic-vault/ で動かせます)。
-                </div>
               </div>
               {res.data.rollbackOccurred && (
                 <div class="rounded border border-accent-coral/50 bg-accent-coral/10 p-2.5 text-[11px]">
@@ -792,11 +788,6 @@ export const vaultCommands: CommandDefinition[] = [
               <pre class="overflow-x-auto rounded border border-border-subtle bg-canvas/80 p-2 text-[11px] text-text-secondary">
                 {hexPreview}
               </pre>
-              <div class="text-[11px] text-text-muted">
-                ※ ヘッダーやフレーム配置のみ v1
-                仕様に従ったダミーバイト列の解析結果です
-                (実際の暗号化データではありません)。
-              </div>
               <div class="text-[11px] text-text-muted">
                 ※ ヘッダーやフレーム配置のみ v1
                 仕様に従ったダミーバイト列の解析結果です
