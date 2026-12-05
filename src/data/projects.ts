@@ -68,11 +68,11 @@ export interface ProjectItem {
 
 /**
  * 全制作物および看板作品のリスト。
- * 配列先頭に3大看板作品を配置し、続いて各カテゴリの通常作品を展開する。
+ * 配列先頭に看板作品を配置し、続いて各カテゴリの通常作品を展開する。
  */
 export const projects: ProjectItem[] = [
   // --------------------------------------------------------------------------
-  // Featured 3大看板作品 (Systems / Cloud / Productivity)
+  // Featured 看板作品 (Systems / Cloud / Productivity)
   // --------------------------------------------------------------------------
   {
     id: 'sokuto',
@@ -105,6 +105,46 @@ export const projects: ProjectItem[] = [
       'DAG',
       'Low-Latency',
       'Non-Autoregressive',
+    ],
+  },
+  {
+    id: 'fidelogic-vault',
+    title:
+      'fidelogic-vault: Wasm全入力の安全性を夢見て、4層の境界にたどり着くまで',
+    subtitle:
+      'Rocq証明・Rust実装・WAT逆アセンブル検査と、手放した機能たちの記録',
+    category: 'systems',
+    categoryLabel: 'Systems & Foundations / Security',
+    tags: [
+      'Rocq',
+      'Rust',
+      'WebAssembly',
+      'Zero-Knowledge',
+      'Formal Verification',
+    ],
+    summary:
+      'Wasmへの全入力に対する安全性証明を目指して始まったゼロ知識暗号化Vault基盤。空虚な証明, メモリ残留, 最適化とのいたちごっこを経て、4層の信頼境界と「保証しないこと」の地図を描くまでの設計判断と敗北の記録。',
+    status: 'OSS',
+    accent: 'cyan',
+    featured: true,
+    isPublic: true,
+    link: '/projects/fidelogic-vault',
+    githubUrl: 'https://github.com/MI-1222/fidelogic-vault',
+    metrics: [
+      { label: 'Vault Wasm Size', value: '138.5 KiB (53.2 KiB br)' },
+      { label: 'Audited Theorems', value: '354' },
+      { label: 'Rust / SDK Tests', value: '1,051 / 1,751' },
+      { label: 'Verified Target', value: 'v0.2.0-beta.1' },
+    ],
+    architectureHighlight:
+      '定理証明器Rocqによるモデル検証、no_std Rustコア、WAT静的逆アセンブル検査、実ブラウザ線形メモリ走査の4層構成。',
+    searchKeywords: [
+      'fidelogic-vault',
+      'rocq',
+      'coq',
+      'rust',
+      'wasm',
+      'zero-knowledge',
     ],
   },
   {

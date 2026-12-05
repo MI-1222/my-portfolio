@@ -60,6 +60,7 @@ export const contentCommands: CommandDefinition[] = [
       '--category=cloud',
       '--category=productivity',
       'sokuto',
+      'fidelogic-vault',
       'lean4-skills',
       'patto-md',
       'beamer-canvas',

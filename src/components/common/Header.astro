@@ -10,6 +10,7 @@ import SystemStatus from '../islands/SystemStatus';
 const currentPath = Astro.url.pathname;
 const isHistoryActive =
   currentPath === '/history' || currentPath === '/history/';
+const isPlaygroundActive = currentPath.startsWith('/playground');
 ---
 
 <header class="sticky top-0 z-40 w-full border-b border-border-subtle bg-canvas/80 backdrop-blur-md transition-colors">
@@ -30,23 +31,35 @@ const isHistoryActive =
     </div>
 
     <!-- 右側: ナビゲーションリンク, アクションボタン。 -->
-    <nav class="flex items-center gap-1.5 sm:gap-3">
+    <nav class="flex items-center gap-1 sm:gap-3">
       <a
         href="/#works"
-        class="rounded-md px-2.5 py-1.5 font-mono text-xs text-text-secondary transition-colors hover:bg-surface hover:text-text-primary sm:text-sm"
+        class="rounded-md p-1.5 font-mono text-xs text-text-secondary transition-colors hover:bg-surface hover:text-text-primary sm:px-2.5 sm:text-sm"
       >
         Works
       </a>
       <a
         href="/history"
         class:list={[
-          'rounded-md px-2.5 py-1.5 font-mono text-xs transition-colors sm:text-sm',
+          'rounded-md p-1.5 font-mono text-xs transition-colors sm:px-2.5 sm:text-sm',
           isHistoryActive
             ? 'border border-border-subtle bg-surface font-semibold text-accent-cyan'
             : 'text-text-secondary hover:bg-surface hover:text-text-primary',
         ]}
       >
         History
+      </a>
+      <a
+        href="/playground/fidelogic-vault/"
+        data-astro-reload
+        class:list={[
+          'rounded-md p-1.5 font-mono text-xs transition-colors sm:px-2.5 sm:text-sm',
+          isPlaygroundActive
+            ? 'border border-border-subtle bg-surface font-semibold text-accent-cyan'
+            : 'text-text-secondary hover:bg-surface hover:text-text-primary',
+        ]}
+      >
+        Playground
       </a>
 
       <!-- 境界仕切り線。 -->
@@ -56,7 +69,7 @@ const isHistoryActive =
       <button
         type="button"
         id="btn-terminal-trigger"
-        class="relative inline-flex h-9 items-center gap-1 rounded-md border border-border-subtle bg-surface px-2.5 font-mono text-xs text-text-secondary transition-colors hover:border-accent-green/50 hover:text-accent-green focus:outline-none focus:ring-2 focus:ring-accent-green/30"
+        class="relative inline-flex h-9 items-center gap-1 rounded-md border border-border-subtle bg-surface px-2 font-mono text-xs text-text-secondary transition-colors hover:border-accent-green/50 hover:text-accent-green focus:outline-none focus:ring-2 focus:ring-accent-green/30 sm:px-2.5"
         aria-label="ターミナルモーダルを起動"
         title="Interactive Terminal (Ctrl+` / Ctrl+@ / Option+T)"
       >
