@@ -25,6 +25,10 @@ const MATRIX_LEGEND =
 const MATRIX_NOTES =
   '強調されたセルは攻撃に関係する性質と、fidelogic-vault でそれを確かめている層を示します (どの層でも確かめていない性質は全層を強調します)。実際に攻撃を止めた層は各カードの判定を確認してください。上段の 9 行は docs/assurance-scope.md の表そのままの内容で、下段の 5 行は同表にない関連項目です (文書に確かめる記述が無い層は ❌ としています)。';
 
+/** 表の ❌ や限定表現が構造上避けられない理由の補足。JSX の折り返しで空白が落ちないよう文字列で持つ。 */
+const SCOPE_LIMITATIONS_NOTE =
+  '表に ❌ や限定が多いのは、各層の役割分担と技術的な限界によるものです。Rocq は論理モデルのみを扱い暗号や最適化依存の処理 (ゼロ消去など) は対象外であり、Wasm 検査や走査は命令形やメモリ残留を確かめる層のため論理の行には使いません。また全経路の網羅や、JIT の機械語・CPU・実行時間など実行環境側の挙動は、構造上どの層でも保証できません。';
+
 /** 強調するセルの装飾。色だけに頼らないよう、太字と枠線で示す。 */
 const HIGHLIGHT_CLASS =
   'bg-accent-coral/15 font-semibold text-text-primary ring-2 ring-accent-coral/70 ring-inset';
@@ -259,6 +263,9 @@ export default function AssuranceMatrixTable({
         >
           保証の範囲の文書
         </a>
+      </p>
+      <p class="text-xs leading-relaxed text-text-secondary">
+        {SCOPE_LIMITATIONS_NOTE}
       </p>
     </section>
   );
