@@ -30,11 +30,11 @@ export interface PublicProfile {
 /** サイト共通の公開プロフィールデータ。 */
 export const profile: PublicProfile = {
   handle: 'MI-1222',
-  role: 'Systems & Cloud Architecture Engineer',
+  role: 'Student Software Developer',
   affiliation: '東京科学大学 (旧 東京工業大学) 在学',
   affiliationEn: 'Institute of Science Tokyo (formerly Tokyo Tech)',
   credentials: ['応用情報技術者試験 (AP)'],
-  coreLanguages: ['Rust', 'Go', 'TypeScript', 'Lean 4'],
+  coreLanguages: ['Rust', 'Go', 'TypeScript'],
   astroVersion: 'Astro 7.x',
   githubUrl: 'https://github.com/MI-1222',
   portfolioOriginLabel: 'current origin',

@@ -9,10 +9,10 @@ export const VIRTUAL_FILES: Record<string, VirtualFile> = {
     content: `# ${profile.handle} | Profile & Engineering Focus
 
 - 所属: ${profile.affiliation}
-- 領域: Systems Software, Cloud Edge Architecture, Formal Verification
-- 思想: 決定論的挙動、極小オーバーヘッド、型の恩恵を最大化する設計。
+- 領域: CLI Tooling, Web Development, Cloud Infrastructure
+- 関心: 分かりやすい設計、型安全性、仕組みから理解して作ること
 - 言語: ${profile.coreLanguages.join(', ')}
-- 探求テーマ: 非自己回帰型モデルの超低遅延推論、定理証明系による安全性の数学的保証。
+- 取り組んでいること: 日常や開発の不便を解消する小さなツールの制作、Rust / Go / TypeScript を用いた開発。
 `,
   },
   'skills.txt': {
@@ -23,9 +23,8 @@ MI-1222 Technical Matrix
 =====================================================
 
 [Systems & Core]
-- Rust: Non-autoregressive Inference, Memory Safety, CST Parsers
-- Go: Cloud Run, Concurrency Pipelines, Edge Microservices
-- Lean 4: Formal Verification, Mathlib, Interactive Theorem Proving
+- Rust: CLI Tools, CST/AST Parsers, Wasm
+- Go: Cloud Run, API Servers, Concurrent Processing
 
 [Web & Cloud Platform]
 - Cloudflare: Workers, D1, R2, Pages (Edge-native SSG/SSR)

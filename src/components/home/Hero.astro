@@ -40,7 +40,7 @@ import { profile } from '../../data/profile';
           class="hidden sm:inline-block rounded border border-border-subtle bg-surface/80 px-2 py-0.5 tabular-nums"
           data-animate="hud-item"
         >
-          [CORE: RUST / GO / TS / LEAN 4]
+          [CORE: RUST / GO / TS]
         </span>
         <span
           class="inline-block rounded border border-border-subtle bg-surface/80 px-2 py-0.5 text-accent-green tabular-nums"
@@ -77,15 +77,15 @@ import { profile } from '../../data/profile';
             <span class="text-text-primary">whoami</span>
           </p>
           <p class="text-text-secondary">
-            &gt; MI-1222 | Systems, Cloud & Developer Experience Engineer
+            &gt; {profile.handle} | {profile.role}
           </p>
           <p>
             <span class="text-accent-green">$</span>{' '}
             <span class="text-text-primary">cat core-focus.txt</span>
           </p>
           <p class="text-text-secondary">
-            &gt; Rust (CST/AST, Systems), Go (Cloud Run, Microservices),
-            TypeScript (DX, Web), Lean 4 (Formal Verification)
+            &gt; Rust (CLI, Parsers), Go (Cloud Run, APIs), TypeScript (Web,
+            Tooling)
             <span
               class="inline-block h-3.5 w-1.5 translate-y-0.5 bg-accent-cyan animate-blink"
               aria-hidden="true"
@@ -97,12 +97,12 @@ import { profile } from '../../data/profile';
       <!-- 4. コアステートメントと要約。 -->
       <div class="max-w-3xl space-y-3">
         <p class="text-lg font-medium leading-relaxed text-text-primary sm:text-xl">
-          課題の本質を見抜き、低レイヤ・基盤からWebまで最適な技術を選び抜く自走型エンジニア。
+          日常や開発で感じた不便をきっかけに、CLI や Web
+          ツールを作っている学生開発者です。
         </p>
         <p class="text-sm leading-relaxed text-text-secondary sm:text-base">
-          {profile.affiliation}。
-          知的好奇心を原点に、OS・構文解析からクラウドエッジ基盤まで深く探求。
-          既存ツールの非効率をプロトコルや構文木(CST)のレベルから根本解決します。
+          {profile.affiliation}。興味のある領域を自分で調べながら、Rust や
+          Go、TypeScript を使って小さなツールやサービスを形にしています。
         </p>
       </div>
 
@@ -125,12 +125,6 @@ import { profile } from '../../data/profile';
           data-animate="hero-tag"
         >
           # TypeScript
-        </span>
-        <span
-          class="rounded-md border border-accent-purple/30 bg-accent-purple/10 px-2.5 py-1 text-accent-purple"
-          data-animate="hero-tag"
-        >
-          # Lean 4
         </span>
         <span
           class="rounded-md border border-border-subtle bg-surface px-2.5 py-1 text-text-muted"

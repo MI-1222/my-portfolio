@@ -21,9 +21,9 @@ export const contentCommands: CommandDefinition[] = [
             </div>
             <div class="text-text-secondary">{profile.affiliation}。</div>
             <div class="leading-relaxed text-text-primary">
-              Rust による非自己回帰型推論エンジンや高精度パーサー、Go / Cloud
-              Run によるマイクロサービス、Lean 4
-              による形式検証定理証明スキルの開発を探求しています。
+              Rust を使った CLI やパーサー、Go / Cloud Run
+              によるバックエンド、TypeScript での Web
+              ツールなどをマイペースに作っています。
             </div>
             <div class="flex flex-wrap gap-2 pt-1 text-[11px]">
               <span class="rounded border border-border-subtle bg-surface px-2 py-0.5 text-accent-cyan">
@@ -32,8 +32,8 @@ export const contentCommands: CommandDefinition[] = [
               <span class="rounded border border-border-subtle bg-surface px-2 py-0.5 text-accent-cyan">
                 Go
               </span>
-              <span class="rounded border border-border-subtle bg-surface px-2 py-0.5 text-accent-purple">
-                Lean 4
+              <span class="rounded border border-border-subtle bg-surface px-2 py-0.5 text-accent-green">
+                TypeScript
               </span>
               <span class="text-accent-orange rounded border border-border-subtle bg-surface px-2 py-0.5">
                 Cloudflare Workers
@@ -296,8 +296,7 @@ export const contentCommands: CommandDefinition[] = [
                   Systems & Core:
                 </span>
                 <span class="text-text-primary">
-                  Rust (Non-autoregressive Inference, Memory Safety), Go, Lean 4
-                  (Formal Verification)
+                  Rust (CLI, CST/AST Parsers), Go
                 </span>
               </div>
               <div>

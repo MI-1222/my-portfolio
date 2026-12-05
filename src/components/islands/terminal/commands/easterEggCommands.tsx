@@ -185,8 +185,7 @@ export const easterEggCommands: CommandDefinition[] = [
                 - Education: {profile.affiliationEn}
               </div>
               <div class="text-text-secondary">
-                - Core Focus: Systems Programming, Non-autoregressive Inference,
-                Edge Workers
+                - Core Focus: CLI Tooling, Backend APIs, Edge Web
               </div>
               <div class="text-text-secondary">
                 - Primary Stack: {profile.coreLanguages.join(', ')}, Astro
