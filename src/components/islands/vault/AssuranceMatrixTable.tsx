@@ -25,9 +25,9 @@ const MATRIX_LEGEND =
 const MATRIX_NOTES =
   '強調は、攻撃が関わる性質と、題材がそれを確かめる層です (確かめる層が無い性質は、全層)。攻撃を止めた層とは限りません。止めた層は、各カードの判定を参照してください。上の 9 行は題材の表のままで、下の 5 行は、表に無い性質です。題材の文書に確かめる記述が無い層は ❌ にしています。';
 
-/** 強調するセルの装飾。色だけに頼らないよう、印の文字も添える。 */
+/** 強調するセルの装飾。色だけに頼らないよう、太字と枠線で示す。 */
 const HIGHLIGHT_CLASS =
-  'bg-accent-coral/15 font-semibold text-text-primary ring-1 ring-accent-coral/60 ring-inset';
+  'bg-accent-coral/15 font-semibold text-text-primary ring-2 ring-accent-coral/70 ring-inset';
 
 /** 強調しないセルの装飾。 */
 const PLAIN_CLASS = 'text-text-secondary';
@@ -110,12 +110,7 @@ function MatrixRows({ rows, executed }: RowsProps): JSX.Element {
                     class={`p-2 ${hit ? HIGHLIGHT_CLASS : PLAIN_CLASS}`}
                     data-highlighted={hit ? 'true' : undefined}
                   >
-                    {hit && (
-                      <>
-                        <span aria-hidden="true">● </span>
-                        <span class="sr-only">実行した攻撃に対応: </span>
-                      </>
-                    )}
+                    {hit && <span class="sr-only">実行した攻撃に対応: </span>}
                     <CellContent text={row.cells[layer.id]} />
                   </td>
                 );
