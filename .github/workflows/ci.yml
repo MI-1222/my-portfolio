@@ -56,3 +56,8 @@ jobs:
 
       - name: ビルド成果物のリンク切れの検査。
         run: pnpm run check:links
+
+      - name: Worker のバンドルと設定の検証（wrangler deploy --dry-run）。
+        run: pnpm run check:worker
+        env:
+          WRANGLER_SEND_METRICS: 'false'

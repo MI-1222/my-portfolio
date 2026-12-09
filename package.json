@@ -16,6 +16,7 @@
     "check": "astro check",
     "test": "node --import ./scripts/resolve-ts-extensions.mjs --test 'src/**/*.test.ts' 'worker/**/*.test.ts' 'scripts/**/*.test.mjs'",
     "check:links": "node scripts/check-dist-links.mjs",
+    "check:worker": "wrangler deploy --dry-run",
     "format": "prettier --write src worker scripts astro.config.mjs eslint.config.js tsconfig.json README.md",
     "format:check": "prettier --check src worker scripts astro.config.mjs eslint.config.js tsconfig.json README.md",
     "deploy": "wrangler deploy"
