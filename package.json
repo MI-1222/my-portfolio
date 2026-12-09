@@ -12,8 +12,10 @@
     "astro": "astro",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "check": "astro check",
     "test": "node --import ./scripts/resolve-ts-extensions.mjs --test 'src/**/*.test.ts'",
-    "format": "prettier --write src astro.config.mjs eslint.config.js tsconfig.json README.md",
+    "format": "prettier --write src worker astro.config.mjs eslint.config.js tsconfig.json README.md",
+    "format:check": "prettier --check src worker astro.config.mjs eslint.config.js tsconfig.json README.md",
     "deploy": "wrangler deploy"
   },
   "dependencies": {
@@ -31,6 +33,7 @@
     "tailwindcss": "^4.3.3"
   },
   "devDependencies": {
+    "@astrojs/check": "0.9.12",
     "@tailwindcss/typography": "^0.5.20",
     "@types/node": "^22.20.7",
     "eslint": "^10.13.0",
@@ -39,6 +42,7 @@
     "prettier": "3.9.10",
     "prettier-plugin-astro": "1.1.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "typescript": "6.0.3",
     "typescript-eslint": "^8.71.2",
     "wrangler": "^3.114.0"
   }

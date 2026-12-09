@@ -202,114 +202,116 @@ const pageDescription = isWip
           </aside>
         </div>
       ) : (
-        <div class="mt-12 space-y-10">
-          <section
-            aria-label="記事準備中の案内"
-            class="relative overflow-hidden rounded-xl border border-border-subtle bg-surface/80 p-6 shadow-xl backdrop-blur-md sm:p-10"
-          >
-            <div
-              class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(var(--color-border-subtle)_1px,transparent_1px)] bg-size-[16px_16px] opacity-20"
-              aria-hidden="true"
-            />
+        props.kind === 'wip' && (
+          <div class="mt-12 space-y-10">
+            <section
+              aria-label="記事準備中の案内"
+              class="relative overflow-hidden rounded-xl border border-border-subtle bg-surface/80 p-6 shadow-xl backdrop-blur-md sm:p-10"
+            >
+              <div
+                class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(var(--color-border-subtle)_1px,transparent_1px)] bg-size-[16px_16px] opacity-20"
+                aria-hidden="true"
+              />
 
-            <div class="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle/80 pb-4 font-mono text-xs">
-              <div class="flex items-center gap-2 text-accent-cyan">
-                <span class="inline-block size-2 rounded-full bg-accent-cyan animate-pulse" />
-                <span>DOSSIER_STATUS: IN_PREPARATION</span>
+              <div class="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle/80 pb-4 font-mono text-xs">
+                <div class="flex items-center gap-2 text-accent-cyan">
+                  <span class="inline-block size-2 rounded-full bg-accent-cyan animate-pulse" />
+                  <span>DOSSIER_STATUS: IN_PREPARATION</span>
+                </div>
+                <span class="text-text-muted">STAGE: DRAFTING_SPEC</span>
               </div>
-              <span class="text-text-muted">STAGE: DRAFTING_SPEC</span>
-            </div>
 
-            <div class="space-y-4">
-              <h2 class="font-mono text-xl font-bold tracking-tight text-text-primary sm:text-2xl">
-                技術解説記事は現在準備中です
-              </h2>
-              <p class="max-w-3xl text-sm leading-relaxed text-text-secondary sm:text-base">
-                {props.wipProject.summary}
-              </p>
-              {props.wipProject.architectureHighlight && (
-                <p class="max-w-3xl rounded-lg border border-border-subtle bg-canvas/70 px-4 py-3 font-mono text-xs text-text-secondary">
-                  <span class="text-accent-green">CORE_NOTE // </span>
-                  {props.wipProject.architectureHighlight}
+              <div class="space-y-4">
+                <h2 class="font-mono text-xl font-bold tracking-tight text-text-primary sm:text-2xl">
+                  技術解説記事は現在準備中です
+                </h2>
+                <p class="max-w-3xl text-sm leading-relaxed text-text-secondary sm:text-base">
+                  {props.wipProject.summary}
                 </p>
-              )}
+                {props.wipProject.architectureHighlight && (
+                  <p class="max-w-3xl rounded-lg border border-border-subtle bg-canvas/70 px-4 py-3 font-mono text-xs text-text-secondary">
+                    <span class="text-accent-green">CORE_NOTE // </span>
+                    {props.wipProject.architectureHighlight}
+                  </p>
+                )}
 
-              <div class="rounded-lg border border-border-subtle bg-canvas/90 p-4 font-mono text-xs text-text-secondary">
-                <div class="space-y-1.5 leading-relaxed">
-                  <p>
-                    <span class="text-accent-cyan">$</span>{' '}
-                    {`cat /projects/${props.slug}.mdx`}
-                  </p>
-                  <p class="text-accent-cyan">
-                    STATUS: 200 OK (Temporary Preview / WIP)
-                  </p>
-                  <p class="text-text-muted">
-                    &gt; Message:
-                    詳細な設計解説と検証記録を執筆中です。ソースコードは GitHub
-                    リポジトリにて参照できます。
-                  </p>
+                <div class="rounded-lg border border-border-subtle bg-canvas/90 p-4 font-mono text-xs text-text-secondary">
+                  <div class="space-y-1.5 leading-relaxed">
+                    <p>
+                      <span class="text-accent-cyan">$</span>{' '}
+                      {`cat /projects/${props.slug}.mdx`}
+                    </p>
+                    <p class="text-accent-cyan">
+                      STATUS: 200 OK (Temporary Preview / WIP)
+                    </p>
+                    <p class="text-text-muted">
+                      &gt; Message:
+                      詳細な設計解説と検証記録を執筆中です。ソースコードは
+                      GitHub リポジトリにて参照できます。
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-4 pt-2 font-mono text-xs">
+                  {props.wipProject.githubUrl && (
+                    <a
+                      href={props.wipProject.githubUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex items-center gap-2 rounded-lg bg-text-primary px-5 py-2.5 font-semibold text-canvas transition-opacity hover:opacity-90"
+                    >
+                      <span class="size-4">
+                        <GitHubIcon />
+                      </span>
+                      <span>View Source on GitHub</span>
+                      <span class="size-3">
+                        <OpenInNewSvg />
+                      </span>
+                    </a>
+                  )}
+                  <a
+                    href="/#works"
+                    class="inline-flex items-center gap-2 rounded-lg border border-border-subtle bg-surface px-4 py-2.5 font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-subtle"
+                  >
+                    <span>← Back to Index of Works</span>
+                  </a>
                 </div>
               </div>
-
-              <div class="flex flex-wrap items-center gap-4 pt-2 font-mono text-xs">
-                {props.wipProject.githubUrl && (
-                  <a
-                    href={props.wipProject.githubUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="inline-flex items-center gap-2 rounded-lg bg-text-primary px-5 py-2.5 font-semibold text-canvas transition-opacity hover:opacity-90"
-                  >
-                    <span class="size-4">
-                      <GitHubIcon />
-                    </span>
-                    <span>View Source on GitHub</span>
-                    <span class="size-3">
-                      <OpenInNewSvg />
-                    </span>
-                  </a>
-                )}
-                <a
-                  href="/#works"
-                  class="inline-flex items-center gap-2 rounded-lg border border-border-subtle bg-surface px-4 py-2.5 font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-subtle"
-                >
-                  <span>← Back to Index of Works</span>
-                </a>
-              </div>
-            </div>
-          </section>
-
-          {props.publishedArticles.length > 0 && (
-            <section aria-label="公開中の技術解説記事" class="space-y-4">
-              <div class="flex items-center gap-2 font-mono text-xs text-text-muted">
-                <span>AVAILABLE DOSSIERS //</span>
-                <span>公開中の技術解説記事</span>
-              </div>
-              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {props.publishedArticles.map((article) => (
-                  <a
-                    href={`/projects/${article.id}`}
-                    class="group flex flex-col justify-between gap-2 rounded-lg border border-border-subtle bg-surface p-5 transition-colors hover:border-border-strong"
-                  >
-                    <div class="space-y-1.5">
-                      <div class="flex items-center justify-between font-mono text-[11px] text-text-muted">
-                        <span>{article.data.categoryLabel}</span>
-                        <span class="text-accent-cyan transition-transform group-hover:translate-x-0.5">
-                          READ →
-                        </span>
-                      </div>
-                      <h3 class="text-base font-bold text-text-primary group-hover:text-accent-cyan">
-                        {article.data.title}
-                      </h3>
-                      <p class="line-clamp-2 text-xs leading-relaxed text-text-secondary">
-                        {article.data.subtitle}
-                      </p>
-                    </div>
-                  </a>
-                ))}
-              </div>
             </section>
-          )}
-        </div>
+
+            {props.publishedArticles.length > 0 && (
+              <section aria-label="公開中の技術解説記事" class="space-y-4">
+                <div class="flex items-center gap-2 font-mono text-xs text-text-muted">
+                  <span>AVAILABLE DOSSIERS //</span>
+                  <span>公開中の技術解説記事</span>
+                </div>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {props.publishedArticles.map((article) => (
+                    <a
+                      href={`/projects/${article.id}`}
+                      class="group flex flex-col justify-between gap-2 rounded-lg border border-border-subtle bg-surface p-5 transition-colors hover:border-border-strong"
+                    >
+                      <div class="space-y-1.5">
+                        <div class="flex items-center justify-between font-mono text-[11px] text-text-muted">
+                          <span>{article.data.categoryLabel}</span>
+                          <span class="text-accent-cyan transition-transform group-hover:translate-x-0.5">
+                            READ →
+                          </span>
+                        </div>
+                        <h3 class="text-base font-bold text-text-primary group-hover:text-accent-cyan">
+                          {article.data.title}
+                        </h3>
+                        <p class="line-clamp-2 text-xs leading-relaxed text-text-secondary">
+                          {article.data.subtitle}
+                        </p>
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        )
       )}
     </Container>
   </main>
