@@ -3,11 +3,22 @@
  * 全制作物を技術領域別に一覧表示するグリッドコンポーネント。
  * クイックフィルタタブによるカテゴリ絞り込み機能を提供する。
  */
+import { getCollection } from 'astro:content';
 import Card from '../common/Card.astro';
 import Container from '../common/Container.astro';
 import OpenInNewSvg from '../svg/OpenInNew.astro';
 import GitHubIcon from '../svg/GitHubIcon.astro';
-import { categories, projects } from '../../data/projects';
+import { categories, extractProjectSlug, projects } from '../../data/projects';
+
+const publishedArticleIds = new Set(
+  (await getCollection('projects')).map((entry) => entry.id),
+);
+
+/** 指定されたリンクが記事未公開の準備中ページを指すかどうかを判定する。 */
+function isWipArticle(link?: string): boolean {
+  const slug = extractProjectSlug(link);
+  return slug !== null && !publishedArticleIds.has(slug);
+}
 ---
 
 <section id="works" class="border-b border-border-subtle py-16 sm:py-24">
@@ -122,7 +133,7 @@ import { categories, projects } from '../../data/projects';
                   )}
                 </div>
 
-                <div class="flex items-center gap-2 font-mono text-xs">
+                <div class="flex items-center gap-4 font-mono text-xs">
                   {project.githubUrl && (
                     <a
                       href={project.githubUrl}
@@ -139,6 +150,11 @@ import { categories, projects } from '../../data/projects';
                         ariaHidden={true}
                       />
                     </a>
+                  )}
+                  {isWipArticle(project.link) && (
+                    <span class="text-[11px] text-accent-cyan/80">
+                      [Article: WIP]
+                    </span>
                   )}
                   {project.status === 'PLANNING' &&
                   !project.githubUrl &&

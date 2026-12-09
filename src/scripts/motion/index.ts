@@ -1,6 +1,6 @@
 /**
  * サイト全体のモーション & マイクロインタラクション統括エントリポイント。
- * Astro 5 の View Transitions (`astro:page-load` / `astro:before-swap`) に対応し、
+ * Astro 7 の View Transitions (`astro:page-load` / `astro:before-swap`) に対応し、
  * メモリリークゼロと `ScrollTrigger` の確実な再同期を担保する。
  */
 import { gsap } from 'gsap';

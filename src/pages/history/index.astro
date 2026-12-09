@@ -11,7 +11,7 @@ import { historyProfile } from '../../data/history';
 
 <Layout
   title="History | MI-1222 - Commit History & Pull Requests"
-  description="東京科学大学(旧 東京工業大学)在学。知的好奇心と自走力による学習・開発・探求の全コミット履歴とPull Requestグラフ。"
+  description={`${historyProfile.affiliation}。これまでの学習や個人開発の歩みをまとめたコミット履歴と Pull Request の記録。`}
 >
   <Container size="default" class="py-10 sm:py-16">
     <!-- トップへの戻りリンク。 -->
@@ -48,8 +48,8 @@ import { historyProfile } from '../../data/history';
           Commit History &amp; Pull Requests
         </h1>
         <p class="max-w-3xl text-sm leading-relaxed text-text-secondary sm:text-base">
-          自律精神と数学的土台の構築から、Web・TeX自動化、高度IT資格、そして先進低レイヤ・計算基盤・形式検証への深化に至る全コミットとPull
-          Requestの実行トレース。
+          高校時代の学習から、Web 制作や TeX
+          の組版自動化、CLI・クラウド開発へと広がってきた個人開発と学びの記録。
         </p>
       </div>
 
@@ -64,7 +64,7 @@ import { historyProfile } from '../../data/history';
           <span class="text-text-primary">{historyProfile.affiliation}</span>
         </span>
         {historyProfile.credentials.map((cred) => (
-          <span class="rounded border border-border-subtle bg-surface px-2.5 py-1 text-accent-green">
+          <span class="rounded border border-border-subtle bg-surface px-2.5 py-1 text-text-secondary">
             CERT: {cred}
           </span>
         ))}

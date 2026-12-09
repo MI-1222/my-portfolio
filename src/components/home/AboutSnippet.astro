@@ -5,6 +5,7 @@
  */
 import Card from '../common/Card.astro';
 import Container from '../common/Container.astro';
+import { profile } from '../../data/profile';
 ---
 
 <section class="border-b border-border-subtle py-16 sm:py-24">
@@ -26,13 +27,10 @@ import Container from '../common/Container.astro';
         <div class="font-mono text-xs font-semibold text-accent-purple">
           [01] ACADEMICS & ROOTS
         </div>
-        <h3 class="text-lg font-bold text-text-primary">
-          東工大 × 独学ソフトウェア探求
-        </h3>
+        <h3 class="text-lg font-bold text-text-primary">学業と個人開発</h3>
         <p class="text-xs leading-relaxed text-text-secondary">
-          東京科学大学(旧 東京工業大学)在学。
-          知的好奇心を原点にRust、Go、TypeScriptを独学で探求し、数学全般(特に圏論や代数学)への関心も深める。
-          応用情報技術者試験(AP)合格。
+          {profile.affiliation}。Rust や Go、TypeScript
+          を使った個人開発や、興味のある数学の話題に触れています。
         </p>
       </Card>
 
@@ -42,11 +40,10 @@ import Container from '../common/Container.astro';
           [02] PROBLEM-SOLVING
         </div>
         <h3 class="text-lg font-bold text-text-primary">
-          課題に応じた技術選定と実装深度
+          仕組みから調べて作る
         </h3>
         <p class="text-xs leading-relaxed text-text-secondary">
-          YAGNI原則に基づき適切な抽象度と技術を選定。
-          表層の組み合わせにとどまらず、必要であればプロトコルやOS基盤層まで潜り込んで構造的に解決。
+          既存のツールで不便を感じたときは、まず内部の仕組みを調べるところから始めます。必要な範囲を見極めつつ、シンプルな形で動くものを作っています。
         </p>
       </Card>
 
@@ -55,12 +52,10 @@ import Container from '../common/Container.astro';
         <div class="font-mono text-xs font-semibold text-accent-green">
           [03] ENGINEERING & AUTOMATION
         </div>
-        <h3 class="text-lg font-bold text-text-primary">
-          属人性の排除と運用の自動化
-        </h3>
+        <h3 class="text-lg font-bold text-text-primary">整理と自動化</h3>
         <p class="text-xs leading-relaxed text-text-secondary">
-          型定義やモノレポ構成による安全なコードベースの確立から、各種連携パイプラインの整備まで、
-          仕組み化によってチームの生産性と堅牢性を向上。
+          型定義やテスト、CI
+          の整備など、後から見返したり他の人が触ったりしやすい構成を意識して、日々の開発手順を少しずつ整えています。
         </p>
       </Card>
     </div>

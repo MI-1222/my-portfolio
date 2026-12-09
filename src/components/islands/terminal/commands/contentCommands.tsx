@@ -1,6 +1,7 @@
 import type { CommandDefinition, CommandContext } from '../types';
 import { projects } from '../../../../data/projects';
 import { timelineCommits } from '../../../../data/history';
+import { profile } from '../../../../data/profile';
 
 /**
  * プロジェクト・経歴・プロフィールなどのコンテンツ系コマンド群。
@@ -16,15 +17,13 @@ export const contentCommands: CommandDefinition[] = [
         node: (
           <div class="space-y-1.5 py-1 text-xs">
             <div class="text-sm font-bold tracking-wide text-accent-cyan">
-              MI-1222 | Systems, Cloud & Developer Experience Engineer
+              {profile.handle} | {profile.role}
             </div>
-            <div class="text-text-secondary">
-              東京科学大学 (旧 東京工業大学) 所属。
-            </div>
+            <div class="text-text-secondary">{profile.affiliation}。</div>
             <div class="leading-relaxed text-text-primary">
-              Rust による非自己回帰型推論エンジンや高精度パーサー、Go / Cloud
-              Run によるマイクロサービス、Lean 4
-              による形式検証定理証明スキルの開発を探求しています。
+              Rust を使った CLI やパーサー、Go / Cloud Run
+              によるバックエンド、TypeScript での Web
+              ツールなどをマイペースに作っています。
             </div>
             <div class="flex flex-wrap gap-2 pt-1 text-[11px]">
               <span class="rounded border border-border-subtle bg-surface px-2 py-0.5 text-accent-cyan">
@@ -33,14 +32,14 @@ export const contentCommands: CommandDefinition[] = [
               <span class="rounded border border-border-subtle bg-surface px-2 py-0.5 text-accent-cyan">
                 Go
               </span>
-              <span class="rounded border border-border-subtle bg-surface px-2 py-0.5 text-accent-purple">
-                Lean 4
+              <span class="rounded border border-border-subtle bg-surface px-2 py-0.5 text-accent-green">
+                TypeScript
               </span>
               <span class="text-accent-orange rounded border border-border-subtle bg-surface px-2 py-0.5">
                 Cloudflare Workers
               </span>
               <span class="rounded border border-border-subtle bg-surface px-2 py-0.5 text-text-secondary">
-                Astro 5.x
+                {profile.astroVersion}
               </span>
             </div>
             <div class="pt-1 text-[11px] text-text-muted">
@@ -297,8 +296,7 @@ export const contentCommands: CommandDefinition[] = [
                   Systems & Core:
                 </span>
                 <span class="text-text-primary">
-                  Rust (Non-autoregressive Inference, Memory Safety), Go, Lean 4
-                  (Formal Verification)
+                  Rust (CLI, CST/AST Parsers), Go
                 </span>
               </div>
               <div>
@@ -315,7 +313,8 @@ export const contentCommands: CommandDefinition[] = [
                   Frontend & Edge:
                 </span>
                 <span class="text-text-primary">
-                  Astro 5.x, TypeScript, Preact, Tailwind CSS v4, WebAssembly
+                  {profile.astroVersion}, TypeScript, Preact, Tailwind CSS v4,
+                  WebAssembly
                 </span>
               </div>
               <div>
@@ -323,7 +322,7 @@ export const contentCommands: CommandDefinition[] = [
                   Certifications:
                 </span>
                 <span class="text-text-primary">
-                  応用情報技術者 (AP), 基本情報技術者 (FE), LPIC-1
+                  {profile.credentials.join(', ')}
                 </span>
               </div>
             </div>

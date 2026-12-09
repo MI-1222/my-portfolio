@@ -9,6 +9,7 @@ import Footer from '../components/common/Footer.astro';
 import CommandPalette from '../components/islands/cmdk/CommandPalette';
 import TerminalModal from '../components/islands/terminal/TerminalModal';
 import '../styles/global.css';
+import { profile } from '../data/profile';
 
 interface Props {
   /** ページのタイトル。 */
@@ -19,13 +20,16 @@ interface Props {
   hideHeader?: boolean;
   /** フッターを非表示にするかどうか。 */
   hideFooter?: boolean;
+  /** 検索エンジンのインデックス登録を抑止するかどうか。 */
+  noindex?: boolean;
 }
 
 const {
-  title = 'MI-1222 | Systems & Cloud Architecture Engineer',
-  description = 'Systems, Cloud Architecture, and Developer Experience Portfolio of MI-1222.',
+  title = `${profile.handle} | ${profile.role}`,
+  description = `Software Development Portfolio of ${profile.handle}.`,
   hideHeader = false,
   hideFooter = false,
+  noindex = false,
 } = Astro.props;
 ---
 
@@ -39,6 +43,7 @@ const {
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
 
     <!-- Google Fonts 読み込み。 -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
