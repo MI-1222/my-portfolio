@@ -2,6 +2,7 @@
   "name": "my-portfolio",
   "type": "module",
   "version": "0.1.0",
+  "packageManager": "pnpm@10.33.0",
   "engines": {
     "node": ">=22.23.4"
   },
@@ -10,7 +11,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "check": "astro check",
     "test": "node --import ./scripts/resolve-ts-extensions.mjs --test 'src/**/*.test.ts' 'worker/**/*.test.ts'",
