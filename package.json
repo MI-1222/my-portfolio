@@ -13,7 +13,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "check": "astro check",
-    "test": "node --import ./scripts/resolve-ts-extensions.mjs --test 'src/**/*.test.ts'",
+    "test": "node --import ./scripts/resolve-ts-extensions.mjs --test 'src/**/*.test.ts' 'worker/**/*.test.ts'",
     "format": "prettier --write src worker astro.config.mjs eslint.config.js tsconfig.json README.md",
     "format:check": "prettier --check src worker astro.config.mjs eslint.config.js tsconfig.json README.md",
     "deploy": "wrangler deploy"
