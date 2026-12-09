@@ -53,3 +53,6 @@ jobs:
 
       - name: Astro プロジェクトのビルド。
         run: pnpm run build
+
+      - name: ビルド成果物のリンク切れの検査。
+        run: pnpm run check:links
