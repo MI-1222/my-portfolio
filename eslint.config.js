@@ -56,8 +56,11 @@ export default [
       'prefer-const': 'error',
       // `var`の使用を禁止。
       'no-var': 'error',
+      // 未使用変数の検知はtypescript-eslint版に一本化する。
+      // 素のルールは型の中の関数シグネチャの引数名を誤検知するため無効化。
+      'no-unused-vars': 'off',
       // 未使用変数をエラー化 (`_`から始まる名前は許可)。
-      'no-unused-vars': [
+      '@typescript-eslint/no-unused-vars': [
         'error',
         {
           argsIgnorePattern: '^_',

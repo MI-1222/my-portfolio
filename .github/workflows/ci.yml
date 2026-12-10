@@ -7,6 +7,12 @@ on:
   pull_request:
     branches:
       - main
+  workflow_dispatch:
+
+# 同じブランチ・PR で新しい実行が始まったら、古い実行を取り消す。
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -15,14 +21,14 @@ jobs:
   # 静的アセットのビルド検証および静的解析。
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: リポジトリのチェックアウト。
         uses: actions/checkout@v4
 
+      # 版は package.json の packageManager から読む。
       - name: pnpm のセットアップ。
         uses: pnpm/action-setup@v3
-        with:
-          version: 9
 
       - name: Node.js 環境のセットアップ。
         uses: actions/setup-node@v4
@@ -33,11 +39,25 @@ jobs:
       - name: 依存パッケージのインストール。
         run: pnpm install --frozen-lockfile
 
-      - name: 静的コード解析（Lint）。
+      - name: 静的コード解析（Lint、警告も失敗とする）。
         run: pnpm run lint
+
+      - name: 型検査（astro check）。
+        run: pnpm run check
+
+      - name: 整形の検査（Prettier）。
+        run: pnpm run format:check
 
       - name: テストの実行。
         run: pnpm run test
 
       - name: Astro プロジェクトのビルド。
         run: pnpm run build
+
+      - name: ビルド成果物のリンク切れの検査。
+        run: pnpm run check:links
+
+      - name: Worker のバンドルと設定の検証（wrangler deploy --dry-run）。
+        run: pnpm run check:worker
+        env:
+          WRANGLER_SEND_METRICS: 'false'
