@@ -1,9 +1,6 @@
 import type { CommandDefinition, CommandContext } from '../types';
 import { collectAliases, findCommand } from './commandResolver';
-import {
-  getCurrentTheme,
-  resolveThemeRequest,
-} from '../../../../scripts/theme';
+import { resolveThemeRequest } from '../../../../scripts/theme';
 
 /**
  * システム基本コマンド群 (help, alias, clear, theme, exit, echo) の定義。
@@ -11,6 +8,7 @@ import {
 export const systemCommands: CommandDefinition[] = [
   {
     name: 'help',
+    summary: 'コマンド一覧を表示',
     description: '利用可能なコマンドの一覧と使い方を表示する。',
     usage: 'help [command]',
     handler: (args: string[], context: CommandContext) => {
@@ -62,106 +60,18 @@ export const systemCommands: CommandDefinition[] = [
               利用可能なコマンド一覧:
             </div>
             <div class="grid grid-cols-1 gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
-              <div>
-                <span class="inline-block w-40 font-bold text-accent-green">
-                  help
-                </span>
-                <span class="text-text-secondary">コマンド一覧を表示</span>
-              </div>
-              <div>
-                <span class="inline-block w-40 font-bold text-accent-green">
-                  whoami
-                </span>
-                <span class="text-text-secondary">
-                  制作者のプロフィール要約
-                </span>
-              </div>
-              <div>
-                <span class="inline-block w-40 font-bold text-accent-green">
-                  projects
-                </span>
-                <span class="text-text-secondary">制作物一覧・詳細の探査</span>
-              </div>
-              <div>
-                <span class="inline-block w-40 font-bold text-accent-green">
-                  history
-                </span>
-                <span class="text-text-secondary">
-                  Git風タイムラインコミットログ
-                </span>
-              </div>
-              <div>
-                <span class="inline-block w-40 font-bold text-accent-green">
-                  skills
-                </span>
-                <span class="text-text-secondary">言語・技術スタック一覧</span>
-              </div>
-              <div>
-                <span class="inline-block w-40 font-bold text-accent-green">
-                  ls / cat
-                </span>
-                <span class="text-text-secondary">
-                  仮想ファイルシステムの操作
-                </span>
-              </div>
-              <div>
-                <span class="inline-block w-40 font-bold text-accent-green">
-                  neofetch
-                </span>
-                <span class="text-text-secondary">システム情報とASCIIロゴ</span>
-              </div>
-              <div>
-                <span class="inline-block w-40 font-bold text-accent-green">
-                  sokuto
-                </span>
-                <span class="text-text-secondary">
-                  推論ベンチマークのシミュレート
-                </span>
-              </div>
-              <div>
-                <span class="inline-block w-40 font-bold text-accent-green">
-                  fidelogic-vault (fv)
-                </span>
-                <span class="text-text-secondary">
-                  CI監査・4層境界・擬似Vault CLI
-                </span>
-              </div>
-              <div>
-                <span class="inline-block w-40 font-bold text-accent-green">
-                  alias
-                </span>
-                <span class="text-text-secondary">
-                  登録済みエイリアスの一覧表示
-                </span>
-              </div>
-              <div>
-                <span class="inline-block w-40 font-bold text-accent-green">
-                  lean
-                </span>
-                <span class="text-text-secondary">
-                  Lean 4 形式証明の検証ログ
-                </span>
-              </div>
-              <div>
-                <span class="inline-block w-40 font-bold text-accent-green">
-                  theme
-                </span>
-                <span class="text-text-secondary">
-                  テーマ変更 (dark | light)
-                </span>
-              </div>
-              <div>
-                <span class="inline-block w-40 font-bold text-accent-green">
-                  clear
-                </span>
-                <span class="text-text-secondary">画面ログの消去 (Ctrl+L)</span>
-              </div>
-              <div>
-                <span class="inline-block w-40 font-bold text-accent-green">
-                  exit
-                </span>
-                <span class="text-text-secondary">ターミナルを終了 (Esc)</span>
-              </div>
+              {(context.commands ?? [])
+                .filter((command) => !command.hidden)
+                .map((command) => (
+                  <div key={command.name} data-command={command.name}>
+                    <span class="inline-block w-40 font-bold text-accent-green">
+                      {command.aliases && command.aliases.length > 0
+                        ? `${command.name} (${command.aliases.join(', ')})`
+                        : command.name}
+                    </span>
+                    <span class="text-text-secondary">{command.summary}</span>
+                  </div>
+                ))}
             </div>
             <div class="pt-1 text-[11px] text-text-muted">
               ヒント: &apos;help &lt;command&gt;&apos;
@@ -176,9 +86,9 @@ export const systemCommands: CommandDefinition[] = [
   },
   {
     name: 'alias',
+    summary: '登録済みエイリアスの一覧表示',
     description: '現在設定されているコマンドエイリアスの一覧を表示する。',
     usage: 'alias [name]',
-    subCommands: ['fv', 'sysinfo'],
     handler: (args: string[], context: CommandContext) => {
       const aliases = collectAliases(context.commands ?? []);
       const filterName = args[0]?.toLowerCase();
@@ -224,6 +134,8 @@ export const systemCommands: CommandDefinition[] = [
   },
   {
     name: 'clear',
+    instant: true,
+    summary: '画面ログの消去 (Ctrl+L)',
     description: 'ターミナルのログ出力をすべて消去する。',
     usage: 'clear',
     handler: (_args: string[], context: CommandContext) => {
@@ -232,25 +144,33 @@ export const systemCommands: CommandDefinition[] = [
   },
   {
     name: 'exit',
+    instant: true,
+    summary: 'ターミナルを終了 (Esc)',
     description: 'ターミナルモーダルを閉じる。',
     usage: 'exit',
-    handler: (_args: string[], context: CommandContext) => {
-      context.addLine({
-        type: 'system',
-        text: 'Session closed. Goodbye.',
-      });
-      setTimeout(() => {
+    handler: async (_args: string[], context: CommandContext) => {
+      // 閉じるまでの待ちの間に、別のコマンドが走らないよう処理中にする。
+      context.setBusy(true);
+      try {
+        context.addLine({
+          type: 'system',
+          text: 'Session closed. Goodbye.',
+        });
+        await context.wait(150);
         context.closeTerminal();
-      }, 150);
+      } finally {
+        context.setBusy(false);
+      }
     },
   },
   {
     name: 'theme',
+    summary: 'テーマ変更 (dark | light)',
     description: 'サイト全体の配色テーマを切り替える。',
     usage: 'theme [dark|light|toggle]',
     subCommands: ['dark', 'light', 'toggle'],
     handler: (args: string[], context: CommandContext) => {
-      const nextTheme = resolveThemeRequest(args[0], getCurrentTheme());
+      const nextTheme = resolveThemeRequest(args[0], context.getTheme());
       if (nextTheme === null) {
         context.addLine({
           type: 'error',
@@ -268,6 +188,7 @@ export const systemCommands: CommandDefinition[] = [
   },
   {
     name: 'echo',
+    hidden: true,
     description: '入力されたテキストを標準出力へそのまま表示する。',
     usage: 'echo <text>',
     handler: (args: string[], context: CommandContext) => {

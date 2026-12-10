@@ -45,12 +45,19 @@ export interface CommandContext {
   closeTerminal: () => void;
   /** サイト全体の配色テーマを切り替える。 */
   setTheme: (_theme: Theme) => void;
+  /** 今の配色テーマを返す。DOM を読む処理はコマンドの外 (ブラウザ側) に置く。 */
+  getTheme: () => Theme;
   /** ページ遷移を実行する。 */
   navigateTo: (_url: string, _options?: NavigateOptions) => void;
   /** コマンド実行中のビジー状態を設定する。 */
   setBusy: (_busy: boolean) => void;
   /** コマンド実行中のビジー状態を取得する。 */
   isBusy: () => boolean;
+  /**
+   * 演出の待ちを行う。ターミナルを閉じると取り消され、`CommandCancelledError` で失敗する。
+   * 取り消しの例外は `executeCommand` が握りつぶす。コマンドは例外を捕まえないか、捕まえた場合は投げ直す。
+   */
+  wait: (_ms: number) => Promise<void>;
   /** 登録されている全コマンド一覧 (ディスパッチャから注入される)。 */
   commands?: readonly CommandDefinition[];
 }
@@ -67,8 +74,14 @@ export interface CommandDefinition {
   name: string;
   /** エイリアス名一覧 (オプション)。 */
   aliases?: readonly string[];
-  /** コマンドの簡単な説明。 */
+  /** コマンドの簡単な説明。`help <command>` で表示する。 */
   description: string;
+  /** `help` の一覧に添える短い説明。隠しコマンド以外は必ず持つ。 */
+  summary?: string;
+  /** `help` の一覧に載せない隠しコマンドか。実行と補完はほかのコマンドと同じく行える。 */
+  hidden?: boolean;
+  /** 応答の前の間 (`responseDelay.ts`) を置かずに実行するか。画面の消去や終了のように、待つと邪魔になるコマンドに付ける。 */
+  instant?: boolean;
   /** 使用方法の構文例。 */
   usage?: string;
   /** 引数やサブコマンドの補完候補一覧 (オプション)。 */

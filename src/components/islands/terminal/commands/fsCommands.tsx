@@ -7,6 +7,7 @@ import { VIRTUAL_FILES } from '../virtualFs';
 export const fsCommands: CommandDefinition[] = [
   {
     name: 'ls',
+    summary: '仮想ファイルの一覧',
     description: 'カレントディレクトリのファイル一覧を表示する。',
     usage: 'ls [-a]',
     subCommands: ['-a', '-la'],
@@ -51,6 +52,7 @@ export const fsCommands: CommandDefinition[] = [
   },
   {
     name: 'cat',
+    summary: '仮想ファイルの内容を表示',
     description: '仮想ファイルの内容を表示する。',
     usage: 'cat <filename>',
     subCommands: Object.keys(VIRTUAL_FILES),
@@ -64,7 +66,10 @@ export const fsCommands: CommandDefinition[] = [
       }
 
       const filename = args[0];
-      const target = VIRTUAL_FILES[filename];
+      // `constructor` などの Object.prototype の名前を、ファイルとして引かないようにする。
+      const target = Object.hasOwn(VIRTUAL_FILES, filename)
+        ? VIRTUAL_FILES[filename]
+        : undefined;
 
       if (!target) {
         context.addLine({
@@ -86,6 +91,7 @@ export const fsCommands: CommandDefinition[] = [
   },
   {
     name: 'pwd',
+    hidden: true,
     description: '現在の作業ディレクトリパスを出力する。',
     usage: 'pwd',
     handler: (_args: string[], context: CommandContext) => {

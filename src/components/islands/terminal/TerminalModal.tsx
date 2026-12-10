@@ -1,6 +1,7 @@
 import { useCallback } from 'preact/hooks';
 import type { JSX, TargetedMouseEvent } from 'preact';
 import { useTerminal } from './useTerminal';
+import { TERMINAL_INPUT_ID } from './terminalKeys';
 
 /** クイック実行用チップの定義。 */
 interface QuickChip {
@@ -91,8 +92,13 @@ export default function TerminalModal(): JSX.Element | null {
             />
             <button
               type="button"
-              onClick={() => runCommand('clear')}
-              class="relative size-3 rounded-full bg-yellow-500/80 transition-colors before:absolute before:-inset-1.5 hover:bg-yellow-500"
+              aria-disabled={isBusy}
+              onClick={() => {
+                if (!isBusy) {
+                  void runCommand('clear');
+                }
+              }}
+              class="relative size-3 rounded-full bg-yellow-500/80 transition-colors before:absolute before:-inset-1.5 hover:bg-yellow-500 aria-disabled:opacity-50"
               aria-label="画面を消去する"
               title="Clear"
             />
@@ -202,14 +208,14 @@ export default function TerminalModal(): JSX.Element | null {
           {/* 現在のプロンプト入力行。処理中は disabled ではなく readOnly にし、フォーカスをダイアログの中に保つ。 */}
           <div class="flex items-center gap-2 pt-1">
             <label
-              htmlFor="terminal-input"
+              htmlFor={TERMINAL_INPUT_ID}
               class="shrink-0 font-bold text-accent-green select-none"
             >
               guest@mi1222:~$
             </label>
             <div class="relative flex flex-1 items-center">
               <input
-                id="terminal-input"
+                id={TERMINAL_INPUT_ID}
                 ref={inputRef}
                 type="text"
                 value={input}

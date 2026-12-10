@@ -6,16 +6,84 @@ import {
   NEOFETCH_LOGO,
 } from './neofetch';
 
+/** `curl` の長い形のオプションのうち、次の引数を値として取るもの。 */
+const CURL_LONG_OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
+  '--request',
+  '--header',
+  '--data',
+  '--data-raw',
+  '--data-binary',
+  '--form',
+  '--output',
+  '--user-agent',
+  '--user',
+  '--referer',
+  '--cookie',
+  '--proxy',
+  '--max-time',
+  '--write-out',
+  '--upload-file',
+  '--cookie-jar',
+  '--range',
+]);
+
+/** `curl` の短い形のオプションのうち、次の引数を値として取る文字。 */
+const CURL_SHORT_OPTIONS_WITH_VALUE = 'XHdFoAuebxmwTcr';
+
+/**
+ * `curl` の引数が、次の引数を値として取るオプションかを判定する。
+ * 短い形は左から読み、最初に値を取る文字が末尾にあれば次の引数を値とする (`-sX GET`)。
+ * 値を取る文字の後に文字が続けば、それが値である (`-XGET`、`-HAccept:x`)。
+ *
+ * @param arg 判定する引数。
+ * @returns 次の引数を値として取るなら `true`。
+ */
+function takesCurlValue(arg: string): boolean {
+  if (arg.startsWith('--')) {
+    return CURL_LONG_OPTIONS_WITH_VALUE.has(arg);
+  }
+  if (!arg.startsWith('-')) {
+    return false;
+  }
+  for (let index = 1; index < arg.length; index += 1) {
+    if (CURL_SHORT_OPTIONS_WITH_VALUE.includes(arg[index])) {
+      return index === arg.length - 1;
+    }
+  }
+  return false;
+}
+
+/**
+ * `curl` の引数から、取得する対象 (URL やリソース名) を探す。
+ * `-` で始まる引数と、値を取るオプション (`-X GET` など) の値を飛ばす。
+ *
+ * @param args コマンドの引数。
+ * @returns 最初の対象。無ければ `undefined`。
+ */
+function findCurlTarget(args: readonly string[]): string | undefined {
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    if (takesCurlValue(arg)) {
+      index += 1;
+      continue;
+    }
+    if (!arg.startsWith('-')) {
+      return arg;
+    }
+  }
+  return undefined;
+}
+
 /**
  * ユーモアと技術スタックの深さを表現するイースターエッグコマンド群。
  */
 export const easterEggCommands: CommandDefinition[] = [
   {
     name: 'neofetch',
+    summary: 'システム情報とASCIIロゴ',
     aliases: ['sysinfo'],
     description: 'システム情報とASCIIアートロゴを表示する。',
     usage: 'neofetch',
-    subCommands: ['--short'],
     handler: (_args: string[], context: CommandContext) => {
       const output = formatNeofetchOutput(
         NEOFETCH_LOGO,
@@ -34,136 +102,140 @@ export const easterEggCommands: CommandDefinition[] = [
   },
   {
     name: 'sokuto',
+    summary: '推論ベンチマークのシミュレート',
     description:
       'sokuto 非自己回帰型判断推論エンジンのベンチマークをシミュレートする。',
     usage: 'sokuto [--bench]',
-    subCommands: ['--bench', '--version', '--metrics'],
+    subCommands: ['--bench'],
     handler: async (args: string[], context: CommandContext) => {
       context.setBusy(true);
+      try {
+        context.addLine({
+          type: 'system',
+          text: '[SIMULATION REPLAY] Initializing sokuto benchmark trace (Apple Silicon physical run)...',
+        });
 
-      context.addLine({
-        type: 'system',
-        text: '[SIMULATION REPLAY] Initializing sokuto benchmark trace (Apple Silicon physical run)...',
-      });
+        await context.wait(200);
 
-      await new Promise((resolve) => setTimeout(resolve, 200));
+        context.addLine({
+          type: 'output',
+          text: '[1/3] Loading non-autoregressive decision model weights... OK (42.8 MB)',
+        });
 
-      context.addLine({
-        type: 'output',
-        text: '[1/3] Loading non-autoregressive decision model weights... OK (42.8 MB)',
-      });
+        await context.wait(250);
 
-      await new Promise((resolve) => setTimeout(resolve, 250));
+        context.addLine({
+          type: 'output',
+          text: '[2/3] Warming up KV-cache free parallel token evaluator... OK',
+        });
 
-      context.addLine({
-        type: 'output',
-        text: '[2/3] Warming up KV-cache free parallel token evaluator... OK',
-      });
+        await context.wait(300);
 
-      await new Promise((resolve) => setTimeout(resolve, 300));
-
-      context.addLine({
-        type: 'output',
-        node: (
-          <div class="my-1 space-y-1 rounded border border-border-subtle bg-surface/70 p-2 font-mono text-xs">
-            <div class="font-bold text-accent-cyan">
-              [3/3] Inference Benchmark Results:
+        context.addLine({
+          type: 'output',
+          node: (
+            <div class="my-1 space-y-1 rounded border border-border-subtle bg-surface/70 p-2 font-mono text-xs">
+              <div class="font-bold text-accent-cyan">
+                [3/3] Inference Benchmark Results:
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
+                <div>
+                  <span class="block text-[10px] text-text-muted">
+                    Deterministic Latency (p50)
+                  </span>
+                  <span class="font-bold text-accent-green">12.61 ms</span>
+                </div>
+                <div>
+                  <span class="block text-[10px] text-text-muted">
+                    Expected Calibration Error (ECE)
+                  </span>
+                  <span class="font-bold text-accent-cyan">2.08 %</span>
+                </div>
+                <div>
+                  <span class="block text-[10px] text-text-muted">
+                    Throughput
+                  </span>
+                  <span class="font-bold text-text-primary">79.3 req/s</span>
+                </div>
+                <div>
+                  <span class="block text-[10px] text-text-muted">Safety</span>
+                  <span class="font-bold text-accent-coral">Rust 2024</span>
+                </div>
+              </div>
+              <div class="pt-1 text-[11px] text-text-secondary">
+                STATUS: Non-autoregressive classification converged in single
+                forward pass.
+              </div>
             </div>
-            <div class="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
-              <div>
-                <span class="block text-[10px] text-text-muted">
-                  Deterministic Latency (p50)
-                </span>
-                <span class="font-bold text-accent-green">12.61 ms</span>
-              </div>
-              <div>
-                <span class="block text-[10px] text-text-muted">
-                  Expected Calibration Error (ECE)
-                </span>
-                <span class="font-bold text-accent-cyan">2.08 %</span>
-              </div>
-              <div>
-                <span class="block text-[10px] text-text-muted">
-                  Throughput
-                </span>
-                <span class="font-bold text-text-primary">79.3 req/s</span>
-              </div>
-              <div>
-                <span class="block text-[10px] text-text-muted">Safety</span>
-                <span class="font-bold text-accent-coral">Rust 2024</span>
-              </div>
-            </div>
-            <div class="pt-1 text-[11px] text-text-secondary">
-              STATUS: Non-autoregressive classification converged in single
-              forward pass.
-            </div>
-          </div>
-        ),
-      });
-
-      context.setBusy(false);
+          ),
+        });
+      } finally {
+        context.setBusy(false);
+      }
     },
   },
   {
     name: 'lean',
+    summary: 'Lean 4 形式証明の検証ログ',
     description: 'Lean 4 / Mathlib 定理証明エンジンの検証サイクルを実行する。',
-    usage: 'lean [--verify]',
-    subCommands: ['--verify', 'prove', 'check'],
+    usage: 'lean',
     handler: async (_args: string[], context: CommandContext) => {
       context.setBusy(true);
+      try {
+        context.addLine({
+          type: 'system',
+          text: '[SIMULATION REPLAY] Replaying Lean 4 interactive proof & LSP diagnostics trace...',
+        });
 
-      context.addLine({
-        type: 'system',
-        text: '[SIMULATION REPLAY] Replaying Lean 4 interactive proof & LSP diagnostics trace...',
-      });
+        await context.wait(180);
 
-      await new Promise((resolve) => setTimeout(resolve, 180));
+        context.addLine({
+          type: 'output',
+          text: '⊢ ∀ (sys : PortfolioState), MemorySafe sys ∧ Deterministic sys',
+        });
 
-      context.addLine({
-        type: 'output',
-        text: '⊢ ∀ (sys : PortfolioState), MemorySafe sys ∧ Deterministic sys',
-      });
+        await context.wait(200);
 
-      await new Promise((resolve) => setTimeout(resolve, 200));
+        context.addLine({
+          type: 'output',
+          text: '  tactic: intro sys',
+        });
 
-      context.addLine({
-        type: 'output',
-        text: '  tactic: intro sys',
-      });
+        await context.wait(180);
 
-      await new Promise((resolve) => setTimeout(resolve, 180));
+        context.addLine({
+          type: 'output',
+          text: '  tactic: apply And.intro <;> exact proof_by_construction',
+        });
 
-      context.addLine({
-        type: 'output',
-        text: '  tactic: apply And.intro <;> exact proof_by_construction',
-      });
+        await context.wait(220);
 
-      await new Promise((resolve) => setTimeout(resolve, 220));
-
-      context.addLine({
-        type: 'output',
-        node: (
-          <div class="my-1 border-l-2 border-accent-purple bg-accent-purple/5 px-2 py-1 font-mono text-xs">
-            <span class="font-bold text-accent-purple">
-              Goals accomplished. Q.E.D. ✓
-            </span>
-            <div class="text-[11px] text-text-secondary">
-              All formal propositions verified with 0 axioms added.
+        context.addLine({
+          type: 'output',
+          node: (
+            <div class="my-1 border-l-2 border-accent-purple bg-accent-purple/5 px-2 py-1 font-mono text-xs">
+              <span class="font-bold text-accent-purple">
+                Goals accomplished. Q.E.D. ✓
+              </span>
+              <div class="text-[11px] text-text-secondary">
+                All formal propositions verified with 0 axioms added.
+              </div>
             </div>
-          </div>
-        ),
-      });
-
-      context.setBusy(false);
+          ),
+        });
+      } finally {
+        context.setBusy(false);
+      }
     },
   },
   {
     name: 'curl',
+    hidden: true,
     description: '指定されたURLまたはリソースの内容を取得する。',
     usage: 'curl [-sL] <url|resume>',
     subCommands: ['resume', '/api/resume'],
     handler: (args: string[], context: CommandContext) => {
-      const target = args.find((a) => !a.startsWith('-'))?.toLowerCase();
+      const target = findCurlTarget(args)?.toLowerCase();
 
       if (
         target === 'resume' ||
@@ -206,56 +278,71 @@ export const easterEggCommands: CommandDefinition[] = [
   },
   {
     name: 'sudo',
+    hidden: true,
     description: 'スーパーユーザー権限でコマンドを実行する。',
     usage: 'sudo <command>',
     handler: (args: string[], context: CommandContext) => {
       context.addLine({
         type: 'error',
-        text: `Permission denied: guest is not in the sudoers file.This incident will be reported.`,
+        text: `Permission denied: guest is not in the sudoers file. This incident will be reported.`,
       });
     },
   },
   {
     name: 'matrix',
+    hidden: true,
     description: 'マトリックス・デジタルレインをターミナル内に走らせる。',
     usage: 'matrix',
     handler: async (_args: string[], context: CommandContext) => {
       context.setBusy(true);
+      try {
+        const streamChars = '01アカサタナハマヤラワ0123456789ABCDEF';
+        const generateRandomLine = (): string => {
+          let line = '';
+          for (let i = 0; i < 48; i++) {
+            line += streamChars[Math.floor(Math.random() * streamChars.length)];
+          }
+          return line;
+        };
 
-      const streamChars = '01アカサタナハマヤラワ0123456789ABCDEF';
-      const generateRandomLine = (): string => {
-        let line = '';
-        for (let i = 0; i < 48; i++) {
-          line += streamChars[Math.floor(Math.random() * streamChars.length)];
+        for (let i = 0; i < 6; i++) {
+          context.addLine({
+            type: 'matrix',
+            text: generateRandomLine(),
+          });
+          await context.wait(80);
         }
-        return line;
-      };
 
-      for (let i = 0; i < 6; i++) {
         context.addLine({
-          type: 'matrix',
-          text: generateRandomLine(),
+          type: 'system',
+          text: 'Wake up, Neo... The Matrix has you.',
         });
-        await new Promise((resolve) => setTimeout(resolve, 80));
+      } finally {
+        context.setBusy(false);
       }
-
-      context.addLine({
-        type: 'system',
-        text: 'Wake up, Neo... The Matrix has you.',
-      });
-
-      context.setBusy(false);
     },
   },
   {
     name: 'rm',
+    hidden: true,
     description: 'ファイルやディレクトリを削除する。',
     usage: 'rm [-rf] <path>',
     handler: (args: string[], context: CommandContext) => {
-      if (args.includes('/') || args.includes('-rf') || args.includes('.')) {
+      const targets = args.filter((arg) => !arg.startsWith('-'));
+      if (targets.length === 0) {
         context.addLine({
           type: 'error',
-          text: "rm: refusing to remove '/': protected by Cloudflare Workers and Rust memory safety.",
+          text: 'rm: missing operand (usage: rm [-rf] <path>)',
+        });
+        return;
+      }
+      const protectedTarget = targets.find((target) =>
+        ['/', '/*', '.', '..', '~'].includes(target),
+      );
+      if (protectedTarget) {
+        context.addLine({
+          type: 'error',
+          text: `rm: refusing to remove '${protectedTarget}': protected by Cloudflare Workers and Rust memory safety.`,
         });
         return;
       }

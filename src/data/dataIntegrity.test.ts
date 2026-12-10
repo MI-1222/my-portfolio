@@ -1,6 +1,6 @@
 /**
  * 制作物 (`projects.ts`)、記事 (`src/content/projects/*.mdx`)、経歴 (`history.ts`)、
- * ターミナルの仮想ファイル (`virtualFs.ts`) の間のデータの整合性のテスト。
+ * スキル (`skills.ts`)、ターミナルの仮想ファイル (`virtualFs.ts`) の間のデータの整合性のテスト。
  *
  * 型やビルドでは検出できず、片側だけを直すと画面で黙って崩れる約束を検査する。
  * 各テストは違反をすべて集めて一覧で比較し、失敗時にどの項目が崩れたかを示す。
@@ -19,6 +19,7 @@ import {
 } from './history';
 import { profile } from './profile';
 import { extractProjectSlug, projects } from './projects';
+import { skills } from './skills';
 
 /** 記事の置き場所。`src/content.config.ts` の glob ローダーの `base` と同じである。 */
 const ARTICLE_DIR = fileURLToPath(
@@ -455,6 +456,45 @@ describe('経歴 (history.ts)', () => {
         violations.push(`${label}: prTitle が空`);
       }
     }
+    assert.deepEqual(violations, []);
+  });
+});
+
+describe('スキル (skills.ts)', () => {
+  test('スキルが 1 件以上あり、名前が重複しない。', () => {
+    assert.ok(skills.length > 0, 'skills が空。');
+    assert.deepEqual(findDuplicates(skills.map((skill) => skill.name)), []);
+  });
+
+  test('名前は小文字の英数字とハイフンで、説明は「〜するとき」の形の YAML の値として読める文である。', () => {
+    // skills show は空白で区切った引数を名前として引くため、名前は 1 語に限る。
+    const violations = skills.flatMap((skill) => {
+      const found: string[] = [];
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(skill.name)) {
+        found.push(`${skill.name}: 名前の形式`);
+      }
+      if (!skill.description.endsWith('とき')) {
+        found.push(`${skill.name}: description が「〜するとき」の形でない`);
+      }
+      // SKILL.md の frontmatter に引用符無しで書くため、YAML の値として読めない形を禁じる。
+      if (/: |\s#|^[-?:,[\]{}#&*!|>'"%@`]/.test(skill.description)) {
+        found.push(`${skill.name}: description が YAML の値として読めない`);
+      }
+      return found;
+    });
+    assert.deepEqual(violations, []);
+  });
+
+  test('関連する制作物が 1 件以上あり、どれも projects.ts にあり、重複しない。', () => {
+    const violations = skills.flatMap((skill) => [
+      ...(skill.projectIds.length === 0 ? [`${skill.name}: 制作物が無い`] : []),
+      ...skill.projectIds
+        .filter((id) => !projectIds.has(id))
+        .map((id) => `${skill.name}: ${id} が projects.ts に無い`),
+      ...findDuplicates(skill.projectIds).map(
+        (id) => `${skill.name}: ${id} が重複`,
+      ),
+    ]);
     assert.deepEqual(violations, []);
   });
 });
