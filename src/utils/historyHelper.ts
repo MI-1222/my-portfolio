@@ -174,6 +174,36 @@ export const parseCommentBlocks = (text: string): CommentBlock[] => {
   return blocks;
 };
 
+/** コメントの表示に使う、書き手の名前とバッジ。 */
+export interface CommentAuthorDisplay {
+  /** 表示する書き手のハンドル名。 */
+  author: string;
+  /** 書き手の横に出すバッジ。付けない場合は `undefined`。 */
+  badge: string | undefined;
+}
+
+/**
+ * コメントの書き手と、書き手の横に出すバッジを決める。
+ *
+ * 書き手が空か省略された場合は、サイトの持ち主とみなす。
+ * バッジは、コメントに書かれていればそれを使う。書かれていない場合は、
+ * 書き手がサイトの持ち主のときだけ `Author` を付け、ほかの書き手には付けない
+ * (GitHub の `Author` のバッジが、作成者のコメントにだけ付くことに合わせる)。
+ *
+ * @param comment コメントの書き手 (`author`) とバッジ (`badge`)。どちらも省略できる。
+ * @param ownerHandle サイトの持ち主のハンドル名。
+ * @returns 表示する書き手とバッジ。
+ */
+export const resolveCommentAuthor = (
+  comment: { author?: string; badge?: string },
+  ownerHandle: string,
+): CommentAuthorDisplay => {
+  const author = comment.author || ownerHandle;
+  const badge =
+    comment.badge || (author === ownerHandle ? 'Author' : undefined);
+  return { author, badge };
+};
+
 /**
  * 文字列からシンプルなハッシュ値を計算する。
  *

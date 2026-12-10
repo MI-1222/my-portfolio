@@ -92,7 +92,7 @@ export interface TimelineComment {
   author?: string;
   /** コメント投稿日時(例: '2023-02-27', '48m ago' 等)。省略時はコミットのtimestampを使用。 */
   timestamp?: string;
-  /** ユーザーバッジ(例: 'Author', 'Collaborator', 'Contributor')。省略時は 'Author'。 */
+  /** ユーザーバッジ(例: 'Author', 'Collaborator', 'Contributor')。省略時は、書き手がサイトの持ち主なら 'Author' で、それ以外は付けない。 */
   badge?: string;
 }
 

@@ -8,12 +8,14 @@
  * HTML標準の <details> / <summary> を活用し、Zero JSでアコーディオン開閉を実現。
  */
 import { timelineCommits, branchLanes } from '../../data/history';
+import { profile } from '../../data/profile';
 import {
   getLaneX,
   splitContext,
   tokenizeInline,
   parseCommentBlocks,
   getIdenticonData,
+  resolveCommentAuthor,
 } from '../../utils/historyHelper';
 
 const colorHex: Record<string, string> = {
@@ -410,10 +412,10 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                     {/* コメントカード一覧 */}
                     <div class="space-y-3">
                       {item.comments.map((comment) => {
-                        const author = comment.author || 'MI-1222';
+                        const { author, badge: commentBadge } =
+                          resolveCommentAuthor(comment, profile.handle);
                         const commentIdenticon = getIdenticonData(author);
                         const commentTime = comment.timestamp || item.timestamp;
-                        const commentBadge = comment.badge || 'Author';
 
                         return (
                           <div class="rounded-md border border-border-subtle bg-surface overflow-hidden shadow-xs">
@@ -450,12 +452,14 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                                 </span>
                               </div>
 
-                              <div class="flex items-center gap-2">
-                                {/* Author バッジ */}
-                                <span class="rounded-full border border-border-subtle px-2 py-0.5 text-[10px] font-medium text-text-secondary">
-                                  {commentBadge}
-                                </span>
-                              </div>
+                              {/* 書き手のバッジ。持ち主以外の書き手には、データで指定しない限り付けない。 */}
+                              {commentBadge && (
+                                <div class="flex items-center gap-2">
+                                  <span class="rounded-full border border-border-subtle px-2 py-0.5 text-[10px] font-medium text-text-secondary">
+                                    {commentBadge}
+                                  </span>
+                                </div>
+                              )}
                             </div>
 
                             {/* コメント本文 */}
