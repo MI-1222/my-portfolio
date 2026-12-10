@@ -76,6 +76,20 @@ describe('cat', () => {
     assert.match(lines[0].text, /^cat: nosuch\.txt:/);
   });
 
+  it('Object.prototype の名前 (constructor など) も、無いファイルとして扱う。', async () => {
+    for (const name of [
+      'constructor',
+      'toString',
+      '__proto__',
+      'hasOwnProperty',
+    ]) {
+      const { lines } = await run(`cat ${name}`);
+      assert.equal(lines.length, 1, name);
+      assert.equal(lines[0].type, 'error', name);
+      assert.ok(lines[0].text.startsWith(`cat: ${name}:`), name);
+    }
+  });
+
   it('ファイル名の大文字小文字を区別する。', async () => {
     const { lines } = await run(`cat ${visibleNames[0].toUpperCase()}`);
     assert.equal(lines[0].type, 'error');

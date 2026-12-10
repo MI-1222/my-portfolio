@@ -87,6 +87,36 @@ describe('curl', () => {
     });
   }
 
+  it('値を取るオプション (-X、-H など) は、その値も飛ばして対象を探す。', async () => {
+    for (const input of [
+      'curl -X GET resume',
+      'curl --request GET /api/resume',
+      'curl -H "Accept: text/plain" resume',
+      'curl -s -X GET -H Accept:x resume',
+      'curl --header Accept:x resume',
+      'curl -d a=b resume',
+      'curl --data-raw a=b resume',
+      'curl -F a=b resume',
+      'curl -o out.txt resume',
+      'curl -sX GET resume',
+      'curl -sLH Accept:x resume',
+      'curl -XGET resume',
+      'curl -HAccept:x resume',
+      'curl -ub resume',
+      'curl -m 5 resume',
+      'curl --max-time 5 resume',
+    ]) {
+      const { lines } = await run(input);
+      assert.match(lines[0].text, /RESUME BRIEF/, input);
+    }
+  });
+
+  it('値を取るオプションしか無ければ、対象が無いエラーを出す。', async () => {
+    const { lines } = await run('curl -X GET');
+    assert.equal(lines[0].type, 'error');
+    assert.match(lines[0].text, /Could not resolve host: unknown/);
+  });
+
   it('- で始まる引数を飛ばして、対象を探す。', async () => {
     const { lines } = await run('curl -sL resume');
     assert.match(lines[0].text, /RESUME BRIEF/);
@@ -112,18 +142,45 @@ describe('sudo', () => {
       assert.equal(lines.length, 1, input);
       assert.equal(lines[0].type, 'error', input);
       assert.match(lines[0].text, /^Permission denied/, input);
+      assert.match(lines[0].text, /sudoers file\. This incident/, input);
     }
   });
 });
 
 describe('rm', () => {
-  for (const input of ['rm -rf /', 'rm /', 'rm .']) {
-    it(`${input} は、削除を拒むエラーを出す。`, async () => {
+  for (const [input, target] of [
+    ['rm -rf /', '/'],
+    ['rm /', '/'],
+    ['rm .', '.'],
+    ['rm -rf .', '.'],
+    ['rm ..', '..'],
+    ['rm -rf /*', '/*'],
+    ['rm -rf ~', '~'],
+  ]) {
+    it(`${input} は、対象を示して削除を拒むエラーを出す。`, async () => {
       const { lines } = await run(input);
       assert.equal(lines[0].type, 'error');
-      assert.match(lines[0].text, /refusing to remove/);
+      assert.ok(
+        lines[0].text.includes(`refusing to remove '${target}'`),
+        lines[0].text,
+      );
     });
   }
+
+  it('-rf を付けても、/ と . 以外は読み取り専用のエラーを出す。', async () => {
+    const { lines } = await run('rm -rf about.md');
+    assert.equal(lines[0].type, 'error');
+    assert.match(lines[0].text, /Read-only/);
+    assert.doesNotMatch(lines[0].text, /refusing/);
+  });
+
+  it('対象が無ければ、対象が無いエラーを出す。', async () => {
+    for (const input of ['rm', 'rm -rf']) {
+      const { lines } = await run(input);
+      assert.equal(lines[0].type, 'error', input);
+      assert.match(lines[0].text, /missing operand/, input);
+    }
+  });
 
   it('それ以外は、読み取り専用のエラーを出す。', async () => {
     const { lines } = await run('rm about.md');

@@ -6,6 +6,74 @@ import {
   NEOFETCH_LOGO,
 } from './neofetch';
 
+/** `curl` の長い形のオプションのうち、次の引数を値として取るもの。 */
+const CURL_LONG_OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
+  '--request',
+  '--header',
+  '--data',
+  '--data-raw',
+  '--data-binary',
+  '--form',
+  '--output',
+  '--user-agent',
+  '--user',
+  '--referer',
+  '--cookie',
+  '--proxy',
+  '--max-time',
+  '--write-out',
+  '--upload-file',
+  '--cookie-jar',
+  '--range',
+]);
+
+/** `curl` の短い形のオプションのうち、次の引数を値として取る文字。 */
+const CURL_SHORT_OPTIONS_WITH_VALUE = 'XHdFoAuebxmwTcr';
+
+/**
+ * `curl` の引数が、次の引数を値として取るオプションかを判定する。
+ * 短い形は左から読み、最初に値を取る文字が末尾にあれば次の引数を値とする (`-sX GET`)。
+ * 値を取る文字の後に文字が続けば、それが値である (`-XGET`、`-HAccept:x`)。
+ *
+ * @param arg 判定する引数。
+ * @returns 次の引数を値として取るなら `true`。
+ */
+function takesCurlValue(arg: string): boolean {
+  if (arg.startsWith('--')) {
+    return CURL_LONG_OPTIONS_WITH_VALUE.has(arg);
+  }
+  if (!arg.startsWith('-')) {
+    return false;
+  }
+  for (let index = 1; index < arg.length; index += 1) {
+    if (CURL_SHORT_OPTIONS_WITH_VALUE.includes(arg[index])) {
+      return index === arg.length - 1;
+    }
+  }
+  return false;
+}
+
+/**
+ * `curl` の引数から、取得する対象 (URL やリソース名) を探す。
+ * `-` で始まる引数と、値を取るオプション (`-X GET` など) の値を飛ばす。
+ *
+ * @param args コマンドの引数。
+ * @returns 最初の対象。無ければ `undefined`。
+ */
+function findCurlTarget(args: readonly string[]): string | undefined {
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    if (takesCurlValue(arg)) {
+      index += 1;
+      continue;
+    }
+    if (!arg.startsWith('-')) {
+      return arg;
+    }
+  }
+  return undefined;
+}
+
 /**
  * ユーモアと技術スタックの深さを表現するイースターエッグコマンド群。
  */
@@ -15,7 +83,6 @@ export const easterEggCommands: CommandDefinition[] = [
     aliases: ['sysinfo'],
     description: 'システム情報とASCIIアートロゴを表示する。',
     usage: 'neofetch',
-    subCommands: ['--short'],
     handler: (_args: string[], context: CommandContext) => {
       const output = formatNeofetchOutput(
         NEOFETCH_LOGO,
@@ -37,7 +104,7 @@ export const easterEggCommands: CommandDefinition[] = [
     description:
       'sokuto 非自己回帰型判断推論エンジンのベンチマークをシミュレートする。',
     usage: 'sokuto [--bench]',
-    subCommands: ['--bench', '--version', '--metrics'],
+    subCommands: ['--bench'],
     handler: async (args: string[], context: CommandContext) => {
       context.setBusy(true);
       try {
@@ -108,8 +175,7 @@ export const easterEggCommands: CommandDefinition[] = [
   {
     name: 'lean',
     description: 'Lean 4 / Mathlib 定理証明エンジンの検証サイクルを実行する。',
-    usage: 'lean [--verify]',
-    subCommands: ['--verify', 'prove', 'check'],
+    usage: 'lean',
     handler: async (_args: string[], context: CommandContext) => {
       context.setBusy(true);
       try {
@@ -165,7 +231,7 @@ export const easterEggCommands: CommandDefinition[] = [
     usage: 'curl [-sL] <url|resume>',
     subCommands: ['resume', '/api/resume'],
     handler: (args: string[], context: CommandContext) => {
-      const target = args.find((a) => !a.startsWith('-'))?.toLowerCase();
+      const target = findCurlTarget(args)?.toLowerCase();
 
       if (
         target === 'resume' ||
@@ -213,7 +279,7 @@ export const easterEggCommands: CommandDefinition[] = [
     handler: (args: string[], context: CommandContext) => {
       context.addLine({
         type: 'error',
-        text: `Permission denied: guest is not in the sudoers file.This incident will be reported.`,
+        text: `Permission denied: guest is not in the sudoers file. This incident will be reported.`,
       });
     },
   },
@@ -255,10 +321,21 @@ export const easterEggCommands: CommandDefinition[] = [
     description: 'ファイルやディレクトリを削除する。',
     usage: 'rm [-rf] <path>',
     handler: (args: string[], context: CommandContext) => {
-      if (args.includes('/') || args.includes('-rf') || args.includes('.')) {
+      const targets = args.filter((arg) => !arg.startsWith('-'));
+      if (targets.length === 0) {
         context.addLine({
           type: 'error',
-          text: "rm: refusing to remove '/': protected by Cloudflare Workers and Rust memory safety.",
+          text: 'rm: missing operand (usage: rm [-rf] <path>)',
+        });
+        return;
+      }
+      const protectedTarget = targets.find((target) =>
+        ['/', '/*', '.', '..', '~'].includes(target),
+      );
+      if (protectedTarget) {
+        context.addLine({
+          type: 'error',
+          text: `rm: refusing to remove '${protectedTarget}': protected by Cloudflare Workers and Rust memory safety.`,
         });
         return;
       }

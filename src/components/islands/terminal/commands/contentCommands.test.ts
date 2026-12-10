@@ -56,6 +56,63 @@ describe('projects', () => {
     }
   });
 
+  it('--category=all は、大文字小文字を問わず、絞り込まずに全件を出す。', async () => {
+    const plain = await run('projects');
+    for (const input of [
+      'projects --category=all',
+      'projects --category=ALL',
+    ]) {
+      const all = await run(input);
+      assert.equal(all.lines[0].text, plain.lines[0].text, input);
+    }
+  });
+
+  it('id と一緒に指定した不明なカテゴリも、エラーにする。', async () => {
+    const { lines } = await run(`projects --category=nosuch ${projects[0].id}`);
+    assert.equal(lines.length, 1);
+    assert.equal(lines[0].type, 'error');
+    assert.ok(lines[0].text.includes("'nosuch'"));
+  });
+
+  it('2 つ目の --category= の不明な値も、エラーにする。', async () => {
+    const { lines } = await run(
+      `projects --category=${projects[0].category} --category=nosuch`,
+    );
+    assert.equal(lines.length, 1);
+    assert.equal(lines[0].type, 'error');
+    assert.ok(lines[0].text.includes("'nosuch'"));
+  });
+
+  it('= の無い --category は、値の書き方を案内するエラーにする。', async () => {
+    const { lines } = await run('projects --category');
+    assert.equal(lines.length, 1);
+    assert.equal(lines[0].type, 'error');
+    assert.match(lines[0].text, /--category=/);
+  });
+
+  for (const option of ['--categry=systems', '-x']) {
+    it(`不明なオプション ${option} は、エラーにする。`, async () => {
+      const { lines } = await run(`projects ${option}`);
+      assert.equal(lines.length, 1);
+      assert.equal(lines[0].type, 'error');
+      assert.ok(lines[0].text.includes(`'${option}'`), lines[0].text);
+    });
+  }
+
+  it('存在しないカテゴリと空のカテゴリでは、指定できる値を示すエラーを出す。', async () => {
+    for (const [input, value] of [
+      ['projects --category=nosuch', 'nosuch'],
+      ['projects --category=', ''],
+    ]) {
+      const { lines } = await run(input);
+      assert.equal(lines.length, 1, input);
+      assert.equal(lines[0].type, 'error', input);
+      assert.ok(lines[0].text.includes(`'${value}'`), input);
+      assert.ok(lines[0].text.includes(projects[0].category), input);
+      assert.match(lines[0].text, /\ball\b/, input);
+    }
+  });
+
   it('--category= の値を引用符で囲んでも、囲まない場合と同じ一覧を出す。', async () => {
     const category = projects[0].category;
     const bare = await run(`projects --category=${category}`);
@@ -155,6 +212,41 @@ describe('history', () => {
 
   it('-n で件数を変える。', async () => {
     const { lines } = await run('history -n 3');
+    assert.equal(countHashes(lines[0].text), 3);
+  });
+
+  for (const [input, value] of [
+    ['history -n 0', '0'],
+    ['history -n -3', '-3'],
+    ['history -n abc', 'abc'],
+    ['history -n 5abc', '5abc'],
+    ['history -n 1.5', '1.5'],
+    ['history -n', ''],
+  ]) {
+    it(`${input} は、指定した値を示して件数のエラーを出す。`, async () => {
+      const { lines } = await run(input);
+      assert.equal(lines.length, 1);
+      assert.equal(lines[0].type, 'error');
+      assert.match(lines[0].text, /-n/);
+      assert.ok(lines[0].text.includes(`'${value}'`), lines[0].text);
+    });
+  }
+
+  for (const [input, argument] of [
+    ['history 5', '5'],
+    ['history -N 5', '-N'],
+    ['history foo', 'foo'],
+  ]) {
+    it(`${input} は、不明な引数のエラーを出す。`, async () => {
+      const { lines } = await run(input);
+      assert.equal(lines.length, 1);
+      assert.equal(lines[0].type, 'error');
+      assert.ok(lines[0].text.includes(`'${argument}'`), lines[0].text);
+    });
+  }
+
+  it('-n の先頭の 0 は、10 進の数として読む。', async () => {
+    const { lines } = await run('history -n 03');
     assert.equal(countHashes(lines[0].text), 3);
   });
 

@@ -58,9 +58,9 @@ export const contentCommands: CommandDefinition[] = [
   {
     name: 'projects',
     description: '制作物の一覧または指定作品の詳細を表示する。',
-    usage: `projects [--category=<${categoryIds.join('|')}>] [project-id]`,
+    usage: `projects [--category=<${['all', ...categoryIds].join('|')}>] [project-id]`,
     subCommands: [
-      ...categoryIds.map((id) => `--category=${id}`),
+      ...['all', ...categoryIds].map((id) => `--category=${id}`),
       'sokuto',
       'fidelogic-vault',
       'lean4-skills',
@@ -68,8 +68,49 @@ export const contentCommands: CommandDefinition[] = [
       'beamer-canvas',
     ],
     handler: (args: string[], context: CommandContext) => {
+      // 不明なオプションと不明なカテゴリは、id の指定より先に弾く。
+      if (args.includes('--category')) {
+        context.addLine({
+          type: 'error',
+          text: `projects: --category には値が必要です (例: --category=${categoryIds[0]})。`,
+        });
+        return;
+      }
+      const unknownOption = args.find(
+        (arg) => arg.startsWith('-') && !arg.startsWith('--category='),
+      );
+      if (unknownOption) {
+        context.addLine({
+          type: 'error',
+          text: `projects: 不明なオプション '${unknownOption}'。使用方法: projects [--category=<${['all', ...categoryIds].join('|')}>] [project-id]`,
+        });
+        return;
+      }
+
+      // カテゴリ絞り込みの値を検証する。複数あればすべて検証し、最後の値で絞り込む。`all` は絞り込まない。
+      const categoryValues = args
+        .filter((arg) => arg.startsWith('--category='))
+        .map((arg) => arg.slice('--category='.length));
+      const unknownCategory = categoryValues.find(
+        (value) =>
+          value.toLowerCase() !== 'all' &&
+          !categoryIds.some((id) => id.toLowerCase() === value.toLowerCase()),
+      );
+      if (unknownCategory !== undefined) {
+        context.addLine({
+          type: 'error',
+          text: `projects: 不明なカテゴリ '${unknownCategory}'。指定できる値: ${['all', ...categoryIds].join(', ')}`,
+        });
+        return;
+      }
+      const categoryValue = categoryValues.at(-1) ?? null;
+      const targetCategory =
+        categoryValue !== null && categoryValue.toLowerCase() !== 'all'
+          ? categoryValue
+          : null;
+
       // 特定IDの直接指定があるか判定する。
-      const targetId = args.find((arg) => !arg.startsWith('--'));
+      const targetId = args.find((arg) => !arg.startsWith('-'));
       if (targetId) {
         const found = projects.find(
           (p) =>
@@ -158,10 +199,6 @@ export const contentCommands: CommandDefinition[] = [
         return;
       }
 
-      // カテゴリ絞り込み判定を行う。
-      const categoryArg = args.find((arg) => arg.startsWith('--category='));
-      const targetCategory = categoryArg ? categoryArg.split('=')[1] : null;
-
       const filtered = targetCategory
         ? projects.filter(
             (p) => p.category.toLowerCase() === targetCategory.toLowerCase(),
@@ -215,7 +252,8 @@ export const contentCommands: CommandDefinition[] = [
             </div>
             <div class="pt-1 text-[11px] text-text-muted">
               ヒント: 'projects &lt;id&gt;' で詳細表示、または 'projects
-              --category=&lt;{categoryIds.join('|')}&gt;' で絞り込めます。
+              --category=&lt;{['all', ...categoryIds].join('|')}&gt;'
+              で絞り込めます。
             </div>
           </div>
         ),
@@ -226,15 +264,32 @@ export const contentCommands: CommandDefinition[] = [
     name: 'history',
     description: 'Git風タイムラインの直近コミットログを表示する。',
     usage: 'history [-n <count>]',
-    subCommands: ['-n', '5', '10'],
+    subCommands: ['-n'],
+    subCommandArgs: { '-n': ['5', '10'] },
     handler: (args: string[], context: CommandContext) => {
       let count = 6;
-      const countIdx = args.indexOf('-n');
-      if (countIdx !== -1 && args[countIdx + 1]) {
-        const parsed = parseInt(args[countIdx + 1], 10);
-        if (!isNaN(parsed) && parsed > 0) {
-          count = parsed;
+      for (let index = 0; index < args.length; index += 1) {
+        if (args[index] !== '-n') {
+          context.addLine({
+            type: 'error',
+            text: `history: 不明な引数 '${args[index]}'。使用方法: history [-n <count>]`,
+          });
+          return;
         }
+        const value = args[index + 1];
+        if (
+          value === undefined ||
+          !/^[0-9]+$/.test(value) ||
+          Number(value) < 1
+        ) {
+          context.addLine({
+            type: 'error',
+            text: `history: -n には 1 以上の整数を指定してください (指定: '${value ?? ''}')。`,
+          });
+          return;
+        }
+        count = Number(value);
+        index += 1;
       }
 
       const recentCommits = timelineCommits.slice(0, count);

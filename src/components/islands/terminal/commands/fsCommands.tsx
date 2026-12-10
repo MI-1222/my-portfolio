@@ -64,7 +64,10 @@ export const fsCommands: CommandDefinition[] = [
       }
 
       const filename = args[0];
-      const target = VIRTUAL_FILES[filename];
+      // `constructor` などの Object.prototype の名前を、ファイルとして引かないようにする。
+      const target = Object.hasOwn(VIRTUAL_FILES, filename)
+        ? VIRTUAL_FILES[filename]
+        : undefined;
 
       if (!target) {
         context.addLine({

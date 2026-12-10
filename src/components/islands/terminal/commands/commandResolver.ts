@@ -246,7 +246,10 @@ export function computeCompletionForCommands(
 
   if (parts.length === 3 && command.subCommandArgs) {
     const subCommandKey = parts[1].toLowerCase();
-    const nestedArgs = command.subCommandArgs[subCommandKey];
+    // `constructor` などの Object.prototype の名前を、候補の定義として引かないようにする。
+    const nestedArgs = Object.hasOwn(command.subCommandArgs, subCommandKey)
+      ? command.subCommandArgs[subCommandKey]
+      : undefined;
     if (nestedArgs && nestedArgs.length > 0) {
       const subCommandToken =
         command.subCommands?.find(

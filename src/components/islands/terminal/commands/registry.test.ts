@@ -167,6 +167,37 @@ describe('computeCompletion (実物の allCommands)', () => {
     assert.deepEqual(computeCompletion('fv tamper zz'), { candidates: [] });
   });
 
+  it('ハンドラが解釈しない引数は、補完の候補に出さない。', () => {
+    assert.deepEqual(computeCompletion('neofetch '), { candidates: [] });
+    assert.deepEqual(computeCompletion('sysinfo -'), { candidates: [] });
+    assert.deepEqual(computeCompletion('lean '), { candidates: [] });
+    assert.deepEqual(computeCompletion('sokuto -'), {
+      completedInput: 'sokuto --bench ',
+      candidates: ['--bench'],
+    });
+  });
+
+  it('2 単語目が Object.prototype の名前でも、例外を投げずに候補を返さない。', () => {
+    for (const input of [
+      'history constructor ',
+      'fv constructor ',
+      'fv __proto__ r',
+      'history toString ',
+    ]) {
+      assert.deepEqual(computeCompletion(input), { candidates: [] }, input);
+    }
+  });
+
+  it('history の件数は、-n の後の 3 単語目で補完する。', () => {
+    assert.deepEqual(computeCompletion('history '), {
+      completedInput: 'history -n ',
+      candidates: ['-n'],
+    });
+    assert.deepEqual(computeCompletion('history -n '), {
+      candidates: ['5', '10'],
+    });
+  });
+
   it('候補の定義が無い位置では、候補を返さない。', () => {
     assert.deepEqual(computeCompletion('echo he'), { candidates: [] });
     assert.deepEqual(computeCompletion('fv set ke'), { candidates: [] });
