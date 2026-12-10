@@ -1,0 +1,490 @@
+/**
+ * 制作物 (`projects.ts`)、記事 (`src/content/projects/*.mdx`)、経歴 (`history.ts`)、
+ * ターミナルの仮想ファイル (`virtualFs.ts`) の間のデータの整合性のテスト。
+ *
+ * 型やビルドでは検出できず、片側だけを直すと画面で黙って崩れる約束を検査する。
+ * 各テストは違反をすべて集めて一覧で比較し、失敗時にどの項目が崩れたかを示す。
+ * 記事の frontmatter の型はビルド (`src/content.config.ts` の zod スキーマ) が検査するため、ここでは扱わない。
+ */
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { extname, join, relative, sep } from 'node:path';
+import { describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { VIRTUAL_FILES } from '../components/islands/terminal/virtualFs';
+import {
+  branchLanes,
+  timelineCommits,
+  type TimelineCommitItem,
+} from './history';
+import { profile } from './profile';
+import { extractProjectSlug, projects } from './projects';
+
+/** 記事の置き場所。`src/content.config.ts` の glob ローダーの `base` と同じである。 */
+const ARTICLE_DIR = fileURLToPath(
+  new URL('../content/projects/', import.meta.url),
+);
+
+/** 記事として読み込まれる拡張子。glob ローダーの pattern (`.md` と `.mdx`) に合わせる。 */
+const ARTICLE_EXTENSIONS = new Set(['.md', '.mdx']);
+
+/** 記事のファイルの情報。 */
+interface ArticleFile {
+  /** 記事の id。`ARTICLE_DIR` からの相対パスから拡張子を除いたもので、記事の URL のスラッグになる。 */
+  id: string;
+  /** frontmatter の最上位のスカラー値 (引用符を外した文字列)。 */
+  frontmatter: Map<string, string>;
+}
+
+/**
+ * frontmatter の最上位の `key: value` を読み出す。
+ * 配列や入れ子、複数行の値は読まない。値を囲む引用符と行末のコメント (`# ...`) を外し、
+ * 単一引用符の中の `''` を `'` に戻す。二重引用符の中のエスケープは戻さない。
+ * YAML の完全な解釈は、ビルドの zod スキーマに任せる。
+ *
+ * @param source 記事のファイルの本文。
+ * @returns キーと値の対応。frontmatter が無い場合は空である。
+ */
+function readFrontmatterScalars(source: string): Map<string, string> {
+  const scalars = new Map<string, string>();
+  const block = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(source);
+  if (!block) {
+    return scalars;
+  }
+  for (const line of block[1].split(/\r?\n/)) {
+    const pair = /^([A-Za-z][\w-]*):[ \t]*(\S.*)$/.exec(line);
+    if (!pair) {
+      continue;
+    }
+    const raw = pair[2];
+    const singleQuoted = /^'((?:[^']|'')*)'\s*(?:#.*)?$/.exec(raw);
+    const doubleQuoted = /^"((?:[^"\\]|\\.)*)"\s*(?:#.*)?$/.exec(raw);
+    const value = singleQuoted
+      ? singleQuoted[1].replaceAll("''", "'")
+      : doubleQuoted
+        ? doubleQuoted[1]
+        : raw.replace(/\s+#.*$/, '').trim();
+    scalars.set(pair[1], value);
+  }
+  return scalars;
+}
+
+/**
+ * 記事のディレクトリを再帰的に走査し、記事のファイルを列挙する。
+ *
+ * @returns 記事の一覧。id の昇順である。
+ */
+function listArticles(): ArticleFile[] {
+  return readdirSync(ARTICLE_DIR, { recursive: true, withFileTypes: true })
+    .filter(
+      (entry) => entry.isFile() && ARTICLE_EXTENSIONS.has(extname(entry.name)),
+    )
+    .map((entry) => {
+      const path = join(entry.parentPath, entry.name);
+      const id = relative(ARTICLE_DIR, path)
+        .slice(0, -extname(entry.name).length)
+        .split(sep)
+        .join('/');
+      return {
+        id,
+        frontmatter: readFrontmatterScalars(readFileSync(path, 'utf8')),
+      };
+    })
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** 現在の記事の一覧。 */
+const articles = listArticles();
+
+/** 制作物の id の一覧。 */
+const projectIds = new Set(projects.map((project) => project.id));
+
+/** PR のマージを表すグラフの種別。 */
+const MERGE_GRAPH_TYPES: ReadonlySet<TimelineCommitItem['graphType']> = new Set(
+  ['intermediate-pr-merge', 'final-pr-merge'],
+);
+
+/**
+ * 配列のうち、2 回以上現れる値を返す。
+ *
+ * @param values 調べる値の一覧。
+ * @returns 重複している値の一覧。出現順である。
+ */
+function findDuplicates(values: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const value of values) {
+    if (seen.has(value)) {
+      duplicates.add(value);
+    }
+    seen.add(value);
+  }
+  return [...duplicates];
+}
+
+/**
+ * `YYYY-MM-DD` の形式で、暦に実在する日付かどうかを判定する。
+ *
+ * @param value 調べる文字列。
+ * @returns 実在する日付なら `true`。
+ */
+function isCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return (
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value
+  );
+}
+
+describe('制作物の一覧 (projects.ts)', () => {
+  test('id は小文字の kebab-case で、重複しない。', () => {
+    // id は記事の URL、パレットの DOM の id (`project-<id>`)、ターミナルの引数に使う。
+    const malformed = projects
+      .map((project) => project.id)
+      .filter((id) => !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id));
+    assert.deepEqual(malformed, []);
+    assert.deepEqual(findDuplicates(projects.map((project) => project.id)), []);
+  });
+
+  test('画面に出す文字列 (title、subtitle、categoryLabel、summary) が空でない。', () => {
+    const empty = projects.flatMap((project) =>
+      (['title', 'subtitle', 'categoryLabel', 'summary'] as const)
+        .filter((key) => project[key].trim() === '')
+        .map((key) => `${project.id}: ${key}`),
+    );
+    assert.deepEqual(empty, []);
+  });
+
+  test('link は自身の記事のパス /projects/<id> を指す。', () => {
+    // 記事ページは、記事のファイル名と同じ id の制作物を引く。link の slug が id と違うと、
+    // カードの遷移先と、記事ページが表示する制作物が食い違う。
+    const mismatched = projects
+      .filter(
+        (project) =>
+          project.link !== undefined &&
+          extractProjectSlug(project.link) !== project.id,
+      )
+      .map((project) => `${project.id}: ${project.link}`);
+    assert.deepEqual(mismatched, []);
+  });
+
+  test('githubUrl は profile.ts の GitHub のアカウントの配下のリポジトリを指す。', () => {
+    const repositoryUrl = new RegExp(
+      `^${profile.githubUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/[A-Za-z0-9._-]+$`,
+    );
+    const malformed = projects
+      .filter(
+        (project) =>
+          project.githubUrl !== undefined &&
+          !repositoryUrl.test(project.githubUrl),
+      )
+      .map((project) => `${project.id}: ${project.githubUrl}`);
+    assert.deepEqual(malformed, []);
+  });
+
+  test('非公開の制作物は githubUrl を持たない。', () => {
+    // カードは isPublic を見ずに GitHub へのリンクを出すため、非公開のリポジトリでは閲覧者に 404 を見せる。
+    const exposed = projects
+      .filter((project) => !project.isPublic && project.githubUrl !== undefined)
+      .map((project) => project.id);
+    assert.deepEqual(exposed, []);
+  });
+});
+
+describe('記事 (MDX) と制作物の一覧', () => {
+  test('記事のディレクトリから記事を 1 件以上読み込める。', () => {
+    // 走査の誤りで記事が 0 件になると、以降の検査が空のまま成功するため、先に確かめる。
+    assert.ok(articles.length > 0, `${ARTICLE_DIR} に記事が見つからない。`);
+  });
+
+  test('記事の id に一致する制作物がある。', () => {
+    // 記事ページは requireProjectById で共通情報を引くため、一致しないとビルドが失敗する。
+    const orphaned = articles
+      .map((article) => article.id)
+      .filter((id) => !projectIds.has(id));
+    assert.deepEqual(orphaned, []);
+  });
+
+  test('記事のある制作物は、link で記事を指す。', () => {
+    // link が無いと、トップのカードやパレットから記事へ入れない。
+    const unlinked = articles
+      .map((article) => projects.find((project) => project.id === article.id))
+      .filter((project) => project !== undefined)
+      .filter((project) => extractProjectSlug(project.link) !== project.id)
+      .map((project) => `${project.id}: ${project.link ?? '(link 無し)'}`);
+    assert.deepEqual(unlinked, []);
+  });
+
+  test('frontmatter の cliCommand が projects <id> の場合、その id の制作物がある。', () => {
+    // 記事の見出しのボタンが、このコマンドをターミナルで実行する。id が無いとエラーを表示する。
+    const unresolved = articles.flatMap((article) => {
+      const command = article.frontmatter.get('cliCommand');
+      const target = command
+        ? /^projects\s+(?!--)(\S+)/.exec(command)?.[1]
+        : undefined;
+      return target !== undefined && !projectIds.has(target)
+        ? [`${article.id}: ${command}`]
+        : [];
+    });
+    assert.deepEqual(unresolved, []);
+  });
+});
+
+describe('経歴 (history.ts)', () => {
+  test('経歴とレーンの定義が 1 件以上ある。', () => {
+    // 空の配列では、以降の検査がループを回らずに成功するため、先に確かめる。
+    assert.ok(timelineCommits.length > 0, 'timelineCommits が空。');
+    assert.ok(branchLanes.length > 0, 'branchLanes が空。');
+  });
+
+  test('hash は 8 桁の小文字の 16 進数で、重複しない。', () => {
+    // hash はパレットの DOM の id (`commit-<hash>`) と aria-activedescendant に使う。
+    const malformed = timelineCommits
+      .map((commit) => commit.hash)
+      .filter((hash) => !/^[0-9a-f]{8}$/.test(hash));
+    assert.deepEqual(malformed, []);
+    assert.deepEqual(
+      findDuplicates(timelineCommits.map((commit) => commit.hash)),
+      [],
+    );
+  });
+
+  test('timestamp は実在する YYYY-MM-DD の日付で、古い順に並ぶ。', () => {
+    const invalid = timelineCommits
+      .filter((commit) => !isCalendarDate(commit.timestamp))
+      .map((commit) => `${commit.hash}: ${commit.timestamp}`);
+    assert.deepEqual(invalid, []);
+
+    const reversed = timelineCommits
+      .slice(1)
+      .filter(
+        (commit, index) => commit.timestamp < timelineCommits[index].timestamp,
+      )
+      .map((commit) => `${commit.hash}: ${commit.timestamp}`);
+    assert.deepEqual(reversed, []);
+  });
+
+  test('branchLanes のレーン番号と id は重複しない。', () => {
+    assert.deepEqual(
+      findDuplicates(branchLanes.map((lane) => String(lane.lane))),
+      [],
+    );
+    assert.deepEqual(findDuplicates(branchLanes.map((lane) => lane.id)), []);
+  });
+
+  test('commitLane と activeLanes は branchLanes に定義されたレーンで、activeLanes は commitLane を含む。', () => {
+    // 描画は branchLanes に無いレーンを既定の色で描き、列の幅を超えると SVG からはみ出す。
+    const definedLanes = new Set(branchLanes.map((lane) => lane.lane));
+    const violations = timelineCommits.flatMap((commit) => {
+      const found: string[] = [];
+      for (const lane of [commit.commitLane, ...commit.activeLanes]) {
+        if (!definedLanes.has(lane)) {
+          found.push(`${commit.hash}: 未定義のレーン ${lane}`);
+        }
+      }
+      if (!commit.activeLanes.includes(commit.commitLane)) {
+        found.push(`${commit.hash}: activeLanes に commitLane が無い`);
+      }
+      if (findDuplicates(commit.activeLanes.map(String)).length > 0) {
+        found.push(`${commit.hash}: activeLanes が重複する`);
+      }
+      return found;
+    });
+    assert.deepEqual(violations, []);
+  });
+
+  test('branchAccent は commitLane のレーンの accent と一致する。', () => {
+    // レーンの線の色は branchLanes、ノードとバッジの色は branchAccent で決まるため、食い違うと色がずれる。
+    const mismatched = timelineCommits.flatMap((commit) => {
+      const lane = branchLanes.find(
+        (entry) => entry.lane === commit.commitLane,
+      );
+      return lane && lane.accent !== commit.branchAccent
+        ? [
+            `${commit.hash}: ${commit.branchAccent} (レーン ${lane.lane} は ${lane.accent})`,
+          ]
+        : [];
+    });
+    assert.deepEqual(mismatched, []);
+  });
+
+  test('graphType と分岐・合流の項目が対応する。', () => {
+    const violations = timelineCommits.flatMap((commit, index) => {
+      const found: string[] = [];
+      const isMerge = MERGE_GRAPH_TYPES.has(commit.graphType);
+      if ((commit.graphType === 'root') !== (index === 0)) {
+        found.push(`${commit.hash}: root は先頭の 1 件だけに置く`);
+      }
+      if (commit.graphType === 'root' && commit.commitLane !== 0) {
+        // 描画は root の始点の線をレーン 0 にしか引かない。
+        found.push(`${commit.hash}: root はレーン 0 に置く`);
+      }
+      if (commit.branch.trim() === '') {
+        found.push(`${commit.hash}: branch が空`);
+      }
+      if (
+        (commit.forkFromLane !== undefined) !==
+        (commit.graphType === 'fork')
+      ) {
+        found.push(`${commit.hash}: forkFromLane は fork だけが持つ`);
+      }
+      if ((commit.mergeFromLane !== undefined) !== isMerge) {
+        found.push(`${commit.hash}: mergeFromLane は PR のマージだけが持つ`);
+      }
+      if ((commit.isPrMerge === true) !== isMerge) {
+        found.push(`${commit.hash}: isPrMerge は PR のマージだけに立てる`);
+      }
+      if (isMerge && commit.mergeFromLane === commit.commitLane) {
+        found.push(`${commit.hash}: 自身のレーンから合流している`);
+      }
+      return found;
+    });
+    assert.deepEqual(violations, []);
+  });
+
+  test('レーンは fork で開き、final-pr-merge の次の行で閉じる。', () => {
+    // activeLanes は行ごとに手書きのため、前の行からの連続性を検査する。
+    // 開いたままのレーンを落とすと線が途切れ、開いていないレーンを足すと線が宙から始まる。
+    const violations: string[] = [];
+    let openLanes = new Set<number>();
+    for (const commit of timelineCommits) {
+      const expected = new Set(openLanes);
+      if (commit.graphType === 'root' || commit.graphType === 'fork') {
+        if (openLanes.has(commit.commitLane)) {
+          violations.push(
+            `${commit.hash}: 開いているレーン ${commit.commitLane} を開き直している`,
+          );
+        }
+        expected.add(commit.commitLane);
+      }
+      if (
+        commit.graphType === 'fork' &&
+        !openLanes.has(commit.forkFromLane ?? -1)
+      ) {
+        violations.push(
+          `${commit.hash}: 開いていないレーン ${commit.forkFromLane} から分岐している`,
+        );
+      }
+      if (
+        MERGE_GRAPH_TYPES.has(commit.graphType) &&
+        !openLanes.has(commit.mergeFromLane ?? -1)
+      ) {
+        violations.push(
+          `${commit.hash}: 開いていないレーン ${commit.mergeFromLane} から合流している`,
+        );
+      }
+      const actual = [...commit.activeLanes].sort((a, b) => a - b);
+      const wanted = [...expected].sort((a, b) => a - b);
+      if (actual.join(',') !== wanted.join(',')) {
+        violations.push(
+          `${commit.hash}: activeLanes が [${actual.join(', ')}] で、[${wanted.join(', ')}] であるべき`,
+        );
+      }
+      openLanes = new Set(commit.activeLanes);
+      if (
+        commit.graphType === 'final-pr-merge' &&
+        commit.mergeFromLane !== undefined
+      ) {
+        openLanes.delete(commit.mergeFromLane);
+      }
+    }
+    assert.deepEqual(violations, []);
+  });
+
+  test('branch-commit の branch は、そのレーンを開いた fork の branch と同じ。', () => {
+    const laneBranches = new Map<number, string>();
+    const violations: string[] = [];
+    for (const commit of timelineCommits) {
+      if (commit.graphType === 'root' || commit.graphType === 'fork') {
+        laneBranches.set(commit.commitLane, commit.branch);
+      } else if (
+        commit.graphType === 'branch-commit' &&
+        laneBranches.get(commit.commitLane) !== commit.branch
+      ) {
+        violations.push(
+          `${commit.hash}: ${commit.branch} (レーン ${commit.commitLane} は ${laneBranches.get(commit.commitLane) ?? '未分岐'})`,
+        );
+      }
+      if (
+        commit.graphType === 'final-pr-merge' &&
+        commit.mergeFromLane !== undefined
+      ) {
+        // 閉じたレーンへのコミットを、閉じる前のブランチ名で通さない。
+        laneBranches.delete(commit.mergeFromLane);
+      }
+    }
+    assert.deepEqual(violations, []);
+  });
+
+  test('PR のマージは、番号が 1 から連番で、合流元のブランチ名とコミットメッセージが一致する。', () => {
+    const laneBranches = new Map<number, string>();
+    const violations: string[] = [];
+    let expectedNumber = 1;
+    for (const commit of timelineCommits) {
+      if (commit.graphType === 'root' || commit.graphType === 'fork') {
+        laneBranches.set(commit.commitLane, commit.branch);
+        continue;
+      }
+      if (!MERGE_GRAPH_TYPES.has(commit.graphType)) {
+        continue;
+      }
+      const label = `${commit.hash} (PR #${commit.prNumber})`;
+      if (commit.prNumber !== expectedNumber) {
+        violations.push(`${label}: 番号は #${expectedNumber} であるべき`);
+      }
+      expectedNumber = (commit.prNumber ?? expectedNumber) + 1;
+      const sourceBranch = laneBranches.get(commit.mergeFromLane ?? -1);
+      if (commit.sourceBranch !== sourceBranch) {
+        violations.push(
+          `${label}: sourceBranch ${commit.sourceBranch} は、合流元のレーンの ${sourceBranch} であるべき`,
+        );
+      }
+      if (commit.targetBranch !== commit.branch) {
+        violations.push(
+          `${label}: targetBranch ${commit.targetBranch} は、自身の branch ${commit.branch} であるべき`,
+        );
+      }
+      const message = `Merge pull request #${commit.prNumber} from ${commit.sourceBranch} into ${commit.targetBranch}`;
+      if (commit.commitMessage !== message) {
+        violations.push(`${label}: commitMessage は '${message}' であるべき`);
+      }
+      if (!commit.prTitle?.trim()) {
+        violations.push(`${label}: prTitle が空`);
+      }
+    }
+    assert.deepEqual(violations, []);
+  });
+});
+
+describe('ターミナルの仮想ファイル (virtualFs.ts)', () => {
+  test('仮想ファイルが 1 件以上ある。', () => {
+    assert.ok(Object.keys(VIRTUAL_FILES).length > 0, 'VIRTUAL_FILES が空。');
+  });
+
+  test('キーと name が一致し、ファイル名は空白と / を含まない。', () => {
+    // ls はキーを並べ、cat は空白で区切った引数をキーとして引くため、空白や / を含む名前は開けない。
+    const violations = Object.entries(VIRTUAL_FILES).flatMap(([key, file]) => {
+      const found: string[] = [];
+      if (file.name !== key) {
+        found.push(`${key}: name が ${file.name}`);
+      }
+      if (/[\s/]/.test(key)) {
+        found.push(`${key}: 空白か / を含む`);
+      }
+      return found;
+    });
+    assert.deepEqual(violations, []);
+  });
+
+  test('description と content が空でない。', () => {
+    const empty = Object.entries(VIRTUAL_FILES).flatMap(([key, file]) =>
+      (['description', 'content'] as const)
+        .filter((field) => file[field].trim() === '')
+        .map((field) => `${key}: ${field}`),
+    );
+    assert.deepEqual(empty, []);
+  });
+});
