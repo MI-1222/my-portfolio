@@ -3,6 +3,7 @@ import { projects } from '../../../data/projects';
 import { timelineCommits } from '../../../data/history';
 import { getScrollBehavior } from '../../../scripts/reducedMotion';
 import { toggleTheme } from '../../../scripts/theme';
+import { resolveProjectDestination } from './projectDestination';
 
 /** コマンドアイテムのカテゴリ種別。 */
 export type CommandCategory = 'navigation' | 'projects' | 'history' | 'actions';
@@ -162,6 +163,7 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
   );
 
   for (const project of projects) {
+    const destination = resolveProjectDestination(project);
     items.push({
       id: `project-${project.id}`,
       title: project.title,
@@ -175,16 +177,14 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
         ...(project.searchKeywords || []),
         ...(project.tags || []),
       ],
-      isExternal: !project.link && Boolean(project.githubUrl),
+      isExternal: destination.kind === 'external',
       action: () => {
-        if (project.link) {
-          handleNavigate(project.link, closePalette);
-        } else if (project.githubUrl) {
+        if (destination.kind === 'external') {
           closePalette();
-          window.open(project.githubUrl, '_blank', 'noopener,noreferrer');
-        } else {
-          handleNavigate(`/#${project.id}`, closePalette);
+          window.open(destination.url, '_blank', 'noopener,noreferrer');
+          return;
         }
+        handleNavigate(destination.url, closePalette);
       },
       detail: {
         summary: project.summary,
@@ -195,7 +195,7 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
           Status: project.status,
           Featured: project.featured ? 'Yes' : 'No',
         },
-        linkUrl: project.link || project.githubUrl || `/#${project.id}`,
+        linkUrl: destination.url,
       },
     });
   }
