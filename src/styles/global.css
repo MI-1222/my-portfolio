@@ -419,6 +419,37 @@
   line-height: 1.7;
 }
 
+/**
+ * 記事の表を包む横スクロールの枠 (`src/lib/markdown/rehypeTableScroll.ts` が付ける)。
+ *
+ * 表の最小幅が本文の列より広い場合も、はみ出しを枠の中に閉じ込め、ページ全体を横に広げない。
+ * 枠はフォーカスを受け取るため、表の上下の余白は枠の側に持たせ、フォーカスの表示が表に沿うようにする。
+ */
+.table-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.prose .table-scroll:not(:where(.not-prose, .not-prose *)) {
+  margin: 1.5rem 0;
+}
+
+.prose .table-scroll > table:not(:where(.not-prose, .not-prose *)) {
+  margin: 0;
+}
+
+/**
+ * 記事の数式のブロック (KaTeX の `$$...$$`)。
+ *
+ * 数式は折り返されないため、本文の列より広い式は枠の中で横にスクロールさせ、ページ全体を横に広げない。
+ * `overflow-x` だけを指定すると `overflow-y` も `auto` になり、添字や分数の上下の僅かなはみ出しで縦のスクロールバーが出るため、縦は隠す。
+ */
+.prose .katex-display:not(:where(.not-prose, .not-prose *)) {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+}
+
 .prose table:not(:where(.not-prose, .not-prose *)) {
   width: 100%;
   border-collapse: collapse;
