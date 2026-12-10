@@ -17,4 +17,6 @@
   "observability": {
     "enabled": true,
   },
+  // PR のビルドで使う `wrangler preview` が要求するブロック。空なら最上位の設定をそのまま使う。
+  "previews": {},
 }
