@@ -373,24 +373,3 @@ export async function renderMermaidElement(
     });
   }
 }
-
-/**
- * 指定したルート要素配下のすべての `.mermaid-block` を走査して描画を実行する。
- *
- * @param root - 走査対象のルート要素。デフォルトは `document`。
- */
-export async function renderAllMermaidBlocks(
-  root: ParentNode = document,
-): Promise<void> {
-  const elements = root.querySelectorAll<HTMLElement>(
-    '.mermaid-block:not([data-mermaid-rendered="true"])',
-  );
-
-  if (elements.length === 0) {
-    return;
-  }
-
-  for (const el of Array.from(elements)) {
-    await renderMermaidElement(el);
-  }
-}

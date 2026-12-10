@@ -463,11 +463,6 @@ export const projects: ProjectItem[] = [
 ];
 
 /**
- * 看板作品のみを抽出して返す。
- */
-export const featuredProjects = projects.filter((p) => p.featured);
-
-/**
  * id に一致する制作物を返す。
  * 記事の id から制作物の共通情報を引く用途を想定し、対応する項目が無ければ例外でビルドを止める。
  *

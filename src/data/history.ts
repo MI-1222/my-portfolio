@@ -1,6 +1,6 @@
 /**
  * 開発・経歴タイムラインページ(/history)で使用するデータ定義モジュール。
- * Gitコミットログ、ブランチ、PRマージ、関連Issueのデータモデルを一元管理する。
+ * Gitコミットログ、ブランチ、PRマージのデータモデルを一元管理する。
  */
 
 import { profile } from './profile';
@@ -17,16 +17,6 @@ export interface HistoryProfile {
   credentials: string[];
   /** システム稼働ステータス。 */
   systemStatus: string;
-}
-
-/**
- * 解決されたクローズドIssue情報。
- */
-export interface ClosedIssueInfo {
-  /** Issue番号(例: 1)。 */
-  number: number;
-  /** 課題のタイトル。 */
-  title: string;
 }
 
 /**

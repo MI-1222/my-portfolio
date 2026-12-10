@@ -6,7 +6,7 @@ import OpenInNew from '../svg/OpenInNew.astro';
 /**
  * Archify インタラクティブ図埋め込みコンポーネント。
  * スタンドアロン HTML として出力された Archify 図を安全に iframe 埋め込みし、
- * タイトルバー、全画面展開トグル、別タブ閲覧リンク、Wide幅ブレイクアウト、
+ * タイトルバー、全画面展開トグル、別タブ閲覧リンク、
  * および公式 embed モード(?embed=1)による自動全幅化・最適スケール再計算を提供する。
  */
 interface Props {
@@ -28,8 +28,6 @@ interface Props {
   allowFullscreen?: boolean;
   /** 別タブで開くリンクを表示するかどうか(デフォルト: true)。 */
   openInNewTab?: boolean;
-  /** 本文グリッド幅を超えて左右にワイド表示(ブレイクアウト)するかどうか(デフォルト: true)。 */
-  wide?: boolean;
 }
 
 const {
