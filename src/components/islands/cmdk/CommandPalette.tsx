@@ -8,7 +8,6 @@ import {
 } from 'preact/hooks';
 import type { JSX, TargetedKeyboardEvent, TargetedMouseEvent } from 'preact';
 import { buildCommandItems, type CommandItem } from './commandItems';
-import { playClickSound, playKeySound } from '../../../scripts/motion/soundFX';
 import { closeOverlay, openOverlay } from '../../../scripts/overlay';
 
 /** オーバーレイの共通モジュールに登録する、パレットの ID。 */
@@ -132,7 +131,6 @@ export default function CommandPalette(): JSX.Element | null {
 
   /** パレットを閉じる。 */
   const closePalette = useCallback((): void => {
-    playClickSound();
     setIsOpen(false);
     setQuery('');
     setSelectedIndex(0);
@@ -141,7 +139,6 @@ export default function CommandPalette(): JSX.Element | null {
   /** パレットを開く。 */
   const openPalette = useCallback((): void => {
     window.dispatchEvent(new CustomEvent('close-terminal'));
-    playClickSound();
     setIsOpen(true);
     setSelectedIndex(0);
     setTimeout(() => {
@@ -271,11 +268,9 @@ export default function CommandPalette(): JSX.Element | null {
 
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      playKeySound();
       setSelectedIndex((prev) => (prev + 1) % filteredItems.length);
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
-      playKeySound();
       setSelectedIndex(
         (prev) => (prev - 1 + filteredItems.length) % filteredItems.length,
       );
@@ -284,7 +279,6 @@ export default function CommandPalette(): JSX.Element | null {
         return;
       }
       event.preventDefault();
-      playClickSound();
       if (selectedItem) {
         selectedItem.action();
       }
