@@ -56,16 +56,15 @@ const branchAccentStyles: Record<string, { badge: string }> = {
 
   {/* Git Graph タイムラインコンテナ。 */}
   <div class="relative" data-animate="timeline-container">
-    {timelineCommits.map((item, index) => {
+    {timelineCommits.map((item) => {
       const style =
         branchAccentStyles[item.branchAccent] || branchAccentStyles.green;
-      const isLast = index === timelineCommits.length - 1;
       const commitX = getLaneX(item.commitLane);
       const commitColor = colorHex[item.branchAccent] || colorHex.green;
 
       return (
         <div
-          class="relative flex items-stretch pb-5 group"
+          class="relative flex items-stretch group"
           data-animate="timeline-row"
         >
           {/* ----------------------------------------------------------- */}
@@ -170,13 +169,13 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                 }
 
                 // E: 通常の通過レーン (上から下までストレートに並行通過)
-                const isTerminating = isLast && item.commitLane === laneIdx;
+                // 最新のコミットのレーンも、続いているブランチとして下端まで伸ばす。
                 return (
                   <line
                     x1={lx}
                     y1="0"
                     x2={lx}
-                    y2={isTerminating ? '22' : '100%'}
+                    y2="100%"
                     stroke={laneColor}
                     stroke-width="2"
                   />
@@ -228,7 +227,8 @@ const branchAccentStyles: Record<string, { badge: string }> = {
           {/* ----------------------------------------------------------- */}
           {/* コミットカード本体 (アコーディオン)                         */}
           {/* ----------------------------------------------------------- */}
-          <div class="min-w-0 flex-1 pl-6 sm:pl-2">
+          {/* 行の間の余白 (pb-5) は行ではなくここに置き、グラフの列を行の下端まで伸ばして、レーンの線を次の行へつなげる */}
+          <div class="min-w-0 flex-1 pb-5 pl-6 sm:pl-2">
             <details
               open={item.isDefaultOpen}
               class:list={[
