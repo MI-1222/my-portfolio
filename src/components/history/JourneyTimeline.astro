@@ -348,14 +348,42 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                         }
                         if (segment.type === 'mermaid') {
                           return (
-                            <div class="my-3 max-w-140 overflow-hidden rounded border border-border-subtle bg-surface-subtle p-10">
+                            <div
+                              class="my-3 w-fit max-w-full rounded border border-border-subtle bg-surface-subtle"
+                              data-mermaid-frame
+                            >
+                              {/* 描画に成功したときだけスクリプトが表示する */}
                               <div
-                                class="mermaid-container flex justify-center opacity-0 transition-opacity duration-300"
-                                data-mermaid={segment.content}
-                              />
-                              <div class="mermaid-placeholder flex items-center justify-center py-6 font-mono text-xs text-text-secondary">
-                                <span class="inline-block size-2 animate-pulse rounded-full bg-accent-cyan mr-2" />
-                                チャートを読み込み中...
+                                class="flex items-center justify-between border-b border-border-subtle px-4 py-1.5 text-xs text-text-secondary select-none"
+                                data-mermaid-toolbar
+                                hidden
+                              >
+                                <span class="font-mono text-[11px] font-medium tracking-wide">
+                                  Mermaid
+                                </span>
+                                <button
+                                  type="button"
+                                  class="rounded px-2 py-1 text-[11px] text-text-secondary transition-colors hover:bg-surface hover:text-text-primary"
+                                  data-mermaid-zoom
+                                >
+                                  拡大
+                                </button>
+                              </div>
+                              {/* 幅の狭い画面では、図に最小幅を付けてこの中で横にスクロールさせる。キーボードでもスクロールできるよう、フォーカスを受け取る */}
+                              <div
+                                role="region"
+                                aria-label="Mermaid の図"
+                                tabindex="0"
+                                class="overflow-x-auto overscroll-x-contain p-3 sm:p-4"
+                              >
+                                <div
+                                  class="mermaid-container flex justify-center-safe opacity-0 transition-opacity duration-300"
+                                  data-mermaid={segment.content}
+                                />
+                                <div class="mermaid-placeholder flex items-center justify-center py-6 font-mono text-xs text-text-secondary">
+                                  <span class="inline-block size-2 animate-pulse rounded-full bg-accent-cyan mr-2" />
+                                  チャートを読み込み中...
+                                </div>
                               </div>
                             </div>
                           );
@@ -545,7 +573,48 @@ const branchAccentStyles: Record<string, { badge: string }> = {
 </section>
 
 <script>
-  import { renderMermaidToSvg } from '../../lib/mermaid';
+  import { openMermaidModal, renderMermaidToSvg } from '../../lib/mermaid';
+
+  /**
+   * 図を原寸から縮める下限の比率。
+   *
+   * 幅の狭い画面では、図はこの比率の幅より小さくならず、枠の中で横にスクロールする。
+   * `pele` の 14px の文字は 10.5px より小さくならない。
+   */
+  const MIN_DIAGRAM_SCALE = 0.75;
+
+  /**
+   * 描画した SVG に、原寸の幅から求めた最小幅を付ける。
+   *
+   * `pele` の SVG は `max-width: 100%` で枠の幅まで縮むため、下限を付けて文字が読めなくなるのを防ぐ。
+   * 原寸に比率を掛けるため、原寸の小さい図を引き伸ばすことはない。
+   *
+   * @param svg 描画した SVG 要素。
+   */
+  const applyMinimumWidth = (svg: SVGSVGElement) => {
+    const naturalWidth = svg.viewBox.baseVal?.width ?? 0;
+    if (naturalWidth <= 0) return;
+    svg.style.minWidth = `${Math.round(naturalWidth * MIN_DIAGRAM_SCALE)}px`;
+  };
+
+  /**
+   * 図の枠のツールバーを表示し、拡大ボタンで拡大モーダルを開くようにする。
+   *
+   * ツールバーは描画に成功したときだけ表示する。
+   *
+   * @param target 描画した `.mermaid-container` 要素。
+   * @param svgMarkup 拡大モーダルに渡す SVG のマークアップ。
+   */
+  const enableZoom = (target: HTMLElement, svgMarkup: string) => {
+    const frame = target.closest('[data-mermaid-frame]');
+    const toolbar = frame?.querySelector<HTMLElement>('[data-mermaid-toolbar]');
+    const zoomButton = frame?.querySelector<HTMLButtonElement>(
+      '[data-mermaid-zoom]',
+    );
+    if (!toolbar || !zoomButton) return;
+    zoomButton.addEventListener('click', () => openMermaidModal(svgMarkup));
+    toolbar.hidden = false;
+  };
 
   /**
    * 指定コンテナ内の未描画Mermaid要素を描画する。
@@ -570,6 +639,9 @@ const branchAccentStyles: Record<string, { badge: string }> = {
       const { svg, error } = await renderMermaidToSvg(code);
       if (svg) {
         target.innerHTML = svg;
+        const svgElement = target.querySelector<SVGSVGElement>(':scope > svg');
+        if (svgElement) applyMinimumWidth(svgElement);
+        enableZoom(target, svg);
         target.classList.remove('opacity-0');
         const placeholder = target.nextElementSibling;
         if (
