@@ -94,7 +94,7 @@ export const easterEggCommands: CommandDefinition[] = [
               </div>
               <div>
                 <span class="block text-[10px] text-text-muted">Safety</span>
-                <span class="text-accent-orange font-bold">Rust 2024</span>
+                <span class="font-bold text-accent-coral">Rust 2024</span>
               </div>
             </div>
             <div class="pt-1 text-[11px] text-text-secondary">

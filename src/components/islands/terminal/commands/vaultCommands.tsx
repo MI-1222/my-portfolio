@@ -431,7 +431,7 @@ function renderStatus(context: CommandContext): void {
     s.phase === 'unlocked'
       ? 'text-accent-green'
       : s.phase === 'locked'
-        ? 'text-accent-orange'
+        ? 'text-accent-coral'
         : 'text-text-muted';
 
   context.addLine({
@@ -731,8 +731,8 @@ export const vaultCommands: CommandDefinition[] = [
         context.addLine({
           type: 'output',
           node: (
-            <div class="border-accent-orange/40 bg-accent-orange/10 my-1 space-y-1 rounded border p-2.5 font-mono text-xs">
-              <div class="text-accent-orange font-bold">
+            <div class="my-1 space-y-1 rounded border border-accent-coral/40 bg-accent-coral/10 p-2.5 font-mono text-xs">
+              <div class="font-bold text-accent-coral">
                 [SIMULATION /{' '}
                 {res.data.action === 'restore' ? 'RESTORED' : 'L1 ATTACK'}]{' '}
                 {res.data.summary}

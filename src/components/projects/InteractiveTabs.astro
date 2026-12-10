@@ -31,7 +31,7 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
   class="interactive-tabs-container my-6 rounded-lg border border-border-subtle bg-surface/50 overflow-hidden not-prose"
   data-active-tab={initialTabId}
 >
-  <div class="flex flex-wrap items-center justify-between border-b border-border-subtle bg-bg-surface px-3 py-2 gap-2">
+  <div class="flex flex-wrap items-center justify-between border-b border-border-subtle bg-surface px-3 py-2 gap-2">
     {title && (
       <div class="flex items-center gap-2 font-mono text-[11px] font-semibold text-text-muted uppercase tracking-wider">
         <span class="inline-block size-2 rounded-full bg-accent-cyan/80"></span>
@@ -59,17 +59,17 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
               'tab-trigger group flex items-center gap-1.5 rounded-md px-3 py-1 font-mono text-xs transition-all duration-150',
               isSelected
                 ? 'bg-surface text-accent-cyan border border-border-strong font-semibold shadow-xs'
-                : 'text-text-muted hover:text-text-primary hover:bg-surface-hover/70',
+                : 'text-text-muted hover:text-text-primary hover:bg-surface-subtle/70',
             ]}
           >
             <span>{tab.label}</span>
             {tab.badge && (
               <span
                 class:list={[
-                  'rounded px-1 py-0.2 text-[10px] font-mono uppercase',
+                  'rounded px-1 py-px text-[10px] font-mono uppercase',
                   isSelected
                     ? 'bg-accent-cyan/15 text-accent-cyan'
-                    : 'bg-bg-primary text-text-muted group-hover:text-text-secondary',
+                    : 'bg-canvas text-text-muted group-hover:text-text-secondary',
                 ]}
               >
                 {tab.badge}
@@ -165,7 +165,7 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
             trigger.classList.remove(
               'text-text-muted',
               'hover:text-text-primary',
-              'hover:bg-surface-hover/70',
+              'hover:bg-surface-subtle/70',
             );
           } else {
             trigger.classList.remove(
@@ -179,7 +179,7 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
             trigger.classList.add(
               'text-text-muted',
               'hover:text-text-primary',
-              'hover:bg-surface-hover/70',
+              'hover:bg-surface-subtle/70',
             );
           }
         });

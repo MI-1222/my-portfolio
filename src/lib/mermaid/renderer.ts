@@ -122,7 +122,7 @@ export function openMermaidModal(
   const modalOverlay = document.createElement('div');
   modalOverlay.id = 'mermaid-zoom-modal';
   modalOverlay.className =
-    'fixed inset-0 z-50 flex flex-col bg-canvas/95 backdrop-blur-md p-4 sm:p-6 animate-fade-in text-text-primary overscroll-contain select-none';
+    'fixed inset-0 z-50 flex flex-col bg-canvas/95 backdrop-blur-md p-4 sm:p-6 animate-modal-backdrop text-text-primary overscroll-contain select-none';
 
   modalOverlay.innerHTML = `
     <div class="flex items-center justify-between border-b border-border-subtle pb-3 text-text-primary">

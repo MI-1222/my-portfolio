@@ -30,7 +30,7 @@ export const fsCommands: CommandDefinition[] = [
                   <span
                     class={
                       isDot
-                        ? 'text-accent-orange font-semibold'
+                        ? 'font-semibold text-accent-coral'
                         : 'font-bold text-accent-cyan'
                     }
                   >

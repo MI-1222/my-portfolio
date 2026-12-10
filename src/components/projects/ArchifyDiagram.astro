@@ -56,7 +56,7 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
   id={componentId}
 >
   {/* ヘッダーバー: タイトル・バッジ・操作ボタン */}
-  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle/80 bg-surface-hover/50 px-4 py-3">
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle/80 bg-surface-subtle/50 px-4 py-3">
     <div class="flex items-center gap-2.5 min-w-0">
       <span
         class="flex size-5 shrink-0 items-center justify-center rounded border border-accent-purple/40 bg-accent-purple/10 font-mono text-[11px] font-bold text-accent-purple"
@@ -86,7 +86,7 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
           href={src}
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center gap-1 rounded border border-border-subtle bg-bg-surface px-2 py-1 font-mono text-[10px] text-text-muted transition-colors hover:border-accent-cyan/50 hover:text-accent-cyan focus:outline-none focus:ring-1 focus:ring-accent-cyan"
+          class="inline-flex items-center gap-1 rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-[10px] text-text-muted transition-colors hover:border-accent-cyan/50 hover:text-accent-cyan focus:outline-none focus:ring-1 focus:ring-accent-cyan"
           title="別タブで全画面表示する(完全版ビューアー)。"
           aria-label="別タブで全画面表示する。"
         >
@@ -98,7 +98,7 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
       {allowFullscreen && (
         <button
           type="button"
-          class="archify-fullscreen-btn inline-flex items-center gap-1 rounded border border-accent-cyan/40 bg-accent-cyan/10 px-2 py-1 font-mono text-[10px] font-semibold text-accent-cyan transition-colors hover:bg-accent-cyan/20 focus:outline-none focus:ring-1 focus:ring-accent-cyan sm:border-border-subtle sm:bg-bg-surface sm:font-normal sm:text-text-muted sm:hover:border-accent-cyan/50 sm:hover:text-accent-cyan"
+          class="archify-fullscreen-btn inline-flex items-center gap-1 rounded border border-accent-cyan/40 bg-accent-cyan/10 px-2 py-1 font-mono text-[10px] font-semibold text-accent-cyan transition-colors hover:bg-accent-cyan/20 focus:outline-none focus:ring-1 focus:ring-accent-cyan sm:border-border-subtle sm:bg-surface sm:font-normal sm:text-text-muted sm:hover:border-accent-cyan/50 sm:hover:text-accent-cyan"
           data-target={componentId}
           title="全画面表示を切り替える。"
           aria-label="全画面表示を切り替える。"
@@ -113,7 +113,7 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
 
   {/* iframe 埋め込みラッパー */}
   <div
-    class="archify-frame-wrapper relative w-full overflow-hidden bg-bg-canvas/50 h-80 sm:h-(--desktop-height) min-h-65 sm:min-h-(--desktop-min-height)"
+    class="archify-frame-wrapper relative w-full overflow-hidden bg-canvas/50 h-80 sm:h-(--desktop-height) min-h-65 sm:min-h-(--desktop-min-height)"
     style={`--desktop-height: ${height}; --desktop-min-height: ${minHeight};`}
   >
     <iframe

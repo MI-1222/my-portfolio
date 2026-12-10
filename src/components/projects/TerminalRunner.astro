@@ -29,7 +29,7 @@ const displayLabel = label ?? `$ ${command}`;
 <div class="terminal-runner-wrapper my-4 not-prose">
   <button
     type="button"
-    class="terminal-runner-btn group flex w-full items-center justify-between gap-3 rounded-lg border border-border-subtle bg-surface/80 px-4 py-2.5 text-left transition-all duration-200 hover:border-accent-cyan/60 hover:bg-surface-hover hover:shadow-[0_0_15px_rgba(86,212,221,0.15)] focus:outline-none focus:ring-1 focus:ring-accent-cyan"
+    class="terminal-runner-btn group flex w-full items-center justify-between gap-3 rounded-lg border border-border-subtle bg-surface/80 px-4 py-2.5 text-left transition-all duration-200 hover:border-accent-cyan/60 hover:bg-surface-subtle hover:shadow-[0_0_15px_rgba(86,212,221,0.15)] focus:outline-none focus:ring-1 focus:ring-accent-cyan"
     data-command={command}
     aria-label={`ターミナルで実行: ${command}`}
   >
@@ -48,7 +48,7 @@ const displayLabel = label ?? `$ ${command}`;
           {description}
         </span>
       )}
-      <span class="rounded border border-border-subtle bg-bg-surface px-1.5 py-0.5 font-mono text-[10px] text-text-muted transition-colors group-hover:border-accent-cyan/40 group-hover:text-accent-cyan">
+      <span class="rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[10px] text-text-muted transition-colors group-hover:border-accent-cyan/40 group-hover:text-accent-cyan">
         {actionLabel}
       </span>
     </div>

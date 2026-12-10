@@ -212,7 +212,7 @@ export default function TerminalModal(): JSX.Element | null {
         </div>
 
         {/* 下部クイックチップバー (モバイルおよび初見ユーザー向け)。 */}
-        <div class="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-border-subtle bg-surface/50 px-3 py-2 select-none">
+        <div class="flex scrollbar-none items-center gap-1.5 overflow-x-auto border-t border-border-subtle bg-surface/50 px-3 py-2 select-none">
           <span class="mr-1 shrink-0 text-[11px] text-text-muted">Quick:</span>
           {QUICK_CHIPS.map((chip) => (
             <button
@@ -220,7 +220,7 @@ export default function TerminalModal(): JSX.Element | null {
               type="button"
               disabled={isBusy}
               onClick={() => runCommand(chip.command)}
-              class="hover:bg-surface-hover shrink-0 cursor-pointer rounded border border-border-subtle bg-surface px-2 py-0.5 font-mono text-[11px] transition-colors hover:border-accent-green/40 hover:text-accent-green disabled:opacity-50"
+              class="shrink-0 cursor-pointer rounded border border-border-subtle bg-surface px-2 py-0.5 font-mono text-[11px] transition-colors hover:border-accent-green/40 hover:bg-surface-subtle hover:text-accent-green disabled:opacity-50"
             >
               {chip.label}
             </button>
