@@ -2,6 +2,7 @@
 /**
  * 全ページ共通の基本レイアウトコンポーネント。
  * テーマ初期化(FOUC防止), Webフォント読み込み, 基本スタイルの適用を行う。
+ * 中身は id="main" の main 要素で包むため、ページ側では main を書かない。
  */
 import { ClientRouter } from 'astro:transitions';
 import Header from '../components/common/Header.astro';
@@ -110,8 +111,20 @@ const {
     id="top"
     class="flex min-h-screen flex-col bg-canvas font-sans text-text-primary antialiased selection:bg-accent-cyan/20 selection:text-accent-cyan"
   >
+    {/* 本文へのスキップリンク。ふだんは画面外に置き、フォーカスを受けたときだけ左上に表示する。 */}
+    <a
+      href="#main"
+      class="fixed left-4 top-4 z-50 translate-y-[-200%] rounded-md border border-accent-cyan bg-surface px-4 py-2 text-sm font-medium text-text-primary shadow-lg focus:translate-y-0"
+    >
+      本文へスキップ
+    </a>
     <Header />
-    <main class="flex-1">
+    {/* ページの唯一の main ランドマーク。ページ側では main を書かない。scroll-mt-16 は sticky なヘッダーの高さの分だけ、スキップ先が隠れないようにするためである。 */}
+    <main
+      id="main"
+      tabindex="-1"
+      class="flex-1 scroll-mt-16 focus:outline-none"
+    >
       <slot />
     </main>
     <Footer />

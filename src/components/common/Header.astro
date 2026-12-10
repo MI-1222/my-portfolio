@@ -40,6 +40,7 @@ const isPlaygroundActive = currentPath.startsWith('/playground');
       </a>
       <a
         href="/history"
+        aria-current={isHistoryActive ? 'page' : undefined}
         class:list={[
           'rounded-md p-1.5 font-mono text-xs transition-colors sm:px-2.5 sm:text-sm',
           isHistoryActive
@@ -51,6 +52,7 @@ const isPlaygroundActive = currentPath.startsWith('/playground');
       </a>
       <a
         href="/playground/fidelogic-vault/"
+        aria-current={isPlaygroundActive ? 'page' : undefined}
         data-astro-reload
         class:list={[
           'rounded-md p-1.5 font-mono text-xs transition-colors sm:px-2.5 sm:text-sm',
