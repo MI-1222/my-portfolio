@@ -14,7 +14,7 @@ import { historyProfile } from '../../data/history';
   description={`${historyProfile.affiliation}。これまでの学習や個人開発の歩みをまとめたコミット履歴と Pull Request の記録。`}
 >
   <Container size="default" class="py-10 sm:py-16">
-    <!-- トップへの戻りリンク。 -->
+    {/* トップへの戻りリンク。 */}
     <div class="mb-6">
       <a
         href="/"
@@ -25,7 +25,7 @@ import { historyProfile } from '../../data/history';
       </a>
     </div>
 
-    <!-- ページヘッダー (HUDメタデータ & タイトル)。 -->
+    {/* ページヘッダー (HUDメタデータ & タイトル)。 */}
     <header class="space-y-4 border-b border-border-subtle pb-8">
       <div class="flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
         <div class="flex items-center gap-2 text-accent-green">
@@ -33,7 +33,7 @@ import { historyProfile } from '../../data/history';
           <span>GIT EXECUTION TRACE</span>
         </div>
 
-        <!-- ステータスインジケーター。 -->
+        {/* ステータスインジケーター。 */}
         <div class="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface/80 px-2.5 py-1 text-text-secondary">
           <span class="relative flex size-2">
             <span class="absolute inline-flex size-full animate-ping rounded-full bg-accent-green opacity-75"></span>
@@ -53,7 +53,7 @@ import { historyProfile } from '../../data/history';
         </p>
       </div>
 
-      <!-- 基本スペックバッジ。 -->
+      {/* 基本スペックバッジ。 */}
       <div class="flex flex-wrap gap-2 pt-2 font-mono text-xs">
         <span class="rounded border border-border-subtle bg-surface px-2.5 py-1 text-text-secondary">
           SYS.ID:{' '}
@@ -71,7 +71,7 @@ import { historyProfile } from '../../data/history';
       </div>
     </header>
 
-    <!-- コミット履歴 & PRグラフ。 -->
+    {/* コミット履歴 & PRグラフ。 */}
     <main>
       <JourneyTimeline />
     </main>

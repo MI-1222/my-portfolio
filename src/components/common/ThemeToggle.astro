@@ -15,14 +15,14 @@ import LightModeSvg from '../svg/LightMode.astro';
   aria-label="テーマを切り替える"
   title="テーマ切り替え (Dark / Light)"
 >
-  <!-- 太陽アイコン (ダークテーマ時に表示し、ライトテーマへの切り替えを促す)。 -->
+  {/* 太陽アイコン (ダークテーマ時に表示し、ライトテーマへの切り替えを促す)。 */}
   <LightModeSvg
     interactive={true}
     class="hidden size-4 dark:block"
     ariaHidden={true}
   />
 
-  <!-- 月アイコン (ライトテーマ時に表示し、ダークテーマへの切り替えを促す)。 -->
+  {/* 月アイコン (ライトテーマ時に表示し、ダークテーマへの切り替えを促す)。 */}
   <DarkModeSvg
     interactive={true}
     class="block size-4 dark:hidden"

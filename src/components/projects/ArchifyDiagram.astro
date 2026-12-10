@@ -55,7 +55,7 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
   ]}
   id={componentId}
 >
-  <!-- ヘッダーバー: タイトル・バッジ・操作ボタン -->
+  {/* ヘッダーバー: タイトル・バッジ・操作ボタン */}
   <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle/80 bg-surface-hover/50 px-4 py-3">
     <div class="flex items-center gap-2.5 min-w-0">
       <span
@@ -111,7 +111,7 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
     </div>
   </div>
 
-  <!-- iframe 埋め込みラッパー -->
+  {/* iframe 埋め込みラッパー */}
   <div
     class="archify-frame-wrapper relative w-full overflow-hidden bg-bg-canvas/50 h-80 sm:h-(--desktop-height) min-h-65 sm:min-h-(--desktop-min-height)"
     style={`--desktop-height: ${height}; --desktop-min-height: ${minHeight};`}
@@ -125,7 +125,7 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
     ></iframe>
   </div>
 
-  <!-- フッター・キャプション -->
+  {/* フッター・キャプション */}
   {caption && (
     <div class="border-t border-border-subtle/60 bg-surface/40 px-4 py-1">
       <p class="font-mono text-[11px] text-text-muted leading-relaxed my-0.5">

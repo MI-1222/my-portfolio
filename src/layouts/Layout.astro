@@ -39,7 +39,7 @@ const {
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
 
-    <!-- Google Fonts 読み込み。 -->
+    {/* Google Fonts 読み込み。 */}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -49,7 +49,7 @@ const {
 
     <ClientRouter />
 
-    <!-- HTMLパース完了前に同期実行し、初期テーマ属性を決定。 -->
+    {/* HTMLパース完了前に同期実行し、初期テーマ属性を決定。 */}
     <script is:inline>
       (function () {
         const STORAGE_KEY = 'portfolio-theme';
@@ -62,7 +62,7 @@ const {
         }
       })();
     </script>
-    <!-- Astro View Transitions 遷移時のテーマ再同期処理。 -->
+    {/* Astro View Transitions 遷移時のテーマ再同期処理。 */}
     <script>
       /** local storage に保存されているテーマ。 */
       const STORAGE_KEY = 'portfolio-theme';

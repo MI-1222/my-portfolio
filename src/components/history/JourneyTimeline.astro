@@ -36,7 +36,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
 ---
 
 <section class="py-6 sm:py-10">
-  <!-- ブランチ色凡例。 -->
+  {/* ブランチ色凡例。 */}
   <div class="mb-8 flex flex-wrap items-center gap-2 font-mono text-[11px] text-text-secondary">
     <span class="text-text-muted">Active Branches:</span>
     {branchLanes.map((laneDef) => (
@@ -50,7 +50,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
     ))}
   </div>
 
-  <!-- Git Graph タイムラインコンテナ。 -->
+  {/* Git Graph タイムラインコンテナ。 */}
   <div class="relative" data-animate="timeline-container">
     {timelineCommits.map((item, index) => {
       const style =
@@ -232,7 +232,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                   : 'border-border-subtle hover:border-border-strong',
               ]}
             >
-              <!-- 1行のサマリーヘッダー (クリックで開閉)。 -->
+              {/* 1行のサマリーヘッダー (クリックで開閉)。 */}
               <summary class="flex cursor-pointer items-center justify-between gap-3 p-3.5 select-none sm:p-4 [&::-webkit-details-marker]:hidden">
                 <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2 font-mono text-xs">
                   {/* PRマージバッジ または コミットハッシュ */}
@@ -293,7 +293,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                 </div>
               </summary>
 
-              <!-- アコーディオン詳細ボディ -->
+              {/* アコーディオン詳細ボディ */}
               <div class="space-y-4 border-t border-border-subtle/60 p-4 pt-3 text-xs sm:p-6 sm:text-sm">
                 {/* 日本語タイトル */}
                 <div class="space-y-1">
