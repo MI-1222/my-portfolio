@@ -7,6 +7,11 @@ import {
   type LifecycleSnapshot,
 } from './sessionLifecycle';
 import {
+  openAndUnlock,
+  type UnlockMethod,
+  type UnlockOutcome,
+} from './sessionUnlock';
+import {
   describeFailure,
   loadVault,
   type EntryFields,
@@ -31,9 +36,6 @@ export type PlaygroundPhase =
   /** セッションを解錠している。 */
   | 'unlocked';
 
-/** 解錠に使う秘密の種類。 */
-export type UnlockMethod = 'password' | 'recoveryCode';
-
 /** 直前の操作の結果。 */
 export interface OperationStatus {
   /** 結果の説明。 */
@@ -55,22 +57,7 @@ export interface EntryView {
   readonly hasPassword: boolean;
 }
 
-/**
- * 直近の解錠の結果。`method` は解錠に使った秘密の種類である。
- * 成功した場合は、開いたファイルの世代と、エントリの件数を持つ。失敗した場合は、失敗の識別子を持つ。
- */
-export type UnlockOutcome =
-  | {
-      readonly succeeded: true;
-      readonly method: UnlockMethod;
-      readonly epoch: bigint;
-      readonly entryCount: number;
-    }
-  | {
-      readonly succeeded: false;
-      readonly method: UnlockMethod;
-      readonly code: string;
-    };
+export type { UnlockMethod, UnlockOutcome } from './sessionUnlock';
 
 /** {@link useVaultPlayground} の戻り値。 */
 export interface VaultPlayground {
@@ -392,16 +379,25 @@ export function useVaultPlayground(): VaultPlayground {
     }
     await run(
       async () => {
-        let opened: VaultSession | undefined;
-        let entryCount = 0;
-        try {
-          opened = await loaded.client.openVault(stored, {
-            onLocked: (reason) => {
-              if (opened === undefined || sessionRef.current !== opened) {
-                return;
+        const result = await openAndUnlock(
+          loaded.client,
+          stored,
+          secret,
+          method,
+          {
+            isAlive: () => aliveRef.current,
+            advance: advanceLifecycle,
+            adopt: (session) => {
+              sessionRef.current = session;
+            },
+            isCurrent: (session) => sessionRef.current === session,
+            release: (session) => {
+              if (sessionRef.current === session) {
+                sessionRef.current = undefined;
               }
+            },
+            onAutoLocked: (reason) => {
               const lost = dirtyRef.current;
-              advanceLifecycle(reason === 'expired' ? 'expired' : 'pageLocked');
               if (aliveRef.current) {
                 showLocked();
                 report(
@@ -412,59 +408,19 @@ export function useVaultPlayground(): VaultPlayground {
                 );
               }
             },
-          });
-        } catch (error) {
-          secret.fill(0);
-          recordUnlock({
-            succeeded: false,
-            method,
-            code: describeFailure(loaded.sdk, error).code,
-          });
-          throw error;
+            recordOutcome: recordUnlock,
+            describe: (error) => describeFailure(loaded.sdk, error),
+          },
+        );
+        if (result.kind !== 'unlocked') {
+          // 自動施錠の画面と結果の表示は、通知を受けた側で済んでいる。アンマウントの後は表示しない。
+          return undefined;
         }
-        advanceLifecycle('opened');
-        let reachedUnlocked = false;
-        try {
-          if (method === 'password') {
-            await opened.unlockWithPassword(secret);
-          } else {
-            await opened.unlockWithRecoveryCode(secret);
-          }
-          reachedUnlocked = true;
-          advanceLifecycle('unlocked');
-          // 解錠の後は SDK が見張りを始めるため、一覧の取得を待つ間の自動施錠も受けられるように、先に記録する。
-          sessionRef.current = opened;
-          const summaries = await opened.listEntries();
-          if (sessionRef.current !== opened) {
-            // 一覧の取得を待つ間に自動施錠された。画面と結果の表示は、通知を受けた側で済んでいる。
-            return undefined;
-          }
-          entryCount = summaries.length;
-          setEntries(summaries.map(toEntryView));
-          markDirty(false);
-          setPhase('unlocked');
-          recordUnlock({
-            succeeded: true,
-            method,
-            epoch: opened.metadata.epoch,
-            entryCount,
-          });
-        } catch (error) {
-          if (sessionRef.current === opened) {
-            sessionRef.current = undefined;
-          }
-          recordUnlock({
-            succeeded: false,
-            method,
-            code: describeFailure(loaded.sdk, error).code,
-          });
-          await opened.lock().catch(() => undefined);
-          // 解錠に失敗した場合と、解錠の後の一覧の取得に失敗した場合で、段階を進める事象が違う。
-          advanceLifecycle(reachedUnlocked ? 'locked' : 'unlockFailed');
-          throw error;
-        }
+        setEntries(result.summaries.map(toEntryView));
+        markDirty(false);
+        setPhase('unlocked');
         return {
-          message: `解錠に成功。エントリは ${entryCount} 件。`,
+          message: `解錠に成功。エントリは ${result.summaries.length} 件。`,
           code: undefined,
           tone: 'success',
         };
