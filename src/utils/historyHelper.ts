@@ -288,3 +288,22 @@ export const getIdenticonData = (
 
   return { fgColor, bgColor, cells };
 };
+
+/**
+ * 経歴のコミットの件数と、そのうち PR のマージの件数を、ヘッダーに出す文字列にする。
+ *
+ * マージも 1 件のコミットとして数える (ターミナルの `git log` が示す全コミット数と同じ数え方)。
+ * PR は `isPrMerge` が `true` のコミットを数える。件数が 1 のときは単数形 (`COMMIT`、`PR`) にする。
+ *
+ * @param commits 経歴のコミットの一覧。各要素の `isPrMerge` だけを見る。
+ * @returns `20 COMMITS // 4 PRS` の形の文字列。
+ */
+export const formatTimelineSummary = (
+  commits: readonly { isPrMerge?: boolean }[],
+): string => {
+  const commitCount = commits.length;
+  const prCount = commits.filter((commit) => commit.isPrMerge === true).length;
+  const commitLabel = commitCount === 1 ? 'COMMIT' : 'COMMITS';
+  const prLabel = prCount === 1 ? 'PR' : 'PRS';
+  return `${commitCount} ${commitLabel} // ${prCount} ${prLabel}`;
+};

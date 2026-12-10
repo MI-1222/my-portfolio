@@ -4,6 +4,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  formatTimelineSummary,
   getIdenticonColors,
   getIdenticonData,
   IDENTICON_GRID_SIZE,
@@ -230,4 +231,46 @@ describe('getIdenticonData', () => {
       `半径 ${radius}、四隅までの距離 ${cornerDistance.toFixed(2)}`,
     );
   });
+});
+
+describe('formatTimelineSummary', () => {
+  const commit = { isPrMerge: false };
+  const prMerge = { isPrMerge: true };
+  const cases: {
+    name: string;
+    commits: { isPrMerge?: boolean }[];
+    expected: string;
+  }[] = [
+    {
+      name: 'コミットが無ければ、どちらも 0 件の複数形になる',
+      commits: [],
+      expected: '0 COMMITS // 0 PRS',
+    },
+    {
+      name: 'PR ではないコミットが 1 件なら、コミットは単数形になる',
+      commits: [commit],
+      expected: '1 COMMIT // 0 PRS',
+    },
+    {
+      name: 'PR のマージが 1 件だけなら、コミットとして数え、どちらも単数形になる',
+      commits: [prMerge],
+      expected: '1 COMMIT // 1 PR',
+    },
+    {
+      name: 'isPrMerge を省いたコミットは、PR として数えない',
+      commits: [{}, {}],
+      expected: '2 COMMITS // 0 PRS',
+    },
+    {
+      name: 'マージを含めた全件をコミットとして数え、isPrMerge が true の件数を PR として数える',
+      commits: [commit, prMerge, {}, prMerge, commit],
+      expected: '5 COMMITS // 2 PRS',
+    },
+  ];
+
+  for (const { name, commits, expected } of cases) {
+    it(`${name}。`, () => {
+      assert.equal(formatTimelineSummary(commits), expected);
+    });
+  }
 });

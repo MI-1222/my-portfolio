@@ -15,8 +15,6 @@ export interface HistoryProfile {
   affiliation: string;
   /** 保有資格。 */
   credentials: string[];
-  /** システム稼働ステータス。 */
-  systemStatus: string;
 }
 
 /**
@@ -148,7 +146,6 @@ export const historyProfile: HistoryProfile = {
   handle: profile.handle,
   affiliation: profile.affiliation,
   credentials: profile.credentials,
-  systemStatus: profile.systemStatus,
 };
 
 /**
@@ -198,7 +195,8 @@ export const timelineCommits: TimelineCommitItem[] = [
     commitMessage:
       'fix(mindset): add mindset of taking responsibility within a situation of freedom',
     title: '自由の中での自己責任原則の実装',
-    context: '自由な校則の高校で過ごし、自由の中では責任を持った行動を行うことや自分の考えを持つことが大事であることを知る。',
+    context:
+      '自由な校則の高校で過ごし、自由の中では責任を持った行動を行うことや自分の考えを持つことが大事であることを知る。',
     branch: 'feat/high-school',
     branchAccent: 'cyan',
     commitLane: 1,

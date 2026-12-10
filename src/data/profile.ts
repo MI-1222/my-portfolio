@@ -23,8 +23,6 @@ export interface PublicProfile {
   githubUrl: string;
   /** ポートフォリオの公開 URL 表記(ドメイン確定までは汎用表記)。 */
   portfolioOriginLabel: string;
-  /** 履歴ページのシステム稼働ステータス表記。 */
-  systemStatus: string;
 }
 
 /** サイト共通の公開プロフィールデータ。 */
@@ -38,5 +36,4 @@ export const profile: PublicProfile = {
   astroVersion: 'Astro 7.x',
   githubUrl: 'https://github.com/MI-1222',
   portfolioOriginLabel: 'current origin',
-  systemStatus: 'NOMINAL // REPOSITORY_ONLINE',
 };

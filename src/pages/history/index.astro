@@ -6,7 +6,11 @@
 import JourneyTimeline from '../../components/history/JourneyTimeline.astro';
 import Container from '../../components/common/Container.astro';
 import Layout from '../../layouts/Layout.astro';
-import { historyProfile } from '../../data/history';
+import { historyProfile, timelineCommits } from '../../data/history';
+import { formatTimelineSummary } from '../../utils/historyHelper';
+
+/** ヘッダーに出す、経歴のデータから数えたコミットと PR の件数。 */
+const timelineSummary = formatTimelineSummary(timelineCommits);
 ---
 
 <Layout
@@ -33,13 +37,13 @@ import { historyProfile } from '../../data/history';
           <span>GIT EXECUTION TRACE</span>
         </div>
 
-        {/* ステータスインジケーター。 */}
+        {/* コミットと PR の件数。稼働の監視に見えないよう、点は明滅させない。 */}
         <div class="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface/80 px-2.5 py-1 text-text-secondary">
-          <span class="relative flex size-2">
-            <span class="absolute inline-flex size-full animate-ping rounded-full bg-accent-green opacity-75"></span>
-            <span class="relative inline-flex size-2 rounded-full bg-accent-green"></span>
-          </span>
-          <span class="text-[11px]">{historyProfile.systemStatus}</span>
+          <span
+            class="inline-flex size-2 rounded-full bg-accent-green"
+            aria-hidden="true"
+          ></span>
+          <span class="text-[11px]">{timelineSummary}</span>
         </div>
       </div>
 
