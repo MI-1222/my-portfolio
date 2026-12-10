@@ -19,6 +19,7 @@ import {
   type HistoryCursor,
 } from './inputHistory';
 import { resolveGlobalShortcut, resolveInputKey } from './terminalKeys';
+import { createBusyAccessors } from './busyState';
 
 /** オーバーレイの共通モジュールに登録する、ターミナルの ID。 */
 const OVERLAY_ID = 'terminal';
@@ -34,6 +35,8 @@ export function useTerminal() {
   const [lines, setLines] = useState<TerminalLine[]>([]);
   const [input, setInput] = useState('');
   const [isBusy, setIsBusy] = useState(false);
+  /** 処理中の印の最新の値。コマンドが待ちの途中で読んでも、古い値にならないようにする。 */
+  const isBusyRef = useRef(false);
   const [history, setHistory] = useState<readonly string[]>([]);
   const [historyCursor, setHistoryCursor] = useState<HistoryCursor>(
     INITIAL_HISTORY_CURSOR,
@@ -137,13 +140,12 @@ export function useTerminal() {
         closeTerminal,
         setTheme,
         navigateTo,
-        setBusy: setIsBusy,
-        isBusy: () => isBusy,
+        ...createBusyAccessors(isBusyRef, setIsBusy),
       };
 
       await executeCommand(trimmed, context);
     },
-    [addLine, addLines, clearLines, closeTerminal, navigateTo, isBusy],
+    [addLine, addLines, clearLines, closeTerminal, navigateTo],
   );
 
   /** ターミナルを開く。 */
