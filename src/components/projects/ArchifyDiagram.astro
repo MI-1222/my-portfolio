@@ -86,26 +86,28 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
           href={src}
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center gap-1 rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-[10px] text-text-muted transition-colors hover:border-accent-cyan/50 hover:text-accent-cyan"
+          class="relative inline-flex items-center gap-1 rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-[10px] text-text-muted transition-colors hover:border-accent-cyan/50 hover:text-accent-cyan"
           title="別タブで全画面表示する(完全版ビューアー)。"
-          aria-label="別タブで全画面表示する。"
         >
+          {/* 名前は見える文字 (Open) と、見えない補足から作る (WCAG 2.5.3)。Open は幅の狭い画面では見た目だけ隠す。 */}
           <OpenInNew class="size-3" ariaHidden={true} />
-          <span class="hidden sm:inline">Open</span>
+          <span class="sr-only sm:not-sr-only">Open</span>
+          <span class="sr-only">別タブで全画面表示する</span>
         </a>
       )}
 
       {allowFullscreen && (
         <button
           type="button"
-          class="archify-fullscreen-btn inline-flex items-center gap-1 rounded border border-accent-cyan/40 bg-accent-cyan/10 px-2 py-1 font-mono text-[10px] font-semibold text-accent-cyan transition-colors hover:bg-accent-cyan/20 hover:text-text-primary sm:border-border-subtle sm:bg-surface sm:font-normal sm:text-text-muted sm:hover:border-accent-cyan/50 sm:hover:bg-surface sm:hover:text-accent-cyan"
+          class="archify-fullscreen-btn relative inline-flex items-center gap-1 rounded border border-accent-cyan/40 bg-accent-cyan/10 px-2 py-1 font-mono text-[10px] font-semibold text-accent-cyan transition-colors hover:bg-accent-cyan/20 hover:text-text-primary sm:border-border-subtle sm:bg-surface sm:font-normal sm:text-text-muted sm:hover:border-accent-cyan/50 sm:hover:bg-surface sm:hover:text-accent-cyan"
           data-target={componentId}
           title="全画面表示を切り替える。"
-          aria-label="全画面表示を切り替える。"
         >
+          {/* 名前は見える文字と見えない補足から作り、全画面の状態に合わせて両方を差し替える。状態は名前の違いで伝え、`aria-pressed` は付けない。 */}
           <Fullscreen class="size-3 expand-icon" ariaHidden={true} />
           <FullscreenExit class="size-3 collapse-icon" ariaHidden={true} />
-          <span class="btn-text hidden sm:inline">Expand</span>
+          <span class="btn-text sr-only sm:not-sr-only">Expand</span>
+          <span class="btn-description sr-only">全画面表示にする</span>
         </button>
       )}
     </div>
@@ -206,6 +208,12 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
     const btnText = button.querySelector('.btn-text');
     if (btnText) {
       btnText.textContent = isFullscreen ? 'Collapse' : 'Expand';
+    }
+    const btnDescription = button.querySelector('.btn-description');
+    if (btnDescription) {
+      btnDescription.textContent = isFullscreen
+        ? '全画面表示を終える'
+        : '全画面表示にする';
     }
 
     const overlayId = getOverlayId(container.id);

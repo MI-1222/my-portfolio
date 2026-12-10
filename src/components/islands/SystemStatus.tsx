@@ -83,20 +83,23 @@ export default function SystemStatus(): JSX.Element {
     <button
       type="button"
       onClick={handleToggleMode}
-      aria-label="システムステータス表示の切り替え"
       title={
         isHydrated ? 'クリックでステータス表示を切り替え' : 'システム正常稼働中'
       }
       class="group hidden cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-surface/60 px-2.5 py-0.5 font-mono text-[11px] text-text-secondary transition-all hover:border-accent-green/50 hover:bg-surface sm:inline-flex"
     >
-      <span class="relative flex size-2">
+      <span class="relative flex size-2" aria-hidden="true">
         <span class="absolute inline-flex size-full animate-ping rounded-full bg-accent-green opacity-75"></span>
         <span class="relative inline-flex size-2 rounded-full bg-accent-green"></span>
       </span>
       <span class="transition-colors group-hover:text-text-primary">
         {getStatusText()}
       </span>
-      {isHydrated && <span class="text-[9px] text-text-muted">▾</span>}
+      {isHydrated && (
+        <span class="text-[9px] text-text-muted" aria-hidden="true">
+          ▾
+        </span>
+      )}
     </button>
   );
 }
