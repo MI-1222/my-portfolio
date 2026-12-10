@@ -32,6 +32,7 @@ export default function TerminalModal(): JSX.Element | null {
     setInput,
     isBusy,
     inputRef,
+    dialogRef,
     terminalEndRef,
     closeTerminal,
     runCommand,
@@ -64,6 +65,7 @@ export default function TerminalModal(): JSX.Element | null {
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label="Interactive Terminal"
@@ -71,23 +73,26 @@ export default function TerminalModal(): JSX.Element | null {
       onClick={handleBackdropClick}
     >
       <div
-        class="relative flex h-[85dvh] w-full max-w-4xl animate-modal-content flex-col overflow-hidden rounded-lg border border-border-subtle bg-canvas/95 font-mono text-xs text-text-primary shadow-2xl backdrop-blur-md selection:bg-accent-green/20 selection:text-accent-green sm:text-sm"
+        class="relative flex h-[85dvh] w-full max-w-4xl animate-modal-content flex-col overflow-hidden rounded-lg border border-border-subtle bg-canvas/95 font-mono text-xs text-text-primary shadow-2xl backdrop-blur-md selection:bg-accent-green/20 selection:text-text-primary sm:text-sm"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* ウィンドウヘッダー (macOS風コントロールとセッション情報)。 */}
+        {/*
+          ウィンドウヘッダー (macOS風コントロールとセッション情報)。
+          丸いボタンは見た目が 12px のため、::before で押せる範囲を 24px に広げる (WCAG 2.5.8)。範囲が重ならないよう、間隔を 12px にしている。
+        */}
         <div class="flex items-center justify-between border-b border-border-subtle bg-surface/80 px-3 py-2.5 select-none sm:px-4">
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-3">
             <button
               type="button"
               onClick={closeTerminal}
-              class="size-3 rounded-full bg-red-500/80 transition-colors hover:bg-red-500 focus:outline-none"
+              class="relative size-3 rounded-full bg-red-500/80 transition-colors before:absolute before:-inset-1.5 hover:bg-red-500"
               aria-label="ターミナルを閉じる"
               title="Close (Esc)"
             />
             <button
               type="button"
               onClick={() => runCommand('clear')}
-              class="size-3 rounded-full bg-yellow-500/80 transition-colors hover:bg-yellow-500 focus:outline-none"
+              class="relative size-3 rounded-full bg-yellow-500/80 transition-colors before:absolute before:-inset-1.5 hover:bg-yellow-500"
               aria-label="画面を消去する"
               title="Clear"
             />
@@ -111,7 +116,7 @@ export default function TerminalModal(): JSX.Element | null {
             <button
               type="button"
               onClick={closeTerminal}
-              class="p-1 text-text-muted hover:text-text-primary focus:outline-none"
+              class="p-1 text-text-muted hover:text-text-primary"
               aria-label="閉じる"
             >
               ✕
@@ -119,67 +124,82 @@ export default function TerminalModal(): JSX.Element | null {
           </div>
         </div>
 
-        {/* ターミナル出力ログ領域。 */}
+        {/* ターミナルのスクロール領域。出力のログと、現在のプロンプトの入力行を縦に並べる。 */}
         <div
-          role="log"
-          aria-live="polite"
-          class="flex-1 space-y-1.5 overflow-y-auto scroll-smooth p-3 sm:p-4"
+          class="flex-1 overflow-y-auto overscroll-contain scroll-smooth p-3 sm:p-4"
           onClick={handleContainerClick}
         >
-          {lines.map((line) => {
-            if (line.type === 'input') {
-              return (
-                <div key={line.id} class="flex items-start gap-2 pt-1">
-                  <span class="font-bold text-accent-green select-none">
-                    guest@mi1222:~$
-                  </span>
-                  <span class="font-medium text-text-primary">{line.text}</span>
-                </div>
-              );
-            }
+          {/*
+            出力のログ。ライブリージョンには出力だけを入れ、追加された行を読み上げる。
+            入力のエコーは利用者自身が打った内容のため、aria-hidden で読み上げから外す。入力行はこの領域の外に置く。
+            空のときに入力行との間隔を空けないよう、余白は行がある間だけ付ける。
+          */}
+          <div
+            role="log"
+            aria-live="polite"
+            class="space-y-1.5 not-empty:mb-1.5"
+          >
+            {lines.map((line) => {
+              if (line.type === 'input') {
+                return (
+                  <div
+                    key={line.id}
+                    class="flex items-start gap-2 pt-1"
+                    aria-hidden="true"
+                  >
+                    <span class="font-bold text-accent-green select-none">
+                      guest@mi1222:~$
+                    </span>
+                    <span class="font-medium text-text-primary">
+                      {line.text}
+                    </span>
+                  </div>
+                );
+              }
 
-            if (line.type === 'error') {
-              return (
-                <div key={line.id} class="leading-relaxed text-red-400">
-                  {line.text}
-                </div>
-              );
-            }
-
-            if (line.type === 'system') {
-              return (
-                <div key={line.id} class="leading-relaxed text-text-muted">
-                  {line.text}
-                </div>
-              );
-            }
-
-            if (line.type === 'matrix') {
-              return (
-                <div
-                  key={line.id}
-                  class="overflow-hidden font-bold tracking-widest whitespace-nowrap text-accent-green opacity-90"
-                >
-                  {line.text}
-                </div>
-              );
-            }
-
-            // 通常 output の描画。
-            return (
-              <div key={line.id} class="leading-relaxed">
-                {line.node ? (
-                  line.node
-                ) : (
-                  <div class="whitespace-pre-wrap text-text-secondary">
+              if (line.type === 'error') {
+                return (
+                  <div key={line.id} class="leading-relaxed text-error">
                     {line.text}
                   </div>
-                )}
-              </div>
-            );
-          })}
+                );
+              }
 
-          {/* 現在のプロンプト入力行。 */}
+              if (line.type === 'system') {
+                return (
+                  <div key={line.id} class="leading-relaxed text-text-muted">
+                    {line.text}
+                  </div>
+                );
+              }
+
+              if (line.type === 'matrix') {
+                return (
+                  <div
+                    key={line.id}
+                    class="overflow-hidden font-bold tracking-widest whitespace-nowrap text-accent-green opacity-90"
+                  >
+                    {line.text}
+                  </div>
+                );
+              }
+
+              // 通常 output の描画。
+              return (
+                <div key={line.id} class="leading-relaxed">
+                  {line.node ? (
+                    line.node
+                  ) : (
+                    <div class="whitespace-pre-wrap text-text-secondary">
+                      {line.text}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* 現在のプロンプト入力行。処理中は disabled ではなく readOnly にし、フォーカスをダイアログの中に保つ。 */}
           <div class="flex items-center gap-2 pt-1">
             <label
               htmlFor="terminal-input"
@@ -195,7 +215,7 @@ export default function TerminalModal(): JSX.Element | null {
                 value={input}
                 onInput={(e) => setInput(e.currentTarget.value)}
                 onKeyDown={handleKeyDown}
-                disabled={isBusy}
+                readOnly={isBusy}
                 autocomplete="off"
                 autocorrect="off"
                 autocapitalize="off"
@@ -211,16 +231,23 @@ export default function TerminalModal(): JSX.Element | null {
           <div ref={terminalEndRef} />
         </div>
 
-        {/* 下部クイックチップバー (モバイルおよび初見ユーザー向け)。 */}
-        <div class="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-border-subtle bg-surface/50 px-3 py-2 select-none">
+        {/*
+          下部クイックチップバー (モバイルおよび初見ユーザー向け)。
+          処理中は disabled ではなく aria-disabled にし、押したボタンがフォーカスを失わないようにする。
+        */}
+        <div class="flex scrollbar-none items-center gap-1.5 overflow-x-auto border-t border-border-subtle bg-surface/50 px-3 py-2 select-none">
           <span class="mr-1 shrink-0 text-[11px] text-text-muted">Quick:</span>
           {QUICK_CHIPS.map((chip) => (
             <button
               key={chip.label}
               type="button"
-              disabled={isBusy}
-              onClick={() => runCommand(chip.command)}
-              class="hover:bg-surface-hover shrink-0 cursor-pointer rounded border border-border-subtle bg-surface px-2 py-0.5 font-mono text-[11px] transition-colors hover:border-accent-green/40 hover:text-accent-green disabled:opacity-50"
+              aria-disabled={isBusy}
+              onClick={() => {
+                if (!isBusy) {
+                  void runCommand(chip.command);
+                }
+              }}
+              class="shrink-0 cursor-pointer rounded border border-border-subtle bg-surface px-2 py-0.5 font-mono text-[11px] transition-colors hover:border-accent-green/40 hover:bg-surface-subtle hover:text-accent-green aria-disabled:opacity-50"
             >
               {chip.label}
             </button>

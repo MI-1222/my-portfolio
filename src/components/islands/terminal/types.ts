@@ -1,4 +1,5 @@
 import type { JSX } from 'preact';
+import type { Theme } from '../../../scripts/theme';
 
 /** ターミナルに出力される行の種別。 */
 export type TerminalLineType =
@@ -43,7 +44,7 @@ export interface CommandContext {
   /** ターミナルモーダルを閉じる。 */
   closeTerminal: () => void;
   /** サイト全体の配色テーマを切り替える。 */
-  setTheme: (_theme: 'dark' | 'light') => void;
+  setTheme: (_theme: Theme) => void;
   /** ページ遷移を実行する。 */
   navigateTo: (_url: string, _options?: NavigateOptions) => void;
   /** コマンド実行中のビジー状態を設定する。 */

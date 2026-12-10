@@ -281,14 +281,14 @@ export default function HexView({ bytes }: HexViewProps): JSX.Element {
             <p class="text-text-primary">
               {active.label} ({ROLE_NAMES[active.role]})
             </p>
-            <p class="text-text-muted">
+            <p class="text-text-secondary">
               オフセット {active.start} から {active.end - 1}、
               {active.end - active.start} バイト
             </p>
             <p>{active.detail}</p>
           </>
         ) : (
-          <p class="text-text-muted">
+          <p class="text-text-secondary">
             バイトにカーソルを合わせると、その区間の説明が出ます。
           </p>
         )}

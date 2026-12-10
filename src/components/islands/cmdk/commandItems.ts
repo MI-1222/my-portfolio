@@ -1,6 +1,8 @@
 import { navigate } from 'astro:transitions/client';
 import { projects } from '../../../data/projects';
 import { timelineCommits } from '../../../data/history';
+import { getScrollBehavior } from '../../../scripts/reducedMotion';
+import { toggleTheme } from '../../../scripts/theme';
 
 /** コマンドアイテムのカテゴリ種別。 */
 export type CommandCategory = 'navigation' | 'projects' | 'history' | 'actions';
@@ -52,7 +54,7 @@ function handleNavigate(url: string, closePalette: () => void): void {
     const hash = url.replace('/', '');
     if (window.location.pathname === '/' || window.location.pathname === '') {
       const target = document.querySelector(hash);
-      target?.scrollIntoView({ behavior: 'smooth' });
+      target?.scrollIntoView({ behavior: getScrollBehavior() });
       history.pushState(null, '', hash);
       return;
     }
@@ -277,18 +279,7 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
         'ライト',
       ],
       action: () => {
-        const current =
-          document.documentElement.getAttribute('data-theme') || 'dark';
-        const next = current === 'dark' ? 'light' : 'dark';
-
-        document.documentElement.classList.add('disable-transitions');
-        document.documentElement.setAttribute('data-theme', next);
-        try {
-          localStorage.setItem('portfolio-theme', next);
-        } catch {}
-        window.requestAnimationFrame(() => {
-          document.documentElement.classList.remove('disable-transitions');
-        });
+        toggleTheme();
         closePalette();
       },
       detail: {

@@ -31,7 +31,7 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
   class="interactive-tabs-container my-6 rounded-lg border border-border-subtle bg-surface/50 overflow-hidden not-prose"
   data-active-tab={initialTabId}
 >
-  <div class="flex flex-wrap items-center justify-between border-b border-border-subtle bg-bg-surface px-3 py-2 gap-2">
+  <div class="flex flex-wrap items-center justify-between border-b border-border-subtle bg-surface px-3 py-2 gap-2">
     {title && (
       <div class="flex items-center gap-2 font-mono text-[11px] font-semibold text-text-muted uppercase tracking-wider">
         <span class="inline-block size-2 rounded-full bg-accent-cyan/80"></span>
@@ -59,17 +59,17 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
               'tab-trigger group flex items-center gap-1.5 rounded-md px-3 py-1 font-mono text-xs transition-all duration-150',
               isSelected
                 ? 'bg-surface text-accent-cyan border border-border-strong font-semibold shadow-xs'
-                : 'text-text-muted hover:text-text-primary hover:bg-surface-hover/70',
+                : 'text-text-muted hover:text-text-primary hover:bg-surface-subtle/70',
             ]}
           >
             <span>{tab.label}</span>
             {tab.badge && (
               <span
                 class:list={[
-                  'rounded px-1 py-0.2 text-[10px] font-mono uppercase',
+                  'rounded px-1 py-px text-[10px] font-mono uppercase',
                   isSelected
-                    ? 'bg-accent-cyan/15 text-accent-cyan'
-                    : 'bg-bg-primary text-text-muted group-hover:text-text-secondary',
+                    ? 'bg-accent-cyan/10 text-accent-cyan'
+                    : 'bg-canvas text-text-muted group-hover:text-text-secondary',
                 ]}
               >
                 {tab.badge}
@@ -101,6 +101,32 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
     })}
   </div>
 </div>
+
+<style>
+  /**
+   * タブ内に書かれた MDX 本文の書式。
+   * 外枠が `not-prose` のため `.prose` の規則が当たらない。コードブロックと強調だけを記事本文と同じ見た目にする。
+   * 段落、リスト、インラインコード、リンクは preflight のままなので、タブ内ではユーティリティで書式を指定する。
+   */
+  /** コードブロック。Shiki がインラインで指定する背景色を上書きする。 */
+  .tab-panel :global(pre) {
+    background-color: var(--color-surface) !important;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 0.5rem;
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+  }
+  .tab-panel :global(pre code) {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+  /** 強調テキスト。 */
+  .tab-panel :global(strong) {
+    color: var(--color-text-primary);
+    font-weight: 600;
+  }
+</style>
 
 <script>
   /** タブ切り替えのクリックおよびキーボード操作を設定する。 */
@@ -139,7 +165,7 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
             trigger.classList.remove(
               'text-text-muted',
               'hover:text-text-primary',
-              'hover:bg-surface-hover/70',
+              'hover:bg-surface-subtle/70',
             );
           } else {
             trigger.classList.remove(
@@ -153,7 +179,7 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
             trigger.classList.add(
               'text-text-muted',
               'hover:text-text-primary',
-              'hover:bg-surface-hover/70',
+              'hover:bg-surface-subtle/70',
             );
           }
         });

@@ -1,5 +1,9 @@
 import type { CommandDefinition, CommandContext } from '../types';
 import { collectAliases, findCommand } from './commandResolver';
+import {
+  getCurrentTheme,
+  resolveThemeRequest,
+} from '../../../../scripts/theme';
 
 /**
  * システム基本コマンド群 (help, alias, clear, theme, exit, echo) の定義。
@@ -246,19 +250,11 @@ export const systemCommands: CommandDefinition[] = [
     usage: 'theme [dark|light|toggle]',
     subCommands: ['dark', 'light', 'toggle'],
     handler: (args: string[], context: CommandContext) => {
-      const mode = args[0]?.toLowerCase();
-      const current =
-        document.documentElement.getAttribute('data-theme') || 'dark';
-
-      let nextTheme: 'dark' | 'light';
-      if (mode === 'dark' || mode === 'light') {
-        nextTheme = mode;
-      } else if (mode === 'toggle' || !mode) {
-        nextTheme = current === 'dark' ? 'light' : 'dark';
-      } else {
+      const nextTheme = resolveThemeRequest(args[0], getCurrentTheme());
+      if (nextTheme === null) {
         context.addLine({
           type: 'error',
-          text: `不正なテーマ引数: '${mode}'。'dark', 'light', または 'toggle' を指定してください。`,
+          text: `不正なテーマ引数: '${args[0]?.toLowerCase()}'。'dark', 'light', または 'toggle' を指定してください。`,
         });
         return;
       }

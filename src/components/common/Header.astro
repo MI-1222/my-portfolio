@@ -40,6 +40,7 @@ const isPlaygroundActive = currentPath.startsWith('/playground');
       </a>
       <a
         href="/history"
+        aria-current={isHistoryActive ? 'page' : undefined}
         class:list={[
           'rounded-md p-1.5 font-mono text-xs transition-colors sm:px-2.5 sm:text-sm',
           isHistoryActive
@@ -51,6 +52,7 @@ const isPlaygroundActive = currentPath.startsWith('/playground');
       </a>
       <a
         href="/playground/fidelogic-vault/"
+        aria-current={isPlaygroundActive ? 'page' : undefined}
         data-astro-reload
         class:list={[
           'rounded-md p-1.5 font-mono text-xs transition-colors sm:px-2.5 sm:text-sm',
@@ -69,23 +71,26 @@ const isPlaygroundActive = currentPath.startsWith('/playground');
       <button
         type="button"
         id="btn-terminal-trigger"
-        class="relative inline-flex h-9 items-center gap-1 rounded-md border border-border-subtle bg-surface px-2 font-mono text-xs text-text-secondary transition-colors hover:border-accent-green/50 hover:text-accent-green focus:outline-none focus:ring-2 focus:ring-accent-green/30 sm:px-2.5"
-        aria-label="ターミナルモーダルを起動"
+        class="relative inline-flex h-9 items-center gap-1 rounded-md border border-border-subtle bg-surface px-2 font-mono text-xs text-text-secondary transition-colors hover:border-accent-green/50 hover:text-accent-green sm:px-2.5"
         title="Interactive Terminal (Ctrl+` / Ctrl+@ / Option+T)"
       >
-        <span class="text-accent-green">&gt;_</span>
-        <span class="hidden sm:inline">Term</span>
+        {/* 名前は見える文字 (Term) と、見えない補足から作る (WCAG 2.5.3)。Term は幅の狭い画面では見た目だけ隠す。 */}
+        <span class="text-accent-green" aria-hidden="true">
+          &gt;_
+        </span>
+        <span class="sr-only sm:not-sr-only">Term</span>
+        <span class="sr-only">ターミナルを開く</span>
       </button>
 
       <button
         type="button"
         id="btn-cmdk-trigger"
-        class="hidden h-9 items-center gap-1 rounded-md border border-border-subtle bg-surface px-2 font-mono text-xs text-text-muted transition-colors hover:border-border-strong hover:text-text-primary focus:outline-none focus:ring-2 focus:ring-accent-cyan/30 sm:inline-flex"
-        aria-label="コマンドパレットを起動"
+        class="relative hidden h-9 items-center gap-1 rounded-md border border-border-subtle bg-surface px-2 font-mono text-xs text-text-muted transition-colors hover:border-border-strong hover:text-text-primary sm:inline-flex"
         title="Quick Search (⌘K / Ctrl+K)"
       >
         <kbd class="font-sans font-medium text-text-secondary">⌘</kbd>
         <kbd class="font-sans font-medium text-text-secondary">K</kbd>
+        <span class="sr-only">コマンドパレットを開く</span>
       </button>
 
       {/* テーマ切り替えトグル。 */}

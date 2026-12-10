@@ -6,6 +6,11 @@
  * 拡大表示モーダル、および生コードコピートグル機能を提供する。
  */
 
+import { closeOverlay, openOverlay } from '../../scripts/overlay';
+
+/** オーバーレイの共通モジュールに登録する、拡大モーダルの ID。 */
+const MODAL_OVERLAY_ID = 'mermaid-modal';
+
 /** 同一Mermaidコードの再パースを抑止するメモリ内SVGキャッシュ。 */
 const svgCache = new Map<string, string>();
 
@@ -102,6 +107,9 @@ async function copyToClipboard(
 /**
  * 全画面拡大モーダルをDOMに作成・表示する。
  *
+ * 背景のスクロールのロック、外側の `inert`、Esc で閉じること、閉じたときに拡大ボタンへフォーカスを戻すことは、オーバーレイの共通モジュールが行う。
+ * 開いたときは閉じるボタンへフォーカスを移す。
+ *
  * @param svgMarkup - モーダル内に表示するSVGマークアップ文字列。
  * @param title - モーダルヘッダーに表示するタイトル。
  */
@@ -112,22 +120,22 @@ export function openMermaidModal(
   const existingModal = document.getElementById('mermaid-zoom-modal');
   if (existingModal) {
     existingModal.remove();
+    closeOverlay(MODAL_OVERLAY_ID);
   }
-
-  /** モーダル表示前のbodyのoverflowスタイル。 */
-  const originalBodyOverflow = document.body.style.overflow;
-  document.body.style.overflow = 'hidden';
 
   /** モーダル外枠オーバーレイ要素。 */
   const modalOverlay = document.createElement('div');
   modalOverlay.id = 'mermaid-zoom-modal';
+  modalOverlay.setAttribute('role', 'dialog');
+  modalOverlay.setAttribute('aria-modal', 'true');
+  modalOverlay.setAttribute('aria-labelledby', 'mermaid-modal-title');
   modalOverlay.className =
-    'fixed inset-0 z-50 flex flex-col bg-canvas/95 backdrop-blur-md p-4 sm:p-6 animate-fade-in text-text-primary overscroll-contain select-none';
+    'fixed inset-0 z-50 flex flex-col bg-canvas/95 backdrop-blur-md p-4 sm:p-6 animate-modal-backdrop text-text-primary overscroll-contain select-none';
 
   modalOverlay.innerHTML = `
     <div class="flex items-center justify-between border-b border-border-subtle pb-3 text-text-primary">
       <div class="flex items-center gap-2">
-        <span class="text-xs font-mono uppercase tracking-wider text-text-secondary">${title}</span>
+        <span id="mermaid-modal-title" class="text-xs font-mono uppercase tracking-wider text-text-secondary">${title}</span>
       </div>
       <div class="flex items-center gap-2">
         <button
@@ -143,7 +151,7 @@ export function openMermaidModal(
           class="rounded p-1.5 text-text-secondary transition-colors hover:bg-surface-subtle hover:text-text-primary"
           aria-label="閉じる"
         >
-          <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
@@ -158,23 +166,20 @@ export function openMermaidModal(
 
   document.body.appendChild(modalOverlay);
 
-  /** モーダルおよびイベントリスナーを破棄するクリーンアップ関数。 */
+  /** モーダルを取り除き、オーバーレイの登録を外す。何度呼んでもよい。 */
   const cleanup = () => {
-    document.body.style.overflow = originalBodyOverflow;
     modalOverlay.remove();
-    document.removeEventListener('keydown', handleKeyDown);
+    closeOverlay(MODAL_OVERLAY_ID);
   };
 
-  /** Escapeキー押下時にモーダルを閉じるハンドラー。 */
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      cleanup();
-    }
-  };
+  openOverlay(MODAL_OVERLAY_ID, { element: modalOverlay, onEscape: cleanup });
 
-  modalOverlay
-    .querySelector('#mermaid-modal-close-btn')
-    ?.addEventListener('click', cleanup);
+  /** モーダルを閉じるボタン要素。開いたときのフォーカスの移動先である。 */
+  const closeBtn = modalOverlay.querySelector<HTMLButtonElement>(
+    '#mermaid-modal-close-btn',
+  );
+  closeBtn?.addEventListener('click', cleanup);
+  closeBtn?.focus();
 
   /** 原寸表示と全体フィット表示を切り替えるボタン要素。 */
   const fitBtn = modalOverlay.querySelector<HTMLButtonElement>(
@@ -215,8 +220,6 @@ export function openMermaidModal(
       cleanup();
     }
   });
-
-  document.addEventListener('keydown', handleKeyDown);
 }
 
 /**
@@ -259,7 +262,7 @@ export async function renderMermaidElement(
 
   if (error) {
     leftBadge.innerHTML = `
-      <span class="inline-flex items-center gap-1.5 rounded bg-accent-coral/20 px-2 py-0.5 text-[11px] font-medium text-accent-coral border border-accent-coral/40">
+      <span class="inline-flex items-center gap-1.5 rounded bg-accent-coral/10 px-2 py-0.5 text-[11px] font-medium text-accent-coral border border-accent-coral/40">
         <svg class="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M8.65,22.8q-3.13,0-5.31-2.21q-2.19-2.21-2.19-5.34T3.31,9.96T8.6,7.8q0.08,0 0.16,0t0.16,0L9.6,6.63q0.3-0.55 0.9-0.71t1.15,0.16L12.4,6.5l0.13-0.2q0.58-1.08 1.8-1.4t2.3,0.3L17.5,5.7l-1,1.73l-0.88-0.5q-0.35-0.2-0.76-0.09T14.25,7.3L14.13,7.5l1,0.57q0.53,0.3 0.69,0.9T15.68,10.1L15,11.3q0.58,0.9 0.86,1.91q0.29,1.01 0.29,2.09q0,3.13-2.19,5.31Q11.78,22.8 8.65,22.8Zm0-2q2.28,0 3.89-1.61t1.61-3.89q0-0.77-0.21-1.53T13.3,12.35l-0.65-1.03l1.05-1.8l-2.6-1.5l-1.05,1.8H8.95q-2.35,0-4.09,1.5T3.13,15.25q0,2.3 1.61,3.93T8.65,20.8ZM20,8.8v-2h3v2H20ZM14.5,3.3v-3h2v3h-2Zm4.88,2.03l-1.4-1.4L20.1,1.8l1.4,1.4L19.38,5.32ZM8.65,15.3Z" />
         </svg>
@@ -268,7 +271,7 @@ export async function renderMermaidElement(
     `;
   } else {
     leftBadge.innerHTML = `
-      <span class="font-mono text-[11px] font-medium tracking-wide text-text-muted">
+      <span class="font-mono text-[11px] font-medium tracking-wide text-text-secondary">
         Mermaid
       </span>
     `;

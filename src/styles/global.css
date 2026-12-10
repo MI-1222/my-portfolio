@@ -17,13 +17,16 @@
 /* 2. サイバーミニマル デザイントークン設計。                                       */
 /* -------------------------------------------------------------------------- */
 @theme {
-  /* 固定アクセントカラー。 */
-  --color-accent-cyan: #56d4dd;
-  --color-accent-green: #39d353;
-  --color-accent-coral: #f78166;
-  --color-accent-purple: #bc8cff;
-
-  /* セマンティック変数へのエイリアスマッピング。 */
+  /*
+   * セマンティック変数へのエイリアスマッピング。
+   * 値は3節のテーマごとのブロックで定義し、ここでは自分自身を参照する。
+   */
+  --color-accent-cyan: var(--color-accent-cyan);
+  --color-accent-green: var(--color-accent-green);
+  --color-accent-coral: var(--color-accent-coral);
+  --color-accent-purple: var(--color-accent-purple);
+  --color-error: var(--color-error);
+  --color-focus-ring: var(--color-focus-ring);
   --color-canvas: var(--color-canvas);
   --color-surface: var(--color-surface);
   --color-surface-subtle: var(--color-surface-subtle);
@@ -82,15 +85,27 @@
 /* -------------------------------------------------------------------------- */
 :root,
 [data-theme='dark'] {
+  /* ネイティブのスクロールバーや入力欄も暗い配色にする。 */
+  color-scheme: dark;
   --color-canvas: #0d1117;
   --color-surface: #161b22;
   --color-surface-subtle: #21262d;
   --color-border-subtle: #30363d;
-  --color-border-strong: #484f58;
+  /* 入力欄の枠にも使う。canvas と surface の上で 3:1 以上。 */
+  --color-border-strong: #60676f;
   --color-border-muted: #21262d;
   --color-text-primary: #f0f6fc;
   --color-text-secondary: #8b949e;
-  --color-text-muted: #484f58;
+  /* canvas と surface の上で 4.5:1 以上。surface-subtle の上の文字は text-secondary を使う。 */
+  --color-text-muted: #7b838c;
+  --color-accent-cyan: #56d4dd;
+  --color-accent-green: #39d353;
+  --color-accent-coral: #f78166;
+  --color-accent-purple: #bc8cff;
+  /* エラーの文字・枠・背景。Tailwind の red-400 と同じ値。 */
+  --color-error: oklch(70.4% 0.191 22.216);
+  /* フォーカスの表示。不透明のまま使い、背景との 3:1 を保つ。 */
+  --color-focus-ring: var(--color-accent-cyan);
 
   /* Pele / Mermaid ダイアグラム テーマ変数。 */
   --pele-bg: transparent;
@@ -107,15 +122,27 @@
 }
 
 [data-theme='light'] {
+  color-scheme: light;
   --color-canvas: #ffffff;
   --color-surface: #f6f8fa;
   --color-surface-subtle: #eaeef2;
   --color-border-subtle: #d0d7de;
-  --color-border-strong: #afb8c1;
+  --color-border-strong: #889199;
   --color-border-muted: #e1e4e8;
   --color-text-primary: #1f2328;
-  --color-text-secondary: #656d76;
-  --color-text-muted: #8c959f;
+  --color-text-secondary: #5d6670;
+  --color-text-muted: #687179;
+  /*
+   * ダークの色相をおおむね保ち、OKLCH の明度を下げた値。
+   * sRGB の色域に収めるため、クロマは下がり、色相も数度ずれている。
+   * 文字色に使っても surface-subtle の上で 5:1 以上を保つ。
+   */
+  --color-accent-cyan: #007075;
+  --color-accent-green: #03752e;
+  --color-accent-coral: #ae3f32;
+  --color-accent-purple: #7e4db3;
+  --color-error: #c71533;
+  --color-focus-ring: var(--color-accent-cyan);
 
   /* Pele / Mermaid ダイアグラム テーマ変数。 */
   --pele-bg: transparent;
@@ -134,10 +161,26 @@
 /* -------------------------------------------------------------------------- */
 /* 4. 基本レイアウト・トランジション制御                                           */
 /* -------------------------------------------------------------------------- */
-/* テーマ切り替え時の一時的なアニメーション無効化クラス。 */
+/* テーマ切り替え時の一時的なトランジション無効化クラス。付け外しは src/scripts/theme.ts が行う。 */
 .disable-transitions,
-.disable-transitions * {
+.disable-transitions *,
+.disable-transitions *::before,
+.disable-transitions *::after {
   transition: none !important;
+}
+
+/**
+ * フォーカスの表示 (WCAG 2.4.7)。
+ * キーボードの操作でフォーカスした要素だけに、テーマごとの `focus-ring` (背景に対して 3:1 以上) の輪郭線を付ける。
+ * マウスのクリックでは付かない。部品の側では `focus:ring-*` などで独自の表示を作らず、この規則に任せる。
+ * ベースのレイヤーに置くため、ユーティリティ (`outline-none` など) で個別に打ち消せる。打ち消すのは、代わりの表示がある場合に限る
+ * (入力欄の枠の色を変える場合、パレットとターミナルの入力欄のように点滅するカーソルが表示を兼ねる場合、スキップリンクの移動先の `<main>`)。
+ */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -186,6 +229,10 @@
   }
 }
 
+/**
+ * 動きを減らす設定では、アニメーションとトランジションを実質的に止め、スムーズスクロール (`scroll-smooth`) も即時の移動に戻す。
+ * JS のスクロールは、この CSS では止まらないため、`src/scripts/reducedMotion.ts` の `getScrollBehavior()` で `behavior` を決める。
+ */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -193,6 +240,7 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -200,32 +248,43 @@
 /* 6. サイバー調タイポグラフィ (Prose) & Shiki 競合排除。                        */
 /* -------------------------------------------------------------------------- */
 
-/** 技術仕様書向けタイポグラフィの基底設定。 */
+/**
+ * 技術仕様書向けタイポグラフィの基底設定。
+ *
+ * 以下の `.prose` 派生ルールは、意図的にカスケードレイヤーの外に置く。
+ * typography プラグインの既定 (`@layer utilities` 内) を上書きするには、レイヤー外に置く必要があるためだ。
+ * レイヤー外の宣言は、詳細度によらず全レイヤーの宣言に勝つ。
+ * そのため、`.prose` 直下の要素に付けたユーティリティ (`list-none` など) は、これらのルールに負ける。
+ *
+ * 各ルールは typography プラグインと同じく `.not-prose` とその配下を除外する。
+ * `.not-prose` の中では競合する規則が無くなり、ユーティリティがそのまま効く。
+ * 記事にカスタム HTML を書くときは `.not-prose` で囲み、スタイルはユーティリティか部品側で指定する。
+ */
 .prose {
   color: var(--color-text-secondary);
   max-width: 100%;
 }
 
-.prose p {
+.prose p:not(:where(.not-prose, .not-prose *)) {
   color: var(--color-text-secondary);
   line-height: 1.8;
   margin-top: 1.25em;
   margin-bottom: 1.25em;
 }
 
-.prose strong {
+.prose strong:not(:where(.not-prose, .not-prose *)) {
   color: var(--color-text-primary);
   font-weight: 600;
 }
 
-.prose h1 {
+.prose h1:not(:where(.not-prose, .not-prose *)) {
   color: var(--color-text-primary);
   font-weight: 800;
   letter-spacing: -0.02em;
   scroll-margin-top: 6rem;
 }
 
-.prose h2 {
+.prose h2:not(:where(.not-prose, .not-prose *)) {
   color: var(--color-text-primary);
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -236,7 +295,7 @@
   padding-bottom: 0.5rem;
 }
 
-.prose h3 {
+.prose h3:not(:where(.not-prose, .not-prose *)) {
   color: var(--color-text-primary);
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -245,7 +304,7 @@
   scroll-margin-top: 6rem;
 }
 
-.prose h4 {
+.prose h4:not(:where(.not-prose, .not-prose *)) {
   color: var(--color-text-primary);
   font-weight: 600;
   margin-top: 1.5rem;
@@ -253,12 +312,12 @@
   scroll-margin-top: 6rem;
 }
 
-.prose :not(pre) > code::before,
-.prose :not(pre) > code::after {
+.prose :not(pre) > code:not(:where(.not-prose, .not-prose *))::before,
+.prose :not(pre) > code:not(:where(.not-prose, .not-prose *))::after {
   content: none !important;
 }
 
-.prose :not(pre) > code {
+.prose :not(pre) > code:not(:where(.not-prose, .not-prose *)) {
   font-family: var(--font-mono);
   font-size: 0.85em;
   font-weight: 500;
@@ -269,7 +328,7 @@
   border: 1px solid var(--color-border-subtle);
 }
 
-.prose pre {
+.prose pre:not(:where(.not-prose, .not-prose *)) {
   background-color: var(--color-surface) !important;
   border: 1px solid var(--color-border-subtle);
   border-radius: 0.5rem;
@@ -278,7 +337,7 @@
   margin: 1.5rem 0;
 }
 
-.prose pre code {
+.prose pre code:not(:where(.not-prose, .not-prose *)) {
   background-color: transparent !important;
   border: none !important;
   padding: 0 !important;
@@ -288,7 +347,7 @@
   font-family: var(--font-mono);
 }
 
-.prose blockquote {
+.prose blockquote:not(:where(.not-prose, .not-prose *)) {
   font-style: normal;
   font-weight: 400;
   color: var(--color-text-secondary);
@@ -299,12 +358,12 @@
   margin: 1.5rem 0;
 }
 
-.prose blockquote p:first-of-type::before,
-.prose blockquote p:last-of-type::after {
+.prose blockquote p:first-of-type:not(:where(.not-prose, .not-prose *))::before,
+.prose blockquote p:last-of-type:not(:where(.not-prose, .not-prose *))::after {
   content: none !important;
 }
 
-.prose a {
+.prose a:not(:where(.not-prose, .not-prose *)) {
   color: var(--color-accent-cyan);
   text-decoration: none;
   border-bottom: 1px solid
@@ -314,28 +373,28 @@
     color 0.15s ease;
 }
 
-.prose a:hover {
+.prose a:hover:not(:where(.not-prose, .not-prose *)) {
   border-bottom-color: var(--color-accent-cyan);
 }
 
-.prose ul {
+.prose ul:not(:where(.not-prose, .not-prose *)) {
   list-style-type: disc;
   padding-left: 1.5rem;
   margin: 1rem 0;
 }
 
-.prose ol {
+.prose ol:not(:where(.not-prose, .not-prose *)) {
   list-style-type: decimal;
   padding-left: 1.5rem;
   margin: 1rem 0;
 }
 
-.prose li {
+.prose li:not(:where(.not-prose, .not-prose *)) {
   margin: 0.375rem 0;
   line-height: 1.7;
 }
 
-.prose table {
+.prose table:not(:where(.not-prose, .not-prose *)) {
   width: 100%;
   border-collapse: collapse;
   border: 1px solid var(--color-border-subtle);
@@ -343,7 +402,7 @@
   margin: 1.5rem 0;
 }
 
-.prose th {
+.prose th:not(:where(.not-prose, .not-prose *)) {
   font-family: var(--font-mono);
   font-size: 0.75rem;
   text-transform: uppercase;
@@ -355,17 +414,17 @@
   text-align: left;
 }
 
-.prose td {
+.prose td:not(:where(.not-prose, .not-prose *)) {
   border: 1px solid var(--color-border-subtle);
   padding: 0.6rem 0.8rem;
   color: var(--color-text-secondary);
 }
 
-.prose tr:nth-child(even) td {
+.prose tr:nth-child(even) td:not(:where(.not-prose, .not-prose *)) {
   background-color: color-mix(in srgb, var(--color-surface) 50%, transparent);
 }
 
-.prose hr {
+.prose hr:not(:where(.not-prose, .not-prose *)) {
   border-color: var(--color-border-subtle);
   margin: 2.5rem 0;
 }

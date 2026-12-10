@@ -40,7 +40,7 @@ export const contentCommands: CommandDefinition[] = [
               <span class="rounded border border-border-subtle bg-surface px-2 py-0.5 text-accent-green">
                 TypeScript
               </span>
-              <span class="text-accent-orange rounded border border-border-subtle bg-surface px-2 py-0.5">
+              <span class="rounded border border-border-subtle bg-surface px-2 py-0.5 text-accent-coral">
                 Cloudflare Workers
               </span>
               <span class="rounded border border-border-subtle bg-surface px-2 py-0.5 text-text-secondary">
@@ -97,7 +97,7 @@ export const contentCommands: CommandDefinition[] = [
                   {found.status}
                 </span>
                 {found.featured && (
-                  <span class="border-accent-orange/30 bg-accent-orange/10 text-accent-orange rounded border px-1.5 py-0.5 font-mono text-[10px]">
+                  <span class="rounded border border-accent-coral/30 bg-accent-coral/10 px-1.5 py-0.5 font-mono text-[10px] text-accent-coral">
                     Featured
                   </span>
                 )}
@@ -202,7 +202,7 @@ export const contentCommands: CommandDefinition[] = [
                       {item.title}
                     </button>
                     {item.featured && (
-                      <span class="border-accent-orange/20 bg-accent-orange/10 text-accent-orange rounded border px-1 py-0.5 text-[9px]">
+                      <span class="rounded border border-accent-coral/20 bg-accent-coral/10 px-1 py-0.5 text-[9px] text-accent-coral">
                         Top
                       </span>
                     )}
@@ -250,7 +250,7 @@ export const contentCommands: CommandDefinition[] = [
               {recentCommits.map((c) => (
                 <div class="flex items-start gap-2">
                   <span class="font-bold text-accent-green select-none">*</span>
-                  <span class="text-accent-orange">{c.hash}</span>
+                  <span class="text-accent-coral">{c.hash}</span>
                   <span class="text-text-muted">[{c.timestamp}]</span>
                   <span class="flex-1 text-text-primary">
                     {c.commitMessage}

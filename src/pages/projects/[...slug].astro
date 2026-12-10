@@ -119,7 +119,7 @@ const pageDescription = isWip
 ---
 
 <Layout title={pageTitle} description={pageDescription} noindex={isWip}>
-  <main class="py-10 sm:py-16">
+  <div class="py-10 sm:py-16">
     <Container size="default">
       {props.kind === 'article' ? (
         <ProjectHeader
@@ -323,7 +323,7 @@ const pageDescription = isWip
         )
       )}
     </Container>
-  </main>
+  </div>
 </Layout>
 
 {!isWip && <script>

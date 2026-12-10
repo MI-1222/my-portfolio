@@ -2,6 +2,7 @@
 /**
  * 全ページ共通の基本レイアウトコンポーネント。
  * テーマ初期化(FOUC防止), Webフォント読み込み, 基本スタイルの適用を行う。
+ * 中身は id="main" の main 要素で包むため、ページ側では main を書かない。
  */
 import { ClientRouter } from 'astro:transitions';
 import Header from '../components/common/Header.astro';
@@ -10,6 +11,12 @@ import CommandPalette from '../components/islands/cmdk/CommandPalette';
 import TerminalModal from '../components/islands/terminal/TerminalModal';
 import '../styles/global.css';
 import { profile } from '../data/profile';
+import {
+  DEFAULT_THEME,
+  THEME_ATTRIBUTE,
+  THEME_STORAGE_KEY,
+  THEMES,
+} from '../scripts/theme';
 
 interface Props {
   /** ページのタイトル。 */
@@ -28,7 +35,7 @@ const {
 ---
 
 <!doctype html>
-<html lang="ja" data-theme="dark" class="scroll-smooth">
+<html lang="ja" data-theme={DEFAULT_THEME} class="scroll-smooth">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -49,35 +56,48 @@ const {
 
     <ClientRouter />
 
-    {/* HTMLパース完了前に同期実行し、初期テーマ属性を決定。 */}
-    <script is:inline>
-      (function () {
-        const STORAGE_KEY = 'portfolio-theme';
-        try {
-          const savedTheme = localStorage.getItem(STORAGE_KEY);
-          const activeTheme = savedTheme || 'dark';
-          document.documentElement.setAttribute('data-theme', activeTheme);
-        } catch {
-          document.documentElement.setAttribute('data-theme', 'dark');
+    {/*
+     * HTMLパース完了前に同期実行し、初期テーマ属性を決定。
+     * is:inline のスクリプトは theme.ts を import できないため、定数を define:vars で渡す。
+     * 保存値の検証は theme.ts の parseTheme と同じ規則 (受け付けない値は既定のテーマ) で行う。
+     */}
+    <script
+      is:inline
+      define:vars={{
+        storageKey: THEME_STORAGE_KEY,
+        themeAttribute: THEME_ATTRIBUTE,
+        themes: THEMES,
+        defaultTheme: DEFAULT_THEME,
+      }}
+    >
+      let activeTheme = defaultTheme;
+      try {
+        const savedTheme = localStorage.getItem(storageKey);
+        if (themes.includes(savedTheme)) {
+          activeTheme = savedTheme;
         }
-      })();
+      } catch {
+        // 保存先を参照できない場合は既定のテーマのまま。
+      }
+      document.documentElement.setAttribute(themeAttribute, activeTheme);
     </script>
     {/* Astro View Transitions 遷移時のテーマ再同期処理。 */}
     <script>
-      /** local storage に保存されているテーマ。 */
-      const STORAGE_KEY = 'portfolio-theme';
+      import { applyTheme, readStoredTheme } from '../scripts/theme';
 
-      /** DOM スワップ直後に保存済みテーマを再適用する。 */
-      function restoreTheme(): void {
-        try {
-          const savedTheme = localStorage.getItem(STORAGE_KEY) || 'dark';
-          document.documentElement.setAttribute('data-theme', savedTheme);
-        } catch {
-          document.documentElement.setAttribute('data-theme', 'dark');
-        }
-      }
+      // 新しいページの <html> は既定のテーマの属性を持つため、DOM スワップ直後に保存済みテーマを再適用する。
+      document.addEventListener('astro:after-swap', () => {
+        applyTheme(readStoredTheme());
+      });
+    </script>
+    {/* 遷移前のオーバーレイの登録 (スクロールのロック、背景の inert) の破棄。 */}
+    <script>
+      import { resetOverlays } from '../scripts/overlay';
 
-      document.addEventListener('astro:after-swap', restoreTheme);
+      // ページの中のオーバーレイ (Mermaid の拡大、Archify の全画面) は、遷移で消えても閉じる処理を呼ばないため、登録をまとめて捨てる。
+      document.addEventListener('astro:before-swap', () => {
+        resetOverlays();
+      });
     </script>
     <script>
       let motionModuleLoaded = false;
@@ -108,10 +128,22 @@ const {
   </head>
   <body
     id="top"
-    class="flex min-h-screen flex-col bg-canvas font-sans text-text-primary antialiased selection:bg-accent-cyan/20 selection:text-accent-cyan"
+    class="flex min-h-screen flex-col bg-canvas font-sans text-text-primary antialiased selection:bg-accent-cyan/20 selection:text-text-primary"
   >
+    {/* 本文へのスキップリンク。ふだんは画面外に置き、フォーカスを受けたときだけ左上に表示する。 */}
+    <a
+      href="#main"
+      class="fixed left-4 top-4 z-50 translate-y-[-200%] rounded-md border border-accent-cyan bg-surface px-4 py-2 text-sm font-medium text-text-primary shadow-lg focus:translate-y-0"
+    >
+      本文へスキップ
+    </a>
     <Header />
-    <main class="flex-1">
+    {/* ページの唯一の main ランドマーク。ページ側では main を書かない。scroll-mt-16 は sticky なヘッダーの高さの分だけ、スキップ先が隠れないようにするためである。 */}
+    <main
+      id="main"
+      tabindex="-1"
+      class="flex-1 scroll-mt-16 focus:outline-none"
+    >
       <slot />
     </main>
     <Footer />

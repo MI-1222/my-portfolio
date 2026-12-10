@@ -35,7 +35,7 @@ const TYPE_CONFIG = {
   warning: {
     label: 'WARNING',
     barClass: 'bg-[#e3b341]',
-    badgeClass: 'bg-[#e3b341]/10 text-[#e3b341] border-[#e3b341]/30',
+    badgeClass: 'bg-[#e3b341]/10 text-text-primary border-[#e3b341]/30',
   },
   caution: {
     label: 'CAUTION',
@@ -129,5 +129,18 @@ const config = TYPE_CONFIG[type] ?? TYPE_CONFIG.note;
   .callout-body :global(strong) {
     color: var(--color-text-primary);
     font-weight: 600;
+  }
+  /** リンク。外枠が `not-prose` のため、記事本文のリンクと同じ見た目をここで与える。 */
+  .callout-body :global(a) {
+    color: var(--color-accent-cyan);
+    text-decoration: none;
+    border-bottom: 1px solid
+      color-mix(in srgb, var(--color-accent-cyan) 40%, transparent);
+    transition:
+      border-color 0.15s ease,
+      color 0.15s ease;
+  }
+  .callout-body :global(a:hover) {
+    border-bottom-color: var(--color-accent-cyan);
   }
 </style>
