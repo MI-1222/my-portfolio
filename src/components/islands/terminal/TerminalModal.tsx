@@ -71,7 +71,7 @@ export default function TerminalModal(): JSX.Element | null {
       onClick={handleBackdropClick}
     >
       <div
-        class="relative flex h-[85dvh] w-full max-w-4xl animate-modal-content flex-col overflow-hidden rounded-lg border border-border-subtle bg-canvas/95 font-mono text-xs text-text-primary shadow-2xl backdrop-blur-md selection:bg-accent-green/20 selection:text-accent-green sm:text-sm"
+        class="relative flex h-[85dvh] w-full max-w-4xl animate-modal-content flex-col overflow-hidden rounded-lg border border-border-subtle bg-canvas/95 font-mono text-xs text-text-primary shadow-2xl backdrop-blur-md selection:bg-accent-green/20 selection:text-text-primary sm:text-sm"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ウィンドウヘッダー (macOS風コントロールとセッション情報)。 */}
@@ -140,7 +140,7 @@ export default function TerminalModal(): JSX.Element | null {
 
             if (line.type === 'error') {
               return (
-                <div key={line.id} class="leading-relaxed text-red-400">
+                <div key={line.id} class="leading-relaxed text-error">
                   {line.text}
                 </div>
               );

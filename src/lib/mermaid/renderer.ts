@@ -259,7 +259,7 @@ export async function renderMermaidElement(
 
   if (error) {
     leftBadge.innerHTML = `
-      <span class="inline-flex items-center gap-1.5 rounded bg-accent-coral/20 px-2 py-0.5 text-[11px] font-medium text-accent-coral border border-accent-coral/40">
+      <span class="inline-flex items-center gap-1.5 rounded bg-accent-coral/10 px-2 py-0.5 text-[11px] font-medium text-accent-coral border border-accent-coral/40">
         <svg class="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M8.65,22.8q-3.13,0-5.31-2.21q-2.19-2.21-2.19-5.34T3.31,9.96T8.6,7.8q0.08,0 0.16,0t0.16,0L9.6,6.63q0.3-0.55 0.9-0.71t1.15,0.16L12.4,6.5l0.13-0.2q0.58-1.08 1.8-1.4t2.3,0.3L17.5,5.7l-1,1.73l-0.88-0.5q-0.35-0.2-0.76-0.09T14.25,7.3L14.13,7.5l1,0.57q0.53,0.3 0.69,0.9T15.68,10.1L15,11.3q0.58,0.9 0.86,1.91q0.29,1.01 0.29,2.09q0,3.13-2.19,5.31Q11.78,22.8 8.65,22.8Zm0-2q2.28,0 3.89-1.61t1.61-3.89q0-0.77-0.21-1.53T13.3,12.35l-0.65-1.03l1.05-1.8l-2.6-1.5l-1.05,1.8H8.95q-2.35,0-4.09,1.5T3.13,15.25q0,2.3 1.61,3.93T8.65,20.8ZM20,8.8v-2h3v2H20ZM14.5,3.3v-3h2v3h-2Zm4.88,2.03l-1.4-1.4L20.1,1.8l1.4,1.4L19.38,5.32ZM8.65,15.3Z" />
         </svg>
@@ -268,7 +268,7 @@ export async function renderMermaidElement(
     `;
   } else {
     leftBadge.innerHTML = `
-      <span class="font-mono text-[11px] font-medium tracking-wide text-text-muted">
+      <span class="font-mono text-[11px] font-medium tracking-wide text-text-secondary">
         Mermaid
       </span>
     `;

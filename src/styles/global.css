@@ -89,11 +89,13 @@
   --color-surface: #161b22;
   --color-surface-subtle: #21262d;
   --color-border-subtle: #30363d;
-  --color-border-strong: #484f58;
+  /* 入力欄の枠にも使う。canvas と surface の上で 3:1 以上。 */
+  --color-border-strong: #60676f;
   --color-border-muted: #21262d;
   --color-text-primary: #f0f6fc;
   --color-text-secondary: #8b949e;
-  --color-text-muted: #484f58;
+  /* canvas と surface の上で 4.5:1 以上。surface-subtle の上の文字は text-secondary を使う。 */
+  --color-text-muted: #7b838c;
   --color-accent-cyan: #56d4dd;
   --color-accent-green: #39d353;
   --color-accent-coral: #f78166;
@@ -122,16 +124,21 @@
   --color-surface: #f6f8fa;
   --color-surface-subtle: #eaeef2;
   --color-border-subtle: #d0d7de;
-  --color-border-strong: #afb8c1;
+  --color-border-strong: #889199;
   --color-border-muted: #e1e4e8;
   --color-text-primary: #1f2328;
-  --color-text-secondary: #656d76;
-  --color-text-muted: #8c959f;
-  --color-accent-cyan: #56d4dd;
-  --color-accent-green: #39d353;
-  --color-accent-coral: #f78166;
-  --color-accent-purple: #bc8cff;
-  --color-error: #cf222e;
+  --color-text-secondary: #5d6670;
+  --color-text-muted: #687179;
+  /*
+   * ダークの色相をおおむね保ち、OKLCH の明度を下げた値。
+   * sRGB の色域に収めるため、クロマは下がり、色相も数度ずれている。
+   * 文字色に使っても surface-subtle の上で 5:1 以上を保つ。
+   */
+  --color-accent-cyan: #007075;
+  --color-accent-green: #03752e;
+  --color-accent-coral: #ae3f32;
+  --color-accent-purple: #7e4db3;
+  --color-error: #c71533;
   --color-focus-ring: var(--color-accent-cyan);
 
   /* Pele / Mermaid ダイアグラム テーマ変数。 */

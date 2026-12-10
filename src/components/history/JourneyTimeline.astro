@@ -25,13 +25,17 @@ const colorHex: Record<string, string> = {
   purple: '#bc8cff',
 };
 
+/**
+ * ブランチの色ごとのバッジの配色。
+ * ブランチの色は枠と背景に限り、文字は両テーマで読めるよう `text-text-primary` にする。
+ */
 const branchAccentStyles: Record<string, { badge: string }> = {
-  green: { badge: 'border-[#39d353]/30 bg-[#39d353]/10 text-[#39d353]' },
-  cyan: { badge: 'border-[#56d4dd]/30 bg-[#56d4dd]/10 text-[#56d4dd]' },
-  amber: { badge: 'border-[#e3b341]/30 bg-[#e3b341]/10 text-[#e3b341]' },
-  coral: { badge: 'border-[#f78166]/30 bg-[#f78166]/10 text-[#f78166]' },
-  blue: { badge: 'border-[#58a6ff]/30 bg-[#58a6ff]/10 text-[#58a6ff]' },
-  purple: { badge: 'border-[#bc8cff]/30 bg-[#bc8cff]/10 text-[#bc8cff]' },
+  green: { badge: 'border-[#39d353]/30 bg-[#39d353]/10 text-text-primary' },
+  cyan: { badge: 'border-[#56d4dd]/30 bg-[#56d4dd]/10 text-text-primary' },
+  amber: { badge: 'border-[#e3b341]/30 bg-[#e3b341]/10 text-text-primary' },
+  coral: { badge: 'border-[#f78166]/30 bg-[#f78166]/10 text-text-primary' },
+  blue: { badge: 'border-[#58a6ff]/30 bg-[#58a6ff]/10 text-text-primary' },
+  purple: { badge: 'border-[#bc8cff]/30 bg-[#bc8cff]/10 text-text-primary' },
 };
 ---
 
@@ -237,11 +241,11 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                 <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2 font-mono text-xs">
                   {/* PRマージバッジ または コミットハッシュ */}
                   {item.isPrMerge ? (
-                    <span class="rounded bg-accent-purple/20 px-2 py-0.5 font-bold text-accent-purple">
+                    <span class="rounded bg-accent-purple/10 px-2 py-0.5 font-bold text-accent-purple">
                       PR #{item.prNumber} MERGED
                     </span>
                   ) : (
-                    <span class="rounded bg-surface-subtle px-1.5 py-0.5 text-text-muted group-hover:text-text-primary">
+                    <span class="rounded bg-surface-subtle px-1.5 py-0.5 text-text-secondary group-hover:text-text-primary">
                       {item.hash}
                     </span>
                   )}
@@ -347,7 +351,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                                 class="mermaid-container flex justify-center opacity-0 transition-opacity duration-300"
                                 data-mermaid={segment.content}
                               />
-                              <div class="mermaid-placeholder flex items-center justify-center py-6 font-mono text-xs text-text-muted">
+                              <div class="mermaid-placeholder flex items-center justify-center py-6 font-mono text-xs text-text-secondary">
                                 <span class="inline-block size-2 animate-pulse rounded-full bg-accent-cyan mr-2" />
                                 チャートを読み込み中...
                               </div>
@@ -368,7 +372,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                       <span class="text-xs font-semibold text-text-primary">
                         Comments
                       </span>
-                      <span class="inline-flex items-center justify-center rounded-full bg-surface-subtle border border-border-subtle px-1.5 py-px text-[10px] font-mono font-medium text-text-muted">
+                      <span class="inline-flex items-center justify-center rounded-full bg-surface-subtle border border-border-subtle px-1.5 py-px text-[10px] font-mono font-medium text-text-secondary">
                         {item.comments.length}
                       </span>
                     </div>
@@ -411,14 +415,14 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                                 <span class="font-semibold text-text-primary">
                                   {author}
                                 </span>
-                                <span class="text-[11px] text-text-muted font-mono">
+                                <span class="text-[11px] text-text-secondary font-mono">
                                   {commentTime}
                                 </span>
                               </div>
 
                               <div class="flex items-center gap-2">
                                 {/* Author バッジ */}
-                                <span class="rounded-full border border-border-subtle px-2 py-0.5 text-[10px] font-medium text-text-muted">
+                                <span class="rounded-full border border-border-subtle px-2 py-0.5 text-[10px] font-medium text-text-secondary">
                                   {commentBadge}
                                 </span>
                               </div>

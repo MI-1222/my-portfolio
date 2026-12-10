@@ -96,11 +96,7 @@ export default function SystemStatus(): JSX.Element {
       <span class="transition-colors group-hover:text-text-primary">
         {getStatusText()}
       </span>
-      {isHydrated && (
-        <span class="text-[9px] text-text-muted opacity-60 group-hover:opacity-100">
-          ▾
-        </span>
-      )}
+      {isHydrated && <span class="text-[9px] text-text-muted">▾</span>}
     </button>
   );
 }

@@ -42,15 +42,15 @@ function printSimError(context: CommandContext, error: VaultSimError): void {
   context.addLine({
     type: 'output',
     node: (
-      <div class="my-1 rounded border border-red-400/40 bg-red-500/10 px-2.5 py-1.5 font-mono text-xs">
+      <div class="my-1 rounded border border-error/40 bg-error/10 px-2.5 py-1.5 font-mono text-xs">
         <div class="flex flex-wrap items-center gap-2">
           <span class="rounded border border-border-subtle bg-surface px-1.5 py-0.5 text-[10px] text-text-muted">
             SIMULATION
           </span>
-          <span class="rounded bg-red-500/20 px-1.5 py-0.5 text-[10px] font-bold text-red-300">
+          <span class="rounded bg-error/20 px-1.5 py-0.5 text-[10px] font-bold text-text-primary">
             {error.layer}
           </span>
-          <span class="font-bold text-red-400">{error.code}</span>
+          <span class="font-bold text-error">{error.code}</span>
         </div>
         <div class="mt-1 leading-relaxed text-text-primary">
           {error.message}
@@ -472,7 +472,7 @@ function renderStatus(context: CommandContext): void {
             <span class="text-text-muted">Tamper State: </span>
             <span
               class={
-                s.tamperKind ? 'font-bold text-red-400' : 'text-accent-green'
+                s.tamperKind ? 'font-bold text-error' : 'text-accent-green'
               }
             >
               {s.tamperKind ?? 'clean'}
@@ -767,7 +767,7 @@ export const vaultCommands: CommandDefinition[] = [
                 </span>
                 <span
                   class={
-                    tamperKind ? 'font-bold text-red-400' : 'text-accent-green'
+                    tamperKind ? 'font-bold text-error' : 'text-accent-green'
                   }
                 >
                   {tamperKind
@@ -776,7 +776,7 @@ export const vaultCommands: CommandDefinition[] = [
                 </span>
               </div>
               {layout.error && (
-                <div class="rounded border border-red-400/40 bg-red-500/10 px-2 py-1 text-[11px] text-red-300">
+                <div class="rounded border border-error/40 bg-error/10 px-2 py-1 text-[11px] text-error">
                   解析エラー: {layout.error}
                 </div>
               )}

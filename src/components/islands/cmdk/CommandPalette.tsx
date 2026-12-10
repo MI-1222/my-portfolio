@@ -387,11 +387,11 @@ export default function CommandPalette(): JSX.Element | null {
                           {item.title}
                         </span>
                         {item.isExternal && (
-                          <span class="text-[10px] text-text-muted">↗</span>
+                          <span class="text-[10px] text-text-secondary">↗</span>
                         )}
                       </div>
                       {item.subtitle && (
-                        <p class="truncate font-mono text-[10.5px] text-text-muted/75">
+                        <p class="truncate font-mono text-[10.5px] text-text-secondary">
                           {item.subtitle}
                         </p>
                       )}
@@ -423,7 +423,7 @@ export default function CommandPalette(): JSX.Element | null {
                     {selectedItem.title}
                   </h3>
                   {selectedItem.subtitle && (
-                    <p class="mt-1 font-mono text-[11px] text-text-muted/80">
+                    <p class="mt-1 font-mono text-[11px] text-text-muted">
                       {selectedItem.subtitle}
                     </p>
                   )}
