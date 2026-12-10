@@ -11,6 +11,7 @@ import type { TerminalLine, CommandContext, NavigateOptions } from './types';
 import { executeCommand, computeCompletion } from './commands/registry';
 import { playClickSound, playKeySound } from '../../../scripts/motion/soundFX';
 import { closeOverlay, openOverlay } from '../../../scripts/overlay';
+import { getScrollBehavior } from '../../../scripts/reducedMotion';
 import { setTheme } from '../../../scripts/theme';
 
 /** オーバーレイの共通モジュールに登録する、ターミナルの ID。 */
@@ -77,7 +78,7 @@ export function useTerminal() {
           window.location.pathname === ''
         ) {
           const target = document.querySelector(hash);
-          target?.scrollIntoView({ behavior: 'smooth' });
+          target?.scrollIntoView({ behavior: getScrollBehavior() });
           window.history.pushState(null, '', hash);
           return;
         }
@@ -236,7 +237,9 @@ export function useTerminal() {
   /** スクロールを常に最下部に追従させる。 */
   useEffect(() => {
     if (isOpen) {
-      terminalEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      terminalEndRef.current?.scrollIntoView({
+        behavior: getScrollBehavior(),
+      });
     }
   }, [lines, isOpen]);
 

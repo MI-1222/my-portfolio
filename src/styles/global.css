@@ -229,6 +229,10 @@
   }
 }
 
+/**
+ * 動きを減らす設定では、アニメーションとトランジションを実質的に止め、スムーズスクロール (`scroll-smooth`) も即時の移動に戻す。
+ * JS のスクロールは、この CSS では止まらないため、`src/scripts/reducedMotion.ts` の `getScrollBehavior()` で `behavior` を決める。
+ */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -236,6 +240,7 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

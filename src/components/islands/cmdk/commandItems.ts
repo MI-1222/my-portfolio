@@ -1,6 +1,7 @@
 import { navigate } from 'astro:transitions/client';
 import { projects } from '../../../data/projects';
 import { timelineCommits } from '../../../data/history';
+import { getScrollBehavior } from '../../../scripts/reducedMotion';
 import { toggleTheme } from '../../../scripts/theme';
 
 /** コマンドアイテムのカテゴリ種別。 */
@@ -53,7 +54,7 @@ function handleNavigate(url: string, closePalette: () => void): void {
     const hash = url.replace('/', '');
     if (window.location.pathname === '/' || window.location.pathname === '') {
       const target = document.querySelector(hash);
-      target?.scrollIntoView({ behavior: 'smooth' });
+      target?.scrollIntoView({ behavior: getScrollBehavior() });
       history.pushState(null, '', hash);
       return;
     }
