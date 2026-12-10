@@ -78,6 +78,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
             <svg
               class="absolute inset-0 size-full overflow-visible"
               preserveAspectRatio="none"
+              data-animate="timeline-graph"
             >
               {/* 1. アクティブな全並走レーンの縦線・分岐線・合流線 */}
               {item.activeLanes.map((laneIdx) => {
@@ -217,6 +218,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
           />
           <div
             class="sm:hidden absolute left-2 top-4 size-2.5 -translate-x-1/2 rounded-full border border-canvas shadow-sm"
+            data-animate="timeline-mobile-dot"
             style={{
               backgroundColor: item.isPrMerge ? colorHex.purple : commitColor,
             }}

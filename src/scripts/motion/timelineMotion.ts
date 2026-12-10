@@ -15,6 +15,11 @@ let cleanupCallbacks: (() => void)[] = [];
  * コミットノード到達時にスケールパルスアニメーションを発火させる。
  * `prefers-reduced-motion: reduce` 有効時はアニメーションを適用しない。
  *
+ * 対象は `data-animate` の値で探す。`container` の中の各行に `timeline-row`、
+ * 行の中のデスクトップ用のグラフの `<svg>` に `timeline-graph`、モバイル用の点に `timeline-mobile-dot` を付ける。
+ * 線 (`path`、`line`) とコミットの点 (`circle`) は `timeline-graph` の中だけから探す。
+ * 属性の無い要素は演出の対象にならず、エラーも出ない。
+ *
  * @param container タイムラインセクションのルート要素。
  */
 export function initTimelineMotion(container: HTMLElement): void {
@@ -36,12 +41,14 @@ export function initTimelineMotion(container: HTMLElement): void {
   }
 
   rows.forEach((row) => {
-    const desktopSvg = row.querySelector<SVGSVGElement>('svg');
+    const desktopSvg = row.querySelector<SVGSVGElement>(
+      '[data-animate="timeline-graph"]',
+    );
     const commitCircles = gsap.utils.toArray<SVGCircleElement>(
-      row.querySelectorAll<SVGCircleElement>('svg circle'),
+      desktopSvg?.querySelectorAll<SVGCircleElement>('circle') ?? [],
     );
     const mobileDot = row.querySelector<HTMLElement>(
-      '.sm\\:hidden.rounded-full',
+      '[data-animate="timeline-mobile-dot"]',
     );
 
     if (desktopSvg) {
