@@ -1,44 +1,14 @@
 ---
 title: 'sokuto: 非自己回帰型判断推論エンジンの設計と数理仕様'
 subtitle: '文章生成ゼロ・型付き決定論的推論によるミリ秒判断基盤'
-category: 'systems'
-categoryLabel: 'Systems & Foundations / AI'
-status: 'OSS'
-accent: 'purple'
 publishedAt: '2026-10-31'
 updatedAt: '2026-10-31'
-tags:
-  - 'Rust'
-  - 'ModernBERT-ja'
-  - 'ONNX Runtime'
-  - 'Low-Latency'
 summary: 'LLM特有の遅延肥大化・JSON型破綻・確率過信を根本排除。ModernBERT-jaの単一フォワードパス、置換同変アテンション(SAB)、候補数正規化自由エネルギーOOD安全弁により、CPU単一推論12.6ms、階層結合後ECE 2.08%の確定判断基盤を構築。'
-githubUrl: 'https://github.com/MI-1222/sokuto'
-metrics:
-  - label: 'Latency (p50)'
-    value: '12.61 ms'
-  - label: 'Throughput'
-    value: '156.9 dec/s'
-  - label: 'Calibration'
-    value: 'ECE 2.08%'
-  - label: 'OOD AUROC'
-    value: '97.63%'
-  - label: 'Guardrail (p99)'
-    value: '0.44 ms'
-  - label: 'LLM Cost'
-    value: '-84.0%'
-architectureHighlight: '置換同変アテンション(SAB)・正規化自由エネルギー安全弁・インプロセスDAGによる非自己回帰型判断基盤。'
 verifiedVersions:
   - 'Rust 1.85.0 (2024 Edition)'
   - 'ONNX Runtime v1.20'
   - 'Linux x86_64 / macOS aarch64'
 cliCommand: 'projects sokuto'
-searchKeywords:
-  - 'sokuto'
-  - 'rust'
-  - 'non-autoregressive'
-  - 'inference'
-  - 'modernbert'
 ---
 
 import TerminalRunner from '../../components/projects/TerminalRunner.astro';

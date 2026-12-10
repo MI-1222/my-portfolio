@@ -1,12 +1,17 @@
 /**
  * プロジェクトおよび技術成果物のデータ定義モジュール。
- * トップページおよび各機能コンポーネントで共通利用する。
+ * トップページ、コマンドパレット、ターミナル、記事ページで共通利用する。
+ *
+ * 制作物の共通情報 (カテゴリ、ステータス、アクセント、タグ、指標など) の正はこのモジュールである。
+ * 記事 (`src/content/projects/<id>.mdx`) の frontmatter は記事固有の情報だけを持ち、
+ * 記事ページは `requireProjectById` で同じ id の項目を引いて共通情報を補う。
  */
 
 /**
  * 技術領域カテゴリの型定義。
+ * `categories` の id から、絞り込み無しを表す `all` を除いて導出する。カテゴリを増減するときは `categories` だけを直す。
  */
-export type ProjectCategory = 'systems' | 'cloud' | 'productivity';
+export type ProjectCategory = Exclude<(typeof categories)[number]['id'], 'all'>;
 
 /**
  * プロジェクトの公開ステータス型定義。
@@ -104,10 +109,12 @@ export const projects: ProjectItem[] = [
     githubUrl: 'https://github.com/MI-1222/sokuto',
     isPublic: true,
     metrics: [
-      { label: 'Latency (p50)', value: '12.7 ms' },
-      { label: 'Completion Tokens', value: '0 tokens' },
+      { label: 'Latency (p50)', value: '12.61 ms' },
+      { label: 'Throughput', value: '156.9 dec/s' },
       { label: 'Calibration', value: 'ECE 2.08%' },
-      { label: 'OOD Safety', value: '92.3% (Free Energy)' },
+      { label: 'OOD AUROC', value: '97.63%' },
+      { label: 'Guardrail (p99)', value: '0.44 ms' },
+      { label: 'LLM Cost', value: '-84.0%' },
     ],
     architectureHighlight:
       '置換同変アテンション(SAB)・自由エネルギーOOD安全弁・インプロセスDAGによる非自己回帰決定基盤。',
@@ -461,7 +468,31 @@ export const projects: ProjectItem[] = [
 export const featuredProjects = projects.filter((p) => p.featured);
 
 /**
+ * id に一致する制作物を返す。
+ * 記事の id から制作物の共通情報を引く用途を想定し、対応する項目が無ければ例外でビルドを止める。
+ *
+ * @param id 制作物の id。記事では content collection の `entry.id` (ファイル名) を渡す。
+ * @param items 検索対象の制作物一覧。既定は `projects`。
+ * @returns 一致した制作物。
+ * @throws {Error} 一致する制作物が無い場合。
+ */
+export function requireProjectById(
+  id: string,
+  items: readonly ProjectItem[] = projects,
+): ProjectItem {
+  const found = items.find((item) => item.id === id);
+  if (!found) {
+    throw new Error(
+      `制作物 '${id}' が src/data/projects.ts に見つかりません。記事のファイル名と制作物の id を一致させてください。`,
+    );
+  }
+  return found;
+}
+
+/**
  * カテゴリ一覧の定義。
+ * トップの絞り込みタブとターミナルの `--category=` の候補に使い、`ProjectCategory` 型の正でもある。
+ * 先頭の `all` は絞り込み無しを表し、制作物のカテゴリには使わない。
  */
 export const categories = [
   { id: 'all', label: 'All Works' },

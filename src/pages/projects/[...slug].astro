@@ -14,11 +14,15 @@ import OpenInNewSvg from '../../components/svg/OpenInNew.astro';
 import {
   extractProjectSlug,
   projects as catalogProjects,
+  requireProjectById,
   type ProjectItem,
 } from '../../data/projects';
 import 'katex/dist/katex.min.css';
 
-/** 全制作物の静的パス一覧と前後ナビゲーション・準備中フォールバックプロパティを生成する。 */
+/**
+ * 全制作物の静的パス一覧と前後ナビゲーション・準備中フォールバックプロパティを生成する。
+ * 記事の共通情報は `projects.ts` から引くため、対応する制作物が無い記事があるとビルドが失敗する。
+ */
 export async function getStaticPaths() {
   const allProjects = await getCollection('projects');
 
@@ -38,6 +42,7 @@ export async function getStaticPaths() {
       props: {
         kind: 'article' as const,
         project,
+        catalog: requireProjectById(project.id),
         prevProject,
         nextProject,
         publishedArticles: sorted,
@@ -73,6 +78,8 @@ interface ArticleProps {
   kind: 'article';
   /** 現在表示中の記事データ。 */
   project: CollectionEntry<'projects'>;
+  /** 現在表示中の記事に対応する制作物の共通情報。 */
+  catalog: ProjectItem;
   /** 前の記事データ(存在する場合)。 */
   prevProject: CollectionEntry<'projects'> | null;
   /** 次の記事データ(存在する場合)。 */
@@ -118,14 +125,14 @@ const pageDescription = isWip
         <ProjectHeader
           title={props.project.data.title}
           subtitle={props.project.data.subtitle}
-          categoryLabel={props.project.data.categoryLabel}
-          status={props.project.data.status}
-          accent={props.project.data.accent}
+          categoryLabel={props.catalog.categoryLabel}
+          status={props.catalog.status}
+          accent={props.catalog.accent}
           publishedAt={props.project.data.publishedAt}
           updatedAt={props.project.data.updatedAt}
-          tags={props.project.data.tags}
-          metrics={props.project.data.metrics}
-          githubUrl={props.project.data.githubUrl}
+          tags={props.catalog.tags}
+          metrics={props.catalog.metrics}
+          githubUrl={props.catalog.githubUrl}
           demoUrl={props.project.data.demoUrl}
           verifiedVersions={props.project.data.verifiedVersions}
           cliCommand={props.project.data.cliCommand}
@@ -293,7 +300,9 @@ const pageDescription = isWip
                     >
                       <div class="space-y-1.5">
                         <div class="flex items-center justify-between font-mono text-[11px] text-text-muted">
-                          <span>{article.data.categoryLabel}</span>
+                          <span>
+                            {requireProjectById(article.id).categoryLabel}
+                          </span>
                           <span class="text-accent-cyan transition-transform group-hover:translate-x-0.5">
                             READ →
                           </span>

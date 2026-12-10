@@ -2,13 +2,15 @@
 /**
  * 1pxヘアライン境界線とサーフェス背景を持つサイバーミニマル調カードコンポーネント。
  */
+import type { ProjectAccent } from '../../data/projects';
+
 interface Props {
   /** レンダリングするHTMLタグ(デフォルトは 'div')。 */
   as?: 'div' | 'article' | 'section' | 'li';
   /** ホバー時の微小インタラクションを有効にするかどうか。 */
   interactive?: boolean;
   /** アクセントカラーの指定(ホバーボーダー等に適用)。 */
-  accent?: 'cyan' | 'green' | 'coral' | 'purple' | 'none';
+  accent?: ProjectAccent | 'none';
   /** 追加のCSSクラス名。 */
   class?: string;
   /** GSAP等のスクリプト連携用データ属性。 */
