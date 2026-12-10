@@ -2,6 +2,7 @@
  * Cloudflare Workers Static Assets 用のエッジ Fetch Handler。
  * 静的アセット(Astro SSG出力)の配信に先立ち、CSPやHSTS等のセキュリティヘッダーを付与する。
  */
+import { isWasmPath } from '../src/lib/isolation/wasmPaths';
 
 /**
  * Worker環境バインディングのインターフェース。
@@ -76,9 +77,10 @@ const SECURITY_HEADERS: Record<string, string> = {
 };
 
 /**
- * Wasm を実行するパスにだけ適用するヘッダー。
+ * Wasm を実行するパス ({@link isWasmPath}) にだけ適用するヘッダー。
  * 共通のヘッダーの後にセットし、同じキーを上書きする。
  * COOP / COEP / CORP は、別オリジンのリソースの読み込みを制限するため、サイト全体には付けない。
+ * ヘッダーは文書の読み込み時にだけ効くため、ブラウザ側は境界をまたぐ遷移を通常の読み込みにする (`Layout.astro`)。
  */
 const WASM_HEADERS: Record<string, string> = {
   'Content-Security-Policy': serializeCsp({
@@ -89,24 +91,6 @@ const WASM_HEADERS: Record<string, string> = {
   'Cross-Origin-Embedder-Policy': 'require-corp',
   'Cross-Origin-Resource-Policy': 'same-origin',
 };
-
-/**
- * Wasm を実行するパスのルート。配下のすべてのパスが対象で、`/demos/<名前>/<版>/worker.js` を含む。
- */
-const WASM_PATH_ROOTS: readonly string[] = ['/playground', '/demos'];
-
-/**
- * パスが Wasm を実行するパスの配下かを判定する。
- * `/playground-foo` のような、ルートを接頭辞に持つだけの別のパスは対象にしない。
- *
- * @param pathname リクエストの URL のパス部分。
- * @returns 対象なら `true`。
- */
-function isWasmPath(pathname: string): boolean {
-  return WASM_PATH_ROOTS.some(
-    (root) => pathname === root || pathname.startsWith(`${root}/`),
-  );
-}
 
 export default {
   /**

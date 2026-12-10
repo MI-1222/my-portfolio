@@ -99,6 +99,22 @@ const {
         resetOverlays();
       });
     </script>
+    {/* Wasm を実行するパス (Playground) との境界をまたぐ遷移の、通常の読み込みへの切り替え。 */}
+    <script>
+      import { TransitionBeforePreparationEvent } from 'astro:transitions/client';
+      import { requiresDocumentLoad } from '../lib/isolation/wasmPaths';
+
+      // Worker の COOP / COEP と Wasm 用の CSP は文書の読み込み時にだけ効くため、クライアントルーターで
+      // 境界をまたぐと、入るときはヘッダーが足りず、出るときは残る。準備を取り消すと、ルーターは遷移先を通常の読み込みで開く。
+      document.addEventListener('astro:before-preparation', (event) => {
+        if (
+          event instanceof TransitionBeforePreparationEvent &&
+          requiresDocumentLoad(event.from, event.to)
+        ) {
+          event.preventDefault();
+        }
+      });
+    </script>
     <script>
       let motionModuleLoaded = false;
 
