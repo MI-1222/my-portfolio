@@ -6,6 +6,7 @@
  */
 import Container from '../../components/common/Container.astro';
 import VaultPlayground from '../../components/islands/vault/VaultPlayground';
+import { VAULT_SDK_VERSION } from '../../components/islands/vault/vaultSdk';
 import Layout from '../../layouts/Layout.astro';
 ---
 
@@ -18,7 +19,7 @@ import Layout from '../../layouts/Layout.astro';
       <header class="space-y-3 pb-8">
         <div class="flex flex-wrap items-center gap-2.5">
           <p class="font-mono text-xs text-accent-green">
-            PLAYGROUND // v0.2.0-beta.1
+            PLAYGROUND // v{VAULT_SDK_VERSION}
           </p>
           <span class="inline-flex items-center gap-1.5 rounded-full border border-accent-coral/50 bg-accent-coral/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-text-primary">
             <span
@@ -52,7 +53,9 @@ import Layout from '../../layouts/Layout.astro';
           <ul class="mt-2 list-disc space-y-1 pl-5 text-xs sm:text-sm">
             <li>
               ここで動かしている{' '}
-              <code class="font-mono text-text-primary">v0.2.0-beta.1</code>{' '}
+              <code class="font-mono text-text-primary">
+                v{VAULT_SDK_VERSION}
+              </code>{' '}
               は開発中の beta (Pre-release) 版です。
             </li>
           </ul>

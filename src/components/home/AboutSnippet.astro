@@ -1,7 +1,7 @@
 ---
 /**
  * 経歴とエンジニアリングマインドセットのハイライトを表示するスニペットコンポーネント。
- * `/about` ページへの導線を提供する。
+ * `/history` ページへの導線を提供する。
  */
 import Card from '../common/Card.astro';
 import Container from '../common/Container.astro';
@@ -20,9 +20,9 @@ import { profile } from '../../data/profile';
       </h2>
     </div>
 
-    <!-- 3大ハイライトカード。 -->
+    {/* 3大ハイライトカード。 */}
     <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
-      <!-- 1. バックグラウンド, 自走力。 -->
+      {/* 1. バックグラウンド, 自走力。 */}
       <Card as="div" accent="purple" class="space-y-3 p-6">
         <div class="font-mono text-xs font-semibold text-accent-purple">
           [01] ACADEMICS & ROOTS
@@ -34,7 +34,7 @@ import { profile } from '../../data/profile';
         </p>
       </Card>
 
-      <!-- 2. 技術選定と実装深度。 -->
+      {/* 2. 技術選定と実装深度。 */}
       <Card as="div" accent="cyan" class="space-y-3 p-6">
         <div class="font-mono text-xs font-semibold text-accent-cyan">
           [02] PROBLEM-SOLVING
@@ -47,7 +47,7 @@ import { profile } from '../../data/profile';
         </p>
       </Card>
 
-      <!-- 3. エンジニアリングと運用の自動化。 -->
+      {/* 3. エンジニアリングと運用の自動化。 */}
       <Card as="div" accent="green" class="space-y-3 p-6">
         <div class="font-mono text-xs font-semibold text-accent-green">
           [03] ENGINEERING & AUTOMATION
@@ -60,7 +60,7 @@ import { profile } from '../../data/profile';
       </Card>
     </div>
 
-    <!-- `/history` への導線リンク。 -->
+    {/* `/history` への導線リンク。 */}
     <div class="mt-8 flex justify-start">
       <a
         href="/history"

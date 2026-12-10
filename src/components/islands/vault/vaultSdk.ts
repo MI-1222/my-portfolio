@@ -3,11 +3,17 @@
  *
  * 配布物は `public/demos/` に平置きしてあり、バンドルせずに、ページと同じオリジンから実行時に読み込む。
  * 型定義 (`.d.ts`) は配布物に置いていないため、この Playground が使う範囲だけを、ここに書き写している。
- * SDK の版を上げるときは、{@link VAULT_SDK_BASE_PATH} と、ここの型を SDK の公開の型に合わせて直す。
+ * SDK の版を上げるときは、{@link VAULT_SDK_VERSION} と、ここの型を SDK の公開の型に合わせて直す。
  */
 
-/** 配布物を置いたパス。末尾に `/` を含む。 */
-export const VAULT_SDK_BASE_PATH = '/demos/fidelogic-vault/0.2.0-beta.1/';
+/**
+ * 配布物の SDK の版 (先頭の `v` を含まない)。
+ * 配布物のパスと、Playground のページに表示する版の両方をここから導く。
+ */
+export const VAULT_SDK_VERSION = '0.2.0-beta.1';
+
+/** 配布物を置いたパス。末尾に `/` を含む。`public/demos/fidelogic-vault/` の下の版のディレクトリと一致させる。 */
+export const VAULT_SDK_BASE_PATH = `/demos/fidelogic-vault/${VAULT_SDK_VERSION}/`;
 
 /** Vault のヘッダーから読み取る、秘密でない情報。 */
 export interface VaultMetadata {

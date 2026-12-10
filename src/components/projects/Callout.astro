@@ -52,7 +52,7 @@ const config = TYPE_CONFIG[type] ?? TYPE_CONFIG.note;
   role="note"
   aria-label={title ?? config.label}
 >
-  <!-- 角丸に美しく連動する左端アクセントバー -->
+  {/* 角丸に美しく連動する左端アクセントバー */}
   <div
     class:list={['absolute inset-y-0 left-0 w-1', config.barClass]}
     aria-hidden="true"

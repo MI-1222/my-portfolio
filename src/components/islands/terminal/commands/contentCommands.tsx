@@ -1,7 +1,12 @@
 import type { CommandDefinition, CommandContext } from '../types';
-import { projects } from '../../../../data/projects';
+import { categories, projects } from '../../../../data/projects';
 import { timelineCommits } from '../../../../data/history';
 import { profile } from '../../../../data/profile';
+
+/** `--category=` に指定できる技術領域カテゴリの id 一覧 (絞り込み無しを表す `all` を除く)。 */
+const categoryIds = categories
+  .map((category) => category.id)
+  .filter((id) => id !== 'all');
 
 /**
  * プロジェクト・経歴・プロフィールなどのコンテンツ系コマンド群。
@@ -53,11 +58,9 @@ export const contentCommands: CommandDefinition[] = [
   {
     name: 'projects',
     description: '制作物の一覧または指定作品の詳細を表示する。',
-    usage: 'projects [--category=<systems|cloud|productivity>] [project-id]',
+    usage: `projects [--category=<${categoryIds.join('|')}>] [project-id]`,
     subCommands: [
-      '--category=systems',
-      '--category=cloud',
-      '--category=productivity',
+      ...categoryIds.map((id) => `--category=${id}`),
       'sokuto',
       'fidelogic-vault',
       'lean4-skills',
@@ -212,7 +215,7 @@ export const contentCommands: CommandDefinition[] = [
             </div>
             <div class="pt-1 text-[11px] text-text-muted">
               ヒント: 'projects &lt;id&gt;' で詳細表示、または 'projects
-              --category=&lt;systems|cloud|productivity&gt;' で絞り込めます。
+              --category=&lt;{categoryIds.join('|')}&gt;' で絞り込めます。
             </div>
           </div>
         ),

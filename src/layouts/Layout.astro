@@ -16,10 +16,6 @@ interface Props {
   title?: string;
   /** ページの説明文。 */
   description?: string;
-  /** ヘッダーを非表示にするかどうか。 */
-  hideHeader?: boolean;
-  /** フッターを非表示にするかどうか。 */
-  hideFooter?: boolean;
   /** 検索エンジンのインデックス登録を抑止するかどうか。 */
   noindex?: boolean;
 }
@@ -27,8 +23,6 @@ interface Props {
 const {
   title = `${profile.handle} | ${profile.role}`,
   description = `Software Development Portfolio of ${profile.handle}.`,
-  hideHeader = false,
-  hideFooter = false,
   noindex = false,
 } = Astro.props;
 ---
@@ -45,7 +39,7 @@ const {
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
 
-    <!-- Google Fonts 読み込み。 -->
+    {/* Google Fonts 読み込み。 */}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -55,7 +49,7 @@ const {
 
     <ClientRouter />
 
-    <!-- HTMLパース完了前に同期実行し、初期テーマ属性を決定。 -->
+    {/* HTMLパース完了前に同期実行し、初期テーマ属性を決定。 */}
     <script is:inline>
       (function () {
         const STORAGE_KEY = 'portfolio-theme';
@@ -68,7 +62,7 @@ const {
         }
       })();
     </script>
-    <!-- Astro View Transitions 遷移時のテーマ再同期処理。 -->
+    {/* Astro View Transitions 遷移時のテーマ再同期処理。 */}
     <script>
       /** local storage に保存されているテーマ。 */
       const STORAGE_KEY = 'portfolio-theme';
@@ -116,11 +110,11 @@ const {
     id="top"
     class="flex min-h-screen flex-col bg-canvas font-sans text-text-primary antialiased selection:bg-accent-cyan/20 selection:text-accent-cyan"
   >
-    {!hideHeader && <Header />}
+    <Header />
     <main class="flex-1">
       <slot />
     </main>
-    {!hideFooter && <Footer />}
+    <Footer />
     <CommandPalette client:load transition:persist />
     <TerminalModal client:load transition:persist />
   </body>

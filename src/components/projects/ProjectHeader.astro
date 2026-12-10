@@ -5,14 +5,11 @@
  */
 import GitHubIcon from '../svg/GitHubIcon.astro';
 import OpenInNewSvg from '../svg/OpenInNew.astro';
-
-/** 工学的メトリクス項目の型定義。 */
-interface MetricItem {
-  /** メトリクスのラベル名。 */
-  label: string;
-  /** メトリクスの数値または単位付き文字列。 */
-  value: string;
-}
+import type {
+  EngineeringMetric,
+  ProjectAccent,
+  ProjectStatus,
+} from '../../data/projects';
 
 /** HUD ヘッダーコンポーネントのプロパティ定義。 */
 interface Props {
@@ -23,9 +20,9 @@ interface Props {
   /** 表示用カテゴリラベル。 */
   categoryLabel: string;
   /** 開発ステータス。 */
-  status: 'OSS' | 'RESEARCH' | 'INTERNAL' | 'PLANNING';
+  status: ProjectStatus;
   /** テーマアクセントカラー。 */
-  accent: 'cyan' | 'green' | 'coral' | 'purple';
+  accent: ProjectAccent;
   /** 初回公開日(準備中ページでは省略可能)。 */
   publishedAt?: Date;
   /** 最終更新日。 */
@@ -33,7 +30,7 @@ interface Props {
   /** 関連技術スタックタグ一覧。 */
   tags: string[];
   /** 定量メトリクス一覧。 */
-  metrics?: MetricItem[];
+  metrics?: EngineeringMetric[];
   /** GitHub リポジトリ URL。 */
   githubUrl?: string;
   /** デモサイト URL。 */

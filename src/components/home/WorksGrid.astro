@@ -8,11 +8,24 @@ import Card from '../common/Card.astro';
 import Container from '../common/Container.astro';
 import OpenInNewSvg from '../svg/OpenInNew.astro';
 import GitHubIcon from '../svg/GitHubIcon.astro';
-import { categories, extractProjectSlug, projects } from '../../data/projects';
+import {
+  categories,
+  extractProjectSlug,
+  projects,
+  type ProjectStatus,
+} from '../../data/projects';
 
 const publishedArticleIds = new Set(
   (await getCollection('projects')).map((entry) => entry.id),
 );
+
+/** ステータス別の点の背景色。ステータスを増やすと、対応の漏れが型エラーになる。 */
+const statusDotClasses: Record<ProjectStatus, string> = {
+  OSS: 'bg-accent-green',
+  RESEARCH: 'bg-accent-purple',
+  INTERNAL: 'bg-text-muted',
+  PLANNING: 'bg-accent-coral',
+};
 
 /** 指定されたリンクが記事未公開の準備中ページを指すかどうかを判定する。 */
 function isWipArticle(link?: string): boolean {
@@ -23,7 +36,7 @@ function isWipArticle(link?: string): boolean {
 
 <section id="works" class="border-b border-border-subtle py-16 sm:py-24">
   <Container size="default">
-    <!-- セクション見出し。 -->
+    {/* セクション見出し。 */}
     <div class="mb-10 space-y-3">
       <div class="flex items-center gap-2 font-mono text-xs text-accent-green">
         <span>01 //</span>
@@ -34,7 +47,7 @@ function isWipArticle(link?: string): boolean {
       </h2>
     </div>
 
-    <!-- カテゴリフィルタタブ。 -->
+    {/* カテゴリフィルタタブ。 */}
     <div
       class="mb-8 flex flex-wrap items-center gap-2"
       role="tablist"
@@ -58,7 +71,7 @@ function isWipArticle(link?: string): boolean {
       ))}
     </div>
 
-    <!-- 制作物カードグリッド (3カラム)。 -->
+    {/* 制作物カードグリッド (3カラム)。 */}
     <div
       id="works-grid-container"
       class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
@@ -96,10 +109,7 @@ function isWipArticle(link?: string): boolean {
                   <span
                     class:list={[
                       'inline-block h-1.5 w-1.5 rounded-full',
-                      project.status === 'OSS' && 'bg-accent-green',
-                      project.status === 'RESEARCH' && 'bg-accent-purple',
-                      project.status === 'INTERNAL' && 'bg-text-muted',
-                      project.status === 'PLANNING' && 'bg-accent-coral',
+                      statusDotClasses[project.status],
                     ]}
                   ></span>
                   {project.status}

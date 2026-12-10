@@ -11,7 +11,7 @@ import { profile } from '../../data/profile';
   class="relative overflow-hidden border-b border-border-subtle py-16 sm:py-24"
   data-animate="hero-container"
 >
-  <!-- サイバードットマトリクス背景 (Pure CSS)。 -->
+  {/* サイバードットマトリクス背景 (Pure CSS)。 */}
   <div
     class="pointer-events-none absolute inset-0 -z-10 opacity-30 bg-[radial-gradient(var(--color-border-subtle)_1px,transparent_1px)] bg-size-[24px_24px]"
     aria-hidden="true"
@@ -19,7 +19,7 @@ import { profile } from '../../data/profile';
 
   <Container size="default">
     <div class="flex flex-col items-start gap-8">
-      <!-- 1. HUD システムパラメータ行 (等幅フォント・CLS防止インラインブロック)。 -->
+      {/* 1. HUD システムパラメータ行 (等幅フォント・CLS防止インラインブロック)。 */}
       <div
         class="flex flex-wrap items-center gap-2 font-mono text-[11px] text-text-muted"
         aria-label="システムステータス情報"
@@ -50,7 +50,7 @@ import { profile } from '../../data/profile';
         </span>
       </div>
 
-      <!-- 2. タイトル & 専門領域見出し。LCP防衛のためアニメーション属性を付与せず即時確定する。 -->
+      {/* 2. タイトル & 専門領域見出し。LCP防衛のためアニメーション属性を付与せず即時確定する。 */}
       <div class="space-y-3">
         <h1 class="text-3xl font-extrabold tracking-tight text-text-primary sm:text-5xl lg:text-6xl">
           {profile.handle}
@@ -60,7 +60,7 @@ import { profile } from '../../data/profile';
         </p>
       </div>
 
-      <!-- 3. 静的疑似ターミナルプロンプト (Zero JS / CSS 点滅カーソル)。 -->
+      {/* 3. 静的疑似ターミナルプロンプト (Zero JS / CSS 点滅カーソル)。 */}
       <div
         class="w-full max-w-2xl rounded-lg border border-border-subtle bg-surface p-4 font-mono text-xs sm:text-sm text-text-secondary shadow-sm"
         data-animate="hero-terminal"
@@ -94,7 +94,7 @@ import { profile } from '../../data/profile';
         </div>
       </div>
 
-      <!-- 4. コアステートメントと要約。 -->
+      {/* 4. コアステートメントと要約。 */}
       <div class="max-w-3xl space-y-3">
         <p class="text-lg font-medium leading-relaxed text-text-primary sm:text-xl">
           日常や開発で感じた不便をきっかけに、CLI や Web
@@ -106,7 +106,7 @@ import { profile } from '../../data/profile';
         </p>
       </div>
 
-      <!-- 5. 主要技術スタックタグ。 -->
+      {/* 5. 主要技術スタックタグ。 */}
       <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
         <span
           class="rounded-md border border-accent-coral/30 bg-accent-coral/10 px-2.5 py-1 text-accent-coral"
@@ -140,7 +140,7 @@ import { profile } from '../../data/profile';
         </span>
       </div>
 
-      <!-- 6. アクションボタン群。 -->
+      {/* 6. アクションボタン群。 */}
       <div
         class="flex flex-wrap items-center gap-4 pt-2"
         data-animate="hero-actions"
