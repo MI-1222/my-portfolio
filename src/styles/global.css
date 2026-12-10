@@ -17,13 +17,16 @@
 /* 2. サイバーミニマル デザイントークン設計。                                       */
 /* -------------------------------------------------------------------------- */
 @theme {
-  /* 固定アクセントカラー。 */
-  --color-accent-cyan: #56d4dd;
-  --color-accent-green: #39d353;
-  --color-accent-coral: #f78166;
-  --color-accent-purple: #bc8cff;
-
-  /* セマンティック変数へのエイリアスマッピング。 */
+  /*
+   * セマンティック変数へのエイリアスマッピング。
+   * 値は3節のテーマごとのブロックで定義し、ここでは自分自身を参照する。
+   */
+  --color-accent-cyan: var(--color-accent-cyan);
+  --color-accent-green: var(--color-accent-green);
+  --color-accent-coral: var(--color-accent-coral);
+  --color-accent-purple: var(--color-accent-purple);
+  --color-error: var(--color-error);
+  --color-focus-ring: var(--color-focus-ring);
   --color-canvas: var(--color-canvas);
   --color-surface: var(--color-surface);
   --color-surface-subtle: var(--color-surface-subtle);
@@ -91,6 +94,14 @@
   --color-text-primary: #f0f6fc;
   --color-text-secondary: #8b949e;
   --color-text-muted: #484f58;
+  --color-accent-cyan: #56d4dd;
+  --color-accent-green: #39d353;
+  --color-accent-coral: #f78166;
+  --color-accent-purple: #bc8cff;
+  /* エラーの文字・枠・背景。Tailwind の red-400 と同じ値。 */
+  --color-error: oklch(70.4% 0.191 22.216);
+  /* フォーカスの表示。不透明のまま使い、背景との 3:1 を保つ。 */
+  --color-focus-ring: var(--color-accent-cyan);
 
   /* Pele / Mermaid ダイアグラム テーマ変数。 */
   --pele-bg: transparent;
@@ -116,6 +127,12 @@
   --color-text-primary: #1f2328;
   --color-text-secondary: #656d76;
   --color-text-muted: #8c959f;
+  --color-accent-cyan: #56d4dd;
+  --color-accent-green: #39d353;
+  --color-accent-coral: #f78166;
+  --color-accent-purple: #bc8cff;
+  --color-error: #cf222e;
+  --color-focus-ring: var(--color-accent-cyan);
 
   /* Pele / Mermaid ダイアグラム テーマ変数。 */
   --pele-bg: transparent;
