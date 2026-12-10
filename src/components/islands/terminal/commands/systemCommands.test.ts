@@ -131,12 +131,19 @@ describe('exit', () => {
     mock.timers.reset();
   });
 
-  it('終了の挨拶を出した後に、ターミナルを閉じる。', async () => {
-    const record = await run('exit');
+  it('終了の挨拶を出し、待ちの後にターミナルを閉じる。', async () => {
+    const record = createTestContext();
+    const pending = executeCommand('exit', record.context);
+    await new Promise((resolve) => setImmediate(resolve));
     assert.match(record.lines[0].text, /Goodbye/);
     assert.equal(record.closeCount, 0);
-    mock.timers.tick(1000);
+    mock.timers.tick(149);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(record.closeCount, 0, '150ms より前には閉じない。');
+    mock.timers.tick(1);
+    await pending;
     assert.equal(record.closeCount, 1);
+    assert.deepEqual(record.busyChanges, [true, false]);
   });
 });
 

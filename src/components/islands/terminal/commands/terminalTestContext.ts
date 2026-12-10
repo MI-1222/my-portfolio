@@ -53,6 +53,8 @@ export interface TestContextRecord {
 export interface TestContextOverrides {
   /** `navigateTo` の代わりに呼ぶ関数。例外を投げる経路の検査に使う。 */
   readonly navigateTo?: (_url: string, _options?: NavigateOptions) => void;
+  /** `wait` の代わりに呼ぶ関数。取り消しや例外の経路の検査に使う。 */
+  readonly wait?: (_ms: number) => Promise<void>;
 }
 
 /**
@@ -123,7 +125,7 @@ export function findElements(
 
 /**
  * コマンドに渡す偽物のコンテキストを作り、呼び出しを記録する。
- * `isBusy` は、最後に `setBusy` へ渡された値を返す。
+ * `isBusy` は、最後に `setBusy` へ渡された値を返す。`wait` は `setTimeout` で待つ (偽物の時計で進められる)。
  *
  * @param overrides 一部の操作の差し替え。
  * @returns コンテキストと記録。
@@ -171,6 +173,9 @@ export function createTestContext(
       record.busyChanges.push(next);
     },
     isBusy: () => busy,
+    wait:
+      overrides.wait ??
+      ((ms) => new Promise<void>((resolve) => setTimeout(resolve, ms))),
   };
   return Object.assign(record, { context });
 }

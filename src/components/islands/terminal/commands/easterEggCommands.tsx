@@ -40,68 +40,69 @@ export const easterEggCommands: CommandDefinition[] = [
     subCommands: ['--bench', '--version', '--metrics'],
     handler: async (args: string[], context: CommandContext) => {
       context.setBusy(true);
+      try {
+        context.addLine({
+          type: 'system',
+          text: '[SIMULATION REPLAY] Initializing sokuto benchmark trace (Apple Silicon physical run)...',
+        });
 
-      context.addLine({
-        type: 'system',
-        text: '[SIMULATION REPLAY] Initializing sokuto benchmark trace (Apple Silicon physical run)...',
-      });
+        await context.wait(200);
 
-      await new Promise((resolve) => setTimeout(resolve, 200));
+        context.addLine({
+          type: 'output',
+          text: '[1/3] Loading non-autoregressive decision model weights... OK (42.8 MB)',
+        });
 
-      context.addLine({
-        type: 'output',
-        text: '[1/3] Loading non-autoregressive decision model weights... OK (42.8 MB)',
-      });
+        await context.wait(250);
 
-      await new Promise((resolve) => setTimeout(resolve, 250));
+        context.addLine({
+          type: 'output',
+          text: '[2/3] Warming up KV-cache free parallel token evaluator... OK',
+        });
 
-      context.addLine({
-        type: 'output',
-        text: '[2/3] Warming up KV-cache free parallel token evaluator... OK',
-      });
+        await context.wait(300);
 
-      await new Promise((resolve) => setTimeout(resolve, 300));
-
-      context.addLine({
-        type: 'output',
-        node: (
-          <div class="my-1 space-y-1 rounded border border-border-subtle bg-surface/70 p-2 font-mono text-xs">
-            <div class="font-bold text-accent-cyan">
-              [3/3] Inference Benchmark Results:
+        context.addLine({
+          type: 'output',
+          node: (
+            <div class="my-1 space-y-1 rounded border border-border-subtle bg-surface/70 p-2 font-mono text-xs">
+              <div class="font-bold text-accent-cyan">
+                [3/3] Inference Benchmark Results:
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
+                <div>
+                  <span class="block text-[10px] text-text-muted">
+                    Deterministic Latency (p50)
+                  </span>
+                  <span class="font-bold text-accent-green">12.61 ms</span>
+                </div>
+                <div>
+                  <span class="block text-[10px] text-text-muted">
+                    Expected Calibration Error (ECE)
+                  </span>
+                  <span class="font-bold text-accent-cyan">2.08 %</span>
+                </div>
+                <div>
+                  <span class="block text-[10px] text-text-muted">
+                    Throughput
+                  </span>
+                  <span class="font-bold text-text-primary">79.3 req/s</span>
+                </div>
+                <div>
+                  <span class="block text-[10px] text-text-muted">Safety</span>
+                  <span class="font-bold text-accent-coral">Rust 2024</span>
+                </div>
+              </div>
+              <div class="pt-1 text-[11px] text-text-secondary">
+                STATUS: Non-autoregressive classification converged in single
+                forward pass.
+              </div>
             </div>
-            <div class="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
-              <div>
-                <span class="block text-[10px] text-text-muted">
-                  Deterministic Latency (p50)
-                </span>
-                <span class="font-bold text-accent-green">12.61 ms</span>
-              </div>
-              <div>
-                <span class="block text-[10px] text-text-muted">
-                  Expected Calibration Error (ECE)
-                </span>
-                <span class="font-bold text-accent-cyan">2.08 %</span>
-              </div>
-              <div>
-                <span class="block text-[10px] text-text-muted">
-                  Throughput
-                </span>
-                <span class="font-bold text-text-primary">79.3 req/s</span>
-              </div>
-              <div>
-                <span class="block text-[10px] text-text-muted">Safety</span>
-                <span class="font-bold text-accent-coral">Rust 2024</span>
-              </div>
-            </div>
-            <div class="pt-1 text-[11px] text-text-secondary">
-              STATUS: Non-autoregressive classification converged in single
-              forward pass.
-            </div>
-          </div>
-        ),
-      });
-
-      context.setBusy(false);
+          ),
+        });
+      } finally {
+        context.setBusy(false);
+      }
     },
   },
   {
@@ -111,50 +112,51 @@ export const easterEggCommands: CommandDefinition[] = [
     subCommands: ['--verify', 'prove', 'check'],
     handler: async (_args: string[], context: CommandContext) => {
       context.setBusy(true);
+      try {
+        context.addLine({
+          type: 'system',
+          text: '[SIMULATION REPLAY] Replaying Lean 4 interactive proof & LSP diagnostics trace...',
+        });
 
-      context.addLine({
-        type: 'system',
-        text: '[SIMULATION REPLAY] Replaying Lean 4 interactive proof & LSP diagnostics trace...',
-      });
+        await context.wait(180);
 
-      await new Promise((resolve) => setTimeout(resolve, 180));
+        context.addLine({
+          type: 'output',
+          text: '⊢ ∀ (sys : PortfolioState), MemorySafe sys ∧ Deterministic sys',
+        });
 
-      context.addLine({
-        type: 'output',
-        text: '⊢ ∀ (sys : PortfolioState), MemorySafe sys ∧ Deterministic sys',
-      });
+        await context.wait(200);
 
-      await new Promise((resolve) => setTimeout(resolve, 200));
+        context.addLine({
+          type: 'output',
+          text: '  tactic: intro sys',
+        });
 
-      context.addLine({
-        type: 'output',
-        text: '  tactic: intro sys',
-      });
+        await context.wait(180);
 
-      await new Promise((resolve) => setTimeout(resolve, 180));
+        context.addLine({
+          type: 'output',
+          text: '  tactic: apply And.intro <;> exact proof_by_construction',
+        });
 
-      context.addLine({
-        type: 'output',
-        text: '  tactic: apply And.intro <;> exact proof_by_construction',
-      });
+        await context.wait(220);
 
-      await new Promise((resolve) => setTimeout(resolve, 220));
-
-      context.addLine({
-        type: 'output',
-        node: (
-          <div class="my-1 border-l-2 border-accent-purple bg-accent-purple/5 px-2 py-1 font-mono text-xs">
-            <span class="font-bold text-accent-purple">
-              Goals accomplished. Q.E.D. ✓
-            </span>
-            <div class="text-[11px] text-text-secondary">
-              All formal propositions verified with 0 axioms added.
+        context.addLine({
+          type: 'output',
+          node: (
+            <div class="my-1 border-l-2 border-accent-purple bg-accent-purple/5 px-2 py-1 font-mono text-xs">
+              <span class="font-bold text-accent-purple">
+                Goals accomplished. Q.E.D. ✓
+              </span>
+              <div class="text-[11px] text-text-secondary">
+                All formal propositions verified with 0 axioms added.
+              </div>
             </div>
-          </div>
-        ),
-      });
-
-      context.setBusy(false);
+          ),
+        });
+      } finally {
+        context.setBusy(false);
+      }
     },
   },
   {
@@ -221,30 +223,31 @@ export const easterEggCommands: CommandDefinition[] = [
     usage: 'matrix',
     handler: async (_args: string[], context: CommandContext) => {
       context.setBusy(true);
+      try {
+        const streamChars = '01アカサタナハマヤラワ0123456789ABCDEF';
+        const generateRandomLine = (): string => {
+          let line = '';
+          for (let i = 0; i < 48; i++) {
+            line += streamChars[Math.floor(Math.random() * streamChars.length)];
+          }
+          return line;
+        };
 
-      const streamChars = '01アカサタナハマヤラワ0123456789ABCDEF';
-      const generateRandomLine = (): string => {
-        let line = '';
-        for (let i = 0; i < 48; i++) {
-          line += streamChars[Math.floor(Math.random() * streamChars.length)];
+        for (let i = 0; i < 6; i++) {
+          context.addLine({
+            type: 'matrix',
+            text: generateRandomLine(),
+          });
+          await context.wait(80);
         }
-        return line;
-      };
 
-      for (let i = 0; i < 6; i++) {
         context.addLine({
-          type: 'matrix',
-          text: generateRandomLine(),
+          type: 'system',
+          text: 'Wake up, Neo... The Matrix has you.',
         });
-        await new Promise((resolve) => setTimeout(resolve, 80));
+      } finally {
+        context.setBusy(false);
       }
-
-      context.addLine({
-        type: 'system',
-        text: 'Wake up, Neo... The Matrix has you.',
-      });
-
-      context.setBusy(false);
     },
   },
   {

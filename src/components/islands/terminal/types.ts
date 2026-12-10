@@ -51,6 +51,11 @@ export interface CommandContext {
   setBusy: (_busy: boolean) => void;
   /** コマンド実行中のビジー状態を取得する。 */
   isBusy: () => boolean;
+  /**
+   * 演出の待ちを行う。ターミナルを閉じると取り消され、`CommandCancelledError` で失敗する。
+   * 取り消しの例外は `executeCommand` が握りつぶす。コマンドは例外を捕まえないか、捕まえた場合は投げ直す。
+   */
+  wait: (_ms: number) => Promise<void>;
   /** 登録されている全コマンド一覧 (ディスパッチャから注入される)。 */
   commands?: readonly CommandDefinition[];
 }

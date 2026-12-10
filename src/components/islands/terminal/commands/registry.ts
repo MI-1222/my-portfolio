@@ -4,6 +4,7 @@ import { contentCommands } from './contentCommands';
 import { fsCommands } from './fsCommands';
 import { vaultCommands } from './vaultCommands';
 import { easterEggCommands } from './easterEggCommands';
+import { isCommandCancelled } from '../commandWait';
 import {
   computeCompletionForCommands,
   findCommand,
@@ -54,6 +55,10 @@ export async function executeCommand(
   try {
     await command.handler(args, { ...context, commands: allCommands });
   } catch (err) {
+    // ターミナルを閉じたことによる待ちの取り消しは、エラーとして表示しない。
+    if (isCommandCancelled(err)) {
+      return;
+    }
     context.addLine({
       type: 'error',
       text: `コマンド実行時エラー: ${err instanceof Error ? err.message : String(err)}`,

@@ -234,14 +234,19 @@ export const systemCommands: CommandDefinition[] = [
     name: 'exit',
     description: 'ターミナルモーダルを閉じる。',
     usage: 'exit',
-    handler: (_args: string[], context: CommandContext) => {
-      context.addLine({
-        type: 'system',
-        text: 'Session closed. Goodbye.',
-      });
-      setTimeout(() => {
+    handler: async (_args: string[], context: CommandContext) => {
+      // 閉じるまでの待ちの間に、別のコマンドが走らないよう処理中にする。
+      context.setBusy(true);
+      try {
+        context.addLine({
+          type: 'system',
+          text: 'Session closed. Goodbye.',
+        });
+        await context.wait(150);
         context.closeTerminal();
-      }, 150);
+      } finally {
+        context.setBusy(false);
+      }
     },
   },
   {

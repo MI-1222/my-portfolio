@@ -211,129 +211,130 @@ function renderVaultOverview(context: CommandContext): void {
 /** CI 監査ゲート 5 本のリプレイ出力を実行する。 */
 async function runAuditReplay(context: CommandContext): Promise<void> {
   context.setBusy(true);
+  try {
+    context.addLine({
+      type: 'system',
+      text: '[SIMULATION REPLAY] Replaying fidelogic-vault v0.2.0-beta.1 CI audit summary...',
+    });
 
-  context.addLine({
-    type: 'system',
-    text: '[SIMULATION REPLAY] Replaying fidelogic-vault v0.2.0-beta.1 CI audit summary...',
-  });
+    await context.wait(180);
 
-  await new Promise((resolve) => setTimeout(resolve, 180));
+    context.addLine({
+      type: 'output',
+      text: '[1/5] scripts/ci/check_proofs.sh',
+    });
+    context.addLine({
+      type: 'output',
+      text: '  ==> Building all Rocq proof theories via Dune... (Rocq 9.3.0)',
+    });
+    context.addLine({
+      type: 'output',
+      text: '  ==> Auditing 354 theorems in proofs/audited_theorems.json (354/354 sound: true)',
+    });
+    context.addLine({
+      type: 'output',
+      text: '  ==> [SUCCESS] The Rocq proofs build and the registered theorems pass the axiom audit.',
+    });
 
-  context.addLine({
-    type: 'output',
-    text: '[1/5] scripts/ci/check_proofs.sh',
-  });
-  context.addLine({
-    type: 'output',
-    text: '  ==> Building all Rocq proof theories via Dune... (Rocq 9.3.0)',
-  });
-  context.addLine({
-    type: 'output',
-    text: '  ==> Auditing 354 theorems in proofs/audited_theorems.json (354/354 sound: true)',
-  });
-  context.addLine({
-    type: 'output',
-    text: '  ==> [SUCCESS] The Rocq proofs build and the registered theorems pass the axiom audit.',
-  });
+    await context.wait(200);
 
-  await new Promise((resolve) => setTimeout(resolve, 200));
+    context.addLine({
+      type: 'output',
+      text: '[2/5] scripts/ci/check_wasm_size.sh (wasm-opt -Oz)',
+    });
+    context.addLine({
+      type: 'output',
+      text: '  profile-vault (production): Raw 141,865 B (< 225,280 B) PASS | Wire 54,432 B (< 71,680 B) PASS',
+    });
+    context.addLine({
+      type: 'output',
+      text: '  profile-lite  (production): Raw   1,123 B (<  70,000 B) PASS | Wire    669 B (< 25,600 B) PASS',
+    });
 
-  context.addLine({
-    type: 'output',
-    text: '[2/5] scripts/ci/check_wasm_size.sh (wasm-opt -Oz)',
-  });
-  context.addLine({
-    type: 'output',
-    text: '  profile-vault (production): Raw 141,865 B (< 225,280 B) PASS | Wire 54,432 B (< 71,680 B) PASS',
-  });
-  context.addLine({
-    type: 'output',
-    text: '  profile-lite  (production): Raw   1,123 B (<  70,000 B) PASS | Wire    669 B (< 25,600 B) PASS',
-  });
+    await context.wait(180);
 
-  await new Promise((resolve) => setTimeout(resolve, 180));
+    context.addLine({
+      type: 'output',
+      text: '[3/5] scripts/ci/check_wasm_features.sh (ALLOWED: mvp,sign-extension,bulk-memory)',
+    });
+    context.addLine({
+      type: 'output',
+      text: '  ==> [SUCCESS] All target Wasm binaries (inspection and production builds) stay within the allowed Wasm features.',
+    });
 
-  context.addLine({
-    type: 'output',
-    text: '[3/5] scripts/ci/check_wasm_features.sh (ALLOWED: mvp,sign-extension,bulk-memory)',
-  });
-  context.addLine({
-    type: 'output',
-    text: '  ==> [SUCCESS] All target Wasm binaries (inspection and production builds) stay within the allowed Wasm features.',
-  });
+    await context.wait(200);
 
-  await new Promise((resolve) => setTimeout(resolve, 200));
+    context.addLine({
+      type: 'output',
+      text: '[4/5] scripts/ci/check_zeroize_dse.sh & check_dummy_slot_dce.sh',
+    });
+    context.addLine({
+      type: 'output',
+      text: '  ==> [SUCCESS] Verified zeroize store instructions are preserved across all target Wasm binaries (inspection and production builds).',
+    });
+    context.addLine({
+      type: 'output',
+      text: '  ==> [SUCCESS] Verified dummy slot crypto operations (Argon2id, HKDF, AEAD, Zeroize) are preserved in the Wasm inspection and production builds.',
+    });
 
-  context.addLine({
-    type: 'output',
-    text: '[4/5] scripts/ci/check_zeroize_dse.sh & check_dummy_slot_dce.sh',
-  });
-  context.addLine({
-    type: 'output',
-    text: '  ==> [SUCCESS] Verified zeroize store instructions are preserved across all target Wasm binaries (inspection and production builds).',
-  });
-  context.addLine({
-    type: 'output',
-    text: '  ==> [SUCCESS] Verified dummy slot crypto operations (Argon2id, HKDF, AEAD, Zeroize) are preserved in the Wasm inspection and production builds.',
-  });
+    await context.wait(220);
 
-  await new Promise((resolve) => setTimeout(resolve, 220));
+    context.addLine({
+      type: 'output',
+      text: '[5/5] scripts/ci/check_constant_time.sh',
+    });
+    context.addLine({
+      type: 'output',
+      text: '  ==> [SUCCESS] All target Wasm binaries passed constant-time and floating-point inspection (inspection and production builds).',
+    });
 
-  context.addLine({
-    type: 'output',
-    text: '[5/5] scripts/ci/check_constant_time.sh',
-  });
-  context.addLine({
-    type: 'output',
-    text: '  ==> [SUCCESS] All target Wasm binaries passed constant-time and floating-point inspection (inspection and production builds).',
-  });
-
-  context.addLine({
-    type: 'output',
-    node: (
-      <div class="my-1 space-y-1 rounded border border-border-subtle bg-surface/70 p-2 font-mono text-xs">
-        <div class="font-bold text-accent-cyan">
-          CI Audit Summary (v0.2.0-beta.1):
+    context.addLine({
+      type: 'output',
+      node: (
+        <div class="my-1 space-y-1 rounded border border-border-subtle bg-surface/70 p-2 font-mono text-xs">
+          <div class="font-bold text-accent-cyan">
+            CI Audit Summary (v0.2.0-beta.1):
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
+            <div>
+              <span class="block text-[10px] text-text-muted">
+                Audited Theorems
+              </span>
+              <span class="font-bold text-accent-green">354 / 354 sound</span>
+            </div>
+            <div>
+              <span class="block text-[10px] text-text-muted">
+                Vault Wasm Size
+              </span>
+              <span class="font-bold text-accent-cyan">
+                138.5 KiB (53.2 KiB br)
+              </span>
+            </div>
+            <div>
+              <span class="block text-[10px] text-text-muted">
+                WAT Static Gates
+              </span>
+              <span class="font-bold text-text-primary">
+                DSE / DCE / CT / Features
+              </span>
+            </div>
+            <div>
+              <span class="block text-[10px] text-text-muted">Tests</span>
+              <span class="font-bold text-accent-purple">
+                Rust 1,051 / SDK 1,751
+              </span>
+            </div>
+          </div>
+          <div class="pt-1 text-[11px] text-text-secondary">
+            Note: timing / JIT / Spectre / JS layer are outside Wasm static
+            guarantees. See &apos;fv scope&apos;.
+          </div>
         </div>
-        <div class="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
-          <div>
-            <span class="block text-[10px] text-text-muted">
-              Audited Theorems
-            </span>
-            <span class="font-bold text-accent-green">354 / 354 sound</span>
-          </div>
-          <div>
-            <span class="block text-[10px] text-text-muted">
-              Vault Wasm Size
-            </span>
-            <span class="font-bold text-accent-cyan">
-              138.5 KiB (53.2 KiB br)
-            </span>
-          </div>
-          <div>
-            <span class="block text-[10px] text-text-muted">
-              WAT Static Gates
-            </span>
-            <span class="font-bold text-text-primary">
-              DSE / DCE / CT / Features
-            </span>
-          </div>
-          <div>
-            <span class="block text-[10px] text-text-muted">Tests</span>
-            <span class="font-bold text-accent-purple">
-              Rust 1,051 / SDK 1,751
-            </span>
-          </div>
-        </div>
-        <div class="pt-1 text-[11px] text-text-secondary">
-          Note: timing / JIT / Spectre / JS layer are outside Wasm static
-          guarantees. See &apos;fv scope&apos;.
-        </div>
-      </div>
-    ),
-  });
-
-  context.setBusy(false);
+      ),
+    });
+  } finally {
+    context.setBusy(false);
+  }
 }
 
 /** 4 層信頼境界と保証しないこと (L1〜L4) の要約を表示する。 */

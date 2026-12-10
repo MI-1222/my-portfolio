@@ -20,12 +20,16 @@ import {
 } from './inputHistory';
 import { resolveGlobalShortcut, resolveInputKey } from './terminalKeys';
 import { createBusyAccessors } from './busyState';
+import { createCommandScheduler } from './commandWait';
 
 /** オーバーレイの共通モジュールに登録する、ターミナルの ID。 */
 const OVERLAY_ID = 'terminal';
 
 /** ログバッファの最大保持行数。 */
 const MAX_LOG_LINES = 200;
+
+/** 開いてから、入力欄へフォーカスを移して渡されたコマンドを実行するまでの待ち (ミリ秒)。 */
+const OPEN_FOCUS_DELAY_MS = 50;
 
 /**
  * ターミナル内部の入出力バッファおよびキー操作を管理するカスタムフック。
@@ -37,6 +41,8 @@ export function useTerminal() {
   const [isBusy, setIsBusy] = useState(false);
   /** 処理中の印の最新の値。コマンドが待ちの途中で読んでも、古い値にならないようにする。 */
   const isBusyRef = useRef(false);
+  /** 直前の描画での処理中の印。処理中が終わったことの検出に使う。 */
+  const wasBusyRef = useRef(false);
   const [history, setHistory] = useState<readonly string[]>([]);
   const [historyCursor, setHistoryCursor] = useState<HistoryCursor>(
     INITIAL_HISTORY_CURSOR,
@@ -46,6 +52,18 @@ export function useTerminal() {
   const dialogRef = useRef<HTMLDivElement>(null);
   const terminalEndRef = useRef<HTMLDivElement>(null);
   const isInitializedRef = useRef<boolean>(false);
+  /** コマンドの演出の待ち。閉じたときとアンマウントのときに、まとめて取り消す。 */
+  const [scheduler] = useState(createCommandScheduler);
+  /** 開いた直後のフォーカスとコマンドの実行のタイマー。閉じたときに取り消す。 */
+  const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  /** 開いた直後のタイマーが残っていれば取り消す。 */
+  const clearOpenTimer = useCallback(() => {
+    if (openTimerRef.current !== null) {
+      clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+  }, []);
 
   /** ログ行を追加する。 */
   const addLine = useCallback((line: Omit<TerminalLine, 'id'>) => {
@@ -67,10 +85,12 @@ export function useTerminal() {
     setLines([]);
   }, []);
 
-  /** ターミナルを閉じる。 */
+  /** ターミナルを閉じる。実行中のコマンドの待ちと、開いた直後のタイマーを取り消す。 */
   const closeTerminal = useCallback(() => {
+    clearOpenTimer();
+    scheduler.cancelAll();
     setIsOpen(false);
-  }, []);
+  }, [clearOpenTimer, scheduler]);
 
   /** ページ遷移を実行する。 */
   const navigateTo = useCallback(
@@ -116,10 +136,19 @@ export function useTerminal() {
     ]);
   }, [addLines]);
 
-  /** コマンド実行処理。 */
+  /** コマンド実行処理。処理中は、次のコマンドを実行せずに案内の行を出す (処理中の印が混ざらないようにする)。 */
   const runCommand = useCallback(
     async (commandStr: string) => {
       const trimmed = commandStr.trim();
+      if (isBusyRef.current) {
+        if (trimmed) {
+          addLine({
+            type: 'error',
+            text: `mi-sh: 処理中のため '${trimmed}' を実行しませんでした。`,
+          });
+        }
+        return;
+      }
       if (!trimmed) {
         addLine({ type: 'input', text: '' });
         return;
@@ -141,11 +170,12 @@ export function useTerminal() {
         setTheme,
         navigateTo,
         ...createBusyAccessors(isBusyRef, setIsBusy),
+        wait: scheduler.wait,
       };
 
       await executeCommand(trimmed, context);
     },
-    [addLine, addLines, clearLines, closeTerminal, navigateTo],
+    [addLine, addLines, clearLines, closeTerminal, navigateTo, scheduler],
   );
 
   /** ターミナルを開く。 */
@@ -154,14 +184,25 @@ export function useTerminal() {
       window.dispatchEvent(new CustomEvent('close-cmdk'));
       setIsOpen(true);
       printWelcome();
-      setTimeout(() => {
+      clearOpenTimer();
+      openTimerRef.current = setTimeout(() => {
+        openTimerRef.current = null;
         inputRef.current?.focus();
         if (commandToRun) {
           void runCommand(commandToRun);
         }
-      }, 50);
+      }, OPEN_FOCUS_DELAY_MS);
     },
-    [printWelcome, runCommand],
+    [printWelcome, runCommand, clearOpenTimer],
+  );
+
+  /** アンマウントのときに、残っているタイマーとコマンドの待ちを取り消す。 */
+  useEffect(
+    () => () => {
+      clearOpenTimer();
+      scheduler.cancelAll();
+    },
+    [clearOpenTimer, scheduler],
   );
 
   /** 外部イベントやショートカットキーの購読。 */
@@ -218,6 +259,17 @@ export function useTerminal() {
       document.removeEventListener('astro:before-swap', handleBeforeSwap);
     };
   }, [isOpen, openTerminal, closeTerminal]);
+
+  /**
+   * 処理中が終わったとき、開いていれば入力欄へフォーカスを戻す。
+   * クイックチップから実行した場合などに、フォーカスがボタンに残り、続けて入力できない状態を防ぐ。
+   */
+  useEffect(() => {
+    if (wasBusyRef.current && !isBusy && isOpen) {
+      inputRef.current?.focus();
+    }
+    wasBusyRef.current = isBusy;
+  }, [isBusy, isOpen]);
 
   /** スクロールを常に最下部に追従させる。 */
   useEffect(() => {

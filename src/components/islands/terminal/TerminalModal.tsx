@@ -92,8 +92,13 @@ export default function TerminalModal(): JSX.Element | null {
             />
             <button
               type="button"
-              onClick={() => runCommand('clear')}
-              class="relative size-3 rounded-full bg-yellow-500/80 transition-colors before:absolute before:-inset-1.5 hover:bg-yellow-500"
+              aria-disabled={isBusy}
+              onClick={() => {
+                if (!isBusy) {
+                  void runCommand('clear');
+                }
+              }}
+              class="relative size-3 rounded-full bg-yellow-500/80 transition-colors before:absolute before:-inset-1.5 hover:bg-yellow-500 aria-disabled:opacity-50"
               aria-label="画面を消去する"
               title="Clear"
             />
