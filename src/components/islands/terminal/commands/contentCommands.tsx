@@ -1,12 +1,52 @@
+import type { JSX } from 'preact';
 import type { CommandDefinition, CommandContext } from '../types';
 import { categories, projects } from '../../../../data/projects';
 import { timelineCommits } from '../../../../data/history';
 import { profile } from '../../../../data/profile';
+import { skills, type SkillItem } from '../../../../data/skills';
+import {
+  findSkill,
+  formatSkillDocument,
+  searchSkills,
+  SKILLS_HINT,
+  SKILLS_USAGE,
+} from '../skillDocuments';
 
 /** `--category=` に指定できる技術領域カテゴリの id 一覧 (絞り込み無しを表す `all` を除く)。 */
 const categoryIds = categories
   .map((category) => category.id)
   .filter((id) => id !== 'all');
+
+/**
+ * スキルの名前と説明を、1 つずつ行に並べる。
+ * 部品ではなく JSX を返す関数として呼ぶ (テストの文字の取り出しが関数の部品を描画しないため)。
+ *
+ * @param list 並べるスキル。
+ * @param showProjects 関連する制作物の id も添えるか。`grep` では、制作物の id で一致した理由が見えるように添える。
+ * @returns スキルの行の並び。
+ */
+function renderSkillRows(
+  list: readonly SkillItem[],
+  showProjects = false,
+): JSX.Element {
+  return (
+    <div class="space-y-1">
+      {list.map((skill) => (
+        <div key={skill.name} data-skill={skill.name}>
+          <span class="inline-block w-40 font-bold text-accent-green">
+            {skill.name}
+          </span>
+          <span class="text-text-primary">{skill.description}</span>
+          {showProjects && (
+            <div class="pl-4 text-[11px] text-text-muted">
+              関連: {skill.projectIds.join(', ')}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /**
  * プロジェクト・経歴・プロフィールなどのコンテンツ系コマンド群。
@@ -337,58 +377,98 @@ export const contentCommands: CommandDefinition[] = [
   },
   {
     name: 'skills',
-    summary: '言語・技術スタック一覧',
-    description: '習得技術スタックと専門領域を一覧表示する。',
-    usage: 'skills',
-    handler: (_args: string[], context: CommandContext) => {
+    summary: 'スキルの一覧・SKILL.md の表示・検索',
+    description:
+      '技術のスキルを、名前といつ使うかの説明で一覧表示する。show で SKILL.md の形式を表示し、grep で検索する。',
+    usage: SKILLS_USAGE,
+    subCommands: ['show', 'grep'],
+    subCommandArgs: { show: skills.map((skill) => skill.name) },
+    handler: (args: string[], context: CommandContext) => {
+      const [subCommand, ...rest] = args;
+      if (subCommand === undefined) {
+        context.addLine({
+          type: 'output',
+          node: (
+            <div class="space-y-2 py-1 text-xs">
+              <div class="text-sm font-bold text-accent-cyan">Skills:</div>
+              {renderSkillRows(skills)}
+              {profile.credentials.length > 0 && (
+                <div>
+                  <span class="font-bold text-accent-green">資格: </span>
+                  <span class="text-text-primary">
+                    {profile.credentials.join(', ')}
+                  </span>
+                </div>
+              )}
+              <div class="pt-1 text-[11px] text-text-muted">{SKILLS_HINT}</div>
+            </div>
+          ),
+        });
+        return;
+      }
+
+      const normalizedSubCommand = subCommand.toLowerCase();
+      if (normalizedSubCommand === 'show') {
+        if (rest.length !== 1) {
+          context.addLine({
+            type: 'error',
+            text:
+              rest.length === 0
+                ? "使用方法: skills show <name> (例: 'skills show rust-systems')"
+                : 'skills show: 名前は 1 つだけ指定できます。',
+          });
+          return;
+        }
+        const found = findSkill(rest[0], skills);
+        if (!found) {
+          context.addLine({
+            type: 'error',
+            text: `skills: スキル '${rest[0]}' が見つかりませんでした。'skills' で一覧を確認してください。`,
+          });
+          return;
+        }
+        context.addLine({
+          type: 'output',
+          node: (
+            <div class="my-1 border-l-2 border-accent-cyan/40 py-1 pl-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-text-primary">
+              {formatSkillDocument(found, projects)}
+            </div>
+          ),
+        });
+        return;
+      }
+
+      if (normalizedSubCommand === 'grep') {
+        if (rest.length !== 1 || rest[0].trim() === '') {
+          context.addLine({
+            type: 'error',
+            text:
+              rest.length <= 1
+                ? "使用方法: skills grep <語> (例: 'skills grep wasm')"
+                : 'skills grep: 語は 1 つだけ指定できます。空白を含む語は引用符で囲んでください。',
+          });
+          return;
+        }
+        const matched = searchSkills(rest[0], skills);
+        if (matched.length === 0) {
+          context.addLine({
+            type: 'output',
+            text: `skills grep: '${rest[0]}' に一致するスキルはありません。`,
+          });
+          return;
+        }
+        context.addLine({
+          type: 'output',
+          node: (
+            <div class="py-1 text-xs">{renderSkillRows(matched, true)}</div>
+          ),
+        });
+        return;
+      }
+
       context.addLine({
-        type: 'output',
-        node: (
-          <div class="space-y-2 py-1 text-xs">
-            <div class="text-sm font-bold text-accent-cyan">
-              Core Technical Matrix:
-            </div>
-            <div class="space-y-1.5">
-              <div>
-                <span class="inline-block w-28 font-bold text-accent-green">
-                  Systems & Core:
-                </span>
-                <span class="text-text-primary">
-                  Rust (CLI, CST/AST Parsers), Go
-                </span>
-              </div>
-              <div>
-                <span class="inline-block w-28 font-bold text-accent-green">
-                  Cloud & Infra:
-                </span>
-                <span class="text-text-primary">
-                  Cloudflare Workers / D1 / R2, Google Cloud Run, Terraform,
-                  Docker
-                </span>
-              </div>
-              <div>
-                <span class="inline-block w-28 font-bold text-accent-green">
-                  Frontend & Edge:
-                </span>
-                <span class="text-text-primary">
-                  {profile.astroVersion}, TypeScript, Preact, Tailwind CSS v4,
-                  WebAssembly
-                </span>
-              </div>
-              <div>
-                <span class="inline-block w-28 font-bold text-accent-green">
-                  Certifications:
-                </span>
-                <span class="text-text-primary">
-                  {profile.credentials.join(', ')}
-                </span>
-              </div>
-            </div>
-            <div class="pt-1 text-[11px] text-text-muted">
-              ヒント: 'cat skills.txt' でより詳細な定義ファイルを閲覧できます。
-            </div>
-          </div>
-        ),
+        type: 'error',
+        text: `skills: 不明なサブコマンド '${subCommand}'。使用方法: ${SKILLS_USAGE}`,
       });
     },
   },

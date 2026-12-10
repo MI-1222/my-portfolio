@@ -8,6 +8,7 @@ import { allCommands, computeCompletion, executeCommand } from './registry';
 import { createTestContext } from './terminalTestContext';
 import { collectAliases } from './commandResolver';
 import { projects } from '../../../../data/projects';
+import { skills } from '../../../../data/skills';
 
 /** コマンド名とエイリアスを、すべて小文字にして並べる。 */
 function allTokens(): string[] {
@@ -208,6 +209,15 @@ describe('computeCompletion (実物の allCommands)', () => {
     const aliases = collectAliases(allCommands).map((entry) => entry.alias);
     assert.ok(aliases.length > 1);
     assert.deepEqual(computeCompletion('alias ').candidates, aliases);
+  });
+
+  it('skills の候補はサブコマンドで、show の後はスキルの名前である。', () => {
+    assert.deepEqual(computeCompletion('skills ').candidates, ['show', 'grep']);
+    assert.deepEqual(
+      computeCompletion('skills show ').candidates,
+      skills.map((skill) => skill.name),
+    );
+    assert.deepEqual(computeCompletion('skills grep ').candidates, []);
   });
 
   it('history の件数は、-n の後の 3 単語目で補完する。', () => {

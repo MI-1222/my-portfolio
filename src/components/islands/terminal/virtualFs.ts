@@ -1,5 +1,7 @@
 import type { VirtualFile } from './types';
 import { profile } from '../../../data/profile';
+import { skills } from '../../../data/skills';
+import { formatSkillsSummary } from './skillDocuments';
 
 /** 仮想ファイルシステムに格納される静的ファイル一覧。 */
 export const VIRTUAL_FILES: Record<string, VirtualFile> = {
@@ -17,23 +19,8 @@ export const VIRTUAL_FILES: Record<string, VirtualFile> = {
   },
   'skills.txt': {
     name: 'skills.txt',
-    description: '主要技術スタックと専門領域一覧。',
-    content: `=====================================================
-MI-1222 Technical Matrix
-=====================================================
-
-[Systems & Core]
-- Rust: CLI Tools, CST/AST Parsers, Wasm
-- Go: Cloud Run, API Servers, Concurrent Processing
-
-[Web & Cloud Platform]
-- Cloudflare: Workers, D1, R2, Pages (Edge-native SSG/SSR)
-- ${profile.astroVersion}: Content-driven Architecture, Zero-JS by default
-- TypeScript & Tailwind CSS v4: Strict Type Safety & Token Design
-
-[Engineering Standards]
-- Clean Architecture, Zero-copy Deserialization, AST/CST Manipulation
-`,
+    description: '技術のスキル (名前と、いつ使うか) の一覧。',
+    content: formatSkillsSummary(skills, profile.credentials),
   },
   'contact.txt': {
     name: 'contact.txt',

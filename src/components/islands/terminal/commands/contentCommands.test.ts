@@ -8,6 +8,12 @@ import { executeCommand } from './registry';
 import { projects } from '../../../../data/projects';
 import { timelineCommits } from '../../../../data/history';
 import { profile } from '../../../../data/profile';
+import { skills } from '../../../../data/skills';
+import {
+  formatSkillDocument,
+  formatSkillsSummary,
+  searchSkills,
+} from '../skillDocuments';
 import {
   clickButton,
   createTestContext,
@@ -264,13 +270,176 @@ describe('history', () => {
 });
 
 describe('skills', () => {
-  it('技術の一覧を 1 行で出す。', async () => {
+  /** skills.txt の本文と同じ形式の、一覧の文字列。 */
+  const summary = formatSkillsSummary(skills, profile.credentials);
+
+  it('引数が無ければ、すべてのスキルの名前と説明、資格を 1 行で出す。', async () => {
     const { lines } = await run('skills');
     assert.equal(lines.length, 1);
     assert.equal(lines[0].type, 'output');
-    assert.ok(lines[0].text.includes(profile.astroVersion));
+    const text = lines[0].text;
+    for (const skill of skills) {
+      assert.ok(text.includes(skill.name), skill.name);
+      assert.ok(text.includes(skill.description), skill.description);
+    }
     for (const credential of profile.credentials) {
-      assert.ok(lines[0].text.includes(credential), credential);
+      assert.ok(text.includes(credential), credential);
+    }
+  });
+
+  it('cat skills.txt は、skills と同じデータから作った一覧を出す。', async () => {
+    const { lines } = await run('cat skills.txt');
+    assert.equal(lines.length, 1);
+    assert.equal(lines[0].text, summary);
+    assert.ok(
+      summary.startsWith('# Skills\n\nrust-systems\n  Rust で'),
+      summary,
+    );
+  });
+
+  it('根拠の無い技術を、一覧にも SKILL.md にも載せない。', async () => {
+    const outputs = [summary, (await run('skills')).lines[0].text];
+    for (const skill of skills) {
+      outputs.push((await run(`skills show ${skill.name}`)).lines[0].text);
+    }
+    for (const word of [
+      'Terraform',
+      'D1',
+      'Cloudflare Pages',
+      'Clean Architecture',
+      'Zero-copy Deserialization',
+      'Concurrent Processing',
+    ]) {
+      for (const output of outputs) {
+        assert.ok(!output.includes(word), word);
+      }
+    }
+  });
+
+  it('show <name> で、SKILL.md の形式の文書を出す。名前の大文字と小文字は区別しない。', async () => {
+    const skill = skills[0];
+    for (const name of [skill.name, skill.name.toUpperCase()]) {
+      const { lines } = await run(`skills show ${name}`);
+      assert.equal(lines.length, 1, name);
+      assert.equal(lines[0].type, 'output', name);
+      assert.equal(lines[0].text, formatSkillDocument(skill, projects), name);
+    }
+  });
+
+  it('show の文書は、実データの名前・説明・制作物の副題を SKILL.md の形で並べる。', async () => {
+    const { lines } = await run('skills show go-cloud-run');
+    const texSubtitle = projects.find(
+      (project) => project.id === 'tex-tikz-server',
+    )?.subtitle;
+    assert.ok(texSubtitle);
+    assert.ok(
+      lines[0].text.startsWith(
+        '---\nname: go-cloud-run\ndescription: Go で API サーバーを書き、Docker で GCP Cloud Run に載せるとき\n---\n\n# go-cloud-run\n',
+      ),
+      lines[0].text,
+    );
+    assert.ok(
+      lines[0].text.includes(`\n- tex-tikz-server: ${texSubtitle}\n`),
+      lines[0].text,
+    );
+  });
+
+  it('show の名前が無い、多い、見つからないときはエラーにする。', async () => {
+    const cases = [
+      { input: 'skills show', pattern: /使用方法: skills show <name>/ },
+      {
+        input: `skills show ${skills[0].name} ${skills[1].name}`,
+        pattern: /1 つだけ/,
+      },
+      { input: 'skills show nosuch', pattern: /'nosuch' が見つかりません/ },
+      { input: 'skills show constructor', pattern: /'constructor'/ },
+    ];
+    for (const { input, pattern } of cases) {
+      const { lines } = await run(input);
+      assert.equal(lines.length, 1, input);
+      assert.equal(lines[0].type, 'error', input);
+      assert.match(lines[0].text, pattern, input);
+    }
+  });
+
+  it('grep <語> で、名前、説明、関連する制作物の id に語を含むスキルだけを出す。', async () => {
+    const cases = [
+      { query: 'wasm', expected: ['webassembly'] },
+      { query: 'Cloud Run', expected: ['go-cloud-run'] },
+      { query: 'sokuto', expected: ['rust-systems'] },
+      {
+        query: 'my-portfolio',
+        expected: ['cloudflare-edge', 'astro-frontend'],
+      },
+      { query: 'lean', expected: ['formal-verification'] },
+    ];
+    for (const { query, expected } of cases) {
+      assert.deepEqual(
+        searchSkills(query, skills).map((skill) => skill.name),
+        expected,
+        query,
+      );
+      const { lines } = await run(`skills grep "${query}"`);
+      assert.equal(lines.length, 1, query);
+      assert.equal(lines[0].type, 'output', query);
+      const shown = findElements(
+        lines[0].raw.node,
+        (_type, props) => 'data-skill' in props,
+      ).map((props) => props['data-skill']);
+      assert.deepEqual(shown, expected, query);
+    }
+  });
+
+  it('grep の結果には関連する制作物の id を添え、制作物で一致した理由が分かる。', async () => {
+    const { lines } = await run('skills grep sokuto');
+    const rustSystems = skills.find((skill) => skill.name === 'rust-systems');
+    assert.ok(rustSystems);
+    assert.ok(
+      lines[0].text.includes(`関連: ${rustSystems.projectIds.join(', ')}`),
+      lines[0].text,
+    );
+    assert.ok(!(await run('skills')).lines[0].text.includes('関連:'));
+  });
+
+  it('grep で一致するスキルが無ければ、その旨を出す。', async () => {
+    const { lines } = await run('skills grep nosuch');
+    assert.equal(lines.length, 1);
+    assert.equal(lines[0].type, 'output');
+    assert.match(lines[0].text, /'nosuch' に一致するスキルはありません/);
+  });
+
+  it('grep の語が無い、多いときはエラーにする。', async () => {
+    const cases = [
+      { input: 'skills grep', pattern: /使用方法: skills grep <語>/ },
+      { input: 'skills grep rust wasm', pattern: /1 つだけ.*引用符/ },
+      { input: 'skills grep ""', pattern: /使用方法: skills grep <語>/ },
+      { input: "skills grep '   '", pattern: /使用方法: skills grep <語>/ },
+    ];
+    for (const { input, pattern } of cases) {
+      const { lines } = await run(input);
+      assert.equal(lines.length, 1, input);
+      assert.equal(lines[0].type, 'error', input);
+      assert.match(lines[0].text, pattern, input);
+    }
+  });
+
+  it('サブコマンドの大文字と小文字は区別しない。', async () => {
+    const shown = await run(`skills SHOW ${skills[0].name}`);
+    assert.equal(shown.lines[0].text, formatSkillDocument(skills[0], projects));
+    const searched = await run('skills Grep nosuch');
+    assert.match(searched.lines[0].text, /一致するスキルはありません/);
+  });
+
+  it('不明なサブコマンドはエラーにし、使い方を示す。', async () => {
+    for (const input of ['skills list', 'skills --all', 'skills rust']) {
+      const { lines } = await run(input);
+      assert.equal(lines.length, 1, input);
+      assert.equal(lines[0].type, 'error', input);
+      assert.match(
+        lines[0].text,
+        /使用方法: skills \[show <name> \| grep <語>\]/,
+        input,
+      );
     }
   });
 });
