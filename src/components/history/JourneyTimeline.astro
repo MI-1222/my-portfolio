@@ -559,6 +559,9 @@ const branchAccentStyles: Record<string, { badge: string }> = {
     if (targets.length === 0) return;
 
     for (const target of targets) {
+      // 一覧を取った後の await の間に、別の呼び出しが描き始めた要素を飛ばす。
+      if (target.hasAttribute('data-rendered')) continue;
+
       const code = target.dataset.mermaid;
       if (!code) continue;
 
@@ -590,12 +593,24 @@ const branchAccentStyles: Record<string, { badge: string }> = {
     }
   };
 
-  // 初期状態で開いている details 内の描画を実行。
-  document.querySelectorAll('details[open]').forEach((details) => {
-    renderMermaidInContainer(details);
-  });
+  /**
+   * 開いている details 内の未描画の Mermaid を描画する。
+   *
+   * モジュールのスクリプトは 1 回しか実行されないため、ClientRouter で
+   * 戻ったときにも描画するよう `astro:page-load` からも呼ぶ。
+   * 多重描画は `renderMermaidInContainer` の `data-rendered` で防ぐ。
+   */
+  const renderOpenDetails = () => {
+    document.querySelectorAll('details[open]').forEach((details) => {
+      renderMermaidInContainer(details);
+    });
+  };
+
+  renderOpenDetails();
+  document.addEventListener('astro:page-load', renderOpenDetails);
 
   // details が開かれたときのイベントリスナーを設定。
+  // document に付くため遷移後も残り、モジュールの実行と同じく 1 回だけ登録する。
   document.addEventListener(
     'toggle',
     (event) => {
