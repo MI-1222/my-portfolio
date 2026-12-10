@@ -6,6 +6,11 @@
  * 拡大表示モーダル、および生コードコピートグル機能を提供する。
  */
 
+import { lockScroll, unlockScroll } from '../../scripts/overlay';
+
+/** スクロールのロックで使う、拡大モーダルの ID。 */
+const MODAL_SCROLL_LOCK_OWNER = 'mermaid-modal';
+
 /** 同一Mermaidコードの再パースを抑止するメモリ内SVGキャッシュ。 */
 const svgCache = new Map<string, string>();
 
@@ -114,9 +119,7 @@ export function openMermaidModal(
     existingModal.remove();
   }
 
-  /** モーダル表示前のbodyのoverflowスタイル。 */
-  const originalBodyOverflow = document.body.style.overflow;
-  document.body.style.overflow = 'hidden';
+  lockScroll(MODAL_SCROLL_LOCK_OWNER);
 
   /** モーダル外枠オーバーレイ要素。 */
   const modalOverlay = document.createElement('div');
@@ -160,7 +163,7 @@ export function openMermaidModal(
 
   /** モーダルおよびイベントリスナーを破棄するクリーンアップ関数。 */
   const cleanup = () => {
-    document.body.style.overflow = originalBodyOverflow;
+    unlockScroll(MODAL_SCROLL_LOCK_OWNER);
     modalOverlay.remove();
     document.removeEventListener('keydown', handleKeyDown);
   };

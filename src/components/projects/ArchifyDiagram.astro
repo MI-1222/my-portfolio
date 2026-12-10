@@ -171,6 +171,18 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
 </style>
 
 <script>
+  import { lockScroll, unlockScroll } from '../../scripts/overlay';
+
+  /**
+   * 全画面表示のスクロールのロックの ID を返す。図ごとに別の ID にする。
+   *
+   * @param containerId 図のコンテナの `id`。
+   * @returns ロックの ID。
+   */
+  function getScrollLockOwner(containerId: string): string {
+    return `archify-fullscreen:${containerId}`;
+  }
+
   /** 全画面表示切り替えロジックを設定する。 */
   function setupArchifyFullscreen(): void {
     const buttons = document.querySelectorAll<HTMLButtonElement>(
@@ -198,12 +210,12 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
         const btnText = btn.querySelector('.btn-text');
 
         if (isFullscreen) {
-          document.body.style.overflow = 'hidden';
+          lockScroll(getScrollLockOwner(targetId));
           if (btnText) {
             btnText.textContent = 'Collapse';
           }
         } else {
-          document.body.style.overflow = '';
+          unlockScroll(getScrollLockOwner(targetId));
           if (btnText) {
             btnText.textContent = 'Expand';
           }
@@ -227,7 +239,7 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
         );
         if (activeContainer) {
           activeContainer.classList.remove('is-fullscreen');
-          document.body.style.overflow = '';
+          unlockScroll(getScrollLockOwner(activeContainer.id));
           const activeBtn = activeContainer.querySelector(
             '.archify-fullscreen-btn .btn-text',
           );

@@ -123,7 +123,7 @@ export default function TerminalModal(): JSX.Element | null {
         <div
           role="log"
           aria-live="polite"
-          class="flex-1 space-y-1.5 overflow-y-auto scroll-smooth p-3 sm:p-4"
+          class="flex-1 space-y-1.5 overflow-y-auto overscroll-contain scroll-smooth p-3 sm:p-4"
           onClick={handleContainerClick}
         >
           {lines.map((line) => {

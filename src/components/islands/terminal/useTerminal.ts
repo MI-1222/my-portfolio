@@ -1,10 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'preact/hooks';
 import type { TargetedKeyboardEvent } from 'preact';
 import { navigate } from 'astro:transitions/client';
 import type { TerminalLine, CommandContext, NavigateOptions } from './types';
 import { executeCommand, computeCompletion } from './commands/registry';
 import { playClickSound, playKeySound } from '../../../scripts/motion/soundFX';
+import { lockScroll, unlockScroll } from '../../../scripts/overlay';
 import { setTheme } from '../../../scripts/theme';
+
+/** スクロールのロックで使う、ターミナルの ID。 */
+const SCROLL_LOCK_OWNER = 'terminal';
 
 /** ログバッファの最大保持行数。 */
 const MAX_LOG_LINES = 200;
@@ -211,7 +221,6 @@ export function useTerminal() {
     /** ページ遷移前のクローズ処理を行う。 */
     const handleBeforeSwap = (): void => {
       closeTerminal();
-      document.body.style.overflow = '';
     };
 
     window.addEventListener('open-terminal', handleOpenEvent);
@@ -224,7 +233,6 @@ export function useTerminal() {
       window.removeEventListener('close-terminal', handleCloseEvent);
       window.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('astro:before-swap', handleBeforeSwap);
-      document.body.style.overflow = '';
     };
   }, [isOpen, openTerminal, closeTerminal]);
 
@@ -235,15 +243,17 @@ export function useTerminal() {
     }
   }, [lines, isOpen]);
 
-  /** モーダル表示中の背面スクロール固定制御。 */
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
+  /**
+   * 開いている間だけ背景のスクロールをロックする。
+   * `useEffect` は描画の後に走り、最初のフレームだけスクロールバーが残ってモーダルが横にずれるため、描画の前に走る `useLayoutEffect` を使う。
+   */
+  useLayoutEffect(() => {
+    if (!isOpen) {
+      return;
     }
+    lockScroll(SCROLL_LOCK_OWNER);
     return () => {
-      document.body.style.overflow = '';
+      unlockScroll(SCROLL_LOCK_OWNER);
     };
   }, [isOpen]);
 

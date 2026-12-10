@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -8,6 +9,10 @@ import {
 import type { JSX, TargetedKeyboardEvent, TargetedMouseEvent } from 'preact';
 import { buildCommandItems, type CommandItem } from './commandItems';
 import { playClickSound, playKeySound } from '../../../scripts/motion/soundFX';
+import { lockScroll, unlockScroll } from '../../../scripts/overlay';
+
+/** スクロールのロックで使う、パレットの ID。 */
+const SCROLL_LOCK_OWNER = 'command-palette';
 
 /**
  * アイテムと検索語の一致判定を行う。
@@ -129,7 +134,6 @@ export default function CommandPalette(): JSX.Element | null {
     setIsOpen(false);
     setQuery('');
     setSelectedIndex(0);
-    document.body.style.overflow = '';
   }, []);
 
   /** パレットを開く。 */
@@ -138,7 +142,6 @@ export default function CommandPalette(): JSX.Element | null {
     playClickSound();
     setIsOpen(true);
     setSelectedIndex(0);
-    document.body.style.overflow = 'hidden';
     setTimeout(() => {
       inputRef.current?.focus();
     }, 50);
@@ -165,16 +168,13 @@ export default function CommandPalette(): JSX.Element | null {
 
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        setIsOpen((prev) => {
-          if (prev) {
-            document.body.style.overflow = '';
-            return false;
-          }
-          window.dispatchEvent(new CustomEvent('close-terminal'));
-          document.body.style.overflow = 'hidden';
-          setTimeout(() => inputRef.current?.focus(), 50);
-          return true;
-        });
+        if (isOpen) {
+          setIsOpen(false);
+          return;
+        }
+        window.dispatchEvent(new CustomEvent('close-terminal'));
+        setIsOpen(true);
+        setTimeout(() => inputRef.current?.focus(), 50);
       }
     };
 
@@ -205,9 +205,22 @@ export default function CommandPalette(): JSX.Element | null {
       window.removeEventListener('close-cmdk', handleCustomClose);
       window.removeEventListener('open-terminal', handleCustomClose);
       document.removeEventListener('astro:before-swap', handleBeforeSwap);
-      document.body.style.overflow = '';
     };
   }, [closePalette, openPalette, isOpen]);
+
+  /**
+   * 開いている間だけ背景のスクロールをロックする。
+   * `useEffect` は描画の後に走り、最初のフレームだけスクロールバーが残ってパネルが横にずれるため、描画の前に走る `useLayoutEffect` を使う。
+   */
+  useLayoutEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+    lockScroll(SCROLL_LOCK_OWNER);
+    return () => {
+      unlockScroll(SCROLL_LOCK_OWNER);
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (selectedItemRef.current) {
@@ -348,7 +361,7 @@ export default function CommandPalette(): JSX.Element | null {
           <div
             id="cmdk-list"
             role="listbox"
-            class="flex-1 divide-y divide-border-subtle/40 overflow-y-auto border-b border-border-subtle md:border-r md:border-b-0"
+            class="flex-1 divide-y divide-border-subtle/40 overflow-y-auto overscroll-contain border-b border-border-subtle md:border-r md:border-b-0"
           >
             {filteredItems.length === 0 ? (
               <div class="flex h-48 flex-col items-center justify-center gap-2 text-center text-text-muted">
@@ -405,7 +418,7 @@ export default function CommandPalette(): JSX.Element | null {
             )}
           </div>
 
-          <div class="hidden w-2/5 flex-col overflow-y-auto bg-surface/40 p-4 font-mono md:flex">
+          <div class="hidden w-2/5 flex-col overflow-y-auto overscroll-contain bg-surface/40 p-4 font-mono md:flex">
             <div class="mb-3 flex items-center justify-between border-b border-border-subtle pb-2 text-[10px] text-text-muted">
               <span>INSPECTOR // PREVIEW</span>
               {selectedItem && (
