@@ -298,7 +298,7 @@ export const timelineCommits: TimelineCommitItem[] = [
     activeLanes: [0, 1, 2],
     forkFromLane: 0,
     graphType: 'fork',
-    isDefaultOpen: true,
+    isDefaultOpen: false,
   },
   {
     hash: 'bf0ecbeb',
