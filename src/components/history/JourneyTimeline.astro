@@ -617,6 +617,15 @@ const branchAccentStyles: Record<string, { badge: string }> = {
   };
 
   /**
+   * 行の高さが変わったことを、`window` の `layout-change` で演出のモジュールに伝える。
+   *
+   * 受け取った側は `ScrollTrigger.refresh()` で、下の行の演出の開始位置を計算し直す。
+   */
+  const notifyLayoutChange = () => {
+    window.dispatchEvent(new CustomEvent('layout-change'));
+  };
+
+  /**
    * 指定コンテナ内の未描画Mermaid要素を描画する。
    *
    * @param container 親要素。
@@ -662,6 +671,8 @@ const branchAccentStyles: Record<string, { badge: string }> = {
           placeholder.remove();
         }
       }
+      // 図か構文エラーの表示に置き換わり、行の高さが変わったことを伝える。
+      notifyLayoutChange();
     }
   };
 
@@ -681,13 +692,15 @@ const branchAccentStyles: Record<string, { badge: string }> = {
   renderOpenDetails();
   document.addEventListener('astro:page-load', renderOpenDetails);
 
-  // details が開かれたときのイベントリスナーを設定。
+  // details の開閉のイベントリスナーを設定。開閉で行の高さが変わったことを伝え、開いたときは図を描く。
   // document に付くため遷移後も残り、モジュールの実行と同じく 1 回だけ登録する。
   document.addEventListener(
     'toggle',
     (event) => {
       const target = event.target as HTMLDetailsElement;
-      if (target && target.tagName === 'DETAILS' && target.open) {
+      if (!target || target.tagName !== 'DETAILS') return;
+      notifyLayoutChange();
+      if (target.open) {
         renderMermaidInContainer(target);
       }
     },
