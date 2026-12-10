@@ -80,6 +80,7 @@ function findCurlTarget(args: readonly string[]): string | undefined {
 export const easterEggCommands: CommandDefinition[] = [
   {
     name: 'neofetch',
+    summary: 'システム情報とASCIIロゴ',
     aliases: ['sysinfo'],
     description: 'システム情報とASCIIアートロゴを表示する。',
     usage: 'neofetch',
@@ -101,6 +102,7 @@ export const easterEggCommands: CommandDefinition[] = [
   },
   {
     name: 'sokuto',
+    summary: '推論ベンチマークのシミュレート',
     description:
       'sokuto 非自己回帰型判断推論エンジンのベンチマークをシミュレートする。',
     usage: 'sokuto [--bench]',
@@ -174,6 +176,7 @@ export const easterEggCommands: CommandDefinition[] = [
   },
   {
     name: 'lean',
+    summary: 'Lean 4 形式証明の検証ログ',
     description: 'Lean 4 / Mathlib 定理証明エンジンの検証サイクルを実行する。',
     usage: 'lean',
     handler: async (_args: string[], context: CommandContext) => {
@@ -227,6 +230,7 @@ export const easterEggCommands: CommandDefinition[] = [
   },
   {
     name: 'curl',
+    hidden: true,
     description: '指定されたURLまたはリソースの内容を取得する。',
     usage: 'curl [-sL] <url|resume>',
     subCommands: ['resume', '/api/resume'],
@@ -274,6 +278,7 @@ export const easterEggCommands: CommandDefinition[] = [
   },
   {
     name: 'sudo',
+    hidden: true,
     description: 'スーパーユーザー権限でコマンドを実行する。',
     usage: 'sudo <command>',
     handler: (args: string[], context: CommandContext) => {
@@ -285,6 +290,7 @@ export const easterEggCommands: CommandDefinition[] = [
   },
   {
     name: 'matrix',
+    hidden: true,
     description: 'マトリックス・デジタルレインをターミナル内に走らせる。',
     usage: 'matrix',
     handler: async (_args: string[], context: CommandContext) => {
@@ -318,6 +324,7 @@ export const easterEggCommands: CommandDefinition[] = [
   },
   {
     name: 'rm',
+    hidden: true,
     description: 'ファイルやディレクトリを削除する。',
     usage: 'rm [-rf] <path>',
     handler: (args: string[], context: CommandContext) => {

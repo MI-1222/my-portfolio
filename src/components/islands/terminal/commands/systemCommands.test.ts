@@ -59,6 +59,33 @@ describe('help', () => {
     }
   });
 
+  it('一覧は、隠しコマンドを除いた定義から作り、エイリアスと一覧用の説明を添える。', async () => {
+    const record = await run('help');
+    const rows = findElements(
+      record.lines[0].raw.node,
+      (type, props) => type === 'div' && props['data-command'] !== undefined,
+    ).map((props) => vnodeText(props.children));
+    const visible = allCommands.filter((command) => !command.hidden);
+    assert.equal(rows.length, visible.length);
+    visible.forEach((command, index) => {
+      const label = command.aliases?.length
+        ? `${command.name} (${command.aliases.join(', ')})`
+        : command.name;
+      assert.ok(command.summary, `${command.name} に一覧用の説明が無い。`);
+      assert.equal(rows[index], `${label}${command.summary}`, command.name);
+    });
+  });
+
+  it('一覧に載せない隠しコマンドは、curl、sudo、matrix、rm、echo、pwd である。', () => {
+    assert.deepEqual(
+      allCommands
+        .filter((command) => command.hidden)
+        .map((command) => command.name)
+        .sort(),
+      ['curl', 'echo', 'matrix', 'pwd', 'rm', 'sudo'],
+    );
+  });
+
   it('コマンド名を渡すと、名前、説明、使い方を出す。', async () => {
     const record = await run('help cat');
     const cat = allCommands.find((command) => command.name === 'cat');

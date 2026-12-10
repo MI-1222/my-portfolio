@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { CommandDefinition } from '../types';
 import {
+  attachAliasCompletion,
   collectAliases,
   computeCompletionForCommands,
   findCommand,
@@ -182,6 +183,32 @@ describe('collectAliases', () => {
 
   it('コマンドが空配列なら空配列を返す', () => {
     assert.deepEqual(collectAliases([]), []);
+  });
+});
+
+describe('attachAliasCompletion', () => {
+  const aliasCommand: CommandDefinition = {
+    name: 'alias',
+    description: 'エイリアスを表示する。',
+    subCommands: ['stale'],
+    handler: noopHandler,
+  };
+
+  it('alias の補完候補を、ほかの定義のエイリアスから作り直す。', () => {
+    const result = attachAliasCompletion([aliasCommand, ...SAMPLE_COMMANDS]);
+    assert.deepEqual(result[0].subCommands, ['sysinfo', 'fv']);
+  });
+
+  it('alias 以外の定義は、同じオブジェクトのまま返す。', () => {
+    const result = attachAliasCompletion([aliasCommand, ...SAMPLE_COMMANDS]);
+    SAMPLE_COMMANDS.forEach((command, index) => {
+      assert.equal(result[index + 1], command);
+    });
+  });
+
+  it('元の alias の定義は書き換えない。', () => {
+    attachAliasCompletion([aliasCommand, ...SAMPLE_COMMANDS]);
+    assert.deepEqual(aliasCommand.subCommands, ['stale']);
   });
 });
 

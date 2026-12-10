@@ -14,6 +14,7 @@ const categoryIds = categories
 export const contentCommands: CommandDefinition[] = [
   {
     name: 'whoami',
+    summary: '制作者のプロフィール要約',
     description: '制作者のプロフィールとエンジニアリング思想を表示する。',
     usage: 'whoami',
     handler: (_args: string[], context: CommandContext) => {
@@ -57,15 +58,12 @@ export const contentCommands: CommandDefinition[] = [
   },
   {
     name: 'projects',
+    summary: '制作物一覧・詳細の探査',
     description: '制作物の一覧または指定作品の詳細を表示する。',
     usage: `projects [--category=<${['all', ...categoryIds].join('|')}>] [project-id]`,
     subCommands: [
       ...['all', ...categoryIds].map((id) => `--category=${id}`),
-      'sokuto',
-      'fidelogic-vault',
-      'lean4-skills',
-      'patto-md',
-      'beamer-canvas',
+      ...projects.map((project) => project.id),
     ],
     handler: (args: string[], context: CommandContext) => {
       // 不明なオプションと不明なカテゴリは、id の指定より先に弾く。
@@ -262,6 +260,7 @@ export const contentCommands: CommandDefinition[] = [
   },
   {
     name: 'history',
+    summary: 'Git風タイムラインコミットログ',
     description: 'Git風タイムラインの直近コミットログを表示する。',
     usage: 'history [-n <count>]',
     subCommands: ['-n'],
@@ -338,6 +337,7 @@ export const contentCommands: CommandDefinition[] = [
   },
   {
     name: 'skills',
+    summary: '言語・技術スタック一覧',
     description: '習得技術スタックと専門領域を一覧表示する。',
     usage: 'skills',
     handler: (_args: string[], context: CommandContext) => {

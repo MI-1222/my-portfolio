@@ -6,6 +6,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { allCommands, computeCompletion, executeCommand } from './registry';
 import { createTestContext } from './terminalTestContext';
+import { collectAliases } from './commandResolver';
+import { projects } from '../../../../data/projects';
 
 /** コマンド名とエイリアスを、すべて小文字にして並べる。 */
 function allTokens(): string[] {
@@ -19,6 +21,12 @@ function allTokens(): string[] {
 describe('allCommands の定義', () => {
   it('1 件以上のコマンドを持つ。', () => {
     assert.ok(allCommands.length > 0);
+  });
+
+  it('隠しコマンド以外は、help の一覧に添える説明 (summary) を持つ。', () => {
+    for (const command of allCommands.filter((command) => !command.hidden)) {
+      assert.ok(command.summary?.trim(), command.name);
+    }
   });
 
   it('コマンド名とエイリアスは、互いに重複しない (大文字小文字を区別しない)。', () => {
@@ -186,6 +194,20 @@ describe('computeCompletion (実物の allCommands)', () => {
     ]) {
       assert.deepEqual(computeCompletion(input), { candidates: [] }, input);
     }
+  });
+
+  it('projects の候補は、カテゴリの指定と、制作物の id の過不足ない一覧である。', () => {
+    const { candidates } = computeCompletion('projects ');
+    assert.deepEqual(
+      candidates.filter((candidate) => !candidate.startsWith('--category=')),
+      projects.map((project) => project.id),
+    );
+  });
+
+  it('alias の候補は、登録されたエイリアスと一致する。', () => {
+    const aliases = collectAliases(allCommands).map((entry) => entry.alias);
+    assert.ok(aliases.length > 1);
+    assert.deepEqual(computeCompletion('alias ').candidates, aliases);
   });
 
   it('history の件数は、-n の後の 3 単語目で補完する。', () => {

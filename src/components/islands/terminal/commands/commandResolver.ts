@@ -135,6 +135,22 @@ export function collectAliases(
 }
 
 /**
+ * `alias` コマンドの補完候補を、定義一覧に登録されたエイリアスから作り直す。
+ * 候補を手書きにすると、エイリアスを増やしたときに古いまま残るため。
+ *
+ * @param commands コマンド定義一覧。
+ * @returns `alias` の定義だけを、候補を差し替えた新しいオブジェクトにした一覧。ほかの定義は同じオブジェクトのまま。
+ */
+export function attachAliasCompletion(
+  commands: readonly CommandDefinition[],
+): CommandDefinition[] {
+  const aliases = collectAliases(commands).map((entry) => entry.alias);
+  return commands.map((command) =>
+    command.name === 'alias' ? { ...command, subCommands: aliases } : command,
+  );
+}
+
+/**
  * コマンド名とエイリアス名の重複なし候補リストを構築する。
  *
  * @param commands コマンド定義一覧。

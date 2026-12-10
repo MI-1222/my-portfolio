@@ -6,6 +6,7 @@ import { vaultCommands } from './vaultCommands';
 import { easterEggCommands } from './easterEggCommands';
 import { isCommandCancelled } from '../commandWait';
 import {
+  attachAliasCompletion,
   computeCompletionForCommands,
   findCommand,
   tokenizeInput,
@@ -15,16 +16,21 @@ import {
 export { tokenizeInput, findCommand, collectAliases } from './commandResolver';
 export type { CompletionResult, AliasEntry } from './commandResolver';
 
-/**
- * 登録されている全コマンド定義のマスターリスト。
- */
-export const allCommands: CommandDefinition[] = [
+/** 各モジュールで定義したコマンドを、登録の順に並べたもの。 */
+const definedCommands: readonly CommandDefinition[] = [
   ...systemCommands,
   ...contentCommands,
   ...fsCommands,
   ...vaultCommands,
   ...easterEggCommands,
 ];
+
+/**
+ * 登録されている全コマンド定義のマスターリスト。
+ * `alias` の補完候補は、手書きにせず、登録されたエイリアスから作る。
+ */
+export const allCommands: CommandDefinition[] =
+  attachAliasCompletion(definedCommands);
 
 /**
  * コマンドディスパッチャ。

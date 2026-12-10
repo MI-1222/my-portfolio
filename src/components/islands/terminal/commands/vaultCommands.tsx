@@ -502,6 +502,7 @@ function renderStatus(context: CommandContext): void {
 export const vaultCommands: CommandDefinition[] = [
   {
     name: 'fidelogic-vault',
+    summary: 'CI監査・4層境界・擬似Vault CLI',
     aliases: ['fv'],
     description:
       'fidelogic-vault の監査再生・保証範囲・擬似 Vault CLI 操作を実行する。',

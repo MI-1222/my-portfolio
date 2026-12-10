@@ -74,8 +74,12 @@ export interface CommandDefinition {
   name: string;
   /** エイリアス名一覧 (オプション)。 */
   aliases?: readonly string[];
-  /** コマンドの簡単な説明。 */
+  /** コマンドの簡単な説明。`help <command>` で表示する。 */
   description: string;
+  /** `help` の一覧に添える短い説明。隠しコマンド以外は必ず持つ。 */
+  summary?: string;
+  /** `help` の一覧に載せない隠しコマンドか。実行と補完はほかのコマンドと同じく行える。 */
+  hidden?: boolean;
   /** 使用方法の構文例。 */
   usage?: string;
   /** 引数やサブコマンドの補完候補一覧 (オプション)。 */
