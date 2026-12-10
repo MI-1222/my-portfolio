@@ -102,6 +102,32 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
   </div>
 </div>
 
+<style>
+  /**
+   * タブ内に書かれた MDX 本文の書式。
+   * 外枠が `not-prose` のため `.prose` の規則が当たらない。コードブロックと強調だけを記事本文と同じ見た目にする。
+   * 段落、リスト、インラインコード、リンクは preflight のままなので、タブ内ではユーティリティで書式を指定する。
+   */
+  /** コードブロック。Shiki がインラインで指定する背景色を上書きする。 */
+  .tab-panel :global(pre) {
+    background-color: var(--color-surface) !important;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 0.5rem;
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+  }
+  .tab-panel :global(pre code) {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+  /** 強調テキスト。 */
+  .tab-panel :global(strong) {
+    color: var(--color-text-primary);
+    font-weight: 600;
+  }
+</style>
+
 <script>
   /** タブ切り替えのクリックおよびキーボード操作を設定する。 */
   function setupInteractiveTabs(): void {

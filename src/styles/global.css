@@ -200,32 +200,43 @@
 /* 6. サイバー調タイポグラフィ (Prose) & Shiki 競合排除。                        */
 /* -------------------------------------------------------------------------- */
 
-/** 技術仕様書向けタイポグラフィの基底設定。 */
+/**
+ * 技術仕様書向けタイポグラフィの基底設定。
+ *
+ * 以下の `.prose` 派生ルールは、意図的にカスケードレイヤーの外に置く。
+ * typography プラグインの既定 (`@layer utilities` 内) を上書きするには、レイヤー外に置く必要があるためだ。
+ * レイヤー外の宣言は、詳細度によらず全レイヤーの宣言に勝つ。
+ * そのため、`.prose` 直下の要素に付けたユーティリティ (`list-none` など) は、これらのルールに負ける。
+ *
+ * 各ルールは typography プラグインと同じく `.not-prose` とその配下を除外する。
+ * `.not-prose` の中では競合する規則が無くなり、ユーティリティがそのまま効く。
+ * 記事にカスタム HTML を書くときは `.not-prose` で囲み、スタイルはユーティリティか部品側で指定する。
+ */
 .prose {
   color: var(--color-text-secondary);
   max-width: 100%;
 }
 
-.prose p {
+.prose p:not(:where(.not-prose, .not-prose *)) {
   color: var(--color-text-secondary);
   line-height: 1.8;
   margin-top: 1.25em;
   margin-bottom: 1.25em;
 }
 
-.prose strong {
+.prose strong:not(:where(.not-prose, .not-prose *)) {
   color: var(--color-text-primary);
   font-weight: 600;
 }
 
-.prose h1 {
+.prose h1:not(:where(.not-prose, .not-prose *)) {
   color: var(--color-text-primary);
   font-weight: 800;
   letter-spacing: -0.02em;
   scroll-margin-top: 6rem;
 }
 
-.prose h2 {
+.prose h2:not(:where(.not-prose, .not-prose *)) {
   color: var(--color-text-primary);
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -236,7 +247,7 @@
   padding-bottom: 0.5rem;
 }
 
-.prose h3 {
+.prose h3:not(:where(.not-prose, .not-prose *)) {
   color: var(--color-text-primary);
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -245,7 +256,7 @@
   scroll-margin-top: 6rem;
 }
 
-.prose h4 {
+.prose h4:not(:where(.not-prose, .not-prose *)) {
   color: var(--color-text-primary);
   font-weight: 600;
   margin-top: 1.5rem;
@@ -253,12 +264,12 @@
   scroll-margin-top: 6rem;
 }
 
-.prose :not(pre) > code::before,
-.prose :not(pre) > code::after {
+.prose :not(pre) > code:not(:where(.not-prose, .not-prose *))::before,
+.prose :not(pre) > code:not(:where(.not-prose, .not-prose *))::after {
   content: none !important;
 }
 
-.prose :not(pre) > code {
+.prose :not(pre) > code:not(:where(.not-prose, .not-prose *)) {
   font-family: var(--font-mono);
   font-size: 0.85em;
   font-weight: 500;
@@ -269,7 +280,7 @@
   border: 1px solid var(--color-border-subtle);
 }
 
-.prose pre {
+.prose pre:not(:where(.not-prose, .not-prose *)) {
   background-color: var(--color-surface) !important;
   border: 1px solid var(--color-border-subtle);
   border-radius: 0.5rem;
@@ -278,7 +289,7 @@
   margin: 1.5rem 0;
 }
 
-.prose pre code {
+.prose pre code:not(:where(.not-prose, .not-prose *)) {
   background-color: transparent !important;
   border: none !important;
   padding: 0 !important;
@@ -288,7 +299,7 @@
   font-family: var(--font-mono);
 }
 
-.prose blockquote {
+.prose blockquote:not(:where(.not-prose, .not-prose *)) {
   font-style: normal;
   font-weight: 400;
   color: var(--color-text-secondary);
@@ -299,12 +310,12 @@
   margin: 1.5rem 0;
 }
 
-.prose blockquote p:first-of-type::before,
-.prose blockquote p:last-of-type::after {
+.prose blockquote p:first-of-type:not(:where(.not-prose, .not-prose *))::before,
+.prose blockquote p:last-of-type:not(:where(.not-prose, .not-prose *))::after {
   content: none !important;
 }
 
-.prose a {
+.prose a:not(:where(.not-prose, .not-prose *)) {
   color: var(--color-accent-cyan);
   text-decoration: none;
   border-bottom: 1px solid
@@ -314,28 +325,28 @@
     color 0.15s ease;
 }
 
-.prose a:hover {
+.prose a:hover:not(:where(.not-prose, .not-prose *)) {
   border-bottom-color: var(--color-accent-cyan);
 }
 
-.prose ul {
+.prose ul:not(:where(.not-prose, .not-prose *)) {
   list-style-type: disc;
   padding-left: 1.5rem;
   margin: 1rem 0;
 }
 
-.prose ol {
+.prose ol:not(:where(.not-prose, .not-prose *)) {
   list-style-type: decimal;
   padding-left: 1.5rem;
   margin: 1rem 0;
 }
 
-.prose li {
+.prose li:not(:where(.not-prose, .not-prose *)) {
   margin: 0.375rem 0;
   line-height: 1.7;
 }
 
-.prose table {
+.prose table:not(:where(.not-prose, .not-prose *)) {
   width: 100%;
   border-collapse: collapse;
   border: 1px solid var(--color-border-subtle);
@@ -343,7 +354,7 @@
   margin: 1.5rem 0;
 }
 
-.prose th {
+.prose th:not(:where(.not-prose, .not-prose *)) {
   font-family: var(--font-mono);
   font-size: 0.75rem;
   text-transform: uppercase;
@@ -355,17 +366,17 @@
   text-align: left;
 }
 
-.prose td {
+.prose td:not(:where(.not-prose, .not-prose *)) {
   border: 1px solid var(--color-border-subtle);
   padding: 0.6rem 0.8rem;
   color: var(--color-text-secondary);
 }
 
-.prose tr:nth-child(even) td {
+.prose tr:nth-child(even) td:not(:where(.not-prose, .not-prose *)) {
   background-color: color-mix(in srgb, var(--color-surface) 50%, transparent);
 }
 
-.prose hr {
+.prose hr:not(:where(.not-prose, .not-prose *)) {
   border-color: var(--color-border-subtle);
   margin: 2.5rem 0;
 }
