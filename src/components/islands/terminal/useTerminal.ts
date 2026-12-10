@@ -8,9 +8,16 @@ import {
 import type { TargetedKeyboardEvent } from 'preact';
 import { navigate } from 'astro:transitions/client';
 import type { TerminalLine, CommandContext, NavigateOptions } from './types';
-import { executeCommand, computeCompletion } from './commands/registry';
+import {
+  allCommands,
+  computeCompletion,
+  executeCommand,
+} from './commands/registry';
 import { closeOverlay, openOverlay } from '../../../scripts/overlay';
-import { getScrollBehavior } from '../../../scripts/reducedMotion';
+import {
+  getScrollBehavior,
+  prefersReducedMotion,
+} from '../../../scripts/reducedMotion';
 import { getCurrentTheme, setTheme } from '../../../scripts/theme';
 import {
   appendHistory,
@@ -21,6 +28,7 @@ import {
 import { resolveGlobalShortcut, resolveInputKey } from './terminalKeys';
 import { createBusyAccessors } from './busyState';
 import { createCommandScheduler } from './commandWait';
+import { computeResponseDelayForInput, waitForResponse } from './responseDelay';
 
 /** オーバーレイの共通モジュールに登録する、ターミナルの ID。 */
 const OVERLAY_ID = 'terminal';
@@ -174,6 +182,14 @@ export function useTerminal() {
         wait: scheduler.wait,
       };
 
+      // 応答の前に短い間を置く。閉じて取り消された場合は実行しない。
+      const delayMs = computeResponseDelayForInput(trimmed, allCommands, {
+        reducedMotion: prefersReducedMotion(),
+        random: Math.random,
+      });
+      if (!(await waitForResponse(delayMs, context))) {
+        return;
+      }
       await executeCommand(trimmed, context);
     },
     [addLine, addLines, clearLines, closeTerminal, navigateTo, scheduler],

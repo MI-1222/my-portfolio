@@ -134,6 +134,7 @@ export const systemCommands: CommandDefinition[] = [
   },
   {
     name: 'clear',
+    instant: true,
     summary: '画面ログの消去 (Ctrl+L)',
     description: 'ターミナルのログ出力をすべて消去する。',
     usage: 'clear',
@@ -143,6 +144,7 @@ export const systemCommands: CommandDefinition[] = [
   },
   {
     name: 'exit',
+    instant: true,
     summary: 'ターミナルを終了 (Esc)',
     description: 'ターミナルモーダルを閉じる。',
     usage: 'exit',

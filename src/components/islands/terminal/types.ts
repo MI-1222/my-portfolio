@@ -80,6 +80,8 @@ export interface CommandDefinition {
   summary?: string;
   /** `help` の一覧に載せない隠しコマンドか。実行と補完はほかのコマンドと同じく行える。 */
   hidden?: boolean;
+  /** 応答の前の間 (`responseDelay.ts`) を置かずに実行するか。画面の消去や終了のように、待つと邪魔になるコマンドに付ける。 */
+  instant?: boolean;
   /** 使用方法の構文例。 */
   usage?: string;
   /** 引数やサブコマンドの補完候補一覧 (オプション)。 */
