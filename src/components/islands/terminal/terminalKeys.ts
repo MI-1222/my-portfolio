@@ -3,6 +3,8 @@
  * `useTerminal.ts` は、ここが返した判定に従って、状態の更新と既定の動作の抑止を行う。
  */
 
+import { isPaletteShortcut } from '../cmdk/paletteKeys';
+
 /** キーの判定に使う、`KeyboardEvent` の一部。 */
 export interface KeyLike {
   /** 押されたキーの文字 (`KeyboardEvent.key`)。 */
@@ -52,10 +54,10 @@ export function resolveGlobalShortcut(
   event: KeyLike,
   target: KeyTargetLike | null,
 ): GlobalShortcut | null {
-  const isCtrlOrMeta = event.ctrlKey || event.metaKey;
-  if (isCtrlOrMeta && event.key.toLowerCase() === 'k') {
+  if (isPaletteShortcut(event)) {
     return 'commandPalette';
   }
+  const isCtrlOrMeta = event.ctrlKey || event.metaKey;
 
   // 1. Ctrl / Cmd + ` (US 配列) または Ctrl / Cmd + @ (JIS 配列 / VS Code の標準)。
   //    JIS 配列の @ は、`code` では判定しない。`code` が同じ `BracketLeft` の US 配列の [ (Cmd+[ はブラウザの戻る) と区別できないため。

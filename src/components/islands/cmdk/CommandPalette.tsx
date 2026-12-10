@@ -7,104 +7,13 @@ import {
   useState,
 } from 'preact/hooks';
 import type { JSX, TargetedKeyboardEvent, TargetedMouseEvent } from 'preact';
-import { buildCommandItems, type CommandItem } from './commandItems';
+import { buildCommandItems } from './commandItems';
+import { filterItems } from './commandFilter';
+import { isPaletteShortcut, resolvePaletteKey } from './paletteKeys';
 import { closeOverlay, openOverlay } from '../../../scripts/overlay';
 
 /** オーバーレイの共通モジュールに登録する、パレットの ID。 */
 const OVERLAY_ID = 'command-palette';
-
-/**
- * アイテムと検索語の一致判定を行う。
- *
- * @param item 検査対象のコマンドアイテム。
- * @param query 小文字化済みの検索クエリ。
- * @returns 一致する場合は `true`。
- */
-function matchItem(item: CommandItem, query: string): boolean {
-  if (item.title.toLowerCase().includes(query)) {
-    return true;
-  }
-  if (item.subtitle?.toLowerCase().includes(query)) {
-    return true;
-  }
-  if (item.tags?.some((t) => t.toLowerCase().includes(query))) {
-    return true;
-  }
-  if (item.keywords?.some((k) => k.toLowerCase().includes(query))) {
-    return true;
-  }
-  return false;
-}
-
-/**
- * 検索クエリに基づきアイテムを絞り込み・スコアリングしてソートする。
- *
- * @param items 全アイテム一覧。
- * @param query 入力された検索クエリ。
- * @returns 絞り込まれたアイテム一覧。
- */
-function filterItems(items: CommandItem[], query: string): CommandItem[] {
-  const trimmed = query.trim().toLowerCase();
-  if (!trimmed) {
-    return items;
-  }
-
-  if (trimmed.startsWith('>')) {
-    const subQuery = trimmed.slice(1).trim();
-    const actionItems = items.filter((i) => i.category === 'actions');
-    if (!subQuery) {
-      return actionItems;
-    }
-    return actionItems.filter((i) => matchItem(i, subQuery));
-  }
-
-  if (trimmed.startsWith('#')) {
-    const subQuery = trimmed.slice(1).trim();
-    if (!subQuery) {
-      return items.filter((i) => Boolean(i.tags && i.tags.length > 0));
-    }
-    return items.filter((i) =>
-      i.tags?.some((t) => t.toLowerCase().includes(subQuery)),
-    );
-  }
-
-  if (trimmed.startsWith('/')) {
-    const subQuery = trimmed.slice(1).trim();
-    const navItems = items.filter((i) => i.category === 'navigation');
-    if (!subQuery) {
-      return navItems;
-    }
-    return navItems.filter((i) => matchItem(i, subQuery));
-  }
-
-  return items
-    .map((item) => {
-      let score = 0;
-      const titleLower = item.title.toLowerCase();
-      if (titleLower === trimmed) {
-        score += 100;
-      } else if (titleLower.startsWith(trimmed)) {
-        score += 60;
-      } else if (titleLower.includes(trimmed)) {
-        score += 30;
-      }
-
-      if (item.tags?.some((t) => t.toLowerCase().includes(trimmed))) {
-        score += 25;
-      }
-      if (item.keywords?.some((k) => k.toLowerCase().includes(trimmed))) {
-        score += 20;
-      }
-      if (item.subtitle?.toLowerCase().includes(trimmed)) {
-        score += 10;
-      }
-
-      return { item, score };
-    })
-    .filter(({ score }) => score > 0)
-    .sort((a, b) => b.score - a.score)
-    .map(({ item }) => item);
-}
 
 /**
  * サイト内統合 HUD コマンドパレット (`⌘K` / `Ctrl+K`) コンポーネント。
@@ -159,7 +68,7 @@ export default function CommandPalette(): JSX.Element | null {
   useEffect(() => {
     /** ショートカットキー (`⌘K` / `Ctrl+K`) の押下を検知する。Esc はオーバーレイの共通モジュールが扱う。 */
     const handleGlobalKeyDown = (event: KeyboardEvent): void => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      if (isPaletteShortcut(event)) {
         event.preventDefault();
         if (isOpen) {
           setIsOpen(false);
@@ -262,26 +171,22 @@ export default function CommandPalette(): JSX.Element | null {
   const handleInputKeyDown = (
     event: TargetedKeyboardEvent<HTMLInputElement>,
   ): void => {
-    if (!isOpen || filteredItems.length === 0) {
+    if (!isOpen) {
       return;
     }
-
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      setSelectedIndex((prev) => (prev + 1) % filteredItems.length);
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      setSelectedIndex(
-        (prev) => (prev - 1 + filteredItems.length) % filteredItems.length,
-      );
-    } else if (event.key === 'Enter') {
-      if (event.isComposing || event.keyCode === 229) {
-        return;
-      }
-      event.preventDefault();
-      if (selectedItem) {
-        selectedItem.action();
-      }
+    const resolved = resolvePaletteKey(
+      event,
+      filteredItems.length,
+      selectedIndex,
+    );
+    if (resolved === null) {
+      return;
+    }
+    event.preventDefault();
+    if (resolved.type === 'select') {
+      setSelectedIndex(resolved.index);
+    } else {
+      selectedItem?.action();
     }
   };
 
