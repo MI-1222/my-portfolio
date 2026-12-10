@@ -12,6 +12,13 @@ import { executeCommand, computeCompletion } from './commands/registry';
 import { closeOverlay, openOverlay } from '../../../scripts/overlay';
 import { getScrollBehavior } from '../../../scripts/reducedMotion';
 import { setTheme } from '../../../scripts/theme';
+import {
+  appendHistory,
+  INITIAL_HISTORY_CURSOR,
+  stepHistory,
+  type HistoryCursor,
+} from './inputHistory';
+import { resolveGlobalShortcut, resolveInputKey } from './terminalKeys';
 
 /** オーバーレイの共通モジュールに登録する、ターミナルの ID。 */
 const OVERLAY_ID = 'terminal';
@@ -27,9 +34,10 @@ export function useTerminal() {
   const [lines, setLines] = useState<TerminalLine[]>([]);
   const [input, setInput] = useState('');
   const [isBusy, setIsBusy] = useState(false);
-  const [history, setHistory] = useState<string[]>([]);
-  const [historyIndex, setHistoryIndex] = useState<number>(-1);
-  const tempInputRef = useRef<string>('');
+  const [history, setHistory] = useState<readonly string[]>([]);
+  const [historyCursor, setHistoryCursor] = useState<HistoryCursor>(
+    INITIAL_HISTORY_CURSOR,
+  );
   const inputRef = useRef<HTMLInputElement>(null);
   /** ダイアログの根の要素への参照。外側を `inert` にする基準である。 */
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -118,8 +126,8 @@ export function useTerminal() {
       addLine({ type: 'input', text: trimmed });
 
       // 履歴配列に追加する。
-      setHistory((prev) => [...prev, trimmed]);
-      setHistoryIndex(-1);
+      setHistory((prev) => appendHistory(prev, trimmed));
+      setHistoryCursor(INITIAL_HISTORY_CURSOR);
       setInput('');
 
       const context: CommandContext = {
@@ -165,44 +173,23 @@ export function useTerminal() {
       closeTerminal();
     };
 
-    /** 開閉のショートカットを検知する。Esc はオーバーレイの共通モジュールが扱う。 */
+    /**
+     * 開閉のショートカットを検知する。判定は `resolveGlobalShortcut` が行う。Esc はオーバーレイの共通モジュールが扱う。
+     * コマンドパレットのキーでは、開いていれば閉じるだけで、既定の動作はパレットの側に任せる。
+     */
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Command Palette (⌘K) が押されたらターミナルを閉じる。
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      const shortcut = resolveGlobalShortcut(
+        e,
+        e.target instanceof HTMLElement ? e.target : null,
+      );
+      if (shortcut === 'commandPalette') {
         if (isOpen) {
           closeTerminal();
         }
         return;
       }
 
-      // ターミナルの起動ショートカット判定:
-      // 1. Ctrl / Cmd + ` (US配列) または Ctrl / Cmd + @ (JIS配列 / VS Code標準)
-      const isCtrlOrMeta = e.ctrlKey || e.metaKey;
-      const isBackquoteOrAt =
-        e.key === '`' ||
-        e.key === '~' ||
-        e.key === '@' ||
-        e.code === 'Backquote' ||
-        e.code === 'BracketLeft';
-
-      // 2. Option + T (Alt + T): OS予約衝突を回避するアルファベットショートカット。
-      const isAltT = e.altKey && e.key.toLowerCase() === 't';
-
-      // 3. 入力欄フォーカス時以外の ` (Backquote) 単体押下。
-      const target = e.target as HTMLElement | null;
-      const isInputActive =
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable);
-      const isBareBackquote =
-        !isInputActive &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        !e.altKey &&
-        (e.key === '`' || e.code === 'Backquote');
-
-      if ((isCtrlOrMeta && isBackquoteOrAt) || isAltT || isBareBackquote) {
+      if (shortcut === 'toggleTerminal') {
         e.preventDefault();
         if (isOpen) {
           closeTerminal();
@@ -254,111 +241,63 @@ export function useTerminal() {
     };
   }, [isOpen, closeTerminal]);
 
-  /** キー入力イベントハンドラ。 */
+  /**
+   * 入力欄のキー入力イベントハンドラ。行う操作の判定は `resolveInputKey` が行う。
+   * 処理中は入力欄を readOnly にしてフォーカスを保ち、キーは受け付けない (Enter と Tab の既定の動作だけを止める)。
+   */
   const handleKeyDown = useCallback(
     async (e: TargetedKeyboardEvent<HTMLInputElement>) => {
-      // 日本語IME変換中のEnter誤爆を防止する。
-      if (e.isComposing || e.keyCode === 229) {
-        return;
-      }
-
-      // 処理中は入力欄を readOnly にしてフォーカスを保つだけで、キーは受け付けない (履歴の呼び出し、Ctrl+C、Ctrl+L を含む)。
-      // Enter と Tab は既定の動作 (フォームの送信、フォーカスの移動) も止める。Shift+Tab はダイアログの中のボタンへの移動に使うため通す。
-      if (isBusy) {
-        if (e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey)) {
-          e.preventDefault();
-        }
-        return;
-      }
-
-      if (e.key === 'Enter') {
+      const { action, preventDefault } = resolveInputKey(e, isBusy);
+      if (preventDefault) {
         e.preventDefault();
-        await runCommand(input);
-        return;
       }
 
-      // Tab補完。Shift+Tab は止めず、入力欄からダイアログの中のボタンへ移れるようにする。
-      if (e.key === 'Tab' && !e.shiftKey) {
-        e.preventDefault();
-        if (!input.trim()) {
+      switch (action) {
+        case 'submit':
+          await runCommand(input);
+          return;
+        case 'complete': {
+          if (!input.trim()) {
+            return;
+          }
+          const { completedInput, candidates } = computeCompletion(input);
+          if (completedInput) {
+            setInput(completedInput);
+          } else if (candidates.length > 1) {
+            addLine({
+              type: 'system',
+              text: `補完候補: ${candidates.join('  ')}`,
+            });
+          }
           return;
         }
-        const { completedInput, candidates } = computeCompletion(input);
-        if (completedInput) {
-          setInput(completedInput);
-        } else if (candidates.length > 1) {
-          addLine({
-            type: 'system',
-            text: `補完候補: ${candidates.join('  ')}`,
-          });
-        }
-        return;
-      }
-
-      // ↑キー (過去の履歴へ戻る)。
-      if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        if (history.length === 0) {
+        case 'historyPrevious':
+        case 'historyNext': {
+          const step = stepHistory(
+            history,
+            historyCursor,
+            input,
+            action === 'historyPrevious' ? 'previous' : 'next',
+          );
+          if (step) {
+            setHistoryCursor(step.cursor);
+            setInput(step.input);
+          }
           return;
         }
-
-        if (historyIndex === -1) {
-          tempInputRef.current = input;
-          const nextIdx = history.length - 1;
-          setHistoryIndex(nextIdx);
-          setInput(history[nextIdx]);
-        } else if (historyIndex > 0) {
-          const nextIdx = historyIndex - 1;
-          setHistoryIndex(nextIdx);
-          setInput(history[nextIdx]);
-        }
-        return;
-      }
-
-      // ↓キー (未来の履歴へ進む)。
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        if (historyIndex === -1) {
+        case 'interrupt':
+          addLine({ type: 'input', text: `${input}^C` });
+          setInput('');
+          setHistoryCursor(INITIAL_HISTORY_CURSOR);
           return;
-        }
-
-        if (historyIndex < history.length - 1) {
-          const nextIdx = historyIndex + 1;
-          setHistoryIndex(nextIdx);
-          setInput(history[nextIdx]);
-        } else {
-          setHistoryIndex(-1);
-          setInput(tempInputRef.current);
-        }
-        return;
-      }
-
-      // Ctrl + C (現在入力を破棄して新プロンプト)。
-      if (e.ctrlKey && e.key.toLowerCase() === 'c') {
-        e.preventDefault();
-        addLine({ type: 'input', text: `${input}^C` });
-        setInput('');
-        setHistoryIndex(-1);
-        return;
-      }
-
-      // Ctrl + L (画面クリア)。
-      if (e.ctrlKey && e.key.toLowerCase() === 'l') {
-        e.preventDefault();
-        clearLines();
-        return;
+        case 'clearScreen':
+          clearLines();
+          return;
+        case null:
+          return;
       }
     },
-    [
-      input,
-      isBusy,
-      history,
-      historyIndex,
-      runCommand,
-      computeCompletion,
-      addLine,
-      clearLines,
-    ],
+    [input, isBusy, history, historyCursor, runCommand, addLine, clearLines],
   );
 
   return {
