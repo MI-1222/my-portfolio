@@ -183,6 +183,27 @@ describe('executeCommand', () => {
     }
   });
 
+  it('閉じていない引用符では、コマンドを実行せず、引用符を示すエラーを 1 行出す。', async () => {
+    for (const [input, quote] of [
+      ['echo "hello world', '"'],
+      ["fv set key 'value", "'"],
+    ] as const) {
+      const record = createTestContext();
+      await executeCommand(input, record.context);
+      assert.equal(record.lines.length, 1, input);
+      assert.equal(record.lines[0].type, 'error', input);
+      assert.ok(record.lines[0].text.includes(quote), input);
+      assert.match(record.lines[0].text, /閉じていません/, input);
+    }
+  });
+
+  it('語の途中の引用符は、つなげた 1 語として引数に渡す。', async () => {
+    const record = createTestContext();
+    // 空白を 2 つ挟む。別の語に分かれると、echo が空白 1 つでつなぐため違う出力になる。
+    await executeCommand('echo --tag="a  b"c', record.context);
+    assert.equal(record.lines[0].text, '--tag=a  bc');
+  });
+
   it('正規名、エイリアス、大文字の混ざった名前で、同じコマンドを実行する。', async () => {
     for (const input of ['echo hi', 'ECHO hi', '  Echo   hi  ']) {
       const record = createTestContext();

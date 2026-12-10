@@ -56,6 +56,16 @@ describe('projects', () => {
     }
   });
 
+  it('--category= の値を引用符で囲んでも、囲まない場合と同じ一覧を出す。', async () => {
+    const category = projects[0].category;
+    const bare = await run(`projects --category=${category}`);
+    const quoted = await run(`projects --category="${category}"`);
+    assert.deepEqual(
+      quoted.lines.map(({ type, text }) => ({ type, text })),
+      bare.lines.map(({ type, text }) => ({ type, text })),
+    );
+  });
+
   it('--category= の値は、大文字小文字を区別しない。', async () => {
     const category = projects[0].category;
     const lower = await run(`projects --category=${category}`);

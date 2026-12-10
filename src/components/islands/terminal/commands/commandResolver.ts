@@ -22,39 +22,67 @@ export interface AliasEntry {
   readonly description: string;
 }
 
+/** 入力の分割の結果。 */
+export interface TokenizedInput {
+  /** 小文字にしたコマンド名。空の入力と、引用符が閉じていない入力では空文字列。 */
+  commandName: string;
+  /** 引数。引用符は取り除いた後の値。 */
+  args: string[];
+  /** 閉じていない引用符。このときは `commandName` と `args` を空にする。 */
+  unclosedQuote?: '"' | "'";
+}
+
 /**
- * 入力文字列をコマンド名と引数配列に分割する。
- * 二重引用符または単一引用符で囲まれた空白を含む引数にも対応する。
+ * 入力文字列をコマンド名と引数配列に分割する。シェルに近い規則で分ける。
+ *
+ * - 空白 (タブを含む) で語を区切る。
+ * - 二重引用符と単一引用符の中は、空白も含めて 1 語の一部にする。もう一方の引用符は文字として扱う。
+ * - 引用符の前後に文字が続く場合は、つなげて 1 語にする (`--category="systems"` は `--category=systems`)。
+ * - 単独の空の引用符 (`""`) は、空の語にする。
+ * - バックスラッシュによるエスケープは扱わず、文字のまま残す (`"a\"b"` は閉じていない引用符になる)。
  *
  * @param input ユーザーが入力したコマンドライン文字列。
- * @returns コマンド名と引数リストの組。
+ * @returns コマンド名と引数。引用符が閉じていなければ、その引用符を `unclosedQuote` に入れる。
  */
-export function tokenizeInput(input: string): {
-  commandName: string;
-  args: string[];
-} {
-  const trimmed = input.trim();
-  if (!trimmed) {
-    return { commandName: '', args: [] };
-  }
-
-  const regex = /[^\s"']+|"([^"]*)"|'([^']*)'/g;
+export function tokenizeInput(input: string): TokenizedInput {
   const tokens: string[] = [];
-  let match: RegExpExecArray | null = null;
+  /** 組み立て中の語。`null` は語の外にいることを表す。 */
+  let current: string | null = null;
+  let quote: '"' | "'" | null = null;
 
-  while ((match = regex.exec(trimmed)) !== null) {
-    if (match[1] !== undefined) {
-      tokens.push(match[1]);
-    } else if (match[2] !== undefined) {
-      tokens.push(match[2]);
-    } else {
-      tokens.push(match[0]);
+  for (const char of input) {
+    if (quote !== null) {
+      if (char === quote) {
+        quote = null;
+      } else {
+        current += char;
+      }
+      continue;
     }
+    if (char === '"' || char === "'") {
+      quote = char;
+      current ??= '';
+      continue;
+    }
+    if (/\s/.test(char)) {
+      if (current !== null) {
+        tokens.push(current);
+        current = null;
+      }
+      continue;
+    }
+    current = (current ?? '') + char;
   }
 
-  const commandName = tokens[0]?.toLowerCase() || '';
-  const args = tokens.slice(1);
-  return { commandName, args };
+  if (quote !== null) {
+    return { commandName: '', args: [], unclosedQuote: quote };
+  }
+  if (current !== null) {
+    tokens.push(current);
+  }
+
+  const commandName = tokens[0]?.toLowerCase() ?? '';
+  return { commandName, args: tokens.slice(1) };
 }
 
 /**
@@ -191,12 +219,17 @@ export function computeCompletionForCommands(
     };
   }
 
-  // 2単語目以降 (サブコマンド・引数) の補完。
+  // 2単語目と3単語目 (サブコマンド・引数) の補完。4単語目以降は補完しない。
   const command = findCommand(parts[0], commands);
-  if (!command) {
+  if (!command || parts.length > 3) {
     return { candidates: [] };
   }
 
+  // 確定した語は、大文字で打たれていても定義の表記に直す。
+  const commandToken =
+    [command.name, ...(command.aliases ?? [])].find(
+      (token) => token.toLowerCase() === parts[0].toLowerCase(),
+    ) ?? parts[0];
   const currentArg = parts[parts.length - 1].toLowerCase();
 
   if (
@@ -204,14 +237,26 @@ export function computeCompletionForCommands(
     command.subCommands &&
     command.subCommands.length > 0
   ) {
-    return matchCandidates(parts, command.subCommands, currentArg);
+    return matchCandidates(
+      [commandToken, parts[1]],
+      command.subCommands,
+      currentArg,
+    );
   }
 
-  if (parts.length >= 3 && command.subCommandArgs) {
+  if (parts.length === 3 && command.subCommandArgs) {
     const subCommandKey = parts[1].toLowerCase();
     const nestedArgs = command.subCommandArgs[subCommandKey];
     if (nestedArgs && nestedArgs.length > 0) {
-      return matchCandidates(parts, nestedArgs, currentArg);
+      const subCommandToken =
+        command.subCommands?.find(
+          (token) => token.toLowerCase() === subCommandKey,
+        ) ?? subCommandKey;
+      return matchCandidates(
+        [commandToken, subCommandToken, parts[2]],
+        nestedArgs,
+        currentArg,
+      );
     }
   }
 

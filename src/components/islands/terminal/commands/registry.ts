@@ -37,7 +37,14 @@ export async function executeCommand(
   input: string,
   context: CommandContext,
 ): Promise<void> {
-  const { commandName, args } = tokenizeInput(input);
+  const { commandName, args, unclosedQuote } = tokenizeInput(input);
+  if (unclosedQuote) {
+    context.addLine({
+      type: 'error',
+      text: `mi-sh: 引用符 (${unclosedQuote}) が閉じていません。`,
+    });
+    return;
+  }
   if (!commandName) {
     return;
   }

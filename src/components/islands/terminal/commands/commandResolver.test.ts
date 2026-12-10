@@ -44,7 +44,11 @@ describe('tokenizeInput', () => {
   const cases: readonly {
     name: string;
     input: string;
-    expected: { commandName: string; args: string[] };
+    expected: {
+      commandName: string;
+      args: string[];
+      unclosedQuote?: '"' | "'";
+    };
   }[] = [
     {
       name: '通常のコマンドと引数',
@@ -73,6 +77,61 @@ describe('tokenizeInput', () => {
       name: '日本語マルチバイト引数',
       input: 'fv set メモ "テスト値"',
       expected: { commandName: 'fv', args: ['set', 'メモ', 'テスト値'] },
+    },
+    {
+      name: '語の途中の引用符は、前後の文字とつなげて 1 語にする',
+      input: 'projects --category="systems"',
+      expected: { commandName: 'projects', args: ['--category=systems'] },
+    },
+    {
+      name: '引用符の前後に文字が続いても 1 語にする',
+      input: 'echo a"b c"d',
+      expected: { commandName: 'echo', args: ['ab cd'] },
+    },
+    {
+      name: '空の引用符を挟んでも 1 語のままにする',
+      input: "echo a''b",
+      expected: { commandName: 'echo', args: ['ab'] },
+    },
+    {
+      name: '単独の空の引用符は、空の語にする',
+      input: 'echo "" x',
+      expected: { commandName: 'echo', args: ['', 'x'] },
+    },
+    {
+      name: '二重引用符の中の単一引用符は、文字として扱う',
+      input: `echo "it's"`,
+      expected: { commandName: 'echo', args: ["it's"] },
+    },
+    {
+      name: '単一引用符の中の二重引用符は、文字として扱う',
+      input: `echo 'say "hi"'`,
+      expected: { commandName: 'echo', args: ['say "hi"'] },
+    },
+    {
+      name: 'タブと連続する空白も区切りにする',
+      input: 'fv\tset   a',
+      expected: { commandName: 'fv', args: ['set', 'a'] },
+    },
+    {
+      name: '引用符で囲んだコマンド名も、小文字にして引く',
+      input: '"FV" audit',
+      expected: { commandName: 'fv', args: ['audit'] },
+    },
+    {
+      name: 'バックスラッシュは、エスケープにせず文字のまま残す',
+      input: 'echo a\\b "c\\d"',
+      expected: { commandName: 'echo', args: ['a\\b', 'c\\d'] },
+    },
+    {
+      name: '閉じていない二重引用符は、語を返さずに知らせる',
+      input: 'echo "hello world',
+      expected: { commandName: '', args: [], unclosedQuote: '"' },
+    },
+    {
+      name: '閉じていない単一引用符は、語を返さずに知らせる',
+      input: "echo ok 'abc",
+      expected: { commandName: '', args: [], unclosedQuote: "'" },
     },
   ];
 
@@ -181,6 +240,44 @@ describe('computeCompletionForCommands', () => {
       name: '3単語目で固有引数の定義が無いサブコマンドでは空を返す',
       input: 'fv init my',
       expected: { candidates: [] },
+    },
+    {
+      name: '3単語目が空なら、3単語目の候補をすべて返す',
+      input: 'fv tamper ',
+      expected: {
+        candidates: ['record', 'version', 'magic', 'rollback', 'restore'],
+      },
+    },
+    {
+      name: '4単語目が空でも、3単語目の候補を出さない',
+      input: 'fv tamper record ',
+      expected: { candidates: [] },
+    },
+    {
+      name: '4単語目では、3単語目の候補を出さない',
+      input: 'fv tamper record r',
+      expected: { candidates: [] },
+    },
+    {
+      name: '大文字で打ったエイリアスは、定義の表記に直して補完する',
+      input: 'FV au',
+      expected: { completedInput: 'fv audit ', candidates: ['audit'] },
+    },
+    {
+      name: '大文字で打ったコマンド名も、定義の表記に直して補完する',
+      input: 'FIDELOGIC-VAULT sc',
+      expected: {
+        completedInput: 'fidelogic-vault scope ',
+        candidates: ['scope'],
+      },
+    },
+    {
+      name: '大文字で打ったサブコマンドも、定義の表記に直して3単語目を補完する',
+      input: 'Fv TAMPER ro',
+      expected: {
+        completedInput: 'fv tamper rollback ',
+        candidates: ['rollback'],
+      },
     },
     {
       name: '存在しないコマンドの2単語目は空を返す',
