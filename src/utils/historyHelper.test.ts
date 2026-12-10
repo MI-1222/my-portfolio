@@ -3,7 +3,14 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveCommentAuthor } from './historyHelper';
+import {
+  getIdenticonColors,
+  getIdenticonData,
+  IDENTICON_GRID_SIZE,
+  IDENTICON_HUES,
+  IDENTICON_PADDING,
+  resolveCommentAuthor,
+} from './historyHelper';
 
 /** テスト用のサイトの持ち主のハンドル名。 */
 const OWNER = 'MI-1222';
@@ -80,5 +87,147 @@ describe('resolveCommentAuthor', () => {
       author: OWNER,
       badge: undefined,
     });
+  });
+});
+
+/** `hsl(H, S%, L%)` の文字列を、色相・彩度・明度 (0〜1) に分ける。形式が違えば失敗する。 */
+function parseHsl(color: string): {
+  hue: number;
+  saturation: number;
+  lightness: number;
+} {
+  const match = /^hsl\((\d+), (\d+)%, (\d+)%\)$/.exec(color);
+  assert.ok(match, `hsl() の形式ではない: ${color}`);
+  return {
+    hue: Number(match[1]),
+    saturation: Number(match[2]) / 100,
+    lightness: Number(match[3]) / 100,
+  };
+}
+
+/** HSL の色の相対輝度 (WCAG 2.x の定義)。 */
+function relativeLuminance(color: string): number {
+  const { hue, saturation, lightness } = parseHsl(color);
+  const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+  const channel = (offset: number): number => {
+    const k = (offset + hue / 30) % 12;
+    const value =
+      lightness - (chroma / 2) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(0) + 0.7152 * channel(8) + 0.0722 * channel(4);
+}
+
+describe('getIdenticonData', () => {
+  it('模様は、名前のハッシュの下位 15 ビットで決まる。', () => {
+    const cases: { name: string; cells: [number, number][] }[] = [
+      {
+        name: 'MI-1222',
+        cells: [
+          [0, 1],
+          [4, 1],
+          [0, 4],
+          [4, 4],
+          [1, 0],
+          [3, 0],
+          [1, 2],
+          [3, 2],
+          [1, 3],
+          [3, 3],
+          [2, 4],
+        ],
+      },
+      {
+        name: '先代部長',
+        cells: [
+          [0, 1],
+          [4, 1],
+          [0, 3],
+          [4, 3],
+          [1, 0],
+          [3, 0],
+          [1, 1],
+          [3, 1],
+          [1, 3],
+          [3, 3],
+          [2, 0],
+          [2, 1],
+        ],
+      },
+    ];
+    for (const { name, cells } of cases) {
+      assert.deepEqual(getIdenticonData(name).cells, cells, name);
+    }
+  });
+
+  it('前景と背景は、パレットの同じ色相で、決まった彩度と明度を持つ。', () => {
+    for (const name of ['MI-1222', '先代部長', '', 'a', 'Contributor-42']) {
+      const { fgColor, bgColor } = getIdenticonData(name);
+      const foreground = parseHsl(fgColor);
+      const background = parseHsl(bgColor);
+      assert.ok(IDENTICON_HUES.includes(foreground.hue), `${name}: ${fgColor}`);
+      assert.equal(background.hue, foreground.hue, name);
+      assert.deepEqual(
+        [foreground.saturation, foreground.lightness],
+        [0.65, 0.36],
+        name,
+      );
+      assert.deepEqual(
+        [background.saturation, background.lightness],
+        [0.7, 0.92],
+        name,
+      );
+    }
+  });
+
+  it('今のデータの書き手 2 人は、違う色相になる。', () => {
+    assert.notEqual(
+      getIdenticonData('MI-1222').fgColor,
+      getIdenticonData('先代部長').fgColor,
+    );
+  });
+
+  it('色相の候補は 6 つで、隣り合う色相が 40 度以上離れ、薄い背景で見えにくい黄色 (45〜75 度) を含まない。', () => {
+    assert.equal(IDENTICON_HUES.length, 6);
+    const sorted = [...IDENTICON_HUES].sort((left, right) => left - right);
+    sorted.forEach((hue, index) => {
+      assert.ok(hue >= 0 && hue < 360, `${hue}`);
+      assert.ok(hue < 45 || hue > 75, `${hue}`);
+      const next = sorted[(index + 1) % sorted.length] ?? hue;
+      const gap = (next - hue + 360) % 360;
+      assert.ok(gap >= 40, `${hue} 度と ${next} 度の差: ${gap}`);
+    });
+  });
+
+  it('短い名前でも色相が偏らない (英小文字 1 文字の 26 個で、すべての色相が現れる)。', () => {
+    const hues = new Set(
+      [...'abcdefghijklmnopqrstuvwxyz'].map(
+        (letter) => parseHsl(getIdenticonData(letter).fgColor).hue,
+      ),
+    );
+    assert.deepEqual(
+      [...hues].sort((left, right) => left - right),
+      [...IDENTICON_HUES].sort((left, right) => left - right),
+    );
+  });
+
+  it('すべての色相で、前景と背景のコントラスト比が 3:1 以上になる。', () => {
+    for (const hue of IDENTICON_HUES) {
+      const { fgColor, bgColor } = getIdenticonColors(hue);
+      const foreground = relativeLuminance(fgColor);
+      const background = relativeLuminance(bgColor);
+      const ratio = (background + 0.05) / (foreground + 0.05);
+      assert.ok(ratio >= 3, `${hue} 度: ${ratio.toFixed(2)}`);
+    }
+  });
+
+  it('余白を含めた正方形に内接する円の中に、マス目の四隅が 1 以上の余裕を持って収まる。', () => {
+    const half = IDENTICON_GRID_SIZE / 2;
+    const radius = half + IDENTICON_PADDING;
+    const cornerDistance = Math.hypot(half, half);
+    assert.ok(
+      radius - cornerDistance >= 1,
+      `半径 ${radius}、四隅までの距離 ${cornerDistance.toFixed(2)}`,
+    );
   });
 });

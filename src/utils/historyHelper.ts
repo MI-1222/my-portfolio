@@ -219,8 +219,43 @@ const simpleHash = (str: string): number => {
   return Math.abs(hash);
 };
 
+/** identicon のマス目全体の一辺の長さ (SVG の座標)。1 マスは 4 で、5×5 に並べる。 */
+export const IDENTICON_GRID_SIZE = 20;
+
+/** identicon のマス目の周りの余白 (SVG の座標)。丸く切り抜いても、角のマスが欠けない幅にする。 */
+export const IDENTICON_PADDING = 6;
+
+/**
+ * identicon の色相の候補 (度)。赤、緑、水色、青、紫、赤紫の 6 つで、隣り合う色相を 40 度以上離す。
+ * 薄い背景の上で見えにくい黄色は除く。
+ */
+export const IDENTICON_HUES: readonly number[] = [10, 140, 190, 230, 275, 320];
+
+/** 乗算によるハッシュの混ぜ合わせに使う定数 (2^32 を黄金比で割った値に近い奇数)。 */
+const HUE_MIXING_MULTIPLIER = 0x9e3779b1;
+
+/**
+ * 色相から、identicon の前景と背景の色を返す。
+ *
+ * 前景は彩度 65%、明度 36%、背景は同じ色相の彩度 70%、明度 92% で、
+ * {@link IDENTICON_HUES} のどの色相でも、コントラスト比は 3:1 以上になる。
+ *
+ * @param hue 色相 (度)。
+ * @returns `hsl()` の文字列の前景色と背景色。
+ */
+export const getIdenticonColors = (
+  hue: number,
+): { fgColor: string; bgColor: string } => ({
+  fgColor: `hsl(${hue}, 65%, 36%)`,
+  bgColor: `hsl(${hue}, 70%, 92%)`,
+});
+
 /**
  * ユーザー名に応じたGitHub風Identiconの5x5セル（左右対称）と色情報を取得する。
+ *
+ * 模様は名前のハッシュの下位 15 ビットで決める。色相は、ハッシュに定数を掛けて全ビットを混ぜ、
+ * その上位のビットで {@link IDENTICON_HUES} から選ぶ。ハッシュの小さい短い名前でも、色相が偏らない。
+ * セルの座標は列と行 (0〜4) で、SVG の座標への換算 (1 マスは {@link IDENTICON_GRID_SIZE} の 5 分の 1) は描く側が行う。
  *
  * @param username ユーザー名。
  * @returns 前景色、背景色、および塗りつぶすセル座標配列。
@@ -230,9 +265,11 @@ export const getIdenticonData = (
 ): { fgColor: string; bgColor: string; cells: [number, number][] } => {
   const hash = simpleHash(username);
 
-  // GitHub風の暖色パレット (オレンジ系)。
-  const fgColor = '#de5833';
-  const bgColor = '#faeae5';
+  const mixedHash = Math.imul(hash, HUE_MIXING_MULTIPLIER) >>> 0;
+  const hueIndex = Math.floor((mixedHash * IDENTICON_HUES.length) / 2 ** 32);
+  const { fgColor, bgColor } = getIdenticonColors(
+    IDENTICON_HUES[hueIndex] ?? 0,
+  );
 
   const cells: [number, number][] = [];
   // 5x5で左右対称のため、列0, 1, 2の15マスをハッシュ値ビットで決定。

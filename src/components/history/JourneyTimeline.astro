@@ -15,8 +15,17 @@ import {
   tokenizeInline,
   parseCommentBlocks,
   getIdenticonData,
+  IDENTICON_GRID_SIZE,
+  IDENTICON_PADDING,
   resolveCommentAuthor,
 } from '../../utils/historyHelper';
+
+/** identicon の SVG の一辺 (余白を含む)。 */
+const identiconOuterSize = IDENTICON_GRID_SIZE + IDENTICON_PADDING * 2;
+/** identicon の 1 マスの一辺。マス目は 5×5 である。 */
+const identiconCellSize = IDENTICON_GRID_SIZE / 5;
+/** identicon の viewBox。マス目の左上を原点に置き、周りに余白を取る。 */
+const identiconViewBox = `${-IDENTICON_PADDING} ${-IDENTICON_PADDING} ${identiconOuterSize} ${identiconOuterSize}`;
 
 const colorHex: Record<string, string> = {
   green: '#39d353',
@@ -422,23 +431,25 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                             {/* コメントヘッダー (GitHubデザイン) */}
                             <div class="flex items-center justify-between border-b border-border-subtle bg-surface-subtle/70 px-3 py-1.5 text-xs">
                               <div class="flex items-center gap-2">
-                                {/* 幾何学Identiconアバター */}
+                                {/* 幾何学Identiconアバター。丸く切り抜くため、マス目の周りに余白を取る。 */}
                                 <svg
                                   class="size-4.5 rounded-full overflow-hidden shrink-0 border border-border-subtle/40"
-                                  viewBox="0 0 20 20"
+                                  viewBox={identiconViewBox}
                                   aria-hidden="true"
                                 >
                                   <rect
-                                    width="20"
-                                    height="20"
+                                    x={-IDENTICON_PADDING}
+                                    y={-IDENTICON_PADDING}
+                                    width={identiconOuterSize}
+                                    height={identiconOuterSize}
                                     fill={commentIdenticon.bgColor}
                                   />
                                   {commentIdenticon.cells.map(([col, row]) => (
                                     <rect
-                                      x={col * 4}
-                                      y={row * 4}
-                                      width="4"
-                                      height="4"
+                                      x={col * identiconCellSize}
+                                      y={row * identiconCellSize}
+                                      width={identiconCellSize}
+                                      height={identiconCellSize}
                                       fill={commentIdenticon.fgColor}
                                     />
                                   ))}
