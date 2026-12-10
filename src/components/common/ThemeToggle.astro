@@ -1,19 +1,23 @@
 ---
 import DarkModeSvg from '../svg/DarkMode.astro';
 import LightModeSvg from '../svg/LightMode.astro';
+import { DEFAULT_THEME, getThemeToggleLabel } from '../../scripts/theme';
 
 /**
  * ダークテーマとライトテーマを切り替えるトグルボタンコンポーネント。
- * `localStorage` および `document.documentElement` の `data-theme` 属性と同期する。
+ * 切り替えは `src/scripts/theme.ts` に任せる。
+ * `aria-label` と `title` は押したときの動作 (反対のテーマへの切り替え) を表し、テーマが変わるたびに差し替える。
+ * HTML には既定のテーマの文言を書き、読み込み後に今のテーマへ合わせる。
  */
+const initialLabel = getThemeToggleLabel(DEFAULT_THEME);
 ---
 
 <button
   id="theme-toggle"
   type="button"
   class="group relative inline-flex size-9 items-center justify-center rounded-md border border-border-subtle bg-surface text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary focus:outline-none focus:ring-2 focus:ring-accent-cyan/50"
-  aria-label="テーマを切り替える"
-  title="テーマ切り替え (Dark / Light)"
+  aria-label={initialLabel}
+  title={initialLabel}
 >
   {/* 太陽アイコン (ダークテーマ時に表示し、ライトテーマへの切り替えを促す)。 */}
   <LightModeSvg
@@ -31,8 +35,23 @@ import LightModeSvg from '../svg/LightMode.astro';
 </button>
 
 <script>
-  /** ローカルストレージキー名。 */
-  const STORAGE_KEY = 'portfolio-theme';
+  import {
+    getCurrentTheme,
+    getThemeToggleLabel,
+    THEME_CHANGE_EVENT,
+    toggleTheme,
+  } from '../../scripts/theme';
+
+  /** ボタンの文言を今のテーマに合わせる。 */
+  function syncThemeToggleLabel(): void {
+    const button = document.getElementById('theme-toggle');
+    if (!button) {
+      return;
+    }
+    const label = getThemeToggleLabel(getCurrentTheme());
+    button.setAttribute('aria-label', label);
+    button.setAttribute('title', label);
+  }
 
   /**
    * テーマ切り替え処理をセットアップする。
@@ -44,27 +63,14 @@ import LightModeSvg from '../svg/LightMode.astro';
       return;
     }
 
+    syncThemeToggleLabel();
     button.addEventListener('click', () => {
-      const currentTheme =
-        document.documentElement.getAttribute('data-theme') || 'dark';
-      const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
-
-      // 一時的にトランジションを無効化してチラつきを抑制。
-      document.documentElement.classList.add('disable-transitions');
-      document.documentElement.setAttribute('data-theme', nextTheme);
-
-      try {
-        localStorage.setItem(STORAGE_KEY, nextTheme);
-      } catch {
-        // ローカルストレージ書き込みエラーは無視。
-      }
-
-      window.requestAnimationFrame(() => {
-        document.documentElement.classList.remove('disable-transitions');
-      });
+      toggleTheme();
     });
   }
 
   // 初期ロードおよびページ遷移時の再登録。
   document.addEventListener('astro:page-load', setupThemeToggle);
+  // パレットやターミナルからの切り替えにも文言を合わせる。モジュールは 1 回だけ評価されるため、登録は重ならない。
+  document.addEventListener(THEME_CHANGE_EVENT, syncThemeToggleLabel);
 </script>

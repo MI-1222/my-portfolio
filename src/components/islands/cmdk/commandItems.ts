@@ -1,6 +1,7 @@
 import { navigate } from 'astro:transitions/client';
 import { projects } from '../../../data/projects';
 import { timelineCommits } from '../../../data/history';
+import { toggleTheme } from '../../../scripts/theme';
 
 /** コマンドアイテムのカテゴリ種別。 */
 export type CommandCategory = 'navigation' | 'projects' | 'history' | 'actions';
@@ -277,18 +278,7 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
         'ライト',
       ],
       action: () => {
-        const current =
-          document.documentElement.getAttribute('data-theme') || 'dark';
-        const next = current === 'dark' ? 'light' : 'dark';
-
-        document.documentElement.classList.add('disable-transitions');
-        document.documentElement.setAttribute('data-theme', next);
-        try {
-          localStorage.setItem('portfolio-theme', next);
-        } catch {}
-        window.requestAnimationFrame(() => {
-          document.documentElement.classList.remove('disable-transitions');
-        });
+        toggleTheme();
         closePalette();
       },
       detail: {

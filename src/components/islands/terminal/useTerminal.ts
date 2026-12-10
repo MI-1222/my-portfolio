@@ -4,6 +4,7 @@ import { navigate } from 'astro:transitions/client';
 import type { TerminalLine, CommandContext, NavigateOptions } from './types';
 import { executeCommand, computeCompletion } from './commands/registry';
 import { playClickSound, playKeySound } from '../../../scripts/motion/soundFX';
+import { setTheme } from '../../../scripts/theme';
 
 /** ログバッファの最大保持行数。 */
 const MAX_LOG_LINES = 200;
@@ -47,16 +48,6 @@ export function useTerminal() {
   const closeTerminal = useCallback(() => {
     playClickSound();
     setIsOpen(false);
-  }, []);
-
-  /** テーマを切り替える。 */
-  const setTheme = useCallback((theme: 'dark' | 'light') => {
-    try {
-      localStorage.setItem('portfolio-theme', theme);
-      document.documentElement.setAttribute('data-theme', theme);
-    } catch {
-      document.documentElement.setAttribute('data-theme', theme);
-    }
   }, []);
 
   /** ページ遷移を実行する。 */
@@ -134,15 +125,7 @@ export function useTerminal() {
 
       await executeCommand(trimmed, context);
     },
-    [
-      addLine,
-      addLines,
-      clearLines,
-      closeTerminal,
-      setTheme,
-      navigateTo,
-      isBusy,
-    ],
+    [addLine, addLines, clearLines, closeTerminal, navigateTo, isBusy],
   );
 
   /** ターミナルを開く。 */

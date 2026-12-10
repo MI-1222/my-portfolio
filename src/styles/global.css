@@ -85,6 +85,8 @@
 /* -------------------------------------------------------------------------- */
 :root,
 [data-theme='dark'] {
+  /* ネイティブのスクロールバーや入力欄も暗い配色にする。 */
+  color-scheme: dark;
   --color-canvas: #0d1117;
   --color-surface: #161b22;
   --color-surface-subtle: #21262d;
@@ -120,6 +122,7 @@
 }
 
 [data-theme='light'] {
+  color-scheme: light;
   --color-canvas: #ffffff;
   --color-surface: #f6f8fa;
   --color-surface-subtle: #eaeef2;
@@ -158,9 +161,11 @@
 /* -------------------------------------------------------------------------- */
 /* 4. 基本レイアウト・トランジション制御                                           */
 /* -------------------------------------------------------------------------- */
-/* テーマ切り替え時の一時的なアニメーション無効化クラス。 */
+/* テーマ切り替え時の一時的なトランジション無効化クラス。付け外しは src/scripts/theme.ts が行う。 */
 .disable-transitions,
-.disable-transitions * {
+.disable-transitions *,
+.disable-transitions *::before,
+.disable-transitions *::after {
   transition: none !important;
 }
 
