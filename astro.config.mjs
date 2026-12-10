@@ -10,6 +10,15 @@ export default defineConfig({
   markdown: {
     remarkPlugins: [remarkMath],
     rehypePlugins: [rehypeKatex],
+    // 両テーマの色を CSS 変数 (--shiki-light / --shiki-dark) で出力し、global.css で data-theme に応じて切り替える。
+    // どちらも、コードブロックの背景 (--color-surface) の上で全トークンが 4.5:1 以上になるテーマである。
+    shikiConfig: {
+      themes: {
+        light: 'github-light-high-contrast',
+        dark: 'github-dark-default',
+      },
+      defaultColor: false,
+    },
   },
   integrations: [preact(), mdx()],
   vite: {

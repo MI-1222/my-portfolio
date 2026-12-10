@@ -329,7 +329,7 @@
 }
 
 .prose pre:not(:where(.not-prose, .not-prose *)) {
-  background-color: var(--color-surface) !important;
+  background-color: var(--color-surface);
   border: 1px solid var(--color-border-subtle);
   border-radius: 0.5rem;
   padding: 1rem 1.25rem;
@@ -345,6 +345,31 @@
   line-height: 1.6;
   color: inherit;
   font-family: var(--font-mono);
+}
+
+/**
+ * Shiki のコードブロックの配色。
+ *
+ * astro.config.mjs の `defaultColor: false` により、
+ * Shiki は色をインラインの CSS 変数 (`--shiki-dark`、`--shiki-light` など) としてだけ出力する。
+ * ここで `data-theme` に応じて実際の色に割り当てる。
+ * 記事本文と、`not-prose` の部品 (InteractiveTabs) の中の両方に効かせるため、`.prose` に限定しない。
+ * 背景は Shiki の値を使わず、各所の `pre` の規則で `--color-surface` を指定する。
+ */
+.astro-code,
+.astro-code span {
+  color: var(--shiki-dark);
+  font-style: var(--shiki-dark-font-style);
+  font-weight: var(--shiki-dark-font-weight);
+  text-decoration: var(--shiki-dark-text-decoration);
+}
+
+[data-theme='light'] .astro-code,
+[data-theme='light'] .astro-code span {
+  color: var(--shiki-light);
+  font-style: var(--shiki-light-font-style);
+  font-weight: var(--shiki-light-font-weight);
+  text-decoration: var(--shiki-light-text-decoration);
 }
 
 .prose blockquote:not(:where(.not-prose, .not-prose *)) {
