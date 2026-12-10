@@ -1,9 +1,6 @@
 import type { CommandDefinition, CommandContext } from '../types';
 import { collectAliases, findCommand } from './commandResolver';
-import {
-  getCurrentTheme,
-  resolveThemeRequest,
-} from '../../../../scripts/theme';
+import { resolveThemeRequest } from '../../../../scripts/theme';
 
 /**
  * システム基本コマンド群 (help, alias, clear, theme, exit, echo) の定義。
@@ -255,7 +252,7 @@ export const systemCommands: CommandDefinition[] = [
     usage: 'theme [dark|light|toggle]',
     subCommands: ['dark', 'light', 'toggle'],
     handler: (args: string[], context: CommandContext) => {
-      const nextTheme = resolveThemeRequest(args[0], getCurrentTheme());
+      const nextTheme = resolveThemeRequest(args[0], context.getTheme());
       if (nextTheme === null) {
         context.addLine({
           type: 'error',

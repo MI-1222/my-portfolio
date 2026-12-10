@@ -5,9 +5,10 @@
  * 擬似 Vault の状態はモジュールの変数に残るため、「擬似 Vault の CLI」の各テストは書いた順に依存する。
  * `node --test` はファイルごとに別のプロセスで動かすため、ほかのテストのファイルとは状態を共有しない。
  */
-import { afterEach, beforeEach, describe, it, mock } from 'node:test';
+import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { executeCommand } from './registry';
+import { resetVaultSession } from './vaultCommands';
 import {
   clickButton,
   createTestContext,
@@ -107,6 +108,10 @@ describe('案内と遷移', () => {
 });
 
 describe('擬似 Vault の CLI (書いた順に依存する)', () => {
+  before(() => {
+    resetVaultSession();
+  });
+
   it('作成前は、状態が未作成で、操作は notInitialized になる。', async () => {
     assert.match(singleText(await run('fv status')), /none \(closed\)/);
     for (const input of ['fv list', 'fv get k', 'fv lock', 'fv inspect']) {
@@ -201,5 +206,12 @@ describe('擬似 Vault の CLI (書いた順に依存する)', () => {
     const text = singleText(await run('fv unlock third'));
     assert.match(text, /解錠に成功/);
     assert.match(text, /L1 限界の再現/);
+  });
+
+  it('resetVaultSession で、作成前の状態に戻る。', async () => {
+    assert.doesNotMatch(singleText(await run('fv status')), /none \(closed\)/);
+    resetVaultSession();
+    assert.match(singleText(await run('fv status')), /none \(closed\)/);
+    assert.match(singleText(await run('fv list')), /notInitialized/);
   });
 });

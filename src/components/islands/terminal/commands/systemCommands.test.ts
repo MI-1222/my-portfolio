@@ -1,7 +1,6 @@
 /**
  * ターミナルの基本コマンド (`systemCommands.tsx`) のテスト。
  * `executeCommand` を通して、登録された実物のコマンドを動かす。
- * `theme` は今のテーマを `document` から読むため、DOM の無い Node では検査しない。
  */
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -144,6 +143,51 @@ describe('exit', () => {
     await pending;
     assert.equal(record.closeCount, 1);
     assert.deepEqual(record.busyChanges, [true, false]);
+  });
+});
+
+describe('theme', () => {
+  /** 最初のテーマを指定して実行し、記録を返す。 */
+  async function runWithTheme(
+    input: string,
+    initialTheme: 'dark' | 'light',
+  ): Promise<TestContextRecord> {
+    const record = createTestContext({ initialTheme });
+    await executeCommand(input, record.context);
+    return record;
+  }
+
+  const cases = [
+    { input: 'theme dark', initial: 'light', expected: 'dark' },
+    { input: 'theme LIGHT', initial: 'dark', expected: 'light' },
+    { input: 'theme toggle', initial: 'dark', expected: 'light' },
+    { input: 'theme toggle', initial: 'light', expected: 'dark' },
+    { input: 'theme', initial: 'light', expected: 'dark' },
+  ] as const;
+
+  for (const { input, initial, expected } of cases) {
+    it(`${initial} で ${input} は、${expected} に切り替えて知らせる。`, async () => {
+      const record = await runWithTheme(input, initial);
+      assert.deepEqual(record.themes, [expected]);
+      assert.equal(record.lines.length, 1);
+      assert.equal(record.lines[0].type, 'output');
+      assert.ok(record.lines[0].text.includes(`'${expected}'`));
+    });
+  }
+
+  it('toggle を続けて 2 回実行すると、元のテーマに戻る。', async () => {
+    const record = createTestContext({ initialTheme: 'light' });
+    await executeCommand('theme toggle', record.context);
+    await executeCommand('theme toggle', record.context);
+    assert.deepEqual(record.themes, ['dark', 'light']);
+  });
+
+  it('不明な値では、切り替えずに値を示すエラーを出す。', async () => {
+    const record = await runWithTheme('theme Blue', 'dark');
+    assert.deepEqual(record.themes, []);
+    assert.equal(record.lines.length, 1);
+    assert.equal(record.lines[0].type, 'error');
+    assert.ok(record.lines[0].text.includes("'blue'"));
   });
 });
 

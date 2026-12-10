@@ -45,6 +45,8 @@ export interface CommandContext {
   closeTerminal: () => void;
   /** サイト全体の配色テーマを切り替える。 */
   setTheme: (_theme: Theme) => void;
+  /** 今の配色テーマを返す。DOM を読む処理はコマンドの外 (ブラウザ側) に置く。 */
+  getTheme: () => Theme;
   /** ページ遷移を実行する。 */
   navigateTo: (_url: string, _options?: NavigateOptions) => void;
   /** コマンド実行中のビジー状態を設定する。 */

@@ -17,6 +17,15 @@ import {
 /** ターミナルセッション内で保持する擬似 Vault の現在状態。 */
 let vaultSessionState: VaultSimState = INITIAL_VAULT_SIM_STATE;
 
+/**
+ * 擬似 Vault の状態を、作成前に戻す。
+ * 状態はモジュールの変数としてページの寿命の間だけ残る。テストで、ほかのテストの影響を受けない状態から始めるために使う。
+ * 利用者が作り直す場合は `fv init --force` を使う。
+ */
+export function resetVaultSession(): void {
+  vaultSessionState = INITIAL_VAULT_SIM_STATE;
+}
+
 /** Playground ページの URL。 */
 const PLAYGROUND_URL = '/playground/fidelogic-vault/';
 

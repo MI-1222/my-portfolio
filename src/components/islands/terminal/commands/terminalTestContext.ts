@@ -5,7 +5,7 @@
 import { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { Fragment } from 'preact';
-import type { Theme } from '../../../../scripts/theme';
+import { DEFAULT_THEME, type Theme } from '../../../../scripts/theme';
 import type {
   CommandContext,
   NavigateOptions,
@@ -53,6 +53,8 @@ export interface TestContextRecord {
 export interface TestContextOverrides {
   /** `navigateTo` の代わりに呼ぶ関数。例外を投げる経路の検査に使う。 */
   readonly navigateTo?: (_url: string, _options?: NavigateOptions) => void;
+  /** 最初のテーマ。既定は `DEFAULT_THEME`。 */
+  readonly initialTheme?: Theme;
   /** `wait` の代わりに呼ぶ関数。取り消しや例外の経路の検査に使う。 */
   readonly wait?: (_ms: number) => Promise<void>;
 }
@@ -125,7 +127,7 @@ export function findElements(
 
 /**
  * コマンドに渡す偽物のコンテキストを作り、呼び出しを記録する。
- * `isBusy` は、最後に `setBusy` へ渡された値を返す。`wait` は `setTimeout` で待つ (偽物の時計で進められる)。
+ * `isBusy` は、最後に `setBusy` へ渡された値を返す。`getTheme` は、最初のテーマか、最後に `setTheme` へ渡された値を返す。`wait` は `setTimeout` で待つ (偽物の時計で進められる)。
  *
  * @param overrides 一部の操作の差し替え。
  * @returns コンテキストと記録。
@@ -134,6 +136,7 @@ export function createTestContext(
   overrides: TestContextOverrides = {},
 ): TestContextRecord {
   let busy = false;
+  let theme: Theme = overrides.initialTheme ?? DEFAULT_THEME;
   const record: TestContextRecord = {
     context: undefined as unknown as CommandContext,
     lines: [],
@@ -160,9 +163,11 @@ export function createTestContext(
     closeTerminal: () => {
       record.closeCount += 1;
     },
-    setTheme: (theme) => {
-      record.themes.push(theme);
+    setTheme: (next) => {
+      theme = next;
+      record.themes.push(next);
     },
+    getTheme: () => theme,
     navigateTo:
       overrides.navigateTo ??
       ((url, options) => {

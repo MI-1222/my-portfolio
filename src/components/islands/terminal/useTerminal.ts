@@ -11,7 +11,7 @@ import type { TerminalLine, CommandContext, NavigateOptions } from './types';
 import { executeCommand, computeCompletion } from './commands/registry';
 import { closeOverlay, openOverlay } from '../../../scripts/overlay';
 import { getScrollBehavior } from '../../../scripts/reducedMotion';
-import { setTheme } from '../../../scripts/theme';
+import { getCurrentTheme, setTheme } from '../../../scripts/theme';
 import {
   appendHistory,
   INITIAL_HISTORY_CURSOR,
@@ -168,6 +168,7 @@ export function useTerminal() {
         clearLines,
         closeTerminal,
         setTheme,
+        getTheme: getCurrentTheme,
         navigateTo,
         ...createBusyAccessors(isBusyRef, setIsBusy),
         wait: scheduler.wait,
