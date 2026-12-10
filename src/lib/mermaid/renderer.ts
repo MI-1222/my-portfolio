@@ -189,6 +189,12 @@ export function openMermaidModal(
     '#mermaid-modal-svg-wrapper',
   );
 
+  // `pele` の SVG はインラインの `max-width: 100%` を持ち、下で付け替えるクラスより優先される。
+  // 原寸表示が効くよう、モーダルの中の SVG からだけ外す。本文の図の SVG は別の要素のため変わらない。
+  svgWrapper
+    ?.querySelector<SVGSVGElement>(':scope > svg')
+    ?.style.removeProperty('max-width');
+
   let isActualSize = false;
   fitBtn?.addEventListener('click', () => {
     isActualSize = !isActualSize;
