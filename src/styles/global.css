@@ -329,7 +329,7 @@
 }
 
 .prose pre:not(:where(.not-prose, .not-prose *)) {
-  background-color: var(--color-surface) !important;
+  background-color: var(--color-surface);
   border: 1px solid var(--color-border-subtle);
   border-radius: 0.5rem;
   padding: 1rem 1.25rem;
@@ -345,6 +345,31 @@
   line-height: 1.6;
   color: inherit;
   font-family: var(--font-mono);
+}
+
+/**
+ * Shiki のコードブロックの配色。
+ *
+ * astro.config.mjs の `defaultColor: false` により、
+ * Shiki は色をインラインの CSS 変数 (`--shiki-dark`、`--shiki-light` など) としてだけ出力する。
+ * ここで `data-theme` に応じて実際の色に割り当てる。
+ * 記事本文と、`not-prose` の部品 (InteractiveTabs) の中の両方に効かせるため、`.prose` に限定しない。
+ * 背景は Shiki の値を使わず、各所の `pre` の規則で `--color-surface` を指定する。
+ */
+.astro-code,
+.astro-code span {
+  color: var(--shiki-dark);
+  font-style: var(--shiki-dark-font-style);
+  font-weight: var(--shiki-dark-font-weight);
+  text-decoration: var(--shiki-dark-text-decoration);
+}
+
+[data-theme='light'] .astro-code,
+[data-theme='light'] .astro-code span {
+  color: var(--shiki-light);
+  font-style: var(--shiki-light-font-style);
+  font-weight: var(--shiki-light-font-weight);
+  text-decoration: var(--shiki-light-text-decoration);
 }
 
 .prose blockquote:not(:where(.not-prose, .not-prose *)) {
@@ -392,6 +417,37 @@
 .prose li:not(:where(.not-prose, .not-prose *)) {
   margin: 0.375rem 0;
   line-height: 1.7;
+}
+
+/**
+ * 記事の表を包む横スクロールの枠 (`src/lib/markdown/rehypeTableScroll.ts` が付ける)。
+ *
+ * 表の最小幅が本文の列より広い場合も、はみ出しを枠の中に閉じ込め、ページ全体を横に広げない。
+ * 枠はフォーカスを受け取るため、表の上下の余白は枠の側に持たせ、フォーカスの表示が表に沿うようにする。
+ */
+.table-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.prose .table-scroll:not(:where(.not-prose, .not-prose *)) {
+  margin: 1.5rem 0;
+}
+
+.prose .table-scroll > table:not(:where(.not-prose, .not-prose *)) {
+  margin: 0;
+}
+
+/**
+ * 記事の数式のブロック (KaTeX の `$$...$$`)。
+ *
+ * 数式は折り返されないため、本文の列より広い式は枠の中で横にスクロールさせ、ページ全体を横に広げない。
+ * `overflow-x` だけを指定すると `overflow-y` も `auto` になり、添字や分数の上下の僅かなはみ出しで縦のスクロールバーが出るため、縦は隠す。
+ */
+.prose .katex-display:not(:where(.not-prose, .not-prose *)) {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
 }
 
 .prose table:not(:where(.not-prose, .not-prose *)) {

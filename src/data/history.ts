@@ -15,8 +15,6 @@ export interface HistoryProfile {
   affiliation: string;
   /** 保有資格。 */
   credentials: string[];
-  /** システム稼働ステータス。 */
-  systemStatus: string;
 }
 
 /**
@@ -92,7 +90,7 @@ export interface TimelineComment {
   author?: string;
   /** コメント投稿日時(例: '2023-02-27', '48m ago' 等)。省略時はコミットのtimestampを使用。 */
   timestamp?: string;
-  /** ユーザーバッジ(例: 'Author', 'Collaborator', 'Contributor')。省略時は 'Author'。 */
+  /** ユーザーバッジ(例: 'Author', 'Collaborator', 'Contributor')。省略時は、書き手がサイトの持ち主なら 'Author' で、それ以外は付けない。 */
   badge?: string;
 }
 
@@ -148,7 +146,6 @@ export const historyProfile: HistoryProfile = {
   handle: profile.handle,
   affiliation: profile.affiliation,
   credentials: profile.credentials,
-  systemStatus: profile.systemStatus,
 };
 
 /**
@@ -198,7 +195,8 @@ export const timelineCommits: TimelineCommitItem[] = [
     commitMessage:
       'fix(mindset): add mindset of taking responsibility within a situation of freedom',
     title: '自由の中での自己責任原則の実装',
-    context: '自由な環境内で、責任を持った行動をするようにした。',
+    context:
+      '自由な校則の高校で過ごし、自由の中では責任を持った行動を行うことや自分の考えを持つことが大事であることを知る。',
     branch: 'feat/high-school',
     branchAccent: 'cyan',
     commitLane: 1,
@@ -298,7 +296,7 @@ export const timelineCommits: TimelineCommitItem[] = [
     activeLanes: [0, 1, 2],
     forkFromLane: 0,
     graphType: 'fork',
-    isDefaultOpen: true,
+    isDefaultOpen: false,
   },
   {
     hash: 'bf0ecbeb',

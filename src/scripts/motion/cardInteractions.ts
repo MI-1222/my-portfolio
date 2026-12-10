@@ -5,7 +5,6 @@
  */
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { playClickSound } from './soundFX';
 
 /** イベントリスナー解除用のクリーンアップ関数配列。 */
 let cleanupCallbacks: (() => void)[] = [];
@@ -120,21 +119,14 @@ export function initCardInteractions(container: HTMLElement): void {
         }
       };
 
-      /** クリック時に触覚フィードバック音を再生するハンドラ。 */
-      const handleClick = (): void => {
-        playClickSound();
-      };
-
       targetCard.addEventListener('pointermove', handlePointerMove, {
         passive: true,
       });
       targetCard.addEventListener('pointerleave', handlePointerLeave);
-      targetCard.addEventListener('click', handleClick);
 
       cleanupCallbacks.push(() => {
         targetCard.removeEventListener('pointermove', handlePointerMove);
         targetCard.removeEventListener('pointerleave', handlePointerLeave);
-        targetCard.removeEventListener('click', handleClick);
       });
     });
   }

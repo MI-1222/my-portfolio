@@ -25,6 +25,10 @@ import type {
 } from './useVaultPlayground';
 import type { VaultMetadata } from './vaultSdk';
 
+/** ファイルを持ち出した者の段階の説明。JSX の改行が空白になるため、文字列で持つ。 */
+const FILE_ATTACKER_INTRO =
+  '保管先のファイルを読み書きできる攻撃者を再現します。読む攻撃はファイルの複製に対して行い、書く攻撃は保管先を書き換えます。書き換えの結果は、利用者のパネルで解錠すると分かります。';
+
 /** API を呼べる者の段階の説明。JSX の改行が空白になるため、文字列で持つ。 */
 const API_ATTACKER_INTRO =
   'SDK の API を呼べる攻撃者を再現します。利用者の Vault には触れず、パスワードを知っている試験用の Vault を、この段階のために作って使います。パスワードを知らない攻撃者と、解錠済みのセッションを手にした攻撃者の、2 通りを試します。';
@@ -796,8 +800,7 @@ export default function AttackerPanel({
           </h3>
         </div>
         <p class="text-sm leading-relaxed text-text-secondary">
-          保管先のファイルを読み書きできる攻撃者を再現します。読む攻撃はファイルの複製に対して行い、
-          書く攻撃は保管先を書き換えます。書き換えの結果は、利用者のパネルで解錠すると分かります。
+          {FILE_ATTACKER_INTRO}
         </p>
 
         {playground.storedVault === undefined ? (

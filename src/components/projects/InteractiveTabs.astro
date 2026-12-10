@@ -108,9 +108,9 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
    * 外枠が `not-prose` のため `.prose` の規則が当たらない。コードブロックと強調だけを記事本文と同じ見た目にする。
    * 段落、リスト、インラインコード、リンクは preflight のままなので、タブ内ではユーティリティで書式を指定する。
    */
-  /** コードブロック。Shiki がインラインで指定する背景色を上書きする。 */
+  /** コードブロック。文字色は global.css の `.astro-code` の規則がテーマに応じて付ける。 */
   .tab-panel :global(pre) {
-    background-color: var(--color-surface) !important;
+    background-color: var(--color-surface);
     border: 1px solid var(--color-border-subtle);
     border-radius: 0.5rem;
     padding: 1rem 1.25rem;

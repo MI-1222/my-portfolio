@@ -8,13 +8,24 @@
  * HTML標準の <details> / <summary> を活用し、Zero JSでアコーディオン開閉を実現。
  */
 import { timelineCommits, branchLanes } from '../../data/history';
+import { profile } from '../../data/profile';
 import {
   getLaneX,
   splitContext,
   tokenizeInline,
   parseCommentBlocks,
   getIdenticonData,
+  IDENTICON_GRID_SIZE,
+  IDENTICON_PADDING,
+  resolveCommentAuthor,
 } from '../../utils/historyHelper';
+
+/** identicon の SVG の一辺 (余白を含む)。 */
+const identiconOuterSize = IDENTICON_GRID_SIZE + IDENTICON_PADDING * 2;
+/** identicon の 1 マスの一辺。マス目は 5×5 である。 */
+const identiconCellSize = IDENTICON_GRID_SIZE / 5;
+/** identicon の viewBox。マス目の左上を原点に置き、周りに余白を取る。 */
+const identiconViewBox = `${-IDENTICON_PADDING} ${-IDENTICON_PADDING} ${identiconOuterSize} ${identiconOuterSize}`;
 
 const colorHex: Record<string, string> = {
   green: '#39d353',
@@ -56,16 +67,15 @@ const branchAccentStyles: Record<string, { badge: string }> = {
 
   {/* Git Graph タイムラインコンテナ。 */}
   <div class="relative" data-animate="timeline-container">
-    {timelineCommits.map((item, index) => {
+    {timelineCommits.map((item) => {
       const style =
         branchAccentStyles[item.branchAccent] || branchAccentStyles.green;
-      const isLast = index === timelineCommits.length - 1;
       const commitX = getLaneX(item.commitLane);
       const commitColor = colorHex[item.branchAccent] || colorHex.green;
 
       return (
         <div
-          class="relative flex items-stretch pb-5 group"
+          class="relative flex items-stretch group"
           data-animate="timeline-row"
         >
           {/* ----------------------------------------------------------- */}
@@ -78,6 +88,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
             <svg
               class="absolute inset-0 size-full overflow-visible"
               preserveAspectRatio="none"
+              data-animate="timeline-graph"
             >
               {/* 1. アクティブな全並走レーンの縦線・分岐線・合流線 */}
               {item.activeLanes.map((laneIdx) => {
@@ -169,13 +180,13 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                 }
 
                 // E: 通常の通過レーン (上から下までストレートに並行通過)
-                const isTerminating = isLast && item.commitLane === laneIdx;
+                // 最新のコミットのレーンも、続いているブランチとして下端まで伸ばす。
                 return (
                   <line
                     x1={lx}
                     y1="0"
                     x2={lx}
-                    y2={isTerminating ? '22' : '100%'}
+                    y2="100%"
                     stroke={laneColor}
                     stroke-width="2"
                   />
@@ -217,6 +228,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
           />
           <div
             class="sm:hidden absolute left-2 top-4 size-2.5 -translate-x-1/2 rounded-full border border-canvas shadow-sm"
+            data-animate="timeline-mobile-dot"
             style={{
               backgroundColor: item.isPrMerge ? colorHex.purple : commitColor,
             }}
@@ -226,7 +238,8 @@ const branchAccentStyles: Record<string, { badge: string }> = {
           {/* ----------------------------------------------------------- */}
           {/* コミットカード本体 (アコーディオン)                         */}
           {/* ----------------------------------------------------------- */}
-          <div class="min-w-0 flex-1 pl-6 sm:pl-2">
+          {/* 行の間の余白 (pb-5) は行ではなくここに置き、グラフの列を行の下端まで伸ばして、レーンの線を次の行へつなげる */}
+          <div class="min-w-0 flex-1 pb-5 pl-6 sm:pl-2">
             <details
               open={item.isDefaultOpen}
               class:list={[
@@ -346,14 +359,42 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                         }
                         if (segment.type === 'mermaid') {
                           return (
-                            <div class="my-3 max-w-140 overflow-hidden rounded border border-border-subtle bg-surface-subtle p-10">
+                            <div
+                              class="my-3 w-fit max-w-full rounded border border-border-subtle bg-surface-subtle"
+                              data-mermaid-frame
+                            >
+                              {/* 描画に成功したときだけスクリプトが表示する */}
                               <div
-                                class="mermaid-container flex justify-center opacity-0 transition-opacity duration-300"
-                                data-mermaid={segment.content}
-                              />
-                              <div class="mermaid-placeholder flex items-center justify-center py-6 font-mono text-xs text-text-secondary">
-                                <span class="inline-block size-2 animate-pulse rounded-full bg-accent-cyan mr-2" />
-                                チャートを読み込み中...
+                                class="flex items-center justify-between border-b border-border-subtle px-4 py-1.5 text-xs text-text-secondary select-none"
+                                data-mermaid-toolbar
+                                hidden
+                              >
+                                <span class="font-mono text-[11px] font-medium tracking-wide">
+                                  Mermaid
+                                </span>
+                                <button
+                                  type="button"
+                                  class="rounded px-2 py-1 text-[11px] text-text-secondary transition-colors hover:bg-surface hover:text-text-primary"
+                                  data-mermaid-zoom
+                                >
+                                  拡大
+                                </button>
+                              </div>
+                              {/* 幅の狭い画面では、図に最小幅を付けてこの中で横にスクロールさせる。キーボードでもスクロールできるよう、フォーカスを受け取る */}
+                              <div
+                                role="region"
+                                aria-label="Mermaid の図"
+                                tabindex="0"
+                                class="overflow-x-auto overscroll-x-contain p-3 sm:p-4"
+                              >
+                                <div
+                                  class="mermaid-container flex justify-center-safe opacity-0 transition-opacity duration-300"
+                                  data-mermaid={segment.content}
+                                />
+                                <div class="mermaid-placeholder flex items-center justify-center py-6 font-mono text-xs text-text-secondary">
+                                  <span class="inline-block size-2 animate-pulse rounded-full bg-accent-cyan mr-2" />
+                                  チャートを読み込み中...
+                                </div>
                               </div>
                             </div>
                           );
@@ -380,33 +421,35 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                     {/* コメントカード一覧 */}
                     <div class="space-y-3">
                       {item.comments.map((comment) => {
-                        const author = comment.author || 'MI-1222';
+                        const { author, badge: commentBadge } =
+                          resolveCommentAuthor(comment, profile.handle);
                         const commentIdenticon = getIdenticonData(author);
                         const commentTime = comment.timestamp || item.timestamp;
-                        const commentBadge = comment.badge || 'Author';
 
                         return (
                           <div class="rounded-md border border-border-subtle bg-surface overflow-hidden shadow-xs">
                             {/* コメントヘッダー (GitHubデザイン) */}
                             <div class="flex items-center justify-between border-b border-border-subtle bg-surface-subtle/70 px-3 py-1.5 text-xs">
                               <div class="flex items-center gap-2">
-                                {/* 幾何学Identiconアバター */}
+                                {/* 幾何学Identiconアバター。丸く切り抜くため、マス目の周りに余白を取る。 */}
                                 <svg
                                   class="size-4.5 rounded-full overflow-hidden shrink-0 border border-border-subtle/40"
-                                  viewBox="0 0 20 20"
+                                  viewBox={identiconViewBox}
                                   aria-hidden="true"
                                 >
                                   <rect
-                                    width="20"
-                                    height="20"
+                                    x={-IDENTICON_PADDING}
+                                    y={-IDENTICON_PADDING}
+                                    width={identiconOuterSize}
+                                    height={identiconOuterSize}
                                     fill={commentIdenticon.bgColor}
                                   />
                                   {commentIdenticon.cells.map(([col, row]) => (
                                     <rect
-                                      x={col * 4}
-                                      y={row * 4}
-                                      width="4"
-                                      height="4"
+                                      x={col * identiconCellSize}
+                                      y={row * identiconCellSize}
+                                      width={identiconCellSize}
+                                      height={identiconCellSize}
                                       fill={commentIdenticon.fgColor}
                                     />
                                   ))}
@@ -420,12 +463,14 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                                 </span>
                               </div>
 
-                              <div class="flex items-center gap-2">
-                                {/* Author バッジ */}
-                                <span class="rounded-full border border-border-subtle px-2 py-0.5 text-[10px] font-medium text-text-secondary">
-                                  {commentBadge}
-                                </span>
-                              </div>
+                              {/* 書き手のバッジ。持ち主以外の書き手には、データで指定しない限り付けない。 */}
+                              {commentBadge && (
+                                <div class="flex items-center gap-2">
+                                  <span class="rounded-full border border-border-subtle px-2 py-0.5 text-[10px] font-medium text-text-secondary">
+                                    {commentBadge}
+                                  </span>
+                                </div>
+                              )}
                             </div>
 
                             {/* コメント本文 */}
@@ -543,7 +588,57 @@ const branchAccentStyles: Record<string, { badge: string }> = {
 </section>
 
 <script>
-  import { renderMermaidToSvg } from '../../lib/mermaid';
+  import { openMermaidModal, renderMermaidToSvg } from '../../lib/mermaid';
+
+  /**
+   * 図を原寸から縮める下限の比率。
+   *
+   * 幅の狭い画面では、図はこの比率の幅より小さくならず、枠の中で横にスクロールする。
+   * `pele` の 14px の文字は 10.5px より小さくならない。
+   */
+  const MIN_DIAGRAM_SCALE = 0.75;
+
+  /**
+   * 描画した SVG に、原寸の幅から求めた最小幅を付ける。
+   *
+   * `pele` の SVG は `max-width: 100%` で枠の幅まで縮むため、下限を付けて文字が読めなくなるのを防ぐ。
+   * 原寸に比率を掛けるため、原寸の小さい図を引き伸ばすことはない。
+   *
+   * @param svg 描画した SVG 要素。
+   */
+  const applyMinimumWidth = (svg: SVGSVGElement) => {
+    const naturalWidth = svg.viewBox.baseVal?.width ?? 0;
+    if (naturalWidth <= 0) return;
+    svg.style.minWidth = `${Math.round(naturalWidth * MIN_DIAGRAM_SCALE)}px`;
+  };
+
+  /**
+   * 図の枠のツールバーを表示し、拡大ボタンで拡大モーダルを開くようにする。
+   *
+   * ツールバーは描画に成功したときだけ表示する。
+   *
+   * @param target 描画した `.mermaid-container` 要素。
+   * @param svgMarkup 拡大モーダルに渡す SVG のマークアップ。
+   */
+  const enableZoom = (target: HTMLElement, svgMarkup: string) => {
+    const frame = target.closest('[data-mermaid-frame]');
+    const toolbar = frame?.querySelector<HTMLElement>('[data-mermaid-toolbar]');
+    const zoomButton = frame?.querySelector<HTMLButtonElement>(
+      '[data-mermaid-zoom]',
+    );
+    if (!toolbar || !zoomButton) return;
+    zoomButton.addEventListener('click', () => openMermaidModal(svgMarkup));
+    toolbar.hidden = false;
+  };
+
+  /**
+   * 行の高さが変わったことを、`window` の `layout-change` で演出のモジュールに伝える。
+   *
+   * 受け取った側は `ScrollTrigger.refresh()` で、下の行の演出の開始位置を計算し直す。
+   */
+  const notifyLayoutChange = () => {
+    window.dispatchEvent(new CustomEvent('layout-change'));
+  };
 
   /**
    * 指定コンテナ内の未描画Mermaid要素を描画する。
@@ -557,6 +652,9 @@ const branchAccentStyles: Record<string, { badge: string }> = {
     if (targets.length === 0) return;
 
     for (const target of targets) {
+      // 一覧を取った後の await の間に、別の呼び出しが描き始めた要素を飛ばす。
+      if (target.hasAttribute('data-rendered')) continue;
+
       const code = target.dataset.mermaid;
       if (!code) continue;
 
@@ -565,6 +663,9 @@ const branchAccentStyles: Record<string, { badge: string }> = {
       const { svg, error } = await renderMermaidToSvg(code);
       if (svg) {
         target.innerHTML = svg;
+        const svgElement = target.querySelector<SVGSVGElement>(':scope > svg');
+        if (svgElement) applyMinimumWidth(svgElement);
+        enableZoom(target, svg);
         target.classList.remove('opacity-0');
         const placeholder = target.nextElementSibling;
         if (
@@ -585,20 +686,36 @@ const branchAccentStyles: Record<string, { badge: string }> = {
           placeholder.remove();
         }
       }
+      // 図か構文エラーの表示に置き換わり、行の高さが変わったことを伝える。
+      notifyLayoutChange();
     }
   };
 
-  // 初期状態で開いている details 内の描画を実行。
-  document.querySelectorAll('details[open]').forEach((details) => {
-    renderMermaidInContainer(details);
-  });
+  /**
+   * 開いている details 内の未描画の Mermaid を描画する。
+   *
+   * モジュールのスクリプトは 1 回しか実行されないため、ClientRouter で
+   * 戻ったときにも描画するよう `astro:page-load` からも呼ぶ。
+   * 多重描画は `renderMermaidInContainer` の `data-rendered` で防ぐ。
+   */
+  const renderOpenDetails = () => {
+    document.querySelectorAll('details[open]').forEach((details) => {
+      renderMermaidInContainer(details);
+    });
+  };
 
-  // details が開かれたときのイベントリスナーを設定。
+  renderOpenDetails();
+  document.addEventListener('astro:page-load', renderOpenDetails);
+
+  // details の開閉のイベントリスナーを設定。開閉で行の高さが変わったことを伝え、開いたときは図を描く。
+  // document に付くため遷移後も残り、モジュールの実行と同じく 1 回だけ登録する。
   document.addEventListener(
     'toggle',
     (event) => {
       const target = event.target as HTMLDetailsElement;
-      if (target && target.tagName === 'DETAILS' && target.open) {
+      if (!target || target.tagName !== 'DETAILS') return;
+      notifyLayoutChange();
+      if (target.open) {
         renderMermaidInContainer(target);
       }
     },

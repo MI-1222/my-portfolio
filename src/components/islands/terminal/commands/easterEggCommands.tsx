@@ -1,5 +1,10 @@
 import type { CommandDefinition, CommandContext } from '../types';
 import { profile } from '../../../../data/profile';
+import {
+  buildNeofetchInfoLines,
+  formatNeofetchOutput,
+  NEOFETCH_LOGO,
+} from './neofetch';
 
 /**
  * ユーモアと技術スタックの深さを表現するイースターエッグコマンド群。
@@ -12,25 +17,16 @@ export const easterEggCommands: CommandDefinition[] = [
     usage: 'neofetch',
     subCommands: ['--short'],
     handler: (_args: string[], context: CommandContext) => {
-      const asciiLogo = `
-      /\\
-     /  \\       ${profile.handle} OS
-    /\\   \\      -------------------
-   /  \\   \\     OS: WebAssembly / Cloudflare Workers
-  /    \\  /     Host: Apple M4 Max (Emulated)
- /  /\\  \\/      Kernel: ${profile.astroVersion} + Preact 11
-/  /  \\  \\      Uptime: 2004-12-22 ~ Present
-\\ /    \\ /      Shell: mi-sh v1.0.0
- \\______/       Languages: ${profile.coreLanguages.join(', ')}
-                Terminal: Interactive Web CLI [>_]
-                Theme: Cyber Minimalist Slate
-`;
+      const output = formatNeofetchOutput(
+        NEOFETCH_LOGO,
+        buildNeofetchInfoLines(profile),
+      );
 
       context.addLine({
         type: 'output',
         node: (
           <div class="py-1 font-mono text-xs leading-snug whitespace-pre text-accent-cyan">
-            {asciiLogo}
+            {output}
           </div>
         ),
       });

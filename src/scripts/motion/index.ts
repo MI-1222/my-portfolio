@@ -5,7 +5,6 @@
  */
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { initSoundFX } from './soundFX';
 import { initHeroMotion } from './heroMotion';
 import {
   initCardInteractions,
@@ -27,8 +26,8 @@ function handleLayoutChange(): void {
 
 /**
  * 現在の DOM 状態に合わせてページ内の全アニメーション・インタラクションを初期化する。
- * 既存コンテキストの破棄後、音声フィードバック、
- * ヒーロー・カード・タイムラインの各演出を `gsap.context()` 内にスコープ化して登録する。
+ * 既存コンテキストの破棄後、ヒーロー・カード・タイムラインの各演出を
+ * `gsap.context()` 内にスコープ化して登録する。
  */
 export function initMotion(): void {
   if (typeof window === 'undefined') {
@@ -36,7 +35,6 @@ export function initMotion(): void {
   }
 
   destroyMotion();
-  initSoundFX();
 
   window.addEventListener('layout-change', handleLayoutChange);
 

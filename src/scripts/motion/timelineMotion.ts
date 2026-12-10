@@ -15,6 +15,14 @@ let cleanupCallbacks: (() => void)[] = [];
  * コミットノード到達時にスケールパルスアニメーションを発火させる。
  * `prefers-reduced-motion: reduce` 有効時はアニメーションを適用しない。
  *
+ * 線には `pathLength="1"` を付け、長さの比率で伸ばす。項目の開閉で行の高さが変わっても、線は途切れない。
+ * ただし、トリガーの位置は自動では計算し直されない。行の高さを変えた側が `window` に `layout-change` を発行する。
+ *
+ * 対象は `data-animate` の値で探す。`container` の中の各行に `timeline-row`、
+ * 行の中のデスクトップ用のグラフの `<svg>` に `timeline-graph`、モバイル用の点に `timeline-mobile-dot` を付ける。
+ * 線 (`path`、`line`) とコミットの点 (`circle`) は `timeline-graph` の中だけから探す。
+ * 属性の無い要素は演出の対象にならず、エラーも出ない。
+ *
  * @param container タイムラインセクションのルート要素。
  */
 export function initTimelineMotion(container: HTMLElement): void {
@@ -36,12 +44,14 @@ export function initTimelineMotion(container: HTMLElement): void {
   }
 
   rows.forEach((row) => {
-    const desktopSvg = row.querySelector<SVGSVGElement>('svg');
+    const desktopSvg = row.querySelector<SVGSVGElement>(
+      '[data-animate="timeline-graph"]',
+    );
     const commitCircles = gsap.utils.toArray<SVGCircleElement>(
-      row.querySelectorAll<SVGCircleElement>('svg circle'),
+      desktopSvg?.querySelectorAll<SVGCircleElement>('circle') ?? [],
     );
     const mobileDot = row.querySelector<HTMLElement>(
-      '.sm\\:hidden.rounded-full',
+      '[data-animate="timeline-mobile-dot"]',
     );
 
     if (desktopSvg) {
@@ -50,20 +60,11 @@ export function initTimelineMotion(container: HTMLElement): void {
       );
 
       pathsAndLines.forEach((geom) => {
-        let length = 100;
-        try {
-          if (typeof geom.getTotalLength === 'function') {
-            length = geom.getTotalLength();
-          } else {
-            const bounds = geom.getBBox();
-            length = Math.hypot(bounds.width, bounds.height) || 100;
-          }
-        } catch {
-          length = 100;
-        }
-
-        geom.style.strokeDasharray = `${length}`;
-        geom.style.strokeDashoffset = `${length}`;
+        // 縦線は `y2="100%"` で行の高さに合わせて伸び縮みするため、長さを測って固定しない。
+        // `pathLength` で線の長さを 1 とみなし、破線の長さとずらしを比率で指定する。
+        geom.setAttribute('pathLength', '1');
+        geom.style.strokeDasharray = '1';
+        geom.style.strokeDashoffset = '1';
 
         const tween = gsap.to(geom, {
           strokeDashoffset: 0,
@@ -79,6 +80,10 @@ export function initTimelineMotion(container: HTMLElement): void {
         cleanupCallbacks.push(() => {
           tween.scrollTrigger?.kill();
           tween.kill();
+          // 破線の指定と `pathLength` を一緒に外し、線を演出の前の描き方 (全体が見える) に戻す。
+          geom.removeAttribute('pathLength');
+          geom.style.removeProperty('stroke-dasharray');
+          geom.style.removeProperty('stroke-dashoffset');
         });
       });
     }

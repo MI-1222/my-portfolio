@@ -9,7 +9,6 @@ import type { TargetedKeyboardEvent } from 'preact';
 import { navigate } from 'astro:transitions/client';
 import type { TerminalLine, CommandContext, NavigateOptions } from './types';
 import { executeCommand, computeCompletion } from './commands/registry';
-import { playClickSound, playKeySound } from '../../../scripts/motion/soundFX';
 import { closeOverlay, openOverlay } from '../../../scripts/overlay';
 import { getScrollBehavior } from '../../../scripts/reducedMotion';
 import { setTheme } from '../../../scripts/theme';
@@ -59,7 +58,6 @@ export function useTerminal() {
 
   /** ターミナルを閉じる。 */
   const closeTerminal = useCallback(() => {
-    playClickSound();
     setIsOpen(false);
   }, []);
 
@@ -123,7 +121,6 @@ export function useTerminal() {
       setHistory((prev) => [...prev, trimmed]);
       setHistoryIndex(-1);
       setInput('');
-      playClickSound();
 
       const context: CommandContext = {
         addLine,
@@ -144,7 +141,6 @@ export function useTerminal() {
   /** ターミナルを開く。 */
   const openTerminal = useCallback(
     (commandToRun?: string) => {
-      playClickSound();
       window.dispatchEvent(new CustomEvent('close-cmdk'));
       setIsOpen(true);
       printWelcome();
@@ -284,7 +280,6 @@ export function useTerminal() {
       // Tab補完。Shift+Tab は止めず、入力欄からダイアログの中のボタンへ移れるようにする。
       if (e.key === 'Tab' && !e.shiftKey) {
         e.preventDefault();
-        playKeySound();
         if (!input.trim()) {
           return;
         }
@@ -303,7 +298,6 @@ export function useTerminal() {
       // ↑キー (過去の履歴へ戻る)。
       if (e.key === 'ArrowUp') {
         e.preventDefault();
-        playKeySound();
         if (history.length === 0) {
           return;
         }
@@ -324,7 +318,6 @@ export function useTerminal() {
       // ↓キー (未来の履歴へ進む)。
       if (e.key === 'ArrowDown') {
         e.preventDefault();
-        playKeySound();
         if (historyIndex === -1) {
           return;
         }
