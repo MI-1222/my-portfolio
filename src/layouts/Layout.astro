@@ -90,13 +90,13 @@ const {
         applyTheme(readStoredTheme());
       });
     </script>
-    {/* 遷移前の背景のスクロールのロックの破棄。 */}
+    {/* 遷移前のオーバーレイの登録 (スクロールのロック、背景の inert) の破棄。 */}
     <script>
-      import { resetScrollLock } from '../scripts/overlay';
+      import { resetOverlays } from '../scripts/overlay';
 
-      // ページの中のオーバーレイ (Mermaid の拡大、Archify の全画面) は、遷移で消えても解除を呼ばないため、ロックをまとめて捨てる。
+      // ページの中のオーバーレイ (Mermaid の拡大、Archify の全画面) は、遷移で消えても閉じる処理を呼ばないため、登録をまとめて捨てる。
       document.addEventListener('astro:before-swap', () => {
-        resetScrollLock();
+        resetOverlays();
       });
     </script>
     <script>

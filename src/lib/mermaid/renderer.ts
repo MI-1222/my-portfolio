@@ -6,10 +6,10 @@
  * 拡大表示モーダル、および生コードコピートグル機能を提供する。
  */
 
-import { lockScroll, unlockScroll } from '../../scripts/overlay';
+import { closeOverlay, openOverlay } from '../../scripts/overlay';
 
-/** スクロールのロックで使う、拡大モーダルの ID。 */
-const MODAL_SCROLL_LOCK_OWNER = 'mermaid-modal';
+/** オーバーレイの共通モジュールに登録する、拡大モーダルの ID。 */
+const MODAL_OVERLAY_ID = 'mermaid-modal';
 
 /** 同一Mermaidコードの再パースを抑止するメモリ内SVGキャッシュ。 */
 const svgCache = new Map<string, string>();
@@ -107,6 +107,9 @@ async function copyToClipboard(
 /**
  * 全画面拡大モーダルをDOMに作成・表示する。
  *
+ * 背景のスクロールのロック、外側の `inert`、Esc で閉じること、閉じたときに拡大ボタンへフォーカスを戻すことは、オーバーレイの共通モジュールが行う。
+ * 開いたときは閉じるボタンへフォーカスを移す。
+ *
  * @param svgMarkup - モーダル内に表示するSVGマークアップ文字列。
  * @param title - モーダルヘッダーに表示するタイトル。
  */
@@ -117,20 +120,22 @@ export function openMermaidModal(
   const existingModal = document.getElementById('mermaid-zoom-modal');
   if (existingModal) {
     existingModal.remove();
+    closeOverlay(MODAL_OVERLAY_ID);
   }
-
-  lockScroll(MODAL_SCROLL_LOCK_OWNER);
 
   /** モーダル外枠オーバーレイ要素。 */
   const modalOverlay = document.createElement('div');
   modalOverlay.id = 'mermaid-zoom-modal';
+  modalOverlay.setAttribute('role', 'dialog');
+  modalOverlay.setAttribute('aria-modal', 'true');
+  modalOverlay.setAttribute('aria-labelledby', 'mermaid-modal-title');
   modalOverlay.className =
     'fixed inset-0 z-50 flex flex-col bg-canvas/95 backdrop-blur-md p-4 sm:p-6 animate-modal-backdrop text-text-primary overscroll-contain select-none';
 
   modalOverlay.innerHTML = `
     <div class="flex items-center justify-between border-b border-border-subtle pb-3 text-text-primary">
       <div class="flex items-center gap-2">
-        <span class="text-xs font-mono uppercase tracking-wider text-text-secondary">${title}</span>
+        <span id="mermaid-modal-title" class="text-xs font-mono uppercase tracking-wider text-text-secondary">${title}</span>
       </div>
       <div class="flex items-center gap-2">
         <button
@@ -146,7 +151,7 @@ export function openMermaidModal(
           class="rounded p-1.5 text-text-secondary transition-colors hover:bg-surface-subtle hover:text-text-primary"
           aria-label="閉じる"
         >
-          <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
@@ -161,23 +166,20 @@ export function openMermaidModal(
 
   document.body.appendChild(modalOverlay);
 
-  /** モーダルおよびイベントリスナーを破棄するクリーンアップ関数。 */
+  /** モーダルを取り除き、オーバーレイの登録を外す。何度呼んでもよい。 */
   const cleanup = () => {
-    unlockScroll(MODAL_SCROLL_LOCK_OWNER);
     modalOverlay.remove();
-    document.removeEventListener('keydown', handleKeyDown);
+    closeOverlay(MODAL_OVERLAY_ID);
   };
 
-  /** Escapeキー押下時にモーダルを閉じるハンドラー。 */
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      cleanup();
-    }
-  };
+  openOverlay(MODAL_OVERLAY_ID, { element: modalOverlay, onEscape: cleanup });
 
-  modalOverlay
-    .querySelector('#mermaid-modal-close-btn')
-    ?.addEventListener('click', cleanup);
+  /** モーダルを閉じるボタン要素。開いたときのフォーカスの移動先である。 */
+  const closeBtn = modalOverlay.querySelector<HTMLButtonElement>(
+    '#mermaid-modal-close-btn',
+  );
+  closeBtn?.addEventListener('click', cleanup);
+  closeBtn?.focus();
 
   /** 原寸表示と全体フィット表示を切り替えるボタン要素。 */
   const fitBtn = modalOverlay.querySelector<HTMLButtonElement>(
@@ -218,8 +220,6 @@ export function openMermaidModal(
       cleanup();
     }
   });
-
-  document.addEventListener('keydown', handleKeyDown);
 }
 
 /**

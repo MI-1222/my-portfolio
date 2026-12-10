@@ -9,10 +9,10 @@ import {
 import type { JSX, TargetedKeyboardEvent, TargetedMouseEvent } from 'preact';
 import { buildCommandItems, type CommandItem } from './commandItems';
 import { playClickSound, playKeySound } from '../../../scripts/motion/soundFX';
-import { lockScroll, unlockScroll } from '../../../scripts/overlay';
+import { closeOverlay, openOverlay } from '../../../scripts/overlay';
 
-/** スクロールのロックで使う、パレットの ID。 */
-const SCROLL_LOCK_OWNER = 'command-palette';
+/** オーバーレイの共通モジュールに登録する、パレットの ID。 */
+const OVERLAY_ID = 'command-palette';
 
 /**
  * アイテムと検索語の一致判定を行う。
@@ -121,6 +121,8 @@ export default function CommandPalette(): JSX.Element | null {
   /** 選択中アイテムのインデックス番号。 */
   const [selectedIndex, setSelectedIndex] = useState(0);
 
+  /** ダイアログの根の要素への参照。外側を `inert` にする基準である。 */
+  const dialogRef = useRef<HTMLDivElement>(null);
   /** 検索入力フィールドへの参照。 */
   const inputRef = useRef<HTMLInputElement>(null);
   /** 選択中リスト要素への参照。 */
@@ -158,14 +160,8 @@ export default function CommandPalette(): JSX.Element | null {
   const selectedItem = filteredItems[selectedIndex] || filteredItems[0];
 
   useEffect(() => {
-    /** ショートカットキー (`⌘K` / `Ctrl+K`) の押下を検知する。 */
+    /** ショートカットキー (`⌘K` / `Ctrl+K`) の押下を検知する。Esc はオーバーレイの共通モジュールが扱う。 */
     const handleGlobalKeyDown = (event: KeyboardEvent): void => {
-      if (isOpen && event.key === 'Escape') {
-        event.preventDefault();
-        closePalette();
-        return;
-      }
-
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         if (isOpen) {
@@ -209,18 +205,19 @@ export default function CommandPalette(): JSX.Element | null {
   }, [closePalette, openPalette, isOpen]);
 
   /**
-   * 開いている間だけ背景のスクロールをロックする。
+   * 開いている間だけオーバーレイとして登録する。背景のスクロールのロック、外側の `inert`、Esc で閉じること、閉じたときのフォーカスの復帰を共通モジュールが行う。
    * `useEffect` は描画の後に走り、最初のフレームだけスクロールバーが残ってパネルが横にずれるため、描画の前に走る `useLayoutEffect` を使う。
    */
   useLayoutEffect(() => {
-    if (!isOpen) {
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) {
       return;
     }
-    lockScroll(SCROLL_LOCK_OWNER);
+    openOverlay(OVERLAY_ID, { element: dialog, onEscape: closePalette });
     return () => {
-      unlockScroll(SCROLL_LOCK_OWNER);
+      closeOverlay(OVERLAY_ID);
     };
-  }, [isOpen]);
+  }, [isOpen, closePalette]);
 
   useEffect(() => {
     if (selectedItemRef.current) {
@@ -228,9 +225,16 @@ export default function CommandPalette(): JSX.Element | null {
     }
   }, [selectedIndex]);
 
-  useEffect(() => {
+  /**
+   * 検索語を変え、選択を先頭に戻す。
+   * 選択の位置を同じ更新で戻すことで、`aria-activedescendant` が指す候補と `aria-selected` の候補が、描画のたびに一致する。
+   *
+   * @param nextQuery 新しい検索語。
+   */
+  const updateQuery = (nextQuery: string): void => {
+    setQuery(nextQuery);
     setSelectedIndex(0);
-  }, [query]);
+  };
 
   /**
    * ポインタ移動時にのみ選択インデックスを更新する。
@@ -253,23 +257,15 @@ export default function CommandPalette(): JSX.Element | null {
   };
 
   /**
-   * モーダル内でのキーボード操作イベントを処理する。
+   * 検索欄でのキーボード操作 (↑↓ で候補の移動、Enter で実行) を処理する。
+   * Esc はオーバーレイの共通モジュールが扱う。Tab は止めず、ダイアログの中のボタンへ移れるようにする (外側は `inert` のため出られない)。
    *
    * @param event キーボードイベント。
    */
   const handleInputKeyDown = (
     event: TargetedKeyboardEvent<HTMLInputElement>,
   ): void => {
-    if (event.key === 'Tab') {
-      event.preventDefault();
-      return;
-    }
-
     if (!isOpen || filteredItems.length === 0) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        closePalette();
-      }
       return;
     }
 
@@ -292,9 +288,6 @@ export default function CommandPalette(): JSX.Element | null {
       if (selectedItem) {
         selectedItem.action();
       }
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      closePalette();
     }
   };
 
@@ -304,6 +297,7 @@ export default function CommandPalette(): JSX.Element | null {
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label="コマンドパレット"
@@ -320,9 +314,14 @@ export default function CommandPalette(): JSX.Element | null {
           <span class="font-mono text-sm font-bold text-accent-cyan">
             &gt;_
           </span>
+          {/*
+            APG の combobox のパターン。候補の一覧 (listbox) は開いている間は常に表示するため、aria-expanded は常に true である。
+            Preact の型は list の無い type="search" に combobox を許さないため、type="text" にし、モバイルの Enter キーの表示を enterKeyHint で保つ。
+          */}
           <input
             ref={inputRef}
-            type="search"
+            type="text"
+            enterKeyHint="search"
             name="cmdk-search"
             autoComplete="off"
             autoCorrect="off"
@@ -332,21 +331,22 @@ export default function CommandPalette(): JSX.Element | null {
             data-lpignore="true"
             data-form-type="other"
             data-bwignore="true"
-            role="searchbox"
+            role="combobox"
+            aria-label="コマンド・制作物・経歴を検索"
             aria-autocomplete="list"
             aria-expanded="true"
             aria-controls="cmdk-list"
             aria-activedescendant={selectedItem ? selectedItem.id : undefined}
             value={query}
-            onInput={(e) => setQuery(e.currentTarget.value)}
+            onInput={(e) => updateQuery(e.currentTarget.value)}
             onKeyDown={handleInputKeyDown}
             placeholder="コマンド・制作物・経歴を検索... (例: #rust, >theme, /works)"
-            class="flex-1 bg-transparent font-mono text-sm text-text-primary placeholder:text-text-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+            class="flex-1 bg-transparent font-mono text-sm text-text-primary placeholder:text-text-muted focus:outline-none"
           />
           {query && (
             <button
               type="button"
-              onClick={() => setQuery('')}
+              onClick={() => updateQuery('')}
               class="rounded px-1.5 py-0.5 font-mono text-xs text-text-muted hover:bg-surface-subtle hover:text-text-primary"
             >
               Clear
@@ -361,6 +361,7 @@ export default function CommandPalette(): JSX.Element | null {
           <div
             id="cmdk-list"
             role="listbox"
+            aria-label="検索結果"
             class="flex-1 divide-y divide-border-subtle/40 overflow-y-auto overscroll-contain border-b border-border-subtle md:border-r md:border-b-0"
           >
             {filteredItems.length === 0 ? (

@@ -1,12 +1,15 @@
 /**
  * オーバーレイ (コマンドパレット、ターミナル、Mermaid の拡大、Archify の全画面) が共有する状態をまとめるモジュール。
  *
- * 今は背景のスクロールのロックを扱う。ロックは開いているオーバーレイの ID の集合で数え、
- * 最初の 1 つが開いたときに `<body>` へ `overflow: hidden` を付け、最後の 1 つが閉じたときに元へ戻す。
- * 同じ ID のロックと解除は何度呼んでも 1 回として扱うため、閉じる処理が重複しても数がずれない。
+ * 次の 3 つを、オーバーレイの ID ごとに一元管理する。各部品は {@link openOverlay} と {@link closeOverlay} だけを呼ぶ。
  *
- * ロック中はスクロールバーが消えるため、スクロールバーを常に表示する環境では、その幅を `<body>` の `padding-right` に足して横のずれを防ぐ。
- * sticky のヘッダーは `<body>` の中にあるため、同じ補正で揃う。
+ * - 背景のスクロールのロック: 開いているオーバーレイの ID の集合で数え、最初の 1 つが開いたときに `<body>` へ `overflow: hidden` を付け、
+ *   最後の 1 つが閉じたときに元へ戻す。同じ ID のロックと解除は何度呼んでも 1 回として扱うため、閉じる処理が重複しても数がずれない。
+ *   ロック中はスクロールバーが消えるため、スクロールバーを常に表示する環境では、その幅を `<body>` の `padding-right` に足して横のずれを防ぐ。
+ *   sticky のヘッダーは `<body>` の中にあるため、同じ補正で揃う。
+ * - 重なりの順序: 開いた順に積み、Esc は最後に開いたものだけを閉じる。Esc を拾うリスナーはこのモジュールの 1 本だけである。
+ * - 背景の `inert` とフォーカスの復帰: 最上位のオーバーレイの外側をすべて `inert` にし、Tab の移動とスクリーンリーダーの読み上げを中に閉じ込める。
+ *   閉じたときは、開く前にフォーカスがあった要素へ戻す。
  *
  * 最上位では DOM に触れない。ブラウザの操作は最初の呼び出しで作る。
  */
@@ -115,8 +118,198 @@ export function createScrollLock(
   };
 }
 
-/** ブラウザの `document` に結び付けた環境を作る。 */
-function createBrowserEnvironment(): ScrollLockEnvironment {
+/** {@link createOverlayStack} に渡す、木構造とフォーカスの操作の差し替え口。テストでは偽物の節を渡す。 */
+export interface OverlayStackEnvironment<OverlayNode> {
+  /** 背景を `inert` にする範囲の根 (`document.body`) を返す。ページの遷移で替わるため、毎回取り直す。 */
+  getRoot: () => OverlayNode;
+  /** 親の節を返す。根の外や、木から外れた節では `null` である。 */
+  getParent: (node: OverlayNode) => OverlayNode | null;
+  /** 子の要素を返す。 */
+  getChildren: (node: OverlayNode) => readonly OverlayNode[];
+  /** 節が `inert` 属性を持つか。 */
+  isInert: (node: OverlayNode) => boolean;
+  /** 節の `inert` 属性を付け外しする。 */
+  setInert: (node: OverlayNode, value: boolean) => void;
+  /** `container` が `node` を含むか (`node` 自身を含む)。 */
+  contains: (container: OverlayNode, node: OverlayNode) => boolean;
+  /** 今フォーカスを持つ要素を返す。 */
+  getActiveElement: () => OverlayNode | null;
+  /** `node` へフォーカスを戻す。木から外れた要素や `inert` の中の要素など、戻せない場合は何もしない。 */
+  restoreFocus: (node: OverlayNode) => void;
+}
+
+/** オーバーレイを開くときに渡す情報。 */
+export interface OverlayEntryOptions<OverlayNode> {
+  /** オーバーレイの根の要素。これと祖先を除く要素が `inert` になる。 */
+  element: OverlayNode;
+  /** 最上位のときに Esc で呼ぶ、閉じる処理。この中 (または後の描画) で {@link OverlayStack.close} を呼ぶ。 */
+  onEscape: () => void;
+}
+
+/** オーバーレイの重なりの操作。 */
+export interface OverlayStack<OverlayNode> {
+  /**
+   * `id` のオーバーレイを最上位に積み、外側を `inert` にする。今フォーカスを持つ要素を、閉じたときの戻り先として覚える。
+   * 同じ `id` が開いていれば、位置と戻り先を変えずに要素と閉じる処理だけを差し替える。
+   */
+  open(id: string, options: OverlayEntryOptions<OverlayNode>): void;
+  /**
+   * `id` のオーバーレイを外し、`inert` を次の最上位に合わせて付け直す。最上位を閉じた場合だけ、覚えた要素へフォーカスを戻す。
+   * 覚えた要素が先に閉じた別のオーバーレイの中にあった場合は、そのオーバーレイの戻り先へとたどる。
+   * 開いていない `id` で呼んでも何もしない。
+   */
+  close(id: string): void;
+  /** 最上位のオーバーレイの閉じる処理を呼ぶ。開いているものがあれば `true` を返す。 */
+  handleEscape(): boolean;
+  /** `id` のオーバーレイが開いているか。 */
+  isOpen(id: string): boolean;
+  /**
+   * すべてのオーバーレイを捨て、付けた `inert` を外す。フォーカスは戻さない。
+   * ページの遷移の直前に呼ぶ。
+   */
+  reset(): void;
+}
+
+/** 積んだオーバーレイ。 */
+interface OverlayEntry<OverlayNode> extends OverlayEntryOptions<OverlayNode> {
+  id: string;
+  /** 開く直前にフォーカスを持っていた要素。閉じたときの戻り先の候補である。 */
+  returnFocus: OverlayNode | null;
+  /** {@link returnFocus} を含んでいたオーバーレイ。ページの要素からフォーカスを移した場合は `null` である。 */
+  returnOwner: OverlayEntry<OverlayNode> | null;
+}
+
+/**
+ * オーバーレイの重なりを作る。
+ *
+ * `inert` は最上位のオーバーレイについてだけ付ける。要素から根までの祖先をたどり、各階層の兄弟をすべて `inert` にする。
+ * そのため、`<body>` の直下にないオーバーレイ (Archify の全画面は `<main>` の中にある) でも、外側だけが操作できなくなる。
+ * 自分で付けた `inert` だけを覚えて外し、元から `inert` だった要素には触れない。
+ *
+ * @param environment 木構造とフォーカスの操作。テストでは偽物を渡す。
+ * @returns 重なりの操作。
+ */
+export function createOverlayStack<OverlayNode>(
+  environment: OverlayStackEnvironment<OverlayNode>,
+): OverlayStack<OverlayNode> {
+  /** 開いた順のオーバーレイ。末尾が最上位である。 */
+  let entries: OverlayEntry<OverlayNode>[] = [];
+  /** このモジュールが `inert` を付けた要素。 */
+  const inertNodes = new Set<OverlayNode>();
+
+  /** 付けた `inert` をすべて外す。 */
+  const clearInert = (): void => {
+    for (const node of inertNodes) {
+      environment.setInert(node, false);
+    }
+    inertNodes.clear();
+  };
+
+  /** 最上位のオーバーレイの外側を `inert` にする。 */
+  const applyInert = (): void => {
+    clearInert();
+    const top = entries.at(-1);
+    if (!top) {
+      return;
+    }
+    const root = environment.getRoot();
+    let node = top.element;
+    while (node !== root) {
+      const parent = environment.getParent(node);
+      if (parent === null) {
+        return;
+      }
+      for (const sibling of environment.getChildren(parent)) {
+        if (sibling !== node && !environment.isInert(sibling)) {
+          environment.setInert(sibling, true);
+          inertNodes.add(sibling);
+        }
+      }
+      node = parent;
+    }
+  };
+
+  /**
+   * 閉じるときの戻り先を決める。
+   *
+   * 開く直前の要素が別のオーバーレイの中にあった場合、その持ち主が開いたままなら、その要素へ戻す (Mermaid の拡大の上でターミナルを開いた場合)。
+   * 持ち主が先に閉じていれば、中の要素は消えているか `inert` の中にあるため、持ち主の戻り先へとたどる
+   * (パレットからターミナルを開き、パレットが続けて閉じた場合)。
+   *
+   * @param closed 閉じたオーバーレイ。
+   * @returns 戻す要素。戻す先が無ければ `null`。
+   */
+  const resolveReturnFocus = (
+    closed: OverlayEntry<OverlayNode>,
+  ): OverlayNode | null => {
+    let target = closed.returnFocus;
+    let owner = closed.returnOwner;
+    while (owner !== null && !entries.includes(owner)) {
+      target = owner.returnFocus;
+      owner = owner.returnOwner;
+    }
+    return target;
+  };
+
+  return {
+    open(id, options) {
+      const existing = entries.find((entry) => entry.id === id);
+      if (existing) {
+        existing.element = options.element;
+        existing.onEscape = options.onEscape;
+      } else {
+        const active = environment.getActiveElement();
+        const owner =
+          active === null
+            ? undefined
+            : entries.findLast((entry) =>
+                environment.contains(entry.element, active),
+              );
+        entries.push({
+          id,
+          ...options,
+          returnFocus: active,
+          returnOwner: owner ?? null,
+        });
+      }
+      applyInert();
+    },
+    close(id) {
+      const index = entries.findIndex((entry) => entry.id === id);
+      if (index === -1) {
+        return;
+      }
+      const [closed] = entries.splice(index, 1);
+      const wasTop = index === entries.length;
+      applyInert();
+      if (!wasTop) {
+        return;
+      }
+      const target = resolveReturnFocus(closed);
+      if (target !== null) {
+        environment.restoreFocus(target);
+      }
+    },
+    handleEscape() {
+      const top = entries.at(-1);
+      if (!top) {
+        return false;
+      }
+      top.onEscape();
+      return true;
+    },
+    isOpen(id) {
+      return entries.some((entry) => entry.id === id);
+    },
+    reset() {
+      entries = [];
+      clearInert();
+    },
+  };
+}
+
+/** ブラウザの `document` に結び付けた、スクロールのロックの環境を作る。 */
+function createBrowserScrollLockEnvironment(): ScrollLockEnvironment {
   return {
     getStyle: () => document.body.style,
     measureScrollbarWidth: () =>
@@ -126,26 +319,107 @@ function createBrowserEnvironment(): ScrollLockEnvironment {
   };
 }
 
-/** ブラウザで共有するロック。最初の呼び出しで作る。 */
-let browserScrollLock: ScrollLock | null = null;
-
-/** ブラウザで共有するロックを返す。 */
-function getBrowserScrollLock(): ScrollLock {
-  browserScrollLock ??= createScrollLock(createBrowserEnvironment());
-  return browserScrollLock;
+/** ブラウザの `document` に結び付けた、重なりの環境を作る。 */
+function createBrowserOverlayStackEnvironment(): OverlayStackEnvironment<Element> {
+  return {
+    getRoot: () => document.body,
+    getParent: (node) => node.parentElement,
+    getChildren: (node) => Array.from(node.children),
+    isInert: (node) => node.hasAttribute('inert'),
+    setInert: (node, value) => node.toggleAttribute('inert', value),
+    contains: (container, node) => container.contains(node),
+    getActiveElement: () => document.activeElement,
+    restoreFocus: (node) => {
+      if (
+        node instanceof HTMLElement &&
+        node.isConnected &&
+        node !== document.body &&
+        node.closest('[inert]') === null
+      ) {
+        // 戻す先は開く前に画面にあった要素のため、スクロールさせない。
+        node.focus({ preventScroll: true });
+      }
+    },
+  };
 }
 
-/** 背景のスクロールをロックする。詳細は {@link ScrollLock.lock}. */
-export function lockScroll(owner: string): void {
-  getBrowserScrollLock().lock(owner);
+/** ブラウザで共有する状態。最初の呼び出しで作る。 */
+interface BrowserOverlays {
+  scrollLock: ScrollLock;
+  stack: OverlayStack<Element>;
 }
 
-/** 背景のスクロールのロックを外す。詳細は {@link ScrollLock.unlock}. */
-export function unlockScroll(owner: string): void {
-  getBrowserScrollLock().unlock(owner);
+/** ブラウザで共有する状態。 */
+let browserOverlays: BrowserOverlays | null = null;
+
+/**
+ * ブラウザで共有する状態を返す。
+ * 最初の呼び出しで、Esc を拾う `keydown` のリスナーを `window` に 1 度だけ登録する。
+ * キャプチャの段階で拾うため、入力欄などの各部品の処理より先に、最上位のオーバーレイだけを閉じる。
+ */
+function getBrowserOverlays(): BrowserOverlays {
+  if (browserOverlays === null) {
+    const overlays: BrowserOverlays = {
+      scrollLock: createScrollLock(createBrowserScrollLockEnvironment()),
+      stack: createOverlayStack(createBrowserOverlayStackEnvironment()),
+    };
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        // IME の変換中の Esc は、変換の取り消しに使われるため扱わない。
+        if (
+          event.key !== 'Escape' ||
+          event.isComposing ||
+          event.keyCode === 229
+        ) {
+          return;
+        }
+        if (overlays.stack.handleEscape()) {
+          event.preventDefault();
+        }
+      },
+      true,
+    );
+    browserOverlays = overlays;
+  }
+  return browserOverlays;
 }
 
-/** すべてのロックを捨てる。詳細は {@link ScrollLock.reset}. */
-export function resetScrollLock(): void {
-  getBrowserScrollLock().reset();
+/** {@link openOverlay} に渡す情報。 */
+export type OverlayOptions = OverlayEntryOptions<HTMLElement>;
+
+/**
+ * オーバーレイを開いたことを登録する。背景のスクロールをロックし、最上位に積んで外側を `inert` にする。
+ * 中の要素へのフォーカスの移動は、呼び出し側で行う。
+ *
+ * @param id オーバーレイの ID (`command-palette`、`terminal`、`mermaid-modal`、`archify-fullscreen:<図の id>`)。
+ * @param options オーバーレイの根の要素と、Esc で呼ぶ閉じる処理。
+ */
+export function openOverlay(id: string, options: OverlayOptions): void {
+  const overlays = getBrowserOverlays();
+  overlays.scrollLock.lock(id);
+  overlays.stack.open(id, options);
+}
+
+/**
+ * オーバーレイを閉じたことを登録する。ロックを外し、最上位だった場合は開く前の要素へフォーカスを戻す。
+ * 開いていない ID で呼んでも何もしない。
+ *
+ * @param id {@link openOverlay} に渡した ID。
+ */
+export function closeOverlay(id: string): void {
+  const overlays = getBrowserOverlays();
+  // ロックを先に外す。フォーカスを戻すときに、スクロールの位置が確定しているようにするためである。
+  overlays.scrollLock.unlock(id);
+  overlays.stack.close(id);
+}
+
+/**
+ * すべてのオーバーレイの登録を捨て、スクロールのロックと `inert` を元へ戻す。
+ * ページの遷移の直前に呼ぶ。ページの中のオーバーレイ (Mermaid の拡大、Archify の全画面) は、遷移で消えても {@link closeOverlay} を呼ばないためである。
+ */
+export function resetOverlays(): void {
+  const overlays = getBrowserOverlays();
+  overlays.stack.reset();
+  overlays.scrollLock.reset();
 }

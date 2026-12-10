@@ -86,7 +86,7 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
           href={src}
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center gap-1 rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-[10px] text-text-muted transition-colors hover:border-accent-cyan/50 hover:text-accent-cyan focus:outline-none focus:ring-1 focus:ring-accent-cyan"
+          class="inline-flex items-center gap-1 rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-[10px] text-text-muted transition-colors hover:border-accent-cyan/50 hover:text-accent-cyan"
           title="別タブで全画面表示する(完全版ビューアー)。"
           aria-label="別タブで全画面表示する。"
         >
@@ -98,7 +98,7 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
       {allowFullscreen && (
         <button
           type="button"
-          class="archify-fullscreen-btn inline-flex items-center gap-1 rounded border border-accent-cyan/40 bg-accent-cyan/10 px-2 py-1 font-mono text-[10px] font-semibold text-accent-cyan transition-colors hover:bg-accent-cyan/20 hover:text-text-primary focus:outline-none focus:ring-1 focus:ring-accent-cyan sm:border-border-subtle sm:bg-surface sm:font-normal sm:text-text-muted sm:hover:border-accent-cyan/50 sm:hover:bg-surface sm:hover:text-accent-cyan"
+          class="archify-fullscreen-btn inline-flex items-center gap-1 rounded border border-accent-cyan/40 bg-accent-cyan/10 px-2 py-1 font-mono text-[10px] font-semibold text-accent-cyan transition-colors hover:bg-accent-cyan/20 hover:text-text-primary sm:border-border-subtle sm:bg-surface sm:font-normal sm:text-text-muted sm:hover:border-accent-cyan/50 sm:hover:bg-surface sm:hover:text-accent-cyan"
           data-target={componentId}
           title="全画面表示を切り替える。"
           aria-label="全画面表示を切り替える。"
@@ -149,11 +149,15 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
     display: inline-block !important;
   }
 
-  /* フルスクリーン時のスタイル定義。 */
+  /*
+   * フルスクリーン時のスタイル定義。
+   * z-index は、sticky のヘッダー (z-40) より上で、後から重ねるパレット・ターミナル・Mermaid の拡大 (z-50) と同じ値にする。
+   * 同じ値のため、DOM で後にあるそれらのオーバーレイが上に描かれる。
+   */
   :global(.archify-diagram-container.is-fullscreen) {
     position: fixed !important;
     inset: 0 !important;
-    z-index: 9999 !important;
+    z-index: 50 !important;
     margin: 0 !important;
     border-radius: 0 !important;
     width: 100vw !important;
@@ -171,16 +175,56 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
 </style>
 
 <script>
-  import { lockScroll, unlockScroll } from '../../scripts/overlay';
+  import { closeOverlay, openOverlay } from '../../scripts/overlay';
 
   /**
-   * 全画面表示のスクロールのロックの ID を返す。図ごとに別の ID にする。
+   * 全画面表示をオーバーレイの共通モジュールに登録するときの ID を返す。図ごとに別の ID にする。
    *
    * @param containerId 図のコンテナの `id`。
-   * @returns ロックの ID。
+   * @returns オーバーレイの ID。
    */
-  function getScrollLockOwner(containerId: string): string {
+  function getOverlayId(containerId: string): string {
     return `archify-fullscreen:${containerId}`;
+  }
+
+  /**
+   * 図の全画面表示を切り替える。
+   *
+   * 全画面の間はオーバーレイとして登録し、背景のスクロールのロック、図の外側の `inert`、Esc で閉じることを共通モジュールに任せる。
+   * Esc のリスナーは共通モジュールの 1 本だけのため、ページの遷移でリスナーが増えることは無い。
+   *
+   * @param container 図のコンテナ。
+   * @param button 全画面表示の切り替えボタン。
+   * @param isFullscreen 全画面にするか。
+   */
+  function setFullscreen(
+    container: HTMLElement,
+    button: HTMLButtonElement,
+    isFullscreen: boolean,
+  ): void {
+    container.classList.toggle('is-fullscreen', isFullscreen);
+    const btnText = button.querySelector('.btn-text');
+    if (btnText) {
+      btnText.textContent = isFullscreen ? 'Collapse' : 'Expand';
+    }
+
+    const overlayId = getOverlayId(container.id);
+    if (isFullscreen) {
+      openOverlay(overlayId, {
+        element: container,
+        onEscape: () => setFullscreen(container, button, false),
+      });
+    } else {
+      closeOverlay(overlayId);
+    }
+
+    // 全画面切り替え時に iframe 内の自動 Fit リサイズを発火する。
+    const iframe = container.querySelector<HTMLIFrameElement>('iframe');
+    if (iframe && iframe.contentWindow) {
+      setTimeout(() => {
+        iframe.contentWindow?.dispatchEvent(new Event('resize'));
+      }, 100);
+    }
   }
 
   /** 全画面表示切り替えロジックを設定する。 */
@@ -206,55 +250,12 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
           return;
         }
 
-        const isFullscreen = container.classList.toggle('is-fullscreen');
-        const btnText = btn.querySelector('.btn-text');
-
-        if (isFullscreen) {
-          lockScroll(getScrollLockOwner(targetId));
-          if (btnText) {
-            btnText.textContent = 'Collapse';
-          }
-        } else {
-          unlockScroll(getScrollLockOwner(targetId));
-          if (btnText) {
-            btnText.textContent = 'Expand';
-          }
-        }
-
-        // 全画面切り替え時に iframe 内の自動 Fit リサイズを発火する。
-        const iframe = container.querySelector<HTMLIFrameElement>('iframe');
-        if (iframe && iframe.contentWindow) {
-          setTimeout(() => {
-            iframe.contentWindow?.dispatchEvent(new Event('resize'));
-          }, 100);
-        }
-      });
-    });
-
-    // ESC キー押下時に全画面モードを解除する。
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        const activeContainer = document.querySelector(
-          '.archify-diagram-container.is-fullscreen',
+        setFullscreen(
+          container,
+          btn,
+          !container.classList.contains('is-fullscreen'),
         );
-        if (activeContainer) {
-          activeContainer.classList.remove('is-fullscreen');
-          unlockScroll(getScrollLockOwner(activeContainer.id));
-          const activeBtn = activeContainer.querySelector(
-            '.archify-fullscreen-btn .btn-text',
-          );
-          if (activeBtn) {
-            activeBtn.textContent = 'Expand';
-          }
-          const iframe =
-            activeContainer.querySelector<HTMLIFrameElement>('iframe');
-          if (iframe && iframe.contentWindow) {
-            setTimeout(() => {
-              iframe.contentWindow?.dispatchEvent(new Event('resize'));
-            }, 100);
-          }
-        }
-      }
+      });
     });
   }
 

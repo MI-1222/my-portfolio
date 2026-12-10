@@ -10,11 +10,11 @@ import { navigate } from 'astro:transitions/client';
 import type { TerminalLine, CommandContext, NavigateOptions } from './types';
 import { executeCommand, computeCompletion } from './commands/registry';
 import { playClickSound, playKeySound } from '../../../scripts/motion/soundFX';
-import { lockScroll, unlockScroll } from '../../../scripts/overlay';
+import { closeOverlay, openOverlay } from '../../../scripts/overlay';
 import { setTheme } from '../../../scripts/theme';
 
-/** スクロールのロックで使う、ターミナルの ID。 */
-const SCROLL_LOCK_OWNER = 'terminal';
+/** オーバーレイの共通モジュールに登録する、ターミナルの ID。 */
+const OVERLAY_ID = 'terminal';
 
 /** ログバッファの最大保持行数。 */
 const MAX_LOG_LINES = 200;
@@ -31,6 +31,8 @@ export function useTerminal() {
   const [historyIndex, setHistoryIndex] = useState<number>(-1);
   const tempInputRef = useRef<string>('');
   const inputRef = useRef<HTMLInputElement>(null);
+  /** ダイアログの根の要素への参照。外側を `inert` にする基準である。 */
+  const dialogRef = useRef<HTMLDivElement>(null);
   const terminalEndRef = useRef<HTMLDivElement>(null);
   const isInitializedRef = useRef<boolean>(false);
 
@@ -166,13 +168,8 @@ export function useTerminal() {
       closeTerminal();
     };
 
+    /** 開閉のショートカットを検知する。Esc はオーバーレイの共通モジュールが扱う。 */
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isOpen && e.key === 'Escape') {
-        e.preventDefault();
-        closeTerminal();
-        return;
-      }
-
       // Command Palette (⌘K) が押されたらターミナルを閉じる。
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         if (isOpen) {
@@ -244,18 +241,19 @@ export function useTerminal() {
   }, [lines, isOpen]);
 
   /**
-   * 開いている間だけ背景のスクロールをロックする。
+   * 開いている間だけオーバーレイとして登録する。背景のスクロールのロック、外側の `inert`、Esc で閉じること、閉じたときのフォーカスの復帰を共通モジュールが行う。
    * `useEffect` は描画の後に走り、最初のフレームだけスクロールバーが残ってモーダルが横にずれるため、描画の前に走る `useLayoutEffect` を使う。
    */
   useLayoutEffect(() => {
-    if (!isOpen) {
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) {
       return;
     }
-    lockScroll(SCROLL_LOCK_OWNER);
+    openOverlay(OVERLAY_ID, { element: dialog, onEscape: closeTerminal });
     return () => {
-      unlockScroll(SCROLL_LOCK_OWNER);
+      closeOverlay(OVERLAY_ID);
     };
-  }, [isOpen]);
+  }, [isOpen, closeTerminal]);
 
   /** キー入力イベントハンドラ。 */
   const handleKeyDown = useCallback(
@@ -265,20 +263,26 @@ export function useTerminal() {
         return;
       }
 
+      // 処理中は入力欄を readOnly にしてフォーカスを保つだけで、キーは受け付けない (履歴の呼び出し、Ctrl+C、Ctrl+L を含む)。
+      // Enter と Tab は既定の動作 (フォームの送信、フォーカスの移動) も止める。Shift+Tab はダイアログの中のボタンへの移動に使うため通す。
+      if (isBusy) {
+        if (e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey)) {
+          e.preventDefault();
+        }
+        return;
+      }
+
       if (e.key === 'Enter') {
         e.preventDefault();
-        if (isBusy) {
-          return;
-        }
         await runCommand(input);
         return;
       }
 
-      // Tab補完。
-      if (e.key === 'Tab') {
+      // Tab補完。Shift+Tab は止めず、入力欄からダイアログの中のボタンへ移れるようにする。
+      if (e.key === 'Tab' && !e.shiftKey) {
         e.preventDefault();
         playKeySound();
-        if (isBusy || !input.trim()) {
+        if (!input.trim()) {
           return;
         }
         const { completedInput, candidates } = computeCompletion(input);
@@ -348,13 +352,6 @@ export function useTerminal() {
         clearLines();
         return;
       }
-
-      // Esc (モーダルを閉じる)。
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        closeTerminal();
-        return;
-      }
     },
     [
       input,
@@ -365,7 +362,6 @@ export function useTerminal() {
       computeCompletion,
       addLine,
       clearLines,
-      closeTerminal,
     ],
   );
 
@@ -376,6 +372,7 @@ export function useTerminal() {
     setInput,
     isBusy,
     inputRef,
+    dialogRef,
     terminalEndRef,
     openTerminal,
     closeTerminal,
