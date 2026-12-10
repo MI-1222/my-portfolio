@@ -1,11 +1,10 @@
 ---
 /**
  * サイト共通のヘッダーコンポーネント。
- * ブランドロゴ, 稼働ステータスインジケーター, ナビゲーション, 対話機能導線, テーマ切り替えボタン を含む。
+ * ブランドロゴ, ナビゲーション, 対話機能導線, テーマ切り替えボタン を含む。
  */
 import Container from './Container.astro';
 import ThemeToggle from './ThemeToggle.astro';
-import SystemStatus from '../islands/SystemStatus';
 
 const currentPath = Astro.url.pathname;
 const isHistoryActive =
@@ -15,7 +14,7 @@ const isPlaygroundActive = currentPath.startsWith('/playground');
 
 <header class="sticky top-0 z-40 w-full border-b border-border-subtle bg-canvas/80 backdrop-blur-md transition-colors">
   <Container size="default" class="flex h-16 items-center justify-between">
-    {/* 左側: ブランドロゴとHUDステータスインジケーター。 */}
+    {/* 左側: ブランドロゴ。 */}
     <div class="flex items-center gap-3">
       <a
         href="/"
@@ -26,8 +25,6 @@ const isPlaygroundActive = currentPath.startsWith('/playground');
         </span>
         <span class="tracking-wider">MI-1222</span>
       </a>
-
-      <SystemStatus client:idle transition:persist />
     </div>
 
     {/* 右側: ナビゲーションリンク, アクションボタン。 */}
