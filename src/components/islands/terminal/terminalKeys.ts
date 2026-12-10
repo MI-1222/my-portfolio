@@ -25,7 +25,12 @@ export interface KeyTargetLike {
   readonly tagName?: string;
   /** 編集できる要素か。 */
   readonly isContentEditable?: boolean;
+  /** 要素の id。ターミナルの入力欄 (`TERMINAL_INPUT_ID`) かどうかの判定に使う。 */
+  readonly id?: string;
 }
+
+/** ターミナルの入力欄の id。`TerminalModal.tsx` の入力欄と、ショートカットの判定で共有する。 */
+export const TERMINAL_INPUT_ID = 'terminal-input';
 
 /**
  * ページ全体で拾うショートカット。
@@ -39,7 +44,8 @@ export type GlobalShortcut = 'commandPalette' | 'toggleTerminal';
  * ページ全体の keydown から、ターミナルに関わるショートカットを判定する。
  *
  * @param event 押されたキー。
- * @param target イベントの対象。文字の入力欄では、修飾キーの無い `` ` `` を開閉に使わない。
+ * @param target イベントの対象。文字の入力欄では、修飾キーの無い `` ` `` と、文字を打つ Option+T (macOS) を開閉に使わない。
+ *   ただし、ターミナルの入力欄 (`TERMINAL_INPUT_ID`) の中の Option+T は開閉に使う。
  * @returns 該当するショートカット。該当しなければ `null`。
  */
 export function resolveGlobalShortcut(
@@ -52,26 +58,34 @@ export function resolveGlobalShortcut(
   }
 
   // 1. Ctrl / Cmd + ` (US 配列) または Ctrl / Cmd + @ (JIS 配列 / VS Code の標準)。
+  //    JIS 配列の @ は、`code` では判定しない。`code` が同じ `BracketLeft` の US 配列の [ (Cmd+[ はブラウザの戻る) と区別できないため。
   const isBackquoteOrAt =
     event.key === '`' ||
     event.key === '~' ||
     event.key === '@' ||
-    event.code === 'Backquote' ||
-    event.code === 'BracketLeft';
-  // 2. Option + T (Alt + T)。OS の予約と衝突しにくい英字のショートカット。
-  const isAltT = event.altKey && event.key.toLowerCase() === 't';
-  // 3. 文字の入力欄の外での、修飾キーの無い `。
+    event.code === 'Backquote';
   const isEditableTarget =
     target !== null &&
     (target.tagName === 'INPUT' ||
       target.tagName === 'TEXTAREA' ||
       target.isContentEditable === true);
+  // 2. Option + T (Alt + T)。OS の予約と衝突しにくい英字のショートカット。
+  //    `key` が t のとき (Windows や Linux。文字を打たない) は、入力欄の中でも開閉する。
+  //    macOS の Option+T は `key` が † になるため、物理キーの位置 (`code`) で判定する。
+  //    ただし、文字を打つ入力欄の中では † を打てるよう開閉に使わない。ターミナルの入力欄だけは、同じキーで閉じられるよう開閉に使う。
+  const isTerminalInput = target?.id === TERMINAL_INPUT_ID;
+  const isAltT =
+    event.altKey &&
+    (event.key.toLowerCase() === 't' ||
+      (event.code === 'KeyT' && (!isEditableTarget || isTerminalInput)));
+  // 3. 文字の入力欄の外での、修飾キーの無い `。
+  //    `code` では判定しない。JIS 配列の「半角/全角」キーも `code` が `Backquote` で、IME の切り替えで開閉してしまうため。
   const isBareBackquote =
     !isEditableTarget &&
     !event.ctrlKey &&
     !event.metaKey &&
     !event.altKey &&
-    (event.key === '`' || event.code === 'Backquote');
+    event.key === '`';
 
   if ((isCtrlOrMeta && isBackquoteOrAt) || isAltT || isBareBackquote) {
     return 'toggleTerminal';
