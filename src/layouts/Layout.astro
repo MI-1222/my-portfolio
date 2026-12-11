@@ -2,7 +2,7 @@
 /**
  * 全ページ共通の基本レイアウトコンポーネント。
  * テーマ初期化(FOUC防止), Webフォント読み込み, 基本スタイルの適用と、
- * 検索エンジンと共有のカード向けのメタデータ (canonical、OGP、Twitter Card) の出力を行う。
+ * 検索エンジンと共有のカード向けのメタデータ (canonical、OGP、Twitter Card、JSON-LD) の出力を行う。
  * 中身は id="main" の main 要素で包むため、ページ側では main を書かない。
  */
 import { ClientRouter } from 'astro:transitions';
@@ -14,6 +14,7 @@ import '../styles/global.css';
 import { profile } from '../data/profile';
 import { OG_IMAGE, SITE_LOCALE, SITE_NAME, SITE_ORIGIN } from '../data/site';
 import { toAbsoluteUrl, toCanonicalUrl } from '../lib/seo/pageUrl';
+import { serializeJsonLd, type JsonLdNode } from '../lib/seo/structuredData';
 import {
   DEFAULT_THEME,
   THEME_ATTRIBUTE,
@@ -34,6 +35,8 @@ interface Props {
   publishedAt?: Date;
   /** 記事の最終更新日。`ogType` が `article` のときだけ出力する。 */
   updatedAt?: Date;
+  /** head に埋め込む構造化データ (JSON-LD)。空なら出力しない。 */
+  structuredData?: readonly JsonLdNode[];
 }
 
 const {
@@ -43,6 +46,7 @@ const {
   ogType = 'website',
   publishedAt,
   updatedAt,
+  structuredData = [],
 } = Astro.props;
 
 // 正規の URL は、Worker が 200 を返す末尾にスラッシュの付いた形にする。
@@ -99,6 +103,15 @@ const isArticle = ogType === 'article';
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
     <meta name="twitter:image:alt" content={OG_IMAGE.alt} />
+    {/* 構造化データ。値は serializeJsonLd が script 要素を閉じうる文字をエスケープするため、要素の外へ出ない。 */}
+    {structuredData.length > 0 && (
+      <script
+        is:inline
+        type="application/ld+json"
+        // eslint-disable-next-line astro/no-set-html-directive -- エスケープ済みの JSON であり、文字列のまま埋め込む必要がある。
+        set:html={serializeJsonLd(structuredData)}
+      />
+    )}
 
     {/* Google Fonts 読み込み。 */}
     <link rel="preconnect" href="https://fonts.googleapis.com" />

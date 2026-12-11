@@ -17,6 +17,14 @@ import {
   requireProjectById,
   type ProjectItem,
 } from '../../data/projects';
+import { profile } from '../../data/profile';
+import { OG_IMAGE, SITE_NAME, SITE_ORIGIN } from '../../data/site';
+import { toAbsoluteUrl, toCanonicalUrl } from '../../lib/seo/pageUrl';
+import {
+  buildBreadcrumbJsonLd,
+  buildTechArticleJsonLd,
+  type JsonLdNode,
+} from '../../lib/seo/structuredData';
 import 'katex/dist/katex.min.css';
 
 /**
@@ -116,6 +124,30 @@ const pageTitle = isWip
 const pageDescription = isWip
   ? props.wipProject.summary
   : props.project.data.summary;
+
+// 本記事にだけ、記事とパンくずリストの構造化データを付ける。準備中のページは noindex のため付けない。
+const structuredData: JsonLdNode[] = [];
+if (props.kind === 'article') {
+  const articleUrl = toCanonicalUrl(Astro.url.pathname, SITE_ORIGIN);
+  structuredData.push(
+    buildTechArticleJsonLd({
+      origin: SITE_ORIGIN,
+      url: articleUrl,
+      headline: props.project.data.title,
+      description: props.project.data.summary,
+      datePublished: props.project.data.publishedAt,
+      dateModified: props.project.data.updatedAt,
+      image: toAbsoluteUrl(OG_IMAGE.path, SITE_ORIGIN),
+      keywords: props.catalog.tags,
+      inLanguage: 'ja',
+      authorName: profile.handle,
+    }),
+    buildBreadcrumbJsonLd([
+      { name: SITE_NAME, url: toAbsoluteUrl('/', SITE_ORIGIN) },
+      { name: props.project.data.title, url: articleUrl },
+    ]),
+  );
+}
 ---
 
 <Layout
@@ -129,6 +161,7 @@ const pageDescription = isWip
   updatedAt={
     props.kind === 'article' ? props.project.data.updatedAt : undefined
   }
+  structuredData={structuredData}
 >
   <div class="py-10 sm:py-16">
     <Container size="default">

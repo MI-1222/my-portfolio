@@ -8,11 +8,34 @@ import Hero from '../components/home/Hero.astro';
 import WorksGrid from '../components/home/WorksGrid.astro';
 import Layout from '../layouts/Layout.astro';
 import { profile } from '../data/profile';
+import { SITE_NAME, SITE_ORIGIN } from '../data/site';
+import {
+  buildPersonJsonLd,
+  buildWebSiteJsonLd,
+} from '../lib/seo/structuredData';
+
+const description = `${profile.affiliation}。${profile.coreLanguages.join(', ')} を使って CLI や Web ツールを制作している学生開発者のポートフォリオ。`;
+
+// サイトとその持ち主の構造化データ。記事の著者などは、ここで振る `@id` を参照する。
+const structuredData = [
+  buildWebSiteJsonLd({
+    origin: SITE_ORIGIN,
+    name: SITE_NAME,
+    description,
+    inLanguage: 'ja',
+  }),
+  buildPersonJsonLd({
+    origin: SITE_ORIGIN,
+    name: profile.handle,
+    sameAs: [profile.githubUrl],
+  }),
+];
 ---
 
 <Layout
   title={`${profile.handle} | ${profile.role}`}
-  description={`${profile.affiliation}。${profile.coreLanguages.join(', ')} を使って CLI や Web ツールを制作している学生開発者のポートフォリオ。`}
+  description={description}
+  structuredData={structuredData}
 >
   <Hero />
   <WorksGrid />
