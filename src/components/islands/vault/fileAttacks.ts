@@ -10,6 +10,7 @@ import {
   type SegmentKind,
   type VaultSegment,
 } from './vaultLayout';
+import type { VaultMetadata } from './vaultSdk';
 
 /** 改ざんする位置の種類。 */
 export type TamperTargetId =
@@ -280,4 +281,39 @@ export function olderSnapshots(
   currentEpoch: bigint,
 ): FileSnapshot[] {
   return snapshots.filter((snapshot) => snapshot.epoch < currentEpoch);
+}
+
+/** メタデータの読み取りの結果。 */
+export interface MetadataResult {
+  /** SDK の `readVaultMetadata` の戻り値。失敗した場合は `undefined`。 */
+  readonly sdkOutput: VaultMetadata | undefined;
+  /** `readVaultMetadata` が投げた例外の名前とメッセージ。成功した場合は `undefined`。 */
+  readonly sdkError: string | undefined;
+  /** ファイルの構造から読める値。 */
+  readonly structure: VisibleStructure;
+}
+
+/**
+ * SDK のヘッダーの読み取りと、構造の要約を並べる。
+ *
+ * SDK が拒んだファイル (改ざんしたヘッダーなど) でも、構造から読める値は返す。
+ * SDK の例外は投げずに、`Error` であれば「名前: メッセージ」、それ以外は「不明な例外」の文字列にする。
+ *
+ * @param readVaultMetadata SDK の `readVaultMetadata`。
+ * @param bytes Vault ファイルのバイト列。
+ * @returns SDK の戻り値か例外の文字列と、構造の要約。
+ */
+export function readMetadataResult(
+  readVaultMetadata: (_vault: Uint8Array) => VaultMetadata,
+  bytes: Uint8Array,
+): MetadataResult {
+  let sdkOutput: VaultMetadata | undefined;
+  let sdkError: string | undefined;
+  try {
+    sdkOutput = readVaultMetadata(bytes);
+  } catch (error) {
+    sdkError =
+      error instanceof Error ? `${error.name}: ${error.message}` : '不明な例外';
+  }
+  return { sdkOutput, sdkError, structure: readVisibleStructure(bytes) };
 }

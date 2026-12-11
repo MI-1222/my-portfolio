@@ -1,20 +1,26 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { tryCandidates, type DictionaryAttempt } from './dictionaryAttack';
+import {
+  DictionaryRunControl,
+  attackStoredCopy,
+  type DictionaryAttempt,
+} from './dictionaryAttack';
 import {
   flipLowestBit,
   locatePlaintext,
-  readVisibleStructure,
+  readMetadataResult,
   type FileSnapshot,
+  type MetadataResult,
   type PlaintextMatch,
   type TamperTarget,
-  type VisibleStructure,
 } from './fileAttacks';
-import type { UnlockOutcome, VaultPlayground } from './useVaultPlayground';
 import {
-  describeFailure,
-  type VaultMetadata,
-  type VaultSession,
-} from './vaultSdk';
+  attachUnlockOutcome,
+  canOverwrite,
+  isOverwriteInEffect,
+  type StoredOverwrite,
+} from './storedOverwrite';
+import type { VaultPlayground } from './useVaultPlayground';
+import { describeFailure, type VaultSession } from './vaultSdk';
 
 /** 平文の探索の結果。 */
 export interface SearchResult {
@@ -28,31 +34,9 @@ export interface SearchResult {
   readonly fileLength: number;
 }
 
-/** メタデータの読み取りの結果。 */
-export interface MetadataResult {
-  /** SDK の `readVaultMetadata` の戻り値。失敗した場合は `undefined`。 */
-  readonly sdkOutput: VaultMetadata | undefined;
-  /** `readVaultMetadata` が投げた例外の名前とメッセージ。成功した場合は `undefined`。 */
-  readonly sdkError: string | undefined;
-  /** ファイルの構造から読める値。 */
-  readonly structure: VisibleStructure;
-}
+export type { MetadataResult } from './fileAttacks';
 
-/** 保管先の書き換え (改ざんか巻き戻し)。 */
-export interface StoredOverwrite {
-  readonly kind: 'tamper' | 'rollback';
-  /** 書き換えの説明。 */
-  readonly label: string;
-  /** 書き換える前のファイル。 */
-  readonly original: Uint8Array;
-  /** 書き込んだファイル。 */
-  readonly written: Uint8Array;
-  /**
-   * 書き換えが保管先に残っている間の、利用者の直近の解錠の結果。解錠していない場合は `undefined`。
-   * 利用者の保存で書き換えが外れた後の解錠は、含めない。
-   */
-  readonly outcome: UnlockOutcome | undefined;
-}
+export type { StoredOverwrite } from './storedOverwrite';
 
 /** 辞書攻撃の経過と結果。 */
 export interface DictionaryRun {
@@ -123,17 +107,15 @@ export function useFileAttacker(playground: VaultPlayground): FileAttacker {
   const [dictionaryBusy, setDictionaryBusy] = useState(false);
 
   const aliveRef = useRef(true);
-  const cancelRef = useRef(false);
-  const runningRef = useRef(false);
-  /** 辞書攻撃の実行ごとの番号。Vault を捨てると進め、前の実行の結果を表示に反映させない。 */
-  const runIdRef = useRef(0);
+  /** 辞書攻撃の実行の制御。Vault を捨てると前の実行の結果を捨て、表示に反映させない。 */
+  const [control] = useState(() => new DictionaryRunControl());
   const sessionRef = useRef<VaultSession | undefined>(undefined);
 
   useEffect(() => {
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
-      cancelRef.current = true;
+      control.cancel();
       void sessionRef.current?.lock().catch(() => undefined);
     };
   }, []);
@@ -145,14 +127,12 @@ export function useFileAttacker(playground: VaultPlayground): FileAttacker {
     setMetadata(undefined);
     if (storedVault === undefined) {
       setOverwrite(undefined);
-      cancelRef.current = true;
-      runIdRef.current += 1;
+      control.abandon();
       setDictionary(undefined);
     }
   }, [storedVault]);
 
-  const overwriteInEffect =
-    overwrite !== undefined && storedVault === overwrite.written;
+  const overwriteInEffect = isOverwriteInEffect(overwrite, storedVault);
 
   // 書き換えが保管先に残っている間の解錠の結果だけを、書き換えの結果として残す。
   useEffect(() => {
@@ -160,9 +140,7 @@ export function useFileAttacker(playground: VaultPlayground): FileAttacker {
       return;
     }
     setOverwrite((current) =>
-      current && current.written === storedVault
-        ? { ...current, outcome: lastUnlock }
-        : current,
+      attachUnlockOutcome(current, storedVault, lastUnlock),
     );
     // 解錠の結果が届いたときだけ照合する。保存で保管先が変わったときは、結果を書き換えない。
   }, [lastUnlock]);
@@ -185,21 +163,12 @@ export function useFileAttacker(playground: VaultPlayground): FileAttacker {
     if (!storedVault || !loaded) {
       return;
     }
-    let sdkOutput: VaultMetadata | undefined;
-    let sdkError: string | undefined;
-    try {
-      sdkOutput = loaded.sdk.readVaultMetadata(storedVault);
-    } catch (error) {
-      sdkError =
-        error instanceof Error
-          ? `${error.name}: ${error.message}`
-          : '不明な例外';
-    }
-    setMetadata({
-      sdkOutput,
-      sdkError,
-      structure: readVisibleStructure(storedVault),
-    });
+    setMetadata(
+      readMetadataResult(
+        (vault) => loaded.sdk.readVaultMetadata(vault),
+        storedVault,
+      ),
+    );
   };
 
   /** 保管先を書き換え、書き換えを記録する。直前の書き換えが残っている間は行わない。 */
@@ -209,7 +178,7 @@ export function useFileAttacker(playground: VaultPlayground): FileAttacker {
     written: Uint8Array,
   ): void => {
     const original = storedVault;
-    if (!original || overwriteInEffect) {
+    if (!original || !canOverwrite(overwrite, original)) {
       return;
     }
     if (playground.overwriteStored(written)) {
@@ -249,14 +218,14 @@ export function useFileAttacker(playground: VaultPlayground): FileAttacker {
     candidates: readonly string[],
   ): Promise<void> => {
     const loaded = playground.getLoaded();
-    if (!storedVault || !loaded || runningRef.current) {
+    if (!storedVault || !loaded) {
       return;
     }
-    runningRef.current = true;
+    const runId = control.begin();
+    if (runId === undefined) {
+      return;
+    }
     setDictionaryBusy(true);
-    cancelRef.current = false;
-    runIdRef.current += 1;
-    const runId = runIdRef.current;
     const targetLength = storedVault.length;
     const attempts: DictionaryAttempt[] = [];
     let entryCount: number | undefined;
@@ -264,45 +233,43 @@ export function useFileAttacker(playground: VaultPlayground): FileAttacker {
 
     /** 経過を表示に反映する。アンマウント後と、Vault を捨てた後は何もしない。 */
     const publish = (running: boolean): void => {
-      if (aliveRef.current && runIdRef.current === runId) {
+      if (aliveRef.current && control.isCurrent(runId)) {
         setDictionary({
           running,
           attempts: [...attempts],
           entryCount,
           failure,
-          cancelled: cancelRef.current,
+          cancelled: control.isCancelled(),
           targetLength,
         });
       }
     };
 
     publish(true);
-    let session: VaultSession | undefined;
     try {
-      // 保管先の配列を SDK に渡さないよう、複製を開く。
-      session = await loaded.client.openVault(new Uint8Array(storedVault));
-      sessionRef.current = session;
-      const result = await tryCandidates(session, candidates, {
-        describe: (error) => describeFailure(loaded.sdk, error),
-        isCancelled: () => cancelRef.current,
-        onAttempt: (attempt) => {
-          attempts.push(attempt);
-          // 成功した試行は、エントリの件数を数えた後の結果とまとめて表示する。
-          if (!attempt.succeeded) {
-            publish(true);
-          }
+      const result = await attackStoredCopy(
+        loaded.client,
+        storedVault,
+        candidates,
+        {
+          describe: (error) => describeFailure(loaded.sdk, error),
+          isCancelled: () => control.isCancelled(),
+          onAttempt: (attempt) => {
+            attempts.push(attempt);
+            // 成功した試行は、エントリの件数を数えた後の結果とまとめて表示する。
+            if (!attempt.succeeded) {
+              publish(true);
+            }
+          },
+          track: (session) => {
+            sessionRef.current = session;
+          },
         },
-      });
+      );
+      entryCount = result.entryCount;
       failure = result.failure;
-      if (result.hit) {
-        entryCount = (await session.listEntries()).length;
-      }
-    } catch (error) {
-      failure = describeFailure(loaded.sdk, error);
     } finally {
-      sessionRef.current = undefined;
-      await session?.lock().catch(() => undefined);
-      runningRef.current = false;
+      control.finish();
       if (aliveRef.current) {
         setDictionaryBusy(false);
       }
@@ -311,7 +278,7 @@ export function useFileAttacker(playground: VaultPlayground): FileAttacker {
   };
 
   const cancelDictionary = (): void => {
-    cancelRef.current = true;
+    control.cancel();
   };
 
   return {

@@ -1,5 +1,6 @@
 /**
- * `dictionaryAttack.ts` の `tryCandidates` のテスト。
+ * `dictionaryAttack.ts` のテスト。候補の試行 (`tryCandidates`)、複製を開いて試し施錠する手順 (`attackStoredCopy`)、
+ * 実行の制御 (`DictionaryRunControl`) を検査する。
  *
  * SDK のセッションの代わりに、候補ごとの結果を決めた偽物のセッションを使う。
  * 偽物は、SDK と同じく、渡された配列を読んだ後にゼロで上書きする。
@@ -10,9 +11,13 @@ import assert from 'node:assert/strict';
 import {
   BUILT_IN_CANDIDATES,
   MAX_CUSTOM_CANDIDATES,
+  DictionaryRunControl,
+  attackStoredCopy,
   tryCandidates,
   type CandidateTrialHooks,
   type DictionaryAttempt,
+  type DictionaryRunHooks,
+  type DictionarySession,
   type PasswordUnlockable,
 } from './dictionaryAttack';
 
@@ -253,4 +258,292 @@ test('既定の候補は空でなく、重複が無い。追加の候補の上�
   assert.ok(
     Number.isInteger(MAX_CUSTOM_CANDIDATES) && MAX_CUSTOM_CANDIDATES > 0,
   );
+});
+
+/** 一覧と施錠も持つ偽物のセッション。呼ばれた順を、共有の記録に残す。 */
+class FakeDictionarySession extends FakeSession implements DictionarySession {
+  readonly #log: string[];
+  readonly #entries: readonly unknown[] | Error;
+  readonly #lockFailure: Error | undefined;
+
+  constructor(
+    log: string[],
+    outcomes: Readonly<Record<string, 'unlocked' | Error>> = {},
+    entries: readonly unknown[] | Error = [{}, {}, {}],
+    lockFailure?: Error,
+  ) {
+    super(outcomes);
+    this.#log = log;
+    this.#entries = entries;
+    this.#lockFailure = lockFailure;
+  }
+
+  override async unlockWithPassword(password: Uint8Array): Promise<void> {
+    this.#log.push('unlock');
+    return super.unlockWithPassword(password);
+  }
+
+  async listEntries(): Promise<readonly unknown[]> {
+    this.#log.push('listEntries');
+    if (this.#entries instanceof Error) {
+      throw this.#entries;
+    }
+    return this.#entries;
+  }
+
+  async lock(): Promise<void> {
+    this.#log.push('lock');
+    if (this.#lockFailure) {
+      throw this.#lockFailure;
+    }
+  }
+}
+
+/**
+ * セッションを 1 つ開く偽物のクライアント。受け取った配列を、SDK に渡したものとして消す。
+ * `beforeSettle` は、開くのが決着する直前に呼ぶ (開く途中の中止の再現に使う)。
+ */
+class FakeDictionaryClient {
+  /** 受け取った配列の、受け取った時点の中身。 */
+  readonly received: Uint8Array[] = [];
+  readonly #log: string[];
+  readonly #session: FakeDictionarySession | Error;
+  readonly #beforeSettle: (() => void) | undefined;
+
+  constructor(
+    log: string[],
+    session: FakeDictionarySession | Error,
+    beforeSettle?: () => void,
+  ) {
+    this.#log = log;
+    this.#session = session;
+    this.#beforeSettle = beforeSettle;
+  }
+
+  async openVault(vault: Uint8Array): Promise<FakeDictionarySession> {
+    this.#log.push('openVault');
+    this.received.push(new Uint8Array(vault));
+    vault.fill(0);
+    await Promise.resolve();
+    this.#beforeSettle?.();
+    if (this.#session instanceof Error) {
+      throw this.#session;
+    }
+    return this.#session;
+  }
+}
+
+/** 登録の変化も記録する接点。 */
+function runHooks(
+  log: string[],
+  isCancelled: () => boolean = () => false,
+): DictionaryRunHooks<FakeDictionarySession> {
+  const { hooks } = recordingHooks(isCancelled);
+  return {
+    ...hooks,
+    track: (session) => log.push(session ? 'track' : 'untrack'),
+  };
+}
+
+test('attackStoredCopy: 保管先の複製を開き、保管先の配列は書き換えない', async () => {
+  const log: string[] = [];
+  const stored = new Uint8Array([5, 6, 7]);
+  const client = new FakeDictionaryClient(log, new FakeDictionarySession(log));
+  await attackStoredCopy(client, stored, ['a'], runHooks(log));
+  assert.deepEqual(client.received, [new Uint8Array([5, 6, 7])]);
+  assert.deepEqual(stored, new Uint8Array([5, 6, 7]));
+});
+
+test('attackStoredCopy: 解錠に成功したら件数を数え、登録を外してから施錠する', async () => {
+  const log: string[] = [];
+  const session = new FakeDictionarySession(log, { b: 'unlocked' });
+  const result = await attackStoredCopy(
+    new FakeDictionaryClient(log, session),
+    new Uint8Array(4),
+    ['a', 'b', 'c'],
+    runHooks(log),
+  );
+  assert.deepEqual(result, { entryCount: 3, failure: undefined });
+  assert.deepEqual(log, [
+    'openVault',
+    'track',
+    'unlock',
+    'unlock',
+    'listEntries',
+    'untrack',
+    'lock',
+  ]);
+  assert.deepEqual(session.received, ['a', 'b']);
+});
+
+test('attackStoredCopy: 解錠できなければ件数を数えずに施錠する', async () => {
+  const log: string[] = [];
+  const result = await attackStoredCopy(
+    new FakeDictionaryClient(log, new FakeDictionarySession(log)),
+    new Uint8Array(4),
+    ['a', 'b'],
+    runHooks(log),
+  );
+  assert.deepEqual(result, { entryCount: undefined, failure: undefined });
+  assert.deepEqual(log, [
+    'openVault',
+    'track',
+    'unlock',
+    'unlock',
+    'untrack',
+    'lock',
+  ]);
+});
+
+test('attackStoredCopy: 続けられない失敗は failure で返し、施錠する', async () => {
+  const log: string[] = [];
+  const session = new FakeDictionarySession(log, {
+    a: new FakeSessionError('crashed'),
+  });
+  const result = await attackStoredCopy(
+    new FakeDictionaryClient(log, session),
+    new Uint8Array(4),
+    ['a', 'b'],
+    runHooks(log),
+  );
+  assert.deepEqual(result, {
+    entryCount: undefined,
+    failure: { message: 'crashed', code: 'crashed' },
+  });
+  assert.deepEqual(log.slice(-2), ['untrack', 'lock']);
+});
+
+test('attackStoredCopy: 開くのに失敗したら failure で返し、施錠するセッションは無い', async () => {
+  const log: string[] = [];
+  const result = await attackStoredCopy(
+    new FakeDictionaryClient(log, new FakeSessionError('invalidFormat')),
+    new Uint8Array(4),
+    ['a'],
+    runHooks(log),
+  );
+  assert.deepEqual(result, {
+    entryCount: undefined,
+    failure: { message: 'invalidFormat', code: 'invalidFormat' },
+  });
+  assert.deepEqual(log, ['openVault', 'untrack']);
+});
+
+test('attackStoredCopy: 件数の確認に失敗したら failure で返し、施錠する', async () => {
+  const log: string[] = [];
+  const session = new FakeDictionarySession(
+    log,
+    { a: 'unlocked' },
+    new FakeSessionError('closed'),
+  );
+  const result = await attackStoredCopy(
+    new FakeDictionaryClient(log, session),
+    new Uint8Array(4),
+    ['a'],
+    runHooks(log),
+  );
+  assert.deepEqual(result, {
+    entryCount: undefined,
+    failure: { message: 'closed', code: 'closed' },
+  });
+  assert.deepEqual(log.slice(-2), ['untrack', 'lock']);
+});
+
+test('attackStoredCopy: 開いた直後に中止されていれば、候補を試さずに施錠する', async () => {
+  const log: string[] = [];
+  const session = new FakeDictionarySession(log, { a: 'unlocked' });
+  const result = await attackStoredCopy(
+    new FakeDictionaryClient(log, session),
+    new Uint8Array(4),
+    ['a'],
+    runHooks(log, () => true),
+  );
+  assert.deepEqual(result, { entryCount: undefined, failure: undefined });
+  assert.deepEqual(session.received, []);
+  assert.deepEqual(log, ['openVault', 'track', 'untrack', 'lock']);
+});
+
+test('attackStoredCopy: 施錠に失敗しても、結果を返す', async () => {
+  const log: string[] = [];
+  const session = new FakeDictionarySession(
+    log,
+    { a: 'unlocked' },
+    [{}],
+    new FakeSessionError('lockNotConfirmed'),
+  );
+  const result = await attackStoredCopy(
+    new FakeDictionaryClient(log, session),
+    new Uint8Array(4),
+    ['a'],
+    runHooks(log),
+  );
+  assert.deepEqual(result, { entryCount: 1, failure: undefined });
+  assert.equal(log.at(-1), 'lock');
+});
+
+test('attackStoredCopy: 開く途中で中止されると、候補を試さずに施錠する', async () => {
+  const log: string[] = [];
+  let cancelled = false;
+  const session = new FakeDictionarySession(log, { a: 'unlocked' });
+  const client = new FakeDictionaryClient(log, session, () => {
+    cancelled = true;
+  });
+  const result = await attackStoredCopy(
+    client,
+    new Uint8Array(4),
+    ['a'],
+    runHooks(log, () => cancelled),
+  );
+  assert.deepEqual(result, { entryCount: undefined, failure: undefined });
+  assert.deepEqual(log, ['openVault', 'track', 'untrack', 'lock']);
+});
+
+test('DictionaryRunControl: 実行中は次の実行を始めない', () => {
+  const control = new DictionaryRunControl();
+  const first = control.begin();
+  assert.equal(first, 1);
+  assert.equal(control.running, true);
+  assert.equal(control.begin(), undefined);
+  control.finish();
+  assert.equal(control.running, false);
+  assert.equal(control.begin(), 2);
+});
+
+test('DictionaryRunControl: 中止の印は、次の実行を始めると下りる', () => {
+  const control = new DictionaryRunControl();
+  control.begin();
+  control.cancel();
+  assert.equal(control.isCancelled(), true);
+  control.finish();
+  assert.equal(control.isCancelled(), true);
+  control.begin();
+  assert.equal(control.isCancelled(), false);
+});
+
+test('DictionaryRunControl: 中止しても、その実行の結果は表示に反映する', () => {
+  const control = new DictionaryRunControl();
+  const runId = control.begin() ?? -1;
+  control.cancel();
+  assert.equal(control.isCurrent(runId), true);
+});
+
+test('DictionaryRunControl: 結果を捨てると止まり、その実行は以後の表示に反映しない', () => {
+  const control = new DictionaryRunControl();
+  const runId = control.begin() ?? -1;
+  control.abandon();
+  assert.equal(control.isCancelled(), true);
+  assert.equal(control.isCurrent(runId), false);
+  assert.equal(control.running, true);
+  assert.equal(control.begin(), undefined);
+  control.finish();
+  const next = control.begin() ?? -1;
+  assert.equal(control.isCurrent(next), true);
+  assert.equal(control.isCurrent(runId), false);
+});
+
+test('DictionaryRunControl: 実行していないときに結果を捨てても、次の実行は始められる', () => {
+  const control = new DictionaryRunControl();
+  control.abandon();
+  const runId = control.begin() ?? -1;
+  assert.equal(control.isCurrent(runId), true);
+  assert.equal(control.isCancelled(), false);
 });
