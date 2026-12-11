@@ -3,7 +3,7 @@
  *
  * `env.ASSETS` を偽物に差し替え、既定の export の `fetch` を外から呼んで、応答のヘッダーを検査する。
  * 期待値は、ヘッダーの役割 (サイト全体の CSP、Wasm を実行するパスだけの CSP と COOP / COEP / CORP、
- * `/_astro/` の不変なキャッシュ) から手で書き、実装の定数を参照しない。
+ * `/_astro/` の不変なキャッシュ、`X-Robots-Tag`、テキストの文字コード) から手で書き、実装の定数を参照しない。
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -309,6 +309,66 @@ describe('ASSETS の応答の引き継ぎ', () => {
     assert.equal(
       response.headers.get('Cross-Origin-Embedder-Policy'),
       'require-corp',
+    );
+  });
+});
+
+describe('X-Robots-Tag', () => {
+  /** 正とする公開オリジン。期待値として手で書く。 */
+  const CANONICAL_ORIGIN = 'https://mi-1222.com';
+
+  /**
+   * 指定したオリジンとパスを Worker に通し、`X-Robots-Tag` を返す。
+   *
+   * @param origin リクエストのオリジン。
+   * @param path オリジンからのパス。
+   * @returns `X-Robots-Tag` の値。無ければ `null`。
+   */
+  async function robotsTagOf(
+    origin: string,
+    path: string,
+  ): Promise<string | null> {
+    const { env } = createEnv();
+    const response = await worker.fetch(new Request(`${origin}${path}`), env);
+    return response.headers.get('X-Robots-Tag');
+  }
+
+  test('正とするホストのページには付けない。', async () => {
+    assert.equal(await robotsTagOf(CANONICAL_ORIGIN, '/'), null);
+    assert.equal(await robotsTagOf(CANONICAL_ORIGIN, '/history/'), null);
+  });
+
+  test('正とするホスト以外には noindex を付ける。', async () => {
+    assert.equal(
+      await robotsTagOf('https://my-portfolio.example.workers.dev', '/'),
+      'noindex',
+    );
+    assert.equal(await robotsTagOf(ORIGIN, '/history/'), 'noindex');
+  });
+
+  test('図と配布物には、正とするホストでも付ける。', async () => {
+    assert.equal(
+      await robotsTagOf(CANONICAL_ORIGIN, '/diagrams/sokuto/a.html'),
+      'noindex, indexifembedded',
+    );
+    assert.equal(
+      await robotsTagOf(
+        CANONICAL_ORIGIN,
+        '/demos/fidelogic-vault/x/vault.wasm',
+      ),
+      'noindex',
+    );
+  });
+});
+
+describe('テキストの文字コード', () => {
+  test('charset の無い text/plain の応答に、utf-8 を補う。', async () => {
+    const response = await fetchPath('/llms.txt', {
+      headers: { 'Content-Type': 'text/plain' },
+    });
+    assert.equal(
+      response.headers.get('Content-Type'),
+      'text/plain; charset=utf-8',
     );
   });
 });

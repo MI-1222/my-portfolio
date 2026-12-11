@@ -2,6 +2,7 @@
  * サイト全体で共有する公開プロフィールおよび基本技術スタックの単一データソース。
  * 各ページ・コンポーネント・ターミナル仮想環境から参照し、表記ゆれを防ぐ。
  */
+import { SITE_ORIGIN } from './site';
 
 /** 公開プロフィール情報の型定義。 */
 export interface PublicProfile {
@@ -21,7 +22,7 @@ export interface PublicProfile {
   astroVersion: string;
   /** GitHub プロフィール URL。 */
   githubUrl: string;
-  /** ポートフォリオの公開 URL 表記(ドメイン確定までは汎用表記)。 */
+  /** ポートフォリオの公開 URL 表記。値は `site.ts` の `SITE_ORIGIN` を使う。 */
   portfolioOriginLabel: string;
 }
 
@@ -35,5 +36,5 @@ export const profile: PublicProfile = {
   coreLanguages: ['Rust', 'Go', 'TypeScript'],
   astroVersion: 'Astro 7.x',
   githubUrl: 'https://github.com/MI-1222',
-  portfolioOriginLabel: 'current origin',
+  portfolioOriginLabel: SITE_ORIGIN,
 };

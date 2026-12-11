@@ -1,8 +1,15 @@
 /**
  * Cloudflare Workers Static Assets 用のエッジ Fetch Handler。
- * 静的アセット(Astro SSG出力)の配信に先立ち、CSPやHSTS等のセキュリティヘッダーを付与する。
+ * 静的アセット(Astro SSG出力)の配信に先立ち、CSPやHSTS等のセキュリティヘッダーと、
+ * 検索結果に載せない応答への `X-Robots-Tag` を付与し、テキストの応答の文字コードを補う。
  */
+import { SITE_ORIGIN } from '../src/data/site';
 import { isWasmPath } from '../src/lib/isolation/wasmPaths';
+import { withTextCharset } from './contentType';
+import { resolveRobotsTag } from './robotsTag';
+
+/** 正とする公開ホスト名。これ以外のホストへの応答は検索結果に載せない。 */
+const CANONICAL_HOST = new URL(SITE_ORIGIN).hostname;
 
 /**
  * Worker環境バインディングのインターフェース。
@@ -98,7 +105,7 @@ export default {
    *
    * @param request 受信したHTTPリクエストオブジェクト。
    * @param env Worker環境変数およびアセットバインディング。
-   * @returns セキュリティヘッダーが付与されたResponseオブジェクト。
+   * @returns セキュリティヘッダーと、必要なら `X-Robots-Tag` が付与され、テキストの文字コードを補ったResponseオブジェクト。
    */
   async fetch(request: Request, env: Env): Promise<Response> {
     // 静的アセットからレスポンスを取得。
@@ -118,6 +125,18 @@ export default {
       for (const [key, value] of Object.entries(WASM_HEADERS)) {
         newHeaders.set(key, value);
       }
+    }
+
+    // 検索結果に載せない応答 (正とするホスト以外、埋め込み用の図、配布物) への指示。
+    const robotsTag = resolveRobotsTag(url, CANONICAL_HOST);
+    if (robotsTag !== null) {
+      newHeaders.set('X-Robots-Tag', robotsTag);
+    }
+
+    // charset の無い text/plain (llms.txt など) に utf-8 を補う。
+    const contentType = withTextCharset(newHeaders.get('Content-Type'));
+    if (contentType !== null) {
+      newHeaders.set('Content-Type', contentType);
     }
 
     // 静的キャッシュ制御(不変なハッシュ付きファイル等の最適化)。

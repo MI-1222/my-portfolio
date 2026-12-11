@@ -2,12 +2,17 @@
 import { defineConfig } from 'astro/config';
 import preact from '@astrojs/preact';
 import mdx from '@astrojs/mdx';
+import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import { rehypeTableScroll } from './src/lib/markdown/rehypeTableScroll';
+import { SITE_ORIGIN } from './src/data/site';
+import { createSitemapFilter } from './src/lib/seo/sitemapFilter';
 
 export default defineConfig({
+  // canonical、OGP、sitemap の絶対 URL の基準。値は src/data/site.ts を正とする。
+  site: SITE_ORIGIN,
   markdown: {
     remarkPlugins: [remarkMath],
     // 表を横スクロールの枠で包み、幅の狭い画面で表がページ全体を横に広げないようにする。
@@ -22,7 +27,14 @@ export default defineConfig({
       defaultColor: false,
     },
   },
-  integrations: [preact(), mdx()],
+  integrations: [
+    preact(),
+    mdx(),
+    // noindex のページ (準備中の記事など) は、ビルドした HTML の robots の meta を見て外す。404 は既定で外れる。
+    sitemap({
+      filter: createSitemapFilter(new URL('./dist/', import.meta.url)),
+    }),
+  ],
   vite: {
     plugins: [tailwindcss()],
   },
