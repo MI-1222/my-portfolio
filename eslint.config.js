@@ -10,6 +10,8 @@ export default [
       '.agent/**',
       '.local/**',
       '.wrangler/**',
+      'test-results/**',
+      'playwright-report/**',
       'public/demos/**',
     ],
   },

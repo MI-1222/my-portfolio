@@ -61,3 +61,43 @@ jobs:
         run: pnpm run check:worker
         env:
           WRANGLER_SEND_METRICS: 'false'
+
+  # 実ブラウザ（Chromium）による E2E テスト。
+  # セキュリティヘッダーと CSP は Worker でしか付かないため、wrangler dev で配信して検査する（起動時に astro build が走る）。
+  # verify と並列に走らせる。
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: リポジトリのチェックアウト。
+        uses: actions/checkout@v7
+
+      # 版は package.json の packageManager から読む。
+      - name: pnpm のセットアップ。
+        uses: pnpm/action-setup@v6
+
+      - name: Node.js 環境のセットアップ。
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: 依存パッケージのインストール。
+        run: pnpm install --frozen-lockfile
+
+      # ブラウザの版は、インストールした @playwright/test の版に合わせて決まる。
+      - name: Playwright のブラウザ（Chromium）と依存ライブラリの取得。
+        run: pnpm exec playwright install --with-deps chromium
+
+      # wrangler dev の起動とメトリクスの無効化は、playwright.config.ts の webServer が行う。
+      - name: E2E テストの実行。
+        run: pnpm run test:e2e
+
+      # タイムアウトによる取り消しでも残す。レポートには、失敗したテストのトレースとスクリーンショットが含まれる。
+      - name: 失敗時のレポートの保存。
+        if: ${{ failure() || cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

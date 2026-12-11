@@ -17,8 +17,9 @@
     "test": "node --import ./scripts/resolve-ts-extensions.mjs --test 'src/**/*.test.ts' 'worker/**/*.test.ts' 'scripts/**/*.test.mjs'",
     "check:links": "node scripts/check-dist-links.mjs",
     "check:worker": "wrangler deploy --dry-run",
-    "format": "prettier --write src worker scripts astro.config.mjs eslint.config.js tsconfig.json README.md",
-    "format:check": "prettier --check src worker scripts astro.config.mjs eslint.config.js tsconfig.json README.md",
+    "test:e2e": "playwright test",
+    "format": "prettier --write src worker scripts e2e astro.config.mjs playwright.config.ts eslint.config.js tsconfig.json README.md",
+    "format:check": "prettier --check src worker scripts e2e astro.config.mjs playwright.config.ts eslint.config.js tsconfig.json README.md",
     "deploy": "wrangler deploy"
   },
   "dependencies": {
@@ -38,6 +39,8 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
     "@tailwindcss/typography": "^0.5.20",
     "@types/node": "^22.20.7",
     "eslint": "^10.16.0",

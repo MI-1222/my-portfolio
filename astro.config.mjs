@@ -6,6 +6,7 @@ import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import { rehypeMathScroll } from './src/lib/markdown/rehypeMathScroll';
 import { rehypeTableScroll } from './src/lib/markdown/rehypeTableScroll';
 import { SITE_ORIGIN } from './src/data/site';
 import { createSitemapFilter } from './src/lib/seo/sitemapFilter';
@@ -15,8 +16,8 @@ export default defineConfig({
   site: SITE_ORIGIN,
   markdown: {
     remarkPlugins: [remarkMath],
-    // 表を横スクロールの枠で包み、幅の狭い画面で表がページ全体を横に広げないようにする。
-    rehypePlugins: [rehypeKatex, rehypeTableScroll],
+    // 数式のブロックと表を、キーボードでもスクロールできる領域にする。表は枠で包み、幅の狭い画面でページ全体を横に広げないようにする。
+    rehypePlugins: [rehypeKatex, rehypeMathScroll, rehypeTableScroll],
     // 両テーマの色を CSS 変数 (--shiki-light / --shiki-dark) で出力し、global.css で data-theme に応じて切り替える。
     // どちらも、コードブロックの背景 (--color-surface) の上で全トークンが 4.5:1 以上になるテーマである。
     shikiConfig: {

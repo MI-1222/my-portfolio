@@ -1,0 +1,138 @@
+/**
+ * 主要ページの表示の E2E テスト。
+ *
+ * Worker の配信を通して各ページを開き、応答の状態、見出し、オリジンの分離の状態、
+ * コンソールのエラーと CSP の違反が無いこと (fixture が確かめる)、狭い画面で横にはみ出さないことを検査する。
+ */
+import { THEMES } from '../src/scripts/theme';
+import { expect, test, useStoredTheme } from './fixtures';
+import {
+  PAGES,
+  MOBILE_VIEWPORT,
+  articleIds,
+  linkedProjects,
+  openPage,
+} from './pageCases';
+
+test('詳細ページの一覧に、記事のあるページと準備中のページの両方が含まれる。', () => {
+  const withArticle = linkedProjects.filter(({ slug }) => articleIds.has(slug));
+  const workInProgress = linkedProjects.filter(
+    ({ slug }) => !articleIds.has(slug),
+  );
+
+  expect(withArticle.length).toBeGreaterThan(0);
+  expect(workInProgress.length).toBeGreaterThan(0);
+});
+
+for (const theme of THEMES) {
+  test.describe(`${theme} テーマ`, () => {
+    test.beforeEach(async ({ context }) => {
+      await useStoredTheme(context, theme);
+    });
+
+    for (const pageCase of PAGES) {
+      test(`${pageCase.path} を表示できる。`, async ({
+        page,
+        browserIssues,
+      }) => {
+        await openPage(page, pageCase, browserIssues);
+
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await expect(page.locator('h1').first()).toBeVisible();
+        await expect(page).toHaveTitle(/\S/);
+        expect(await page.evaluate(() => window.crossOriginIsolated)).toBe(
+          pageCase.isolated,
+        );
+        if (pageCase.noindex === true) {
+          await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+            'content',
+            /noindex/,
+          );
+        } else if (pageCase.status === 200) {
+          await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+        }
+      });
+    }
+  });
+}
+
+test.describe('狭い画面', () => {
+  test.use({ viewport: MOBILE_VIEWPORT });
+
+  for (const pageCase of PAGES) {
+    test(`${pageCase.path} が横にはみ出さない。`, async ({
+      page,
+      browserIssues,
+    }) => {
+      await openPage(page, pageCase, browserIssues);
+
+      // 縦のスクロールバーの幅を含まない、表示領域の幅と比べる。
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+    });
+  }
+});
+
+test.describe('記事の実行ボタン', () => {
+  /**
+   * ボタンの幅を変えて確かめる、画面の幅。
+   * 説明が表示される境目 (640px) の前後と、スマートフォンから広いデスクトップまでを含む。
+   */
+  const WIDTHS = [390, 639, 640, 700, 1024, 1280];
+  /** ラベルが残っているとみなす、最小の幅。説明に押し潰されて幅 0 になる不具合の再発を検出する。 */
+  const MIN_LABEL_WIDTH = 80;
+  /** 実行ボタンを置く記事。説明の長さが異なる。 */
+  const ARTICLE_PATHS = ['/projects/sokuto', '/projects/fidelogic-vault'];
+
+  for (const path of ARTICLE_PATHS) {
+    const pageCase = PAGES.find((candidate) => candidate.path === path);
+    if (pageCase === undefined) {
+      throw new Error(`${path} が検査するページの一覧に無い。`);
+    }
+
+    for (const width of WIDTHS) {
+      test(`${path} の幅 ${width}px で、ラベルと CLI Preview が見え、ボタンからはみ出さない。`, async ({
+        page,
+        browserIssues,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await openPage(page, pageCase, browserIssues);
+
+        const buttons = await page.locator('.terminal-runner-btn').all();
+        expect(buttons.length).toBeGreaterThan(0);
+        for (const button of buttons) {
+          const buttonBox = await button.boundingBox();
+          const labelBox = await button
+            .locator('.truncate')
+            .first()
+            .boundingBox();
+          const badgeBox = await button
+            .getByText('CLI Preview', { exact: true })
+            .boundingBox();
+          if (buttonBox === null || labelBox === null || badgeBox === null) {
+            throw new Error(
+              'ボタン、ラベル、CLI Preview のいずれかが描画されていない。',
+            );
+          }
+
+          expect(labelBox.width).toBeGreaterThanOrEqual(MIN_LABEL_WIDTH);
+          expect(badgeBox.width).toBeGreaterThan(0);
+          // ラベルと CLI Preview が重ならず、CLI Preview がボタンの枠の中に収まる。
+          expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(badgeBox.x);
+          expect(badgeBox.x + badgeBox.width).toBeLessThanOrEqual(
+            buttonBox.x + buttonBox.width,
+          );
+          // 中身がボタンの幅を超えて、はみ出さない。
+          const overflow = await button.evaluate(
+            (element) => element.scrollWidth - element.clientWidth,
+          );
+          expect(overflow).toBeLessThanOrEqual(0);
+        }
+      });
+    }
+  }
+});
