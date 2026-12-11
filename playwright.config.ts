@@ -26,7 +26,10 @@ export default defineConfig({
   forbidOnly: isCI,
   // 不安定なテストを再試行で隠さない。
   retries: 0,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  // CI では、失敗の箇所を PR の差分に注記する `github` を足す。
+  reporter: isCI
+    ? [['github'], ['list'], ['html', { open: 'never' }]]
+    : [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: BASE_URL,
     trace: 'retain-on-failure',
