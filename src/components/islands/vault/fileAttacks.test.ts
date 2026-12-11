@@ -12,6 +12,7 @@ import {
   listTamperTargets,
   locatePlaintext,
   olderSnapshots,
+  readMetadataResult,
   readVisibleStructure,
   type FileSnapshot,
 } from './fileAttacks';
@@ -437,4 +438,40 @@ test('olderSnapshots: u64 の範囲の世代を比べる', () => {
     olderSnapshots(history, 0xffffffffffffffffn).map((s) => s.bytes[0]),
     [1],
   );
+});
+
+// ---------- readMetadataResult ----------
+
+test('readMetadataResult: SDK の戻り値と、構造の要約を並べる', () => {
+  const metadata = { version: 1, suiteId: 1, epoch: 3n };
+  const received: Uint8Array[] = [];
+  const result = readMetadataResult((bytes) => {
+    received.push(bytes);
+    return metadata;
+  }, SAMPLE);
+  assert.deepEqual(result, {
+    sdkOutput: metadata,
+    sdkError: undefined,
+    structure: readVisibleStructure(SAMPLE),
+  });
+  assert.deepEqual(received, [SAMPLE]);
+});
+
+test('readMetadataResult: SDK が拒んだら「名前: メッセージ」を残し、構造は読む', () => {
+  const result = readMetadataResult(() => {
+    throw new RangeError('unsupported version');
+  }, SAMPLE);
+  assert.deepEqual(result, {
+    sdkOutput: undefined,
+    sdkError: 'RangeError: unsupported version',
+    structure: readVisibleStructure(SAMPLE),
+  });
+});
+
+test('readMetadataResult: Error でない例外は「不明な例外」にする', () => {
+  const result = readMetadataResult(() => {
+    throw 'not an error';
+  }, SAMPLE);
+  assert.equal(result.sdkOutput, undefined);
+  assert.equal(result.sdkError, '不明な例外');
 });

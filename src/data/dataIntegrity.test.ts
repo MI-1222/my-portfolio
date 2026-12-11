@@ -1,6 +1,6 @@
 /**
  * 制作物 (`projects.ts`)、記事 (`src/content/projects/*.mdx`)、経歴 (`history.ts`)、
- * スキル (`skills.ts`)、ターミナルの仮想ファイル (`virtualFs.ts`) の間のデータの整合性のテスト。
+ * スキル (`skills.ts`)、Playground の一覧 (`playgrounds.ts`)、ターミナルの仮想ファイル (`virtualFs.ts`) の間のデータの整合性のテスト。
  *
  * 型やビルドでは検出できず、片側だけを直すと画面で黙って崩れる約束を検査する。
  * 各テストは違反をすべて集めて一覧で比較し、失敗時にどの項目が崩れたかを示す。
@@ -12,11 +12,18 @@ import { extname, join, relative, sep } from 'node:path';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { VIRTUAL_FILES } from '../components/islands/terminal/virtualFs';
+import { VAULT_SDK_VERSION } from '../components/islands/vault/vaultSdk';
+import { isWasmPath } from '../lib/isolation/wasmPaths';
 import {
   branchLanes,
   timelineCommits,
   type TimelineCommitItem,
 } from './history';
+import {
+  PLAYGROUND_INDEX_PATH,
+  playgroundPath,
+  playgrounds,
+} from './playgrounds';
 import { profile } from './profile';
 import { extractProjectSlug, projects } from './projects';
 import { skills } from './skills';
@@ -25,6 +32,14 @@ import { skills } from './skills';
 const ARTICLE_DIR = fileURLToPath(
   new URL('../content/projects/', import.meta.url),
 );
+
+/** Playground のページの置き場所。ファイル名がページのスラッグになる。 */
+const PLAYGROUND_PAGE_DIR = fileURLToPath(
+  new URL('../pages/playground/', import.meta.url),
+);
+
+/** Playground の目次ページのファイル。一覧の項目ではない。 */
+const PLAYGROUND_INDEX_PAGE = 'index.astro';
 
 /** 記事として読み込まれる拡張子。glob ローダーの pattern (`.md` と `.mdx`) に合わせる。 */
 const ARTICLE_EXTENSIONS = new Set(['.md', '.mdx']);
@@ -496,6 +511,91 @@ describe('スキル (skills.ts)', () => {
       ),
     ]);
     assert.deepEqual(violations, []);
+  });
+});
+
+describe('Playground の一覧 (playgrounds.ts)', () => {
+  test('Playground が 1 件以上あり、id は小文字の kebab-case で、重複しない。', () => {
+    assert.ok(playgrounds.length > 0);
+    const malformed = playgrounds
+      .map((playground) => playground.id)
+      .filter((id) => !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id));
+    assert.deepEqual(malformed, []);
+    assert.deepEqual(
+      findDuplicates(playgrounds.map((playground) => playground.id)),
+      [],
+    );
+  });
+
+  test('画面に出す文字列 (title、summary、releaseLabel) と tags の各要素が空でない。', () => {
+    const empty = playgrounds.flatMap((playground) => [
+      ...(['title', 'summary', 'releaseLabel'] as const)
+        .filter((key) => playground[key].trim() === '')
+        .map((key) => `${playground.id}: ${key}`),
+      ...playground.tags
+        .filter((tag) => tag.trim() === '')
+        .map(() => `${playground.id}: tags`),
+    ]);
+    assert.deepEqual(empty, []);
+  });
+
+  test('一覧の項目と、src/pages/playground/ のページ (目次を除く) が一対一に対応する。', () => {
+    // 項目だけを足すと目次のリンクが 404 になり、ページだけを足すと目次に載らない。
+    // Astro がページにしない名前 (`_` や `.` で始まるもの) は除く。`.astro` のファイル以外
+    // (下位のディレクトリ、`.md` のページなど) は名前のまま残し、一覧と食い違わせて知らせる。
+    const pageIds = readdirSync(PLAYGROUND_PAGE_DIR, { withFileTypes: true })
+      .filter(
+        (entry) =>
+          entry.name !== PLAYGROUND_INDEX_PAGE && !/^[._]/.test(entry.name),
+      )
+      .map((entry) =>
+        entry.isFile() && extname(entry.name) === '.astro'
+          ? entry.name.slice(0, -'.astro'.length)
+          : entry.name,
+      )
+      .sort();
+    const listedIds = playgrounds.map((playground) => playground.id).sort();
+    assert.deepEqual(listedIds, pageIds);
+  });
+
+  test('段階の表示 (releaseLabel) は、SDK の版が beta のときに限り beta で始まる。', () => {
+    // fidelogic-vault のページは、段階の表示を一覧から引く。SDK を正式版に上げたときに、表示が古いまま残らないようにする。
+    const playground = playgrounds.find(
+      (item) => item.id === 'fidelogic-vault',
+    );
+    assert.ok(playground);
+    assert.equal(
+      /^beta\b/.test(playground.releaseLabel),
+      /-beta\./.test(VAULT_SDK_VERSION),
+    );
+  });
+
+  test('目次と各ページのパスは、Worker が Wasm 用のヘッダーを付けるパスである。', () => {
+    // 目次にも同じヘッダーが付くため、目次から各ページへの遷移は、文書を読み込み直さない。
+    assert.equal(PLAYGROUND_INDEX_PATH, '/playground/');
+    const paths = [
+      PLAYGROUND_INDEX_PATH,
+      ...playgrounds.map((playground) => playgroundPath(playground.id)),
+    ];
+    assert.deepEqual(
+      paths.filter((path) => !isWasmPath(path)),
+      [],
+    );
+  });
+
+  test('題材の制作物 (projectId) が projects.ts にあり、公開済みの記事へのリンクを持つ。', () => {
+    // 目次のカードは、制作物の link を「記事を読む」の遷移先に使う。記事が未公開だと、準備中のページへ飛ぶ。
+    const articleIds = new Set(articles.map((article) => article.id));
+    const missing = playgrounds
+      .filter((playground) => {
+        const project = projects.find(
+          (item) => item.id === playground.projectId,
+        );
+        const slug = extractProjectSlug(project?.link);
+        return slug === null || !articleIds.has(slug);
+      })
+      .map((playground) => `${playground.id}: ${playground.projectId}`);
+    assert.deepEqual(missing, []);
   });
 });
 

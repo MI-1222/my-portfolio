@@ -1,18 +1,30 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { FileSnapshot } from './fileAttacks';
+import { shouldReloadForIsolation } from './isolationReload';
+import {
+  OperationGate,
+  canDiscardVault,
+  canOverwriteStored,
+  type StoredAccessState,
+} from './operationGate';
 import {
   INITIAL_LIFECYCLE,
   transitionLifecycle,
   type LifecycleEvent,
   type LifecycleSnapshot,
 } from './sessionLifecycle';
+import { describeAutoLock, lockByUser } from './sessionLock';
+import {
+  openAndUnlock,
+  type UnlockMethod,
+  type UnlockOutcome,
+} from './sessionUnlock';
 import {
   describeFailure,
   loadVault,
   type EntryFields,
   type EntrySummary,
   type LoadedVault,
-  type LockReason,
   type VaultSession,
 } from './vaultSdk';
 
@@ -30,9 +42,6 @@ export type PlaygroundPhase =
   | 'locked'
   /** セッションを解錠している。 */
   | 'unlocked';
-
-/** 解錠に使う秘密の種類。 */
-export type UnlockMethod = 'password' | 'recoveryCode';
 
 /** 直前の操作の結果。 */
 export interface OperationStatus {
@@ -55,22 +64,7 @@ export interface EntryView {
   readonly hasPassword: boolean;
 }
 
-/**
- * 直近の解錠の結果。`method` は解錠に使った秘密の種類である。
- * 成功した場合は、開いたファイルの世代と、エントリの件数を持つ。失敗した場合は、失敗の識別子を持つ。
- */
-export type UnlockOutcome =
-  | {
-      readonly succeeded: true;
-      readonly method: UnlockMethod;
-      readonly epoch: bigint;
-      readonly entryCount: number;
-    }
-  | {
-      readonly succeeded: false;
-      readonly method: UnlockMethod;
-      readonly code: string;
-    };
+export type { UnlockMethod, UnlockOutcome } from './sessionUnlock';
 
 /** {@link useVaultPlayground} の戻り値。 */
 export interface VaultPlayground {
@@ -123,16 +117,6 @@ export interface VaultPlayground {
   discardVault(): void;
 }
 
-/** `crossOriginIsolated` が偽のときに、再読み込みを 1 回だけ試したことを残す `sessionStorage` のキー。 */
-const RELOAD_FLAG_KEY = 'vault-playground-isolation-reload';
-
-/** 自動施錠の理由ごとの表示。 */
-const AUTO_LOCK_MESSAGES: Record<LockReason, string> = {
-  expired: '無操作の期限か再認証の連続失敗により、自動で施錠。',
-  hidden: 'タブが隠れたため、自動で施錠。',
-  pagehide: 'ページを離れたため、自動で施錠。',
-};
-
 const decoder = new TextDecoder();
 
 /** 秘密でない要約を、画面に出す形にする。 */
@@ -152,24 +136,14 @@ function toEntryView(summary: EntrySummary): EntryView {
 
 /**
  * ページが COOP / COEP と Wasm 用の CSP を伴って読み込まれていない場合に、再読み込みを 1 回だけ試す。
- *
- * クライアントルーターによるページ遷移では、遷移先の応答のヘッダーが適用されない。
- * その状態では `vault.wasm` をコンパイルできないため、ヘッダー付きで読み込み直す。
- * ヘッダーを付けない開発サーバーでの無限の再読み込みを避けるため、試行は 1 回に限る。
+ * 判定は {@link shouldReloadForIsolation} が行う。
  *
  * @returns 再読み込みを始めた場合は `true`。
  */
 function reloadWithIsolationHeaders(): boolean {
-  try {
-    if (window.crossOriginIsolated) {
-      sessionStorage.removeItem(RELOAD_FLAG_KEY);
-      return false;
-    }
-    if (sessionStorage.getItem(RELOAD_FLAG_KEY) !== null) {
-      return false;
-    }
-    sessionStorage.setItem(RELOAD_FLAG_KEY, '1');
-  } catch {
+  if (
+    !shouldReloadForIsolation(window.crossOriginIsolated, () => sessionStorage)
+  ) {
     return false;
   }
   window.location.reload();
@@ -206,9 +180,16 @@ export function useVaultPlayground(): VaultPlayground {
   const sessionRef = useRef<VaultSession | undefined>(undefined);
   const storedRef = useRef<Uint8Array | undefined>(undefined);
   const dirtyRef = useRef(false);
-  const busyRef = useRef(false);
+  const [gate] = useState(() => new OperationGate());
   const aliveRef = useRef(true);
   const confirmRecoveryRef = useRef<(() => void) | undefined>(undefined);
+
+  /** 保管先を外から変える操作の可否の判定に使う、今の状態。 */
+  const storedAccess = (): StoredAccessState => ({
+    hasStored: storedRef.current !== undefined,
+    hasSession: sessionRef.current !== undefined,
+    busy: gate.busy,
+  });
 
   /** 保管しているファイルを差し替える。 */
   const replaceStored = (vault: Uint8Array | undefined): void => {
@@ -273,32 +254,25 @@ export function useVaultPlayground(): VaultPlayground {
    * @param onSkipped 別の操作の実行中で、`operation` を実行しなかったときに呼ぶ。渡した秘密の消去に使う。
    * @returns 操作が成功した場合は `true`。失敗した場合と、実行しなかった場合は `false`。
    */
-  const run = async (
+  const run = (
     operation: () => Promise<OperationStatus | undefined>,
     onSkipped?: () => void,
-  ): Promise<boolean> => {
-    if (busyRef.current) {
-      onSkipped?.();
-      return false;
-    }
-    busyRef.current = true;
-    setBusy(true);
-    try {
-      const result = await operation();
-      if (result && aliveRef.current) {
-        setStatus(result);
-      }
-      return true;
-    } catch (error) {
-      reportFailure(error);
-      return false;
-    } finally {
-      busyRef.current = false;
-      if (aliveRef.current) {
-        setBusy(false);
-      }
-    }
-  };
+  ): Promise<boolean> =>
+    gate.run(operation, {
+      onStart: () => setBusy(true),
+      onSucceeded: (result) => {
+        if (result && aliveRef.current) {
+          setStatus(result);
+        }
+      },
+      onFailed: reportFailure,
+      onSettled: () => {
+        if (aliveRef.current) {
+          setBusy(false);
+        }
+      },
+      onSkipped,
+    });
 
   useEffect(() => {
     aliveRef.current = true;
@@ -392,79 +366,43 @@ export function useVaultPlayground(): VaultPlayground {
     }
     await run(
       async () => {
-        let opened: VaultSession | undefined;
-        let entryCount = 0;
-        try {
-          opened = await loaded.client.openVault(stored, {
-            onLocked: (reason) => {
-              if (opened === undefined || sessionRef.current !== opened) {
-                return;
-              }
-              const lost = dirtyRef.current;
-              advanceLifecycle(reason === 'expired' ? 'expired' : 'pageLocked');
-              if (aliveRef.current) {
-                showLocked();
-                report(
-                  'info',
-                  lost
-                    ? `${AUTO_LOCK_MESSAGES[reason]}保存していない変更は失われました。`
-                    : AUTO_LOCK_MESSAGES[reason],
-                );
+        const result = await openAndUnlock(
+          loaded.client,
+          stored,
+          secret,
+          method,
+          {
+            isAlive: () => aliveRef.current,
+            advance: advanceLifecycle,
+            adopt: (session) => {
+              sessionRef.current = session;
+            },
+            isCurrent: (session) => sessionRef.current === session,
+            release: (session) => {
+              if (sessionRef.current === session) {
+                sessionRef.current = undefined;
               }
             },
-          });
-        } catch (error) {
-          secret.fill(0);
-          recordUnlock({
-            succeeded: false,
-            method,
-            code: describeFailure(loaded.sdk, error).code,
-          });
-          throw error;
+            onAutoLocked: (reason) => {
+              const lost = dirtyRef.current;
+              if (aliveRef.current) {
+                showLocked();
+                report('info', describeAutoLock(reason, lost));
+              }
+            },
+            recordOutcome: recordUnlock,
+            describe: (error) => describeFailure(loaded.sdk, error),
+          },
+        );
+        if (result.kind !== 'unlocked') {
+          // 自動施錠の画面と結果の表示は、通知を受けた側で済んでいる。アンマウントの後は表示しない。
+          return undefined;
         }
-        advanceLifecycle('opened');
-        let reachedUnlocked = false;
-        try {
-          if (method === 'password') {
-            await opened.unlockWithPassword(secret);
-          } else {
-            await opened.unlockWithRecoveryCode(secret);
-          }
-          reachedUnlocked = true;
-          advanceLifecycle('unlocked');
-          // 解錠の後は SDK が見張りを始めるため、一覧の取得を待つ間の自動施錠も受けられるように、先に記録する。
-          sessionRef.current = opened;
-          const summaries = await opened.listEntries();
-          if (sessionRef.current !== opened) {
-            // 一覧の取得を待つ間に自動施錠された。画面と結果の表示は、通知を受けた側で済んでいる。
-            return undefined;
-          }
-          entryCount = summaries.length;
-          setEntries(summaries.map(toEntryView));
-          markDirty(false);
-          setPhase('unlocked');
-          recordUnlock({
-            succeeded: true,
-            method,
-            epoch: opened.metadata.epoch,
-            entryCount,
-          });
-        } catch (error) {
-          if (sessionRef.current === opened) {
-            sessionRef.current = undefined;
-          }
-          recordUnlock({
-            succeeded: false,
-            method,
-            code: describeFailure(loaded.sdk, error).code,
-          });
-          await opened.lock().catch(() => undefined);
-          // 解錠に失敗した場合と、解錠の後の一覧の取得に失敗した場合で、段階を進める事象が違う。
-          advanceLifecycle(reachedUnlocked ? 'locked' : 'unlockFailed');
-          throw error;
-        }
+        setEntries(result.summaries.map(toEntryView));
+        markDirty(false);
+        setPhase('unlocked');
         return {
-          message: `解錠に成功。エントリは ${entryCount} 件。`,
+          message: `解錠に成功。エントリは ${result.summaries.length} 件。`,
           code: undefined,
           tone: 'success',
         };
@@ -525,27 +463,21 @@ export function useVaultPlayground(): VaultPlayground {
     if (!session) {
       return;
     }
-    await run(async () => {
-      const lost = dirtyRef.current;
-      try {
-        await session.lock();
-      } finally {
-        // 施錠の確認に失敗しても、Worker は停止しているため、解錠中の画面は残さない。
-        showLocked();
-        advanceLifecycle('locked');
-      }
-      return {
-        message: lost
-          ? '施錠に成功。保存していない変更は破棄しました。'
-          : '施錠に成功。',
-        code: undefined,
-        tone: 'success',
-      };
-    });
+    await run(async () => ({
+      message: await lockByUser(session, {
+        hasUnsavedChanges: () => dirtyRef.current,
+        showLocked: () => {
+          showLocked();
+          advanceLifecycle('locked');
+        },
+      }),
+      code: undefined,
+      tone: 'success',
+    }));
   };
 
   const discardVault = (): void => {
-    if (sessionRef.current || busyRef.current) {
+    if (!canDiscardVault(storedAccess())) {
       return;
     }
     replaceStored(undefined);
@@ -564,7 +496,7 @@ export function useVaultPlayground(): VaultPlayground {
   const getLoaded = (): LoadedVault | undefined => loadedRef.current;
 
   const overwriteStored = (vault: Uint8Array): boolean => {
-    if (!storedRef.current || sessionRef.current || busyRef.current) {
+    if (!canOverwriteStored(storedAccess())) {
       return false;
     }
     replaceStored(vault);

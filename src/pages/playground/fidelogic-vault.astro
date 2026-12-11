@@ -7,7 +7,14 @@
 import Container from '../../components/common/Container.astro';
 import VaultPlayground from '../../components/islands/vault/VaultPlayground';
 import { VAULT_SDK_VERSION } from '../../components/islands/vault/vaultSdk';
+import {
+  PLAYGROUND_INDEX_PATH,
+  requirePlaygroundById,
+} from '../../data/playgrounds';
 import Layout from '../../layouts/Layout.astro';
+
+/** 目次のカードと同じ、段階の表示。 */
+const { releaseLabel } = requirePlaygroundById('fidelogic-vault');
 ---
 
 <Layout
@@ -17,6 +24,14 @@ import Layout from '../../layouts/Layout.astro';
   <Container size="full" class="py-10 sm:py-16">
     <div class="mx-auto w-full max-w-400">
       <header class="space-y-3 pb-8">
+        <p class="font-mono text-xs">
+          <a
+            href={PLAYGROUND_INDEX_PATH}
+            class="text-text-muted transition-colors hover:text-text-primary"
+          >
+            ← Playground 一覧
+          </a>
+        </p>
         <div class="flex flex-wrap items-center gap-2.5">
           <p class="font-mono text-xs text-accent-green">
             PLAYGROUND // v{VAULT_SDK_VERSION}
@@ -26,7 +41,7 @@ import Layout from '../../layouts/Layout.astro';
               class="inline-block size-1.5 shrink-0 rounded-full bg-accent-coral"
               aria-hidden="true"
             ></span>
-            beta (Pre-release)
+            {releaseLabel}
           </span>
         </div>
         <h1 class="text-3xl font-extrabold tracking-tight text-text-primary sm:text-4xl">
@@ -40,7 +55,7 @@ import Layout from '../../layouts/Layout.astro';
 
         <aside
           role="note"
-          aria-label="beta 版と入力に関する注意"
+          aria-label={`${releaseLabel} 版と入力に関する注意`}
           class="max-w-3xl rounded-lg border border-accent-coral/50 bg-accent-coral/10 px-4 py-3 text-sm leading-relaxed text-text-secondary"
         >
           <p class="flex items-center gap-2 font-mono text-xs font-semibold text-text-primary">
@@ -56,7 +71,7 @@ import Layout from '../../layouts/Layout.astro';
               <code class="font-mono text-text-primary">
                 v{VAULT_SDK_VERSION}
               </code>{' '}
-              は開発中の beta (Pre-release) 版です。
+              は開発中の {releaseLabel} 版です。
             </li>
           </ul>
         </aside>
