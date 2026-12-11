@@ -118,7 +118,18 @@ const pageDescription = isWip
   : props.project.data.summary;
 ---
 
-<Layout title={pageTitle} description={pageDescription} noindex={isWip}>
+<Layout
+  title={pageTitle}
+  description={pageDescription}
+  noindex={isWip}
+  ogType={isWip ? 'website' : 'article'}
+  publishedAt={
+    props.kind === 'article' ? props.project.data.publishedAt : undefined
+  }
+  updatedAt={
+    props.kind === 'article' ? props.project.data.updatedAt : undefined
+  }
+>
   <div class="py-10 sm:py-16">
     <Container size="default">
       {props.kind === 'article' ? (

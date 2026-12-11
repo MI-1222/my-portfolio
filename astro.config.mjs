@@ -6,8 +6,11 @@ import tailwindcss from '@tailwindcss/vite';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import { rehypeTableScroll } from './src/lib/markdown/rehypeTableScroll';
+import { SITE_ORIGIN } from './src/data/site';
 
 export default defineConfig({
+  // canonical、OGP、sitemap の絶対 URL の基準。値は src/data/site.ts を正とする。
+  site: SITE_ORIGIN,
   markdown: {
     remarkPlugins: [remarkMath],
     // 表を横スクロールの枠で包み、幅の狭い画面で表がページ全体を横に広げないようにする。
