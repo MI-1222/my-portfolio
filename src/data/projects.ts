@@ -246,12 +246,12 @@ export const projects: ProjectItem[] = [
     id: 'lean-visualize',
     title: 'Lean 4 Proof Visualizer',
     subtitle:
-      '定理証明のゴール状態とタクティック適用ツリーを俯瞰する証明可視化システム',
+      '定理証明のゴール状態とタクティック適用ツリーを俯瞰する証明可視化システムの構想',
     category: 'systems',
     categoryLabel: 'Systems & Foundations / AI',
     tags: ['Lean 4', 'AST Visualization', 'Formal Verification', 'Graph UI'],
     summary:
-      '形式手法・定理証明系における長大な証明ステップやゴール状態の分岐をグラフィカルに可視化し、証明全体の依存関係と進捗の直感的把握を支援する基盤。',
+      '形式手法・定理証明系における長大な証明ステップやゴール状態の分岐をグラフィカルに可視化し、証明全体の依存関係と進捗を直感的に把握できるようにする構想。未着手で、リポジトリはまだ無い。',
     status: 'PLANNING',
     accent: 'purple',
     featured: false,
@@ -261,12 +261,12 @@ export const projects: ProjectItem[] = [
   {
     id: 'bihada',
     title: 'bihada',
-    subtitle: '低レイヤ高速画像処理と顔特徴量抽出パイプライン',
+    subtitle: '低レイヤ高速画像処理と顔特徴量抽出パイプラインの構想',
     category: 'systems',
     categoryLabel: 'Systems & Foundations / AI',
     tags: ['Rust', 'Computer Vision', 'Image Pipeline'],
     summary:
-      '顔画像の特徴抽出および写真加工を高速かつメモリ安全に行う画像処理パイプライン。Rustによるネイティブ演算エンジンを構築。',
+      '顔画像の特徴抽出および写真加工を、Rustで高速かつメモリ安全に行う画像処理パイプラインの構想。リポジトリを用意した段階で、処理はまだ実装していない。',
     status: 'PLANNING',
     accent: 'purple',
     featured: false,
@@ -445,20 +445,20 @@ export const projects: ProjectItem[] = [
     ],
   },
   {
-    id: 'md-script-studio',
-    title: 'Markdown Script Studio',
-    subtitle:
-      '非自己回帰推論基盤(System 1)とSingle Sourceデュアル組版を統合した舞台演出台本基盤',
+    id: 'markdown-script',
+    title: 'Markdown Script',
+    subtitle: 'Markdownで書いた台本から、4列の表の台本PDFを生成するツール',
     category: 'productivity',
     categoryLabel: 'Productivity & DX',
-    tags: ['Rust', 'ModernBERT-ja', 'TypeScript', 'Typst', 'Wasm', 'DSL'],
+    tags: ['TypeScript', 'Markdown', 'Puppeteer', 'PDF', 'GitHub Actions'],
     summary:
-      '自作の非自己回帰推論エンジンにより息継ぎ位置や発話尺をミリ秒でリアルタイム推論。1つのMarkdown/独自DSLから練習用Webアプリと本番用省スペースPDFを完全同期出力。',
-    status: 'PLANNING',
+      'Markdownの見出し・引用・画像を「スライド・話し手・進行・ト書き」の4列の表に振り分け、PuppeteerでA4のPDFにする。直前の版との差分PDFや、GitHub ActionsでPDFを生成してDiscordへ送るワークフローの雛形も備える。sokutoによる息継ぎ位置や発話尺の推定と、練習用Webアプリとの同時出力は構想段階で、まだ実装していない。',
+    status: 'OSS',
     accent: 'coral',
     featured: false,
-    isPublic: false,
-    searchKeywords: ['md-script-studio', 'Rust'],
+    githubUrl: 'https://github.com/MI-1222/markdown-script',
+    isPublic: true,
+    searchKeywords: ['markdown-script', 'TypeScript', 'Puppeteer', 'Markdown'],
   },
 ];
 

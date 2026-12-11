@@ -20,15 +20,8 @@ export interface SkillItem {
 export const skills: readonly SkillItem[] = [
   {
     name: 'rust-systems',
-    description:
-      'Rust で CLI、パーサー (CST/AST)、画像処理、推論の組み込みを作るとき',
-    projectIds: [
-      'sokuto',
-      'beamer-canvas',
-      'bihada',
-      'md-script-studio',
-      'fidelogic-vault',
-    ],
+    description: 'Rust で CLI、パーサー (CST/AST)、推論の組み込みを作るとき',
+    projectIds: ['sokuto', 'beamer-canvas', 'fidelogic-vault'],
   },
   {
     name: 'go-cloud-run',
@@ -38,7 +31,8 @@ export const skills: readonly SkillItem[] = [
   },
   {
     name: 'cloudflare-edge',
-    description: 'Cloudflare Workers と R2 で、Edge から配信するとき',
+    description:
+      'Cloudflare Workers で Edge から配信し、必要に応じて R2 を組み合わせるとき',
     projectIds: ['patto-md', 'my-portfolio'],
   },
   {
@@ -49,32 +43,23 @@ export const skills: readonly SkillItem[] = [
   },
   {
     name: 'typescript-tooling',
-    description: 'TypeScript で Chrome 拡張や Obsidian のプラグインを作るとき',
-    projectIds: ['auto-matrix-code', 'obsidian-md2pdf'],
+    description:
+      'TypeScript で Chrome 拡張、Obsidian のプラグイン、Markdown を PDF にするツールを作るとき',
+    projectIds: ['auto-matrix-code', 'obsidian-md2pdf', 'markdown-script'],
   },
   {
     name: 'webassembly',
     description: 'Rust のコードを Wasm にして、ブラウザで動かすとき',
-    projectIds: ['fidelogic-vault', 'md-script-studio'],
+    projectIds: ['fidelogic-vault', 'sokuto'],
   },
   {
     name: 'formal-verification',
     description: 'Lean 4 や Rocq で、仕様や定理を機械で検証するとき',
-    projectIds: [
-      'lean4-skills',
-      'my-lean',
-      'fidelogic-vault',
-      'lean-visualize',
-    ],
+    projectIds: ['lean4-skills', 'my-lean', 'fidelogic-vault'],
   },
   {
     name: 'typesetting',
-    description: 'LaTeX、TikZ、Typst で文書や図を組むとき',
-    projectIds: [
-      'latex-template',
-      'tex-tikz-server',
-      'beamer-canvas',
-      'md-script-studio',
-    ],
+    description: 'LaTeX と TikZ で文書や図を組むとき',
+    projectIds: ['latex-template', 'tex-tikz-server', 'beamer-canvas'],
   },
 ];
