@@ -3,7 +3,7 @@
  *
  * `env.ASSETS` を偽物に差し替え、既定の export の `fetch` を外から呼んで、応答のヘッダーを検査する。
  * 期待値は、ヘッダーの役割 (サイト全体の CSP、Wasm を実行するパスだけの CSP と COOP / COEP / CORP、
- * `/_astro/` の不変なキャッシュ) から手で書き、実装の定数を参照しない。
+ * `/_astro/` の不変なキャッシュ、`X-Robots-Tag`、テキストの文字コード) から手で書き、実装の定数を参照しない。
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -357,6 +357,18 @@ describe('X-Robots-Tag', () => {
         '/demos/fidelogic-vault/x/vault.wasm',
       ),
       'noindex',
+    );
+  });
+});
+
+describe('テキストの文字コード', () => {
+  test('charset の無い text/plain の応答に、utf-8 を補う。', async () => {
+    const response = await fetchPath('/llms.txt', {
+      headers: { 'Content-Type': 'text/plain' },
+    });
+    assert.equal(
+      response.headers.get('Content-Type'),
+      'text/plain; charset=utf-8',
     );
   });
 });
