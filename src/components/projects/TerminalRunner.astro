@@ -32,7 +32,8 @@ const displayLabel = label ?? `$ ${command}`;
     class="terminal-runner-btn group relative flex w-full items-center justify-between gap-3 rounded-lg border border-border-subtle bg-surface/80 px-4 py-2.5 text-left transition-all duration-200 hover:border-accent-cyan/60 hover:bg-surface-subtle hover:shadow-[0_0_15px_rgba(86,212,221,0.15)]"
     data-command={command}
   >
-    <div class="flex items-center gap-2.5 min-w-0">
+    {/* ラベルと説明は、幅が足りないときにどちらも縮める (ラベルは省略記号で切り、説明は折り返す)。どちらかを縮めないと、長い説明がラベルを幅 0 に押し潰す。CLI Preview の札だけは縮めない。 */}
+    <div class="flex min-w-0 grow items-center gap-2.5">
       <span
         aria-hidden="true"
         class="flex size-5 shrink-0 items-center justify-center rounded border border-accent-green/40 bg-accent-green/10 font-mono text-[11px] font-bold text-accent-green group-hover:border-accent-green group-hover:bg-accent-green/20 group-hover:text-text-primary"
@@ -44,16 +45,14 @@ const displayLabel = label ?? `$ ${command}`;
       </span>
     </div>
 
-    <div class="flex items-center gap-2 shrink-0">
-      {description && (
-        <span class="sr-only sm:not-sr-only font-mono text-[11px] text-text-muted">
-          {description}
-        </span>
-      )}
-      <span class="rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[10px] text-text-muted transition-colors group-hover:border-accent-cyan/40 group-hover:text-accent-cyan">
-        {actionLabel}
+    {description && (
+      <span class="sr-only sm:not-sr-only min-w-0 font-mono text-[11px] text-text-muted">
+        {description}
       </span>
-    </div>
+    )}
+    <span class="shrink-0 rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[10px] text-text-muted transition-colors group-hover:border-accent-cyan/40 group-hover:text-accent-cyan">
+      {actionLabel}
+    </span>
     <span class="sr-only">ターミナルで実行: {command}</span>
   </button>
   {disclaimer && (

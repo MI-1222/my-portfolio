@@ -76,3 +76,63 @@ test.describe('狭い画面', () => {
     });
   }
 });
+
+test.describe('記事の実行ボタン', () => {
+  /**
+   * ボタンの幅を変えて確かめる、画面の幅。
+   * 説明が表示される境目 (640px) の前後と、スマートフォンから広いデスクトップまでを含む。
+   */
+  const WIDTHS = [390, 639, 640, 700, 1024, 1280];
+  /** ラベルが残っているとみなす、最小の幅。説明に押し潰されて幅 0 になる不具合の再発を検出する。 */
+  const MIN_LABEL_WIDTH = 80;
+  /** 実行ボタンを置く記事。説明の長さが異なる。 */
+  const ARTICLE_PATHS = ['/projects/sokuto', '/projects/fidelogic-vault'];
+
+  for (const path of ARTICLE_PATHS) {
+    const pageCase = PAGES.find((candidate) => candidate.path === path);
+    if (pageCase === undefined) {
+      throw new Error(`${path} が検査するページの一覧に無い。`);
+    }
+
+    for (const width of WIDTHS) {
+      test(`${path} の幅 ${width}px で、ラベルと CLI Preview が見え、ボタンからはみ出さない。`, async ({
+        page,
+        browserIssues,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await openPage(page, pageCase, browserIssues);
+
+        const buttons = await page.locator('.terminal-runner-btn').all();
+        expect(buttons.length).toBeGreaterThan(0);
+        for (const button of buttons) {
+          const buttonBox = await button.boundingBox();
+          const labelBox = await button
+            .locator('.truncate')
+            .first()
+            .boundingBox();
+          const badgeBox = await button
+            .getByText('CLI Preview', { exact: true })
+            .boundingBox();
+          if (buttonBox === null || labelBox === null || badgeBox === null) {
+            throw new Error(
+              'ボタン、ラベル、CLI Preview のいずれかが描画されていない。',
+            );
+          }
+
+          expect(labelBox.width).toBeGreaterThanOrEqual(MIN_LABEL_WIDTH);
+          expect(badgeBox.width).toBeGreaterThan(0);
+          // ラベルと CLI Preview が重ならず、CLI Preview がボタンの枠の中に収まる。
+          expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(badgeBox.x);
+          expect(badgeBox.x + badgeBox.width).toBeLessThanOrEqual(
+            buttonBox.x + buttonBox.width,
+          );
+          // 中身がボタンの幅を超えて、はみ出さない。
+          const overflow = await button.evaluate(
+            (element) => element.scrollWidth - element.clientWidth,
+          );
+          expect(overflow).toBeLessThanOrEqual(0);
+        }
+      });
+    }
+  }
+});
