@@ -46,8 +46,9 @@ export function initMotion(): void {
       initHeroMotion(heroContainer);
     }
 
+    // トップの制作物の一覧か、Playground の目次のカードの一覧。どちらか 1 つだけがページにある。
     const worksContainer = document.querySelector<HTMLElement>(
-      '#works, #works-grid-container',
+      '#works, #works-grid-container, [data-animate="card-grid"]',
     );
     if (worksContainer) {
       initCardInteractions(worksContainer);

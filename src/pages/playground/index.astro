@@ -1,0 +1,106 @@
+---
+/**
+ * Playground の目次ページ (/playground/)。
+ * `src/data/playgrounds.ts` の一覧を、トップの制作物と同じ様式のカードで並べる。
+ * このパスにも、Wasm 用の CSP と COOP / COEP / CORP を Worker が付ける。
+ * そのため、目次から各 Playground への遷移は、文書を読み込み直さずに済む。
+ */
+import Card from '../../components/common/Card.astro';
+import Container from '../../components/common/Container.astro';
+import { playgroundPath, playgrounds } from '../../data/playgrounds';
+import { requireProjectById } from '../../data/projects';
+import Layout from '../../layouts/Layout.astro';
+
+/** カードに出す Playground と、題材の制作物の記事へのリンク。 */
+const cards = playgrounds.map((playground) => ({
+  ...playground,
+  href: playgroundPath(playground.id),
+  articleLink: requireProjectById(playground.projectId).link,
+}));
+---
+
+<Layout
+  title="Playground | MI-1222"
+  description="制作物の一部を、ブラウザの中で実際に動かして確かめられるページの一覧です。"
+>
+  <section class="py-10 sm:py-16">
+    <Container size="default">
+      <header class="mb-10 space-y-3">
+        <p class="font-mono text-xs text-accent-green">PLAYGROUND //</p>
+        <h1 class="text-3xl font-extrabold tracking-tight text-text-primary sm:text-4xl">
+          Playground
+        </h1>
+        <p class="max-w-3xl text-sm leading-relaxed text-text-secondary sm:text-base">
+          制作物の一部を、ブラウザの中で実際に動かして確かめられるページの一覧です。
+        </p>
+      </header>
+
+      {/* カードの演出 (出現、ポインタを追う光、傾き) は、トップの制作物と同じく `cardInteractions.ts` が付ける。 */}
+      <div
+        class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
+        data-animate="card-grid"
+      >
+        {cards.map((card) => (
+          <div class="h-full" data-animate="work-card">
+            <Card
+              as="article"
+              interactive={true}
+              accent={card.accent}
+              class="relative flex h-full flex-col justify-between p-5"
+            >
+              <a
+                href={card.href}
+                class="absolute inset-0 z-0 rounded-lg"
+                aria-label={`${card.title} を開く`}
+              />
+
+              <div>
+                <div class="mb-3 flex items-center justify-between gap-2 font-mono text-[11px]">
+                  <span class="rounded bg-surface-subtle px-2 py-0.5 text-text-secondary">
+                    {card.id}
+                  </span>
+                  <span class="flex items-center gap-1 text-text-secondary">
+                    <span
+                      class="inline-block size-1.5 rounded-full bg-accent-coral"
+                      aria-hidden="true"
+                    ></span>
+                    {card.releaseLabel}
+                  </span>
+                </div>
+
+                <h2 class="text-base font-bold text-text-primary">
+                  {card.title}
+                </h2>
+
+                <p class="mt-3 text-xs leading-relaxed text-text-secondary">
+                  {card.summary}
+                </p>
+              </div>
+
+              <div class="mt-5 border-t border-border-subtle pt-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap gap-1 font-mono text-[10px]">
+                    {card.tags.map((tag) => (
+                      <span class="rounded bg-surface-subtle px-1.5 py-0.5 text-text-secondary">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+
+                  {card.articleLink && (
+                    <a
+                      href={card.articleLink}
+                      class="relative z-10 -m-4 p-4 font-mono text-xs text-text-muted transition-colors hover:text-text-primary"
+                    >
+                      記事を読む →
+                    </a>
+                  )}
+                </div>
+              </div>
+            </Card>
+          </div>
+        ))}
+      </div>
+    </Container>
+  </section>
+</Layout>

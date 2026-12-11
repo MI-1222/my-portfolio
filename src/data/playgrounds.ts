@@ -1,0 +1,74 @@
+/**
+ * Playground (制作物をブラウザの中で動かせるページ) の一覧。`/playground/` の目次が使う。
+ *
+ * 各ページは `src/pages/playground/<id>.astro` に置き、`/playground/<id>/` で開く。
+ * 一覧とページの対応は `dataIntegrity.test.ts` が検査する。
+ * `/playground` の配下は Wasm のパス (`src/lib/isolation/wasmPaths.ts`) で、Worker が COOP / COEP と Wasm 用の CSP を付ける。
+ */
+import type { ProjectAccent } from './projects';
+
+/** Playground の目次ページのパス。 */
+export const PLAYGROUND_INDEX_PATH = '/playground/';
+
+/** Playground の 1 件。 */
+export interface PlaygroundItem {
+  /** ページのスラッグ。`src/pages/playground/<id>.astro` のファイル名と同じにする。 */
+  readonly id: string;
+  /** 題材の制作物の id (`projects.ts`)。目次のカードは、その制作物の記事へリンクする。 */
+  readonly projectId: string;
+  /** カードの題。 */
+  readonly title: string;
+  /** 動かしているものと、試せることの要約。 */
+  readonly summary: string;
+  /** 動かしている配布物の段階の表示。 */
+  readonly releaseLabel: string;
+  /** カードに出す技術のタグ。 */
+  readonly tags: readonly string[];
+  /** カードのアクセントカラー。 */
+  readonly accent: ProjectAccent;
+}
+
+/** 公開している Playground。目次は、この順に並べる。 */
+export const playgrounds: readonly PlaygroundItem[] = [
+  {
+    id: 'fidelogic-vault',
+    projectId: 'fidelogic-vault',
+    title: 'fidelogic-vault Playground',
+    summary:
+      'Release で配布している SDK と Wasm をブラウザの中だけで動かし、Vault の作成、解錠、保存、施錠と、ファイルのバイト列を確かめられます。攻撃者のパネルでは、ファイルを持ち出した者 (L1) と API を呼べる者 (L2) の攻撃を試せます。メモリを覗ける者 (L3) の走査の記録と、ページの中・ハードウェア (L4) の脅威の一覧も載せています。',
+    releaseLabel: 'beta (Pre-release)',
+    tags: ['WebAssembly', 'Rust', 'Zero-Knowledge'],
+    accent: 'cyan',
+  },
+];
+
+/**
+ * Playground のページのパスを返す。
+ *
+ * @param id Playground の id。
+ * @returns `/playground/<id>/` の形のパス。
+ */
+export function playgroundPath(id: string): string {
+  return `${PLAYGROUND_INDEX_PATH}${id}/`;
+}
+
+/**
+ * id に一致する Playground を返す。各 Playground のページが、自身の表示 (段階の表示など) を一覧から引くのに使う。
+ *
+ * @param id Playground の id。
+ * @param items 探す一覧。省略すると {@link playgrounds}。
+ * @returns 一致した Playground。
+ * @throws 一致する Playground が無い場合。ページと一覧の id がずれると、ビルドが失敗する。
+ */
+export function requirePlaygroundById(
+  id: string,
+  items: readonly PlaygroundItem[] = playgrounds,
+): PlaygroundItem {
+  const found = items.find((item) => item.id === id);
+  if (!found) {
+    throw new Error(
+      `Playground '${id}' が src/data/playgrounds.ts に見つかりません。ページのファイル名と一覧の id を一致させてください。`,
+    );
+  }
+  return found;
+}

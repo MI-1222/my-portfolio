@@ -4,6 +4,7 @@
  * 存在しないルートへのアクセス時にサイバーミニマル調のHUDエラー画面を表示する。
  */
 import Container from '../components/common/Container.astro';
+import { PLAYGROUND_INDEX_PATH } from '../data/playgrounds';
 import Layout from '../layouts/Layout.astro';
 ---
 
@@ -77,7 +78,7 @@ import Layout from '../layouts/Layout.astro';
             <span>View History / Log</span>
           </a>
           <a
-            href="/playground/fidelogic-vault/"
+            href={PLAYGROUND_INDEX_PATH}
             data-astro-reload
             class="inline-flex items-center gap-2 rounded-lg border border-accent-cyan/40 bg-accent-cyan/10 px-4 py-2.5 font-medium text-accent-cyan transition-colors hover:border-accent-cyan hover:bg-accent-cyan/20 hover:text-text-primary"
           >
