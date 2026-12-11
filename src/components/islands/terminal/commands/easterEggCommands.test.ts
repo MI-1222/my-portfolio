@@ -44,7 +44,7 @@ describe('neofetch', () => {
 
 describe('待ちを含む演出のコマンド', () => {
   const cases = [
-    { input: 'sokuto', last: /Inference Benchmark Results/ },
+    { input: 'sokuto', last: /Known limits/ },
     { input: 'lean', last: /Goals accomplished/ },
     { input: 'matrix', last: /Wake up, Neo/ },
   ];
@@ -70,6 +70,35 @@ describe('待ちを含む演出のコマンド', () => {
       assert.equal(settled, true);
     });
   }
+
+  it('sokuto は、benchmark と --bench でも同じ記録を出す。', async () => {
+    const plain = await run('sokuto');
+    for (const input of ['sokuto benchmark', 'sokuto --bench']) {
+      const record = await run(input);
+      assert.deepEqual(
+        record.lines.map(({ text }) => text),
+        plain.lines.map(({ text }) => text),
+        input,
+      );
+    }
+  });
+
+  it('sokuto は、記録の再現であることと、測定の値と限界を出す。', async () => {
+    const { lines } = await run('sokuto');
+    const output = lines.map(({ text }) => text).join('\n');
+    assert.match(lines[0].text, /SIMULATION REPLAY/);
+    for (const value of ['12.88 ms', '23.47 ms', '278.4 MiB', '27.2%']) {
+      assert.ok(output.includes(value), value);
+    }
+  });
+
+  it('sokuto は、撤回済みの値を出さない。', async () => {
+    const { lines } = await run('sokuto');
+    const output = lines.map(({ text }) => text).join('\n');
+    for (const value of ['42.8 MB', '12.61', '2.08', 'req/s']) {
+      assert.ok(!output.includes(value), value);
+    }
+  });
 
   it('matrix は、6 行の雨を出す。', async () => {
     const { lines } = await run('matrix');

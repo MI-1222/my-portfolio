@@ -366,7 +366,7 @@ describe('skills', () => {
     const cases = [
       { query: 'wasm', expected: ['webassembly'] },
       { query: 'Cloud Run', expected: ['go-cloud-run'] },
-      { query: 'sokuto', expected: ['rust-systems'] },
+      { query: 'sokuto', expected: ['rust-systems', 'webassembly'] },
       {
         query: 'my-portfolio',
         expected: ['cloudflare-edge', 'astro-frontend'],

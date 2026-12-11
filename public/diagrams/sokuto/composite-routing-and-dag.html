@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en" data-theme="dark" data-preset="signal-flow">
+<html lang="ja" data-theme="dark" data-preset="signal-flow">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="generator" content="archify 3.2.0" />
     <meta name="archify-reader-contract" content="declared-wide-v1" />
-    <title>sokuto: 全体推論カスケード ＆ 双方向安全弁アーキテクチャ Diagram</title>
+    <title>sokuto 複合推論制御: 2 系統の粗密探索とインプロセス DAG 実行器 ダイアグラム</title>
     <script>
       // Resolve the theme before first paint so light-preference users don't
       // see a dark flash. The toolbar script below re-applies with UI state.
@@ -6937,32 +6937,32 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <div
       class="toolbar"
       role="toolbar"
-      aria-label="Diagram actions"
+      aria-label="ダイアグラム操作"
     >
       <div class="toolbar-group">
         <button
           id="btn-theme"
           type="button"
-          title="Toggle theme (T)"
-          aria-label="Toggle color theme"
+          title="テーマ切替 (T)"
+          aria-label="カラーテーマを切替"
           aria-pressed="false"
         >
           <span id="theme-icon" class="toolbar-icon" aria-hidden="true"></span>
-          <span id="theme-label">Dark</span>
+          <span id="theme-label">ダーク</span>
         </button>
         <div class="preset-wrap">
           <button
             id="btn-preset"
             type="button"
-            title="Choose visual style (S cycles)"
-            aria-label="Choose visual style"
+            title="ビジュアルスタイルを選択 (Sで循環)"
+            aria-label="ビジュアルスタイルを選択"
             aria-haspopup="menu"
             aria-expanded="false"
             aria-controls="preset-menu"
             aria-keyshortcuts="S"
           >
             <span class="preset-control-mark" aria-hidden="true"></span>
-            <span id="preset-label">Style</span>
+            <span id="preset-label">スタイル</span>
             <span
               class="toolbar-icon toolbar-chevron"
               aria-hidden="true"
@@ -6972,12 +6972,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             class="preset-menu"
             id="preset-menu"
             role="menu"
-            aria-label="Visual style"
+            aria-label="ビジュアルスタイル"
           >
             <div class="preset-menu-heading" role="presentation">
-              <span>Visual identity</span
+              <span>ビジュアルアイデンティティ</span
               ><span class="preset-menu-shortcut"
-                ><kbd>S</kbd>to cycle</span
+                ><kbd>S</kbd>Sで循環</span
               >
             </div>
             <button
@@ -6993,8 +6993,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 aria-hidden="true"
               ></span>
               <span class="preset-option-copy"
-                ><strong>Classic</strong
-                ><small>Stable technical default</small></span
+                ><strong>クラシック</strong
+                ><small>安定した技術標準</small></span
               >
               <span class="preset-option-check" aria-hidden="true"></span>
             </button>
@@ -7011,8 +7011,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 aria-hidden="true"
               ></span>
               <span class="preset-option-copy"
-                ><strong>Signal Flow</strong
-                ><small>Motion-forward presentation</small></span
+                ><strong>シグナルフロー</strong
+                ><small>動きを強調した表現</small></span
               >
               <span class="preset-option-check" aria-hidden="true"></span>
             </button>
@@ -7029,8 +7029,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 aria-hidden="true"
               ></span>
               <span class="preset-option-copy"
-                ><strong>Blueprint</strong
-                ><small>Engineering review</small></span
+                ><strong>ブループリント</strong
+                ><small>エンジニアリングレビュー向け</small></span
               >
               <span class="preset-option-check" aria-hidden="true"></span>
             </button>
@@ -7047,8 +7047,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 aria-hidden="true"
               ></span>
               <span class="preset-option-copy"
-                ><strong>Editorial</strong
-                ><small>Publication and launch notes</small></span
+                ><strong>エディトリアル</strong
+                ><small>発行・公開ノート向け</small></span
               >
               <span class="preset-option-check" aria-hidden="true"></span>
             </button>
@@ -7058,18 +7058,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           id="btn-motion"
           type="button"
           hidden
-          title="Pause motion"
-          aria-label="Pause motion"
+          title="動きを一時停止"
+          aria-label="動きを一時停止"
           aria-pressed="true"
         >
           <span class="motion-control-dot" aria-hidden="true"></span>
-          <span id="motion-label">Live</span>
+          <span id="motion-label">ライブ</span>
         </button>
         <button
           id="btn-present"
           type="button"
-          title="Presentation stage (F)"
-          aria-label="Enter presentation stage"
+          title="プレゼンテーションステージ (F)"
+          aria-label="プレゼンテーションステージに入る"
           aria-pressed="false"
         >
           <span
@@ -7077,42 +7077,42 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             class="toolbar-icon"
             aria-hidden="true"
           ></span>
-          <span id="present-label">Present</span>
+          <span id="present-label">プレゼンテーション</span>
         </button>
       </div>
       <div class="export-wrap">
         <button
           id="btn-export"
           type="button"
-          title="Export diagram (E)"
-          aria-label="Export diagram"
+          title="ダイアグラムをエクスポート (E)"
+          aria-label="ダイアグラムをエクスポート"
           aria-haspopup="menu"
           aria-expanded="false"
           aria-controls="export-menu"
         >
-          Export
+          エクスポート
           <span class="toolbar-icon toolbar-chevron" aria-hidden="true"></span>
         </button>
         <div
           class="export-menu"
           id="export-menu"
           role="menu"
-          aria-label="Export"
+          aria-label="エクスポート"
         >
           <div class="export-menu-header" role="presentation">
             <div>
-              <strong>Export diagram</strong
-              ><span>Portable, clean outputs</span>
+              <strong>ダイアグラムをエクスポート</strong
+              ><span>持ち運びやすくクリーンな出力</span>
             </div>
             <kbd>E</kbd>
           </div>
           <div
             class="export-menu-section"
             role="group"
-            aria-label="Share"
+            aria-label="共有"
           >
             <span class="export-menu-heading" aria-hidden="true"
-              >Share</span
+              >共有</span
             >
             <button
               data-action="route-share-card"
@@ -7123,7 +7123,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               disabled
             >
               <span class="export-item-copy"
-                ><strong>Route Share Card</strong
+                ><strong>ルートシェアカード</strong
                 ><small class="hint">1200&times;630 PNG</small></span
               >
             </button>
@@ -7136,7 +7136,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               disabled
             >
               <span class="export-item-copy"
-                ><strong>Reach Share Card</strong
+                ><strong>到達範囲シェアカード</strong
                 ><small class="hint">1200&times;630 PNG</small></span
               >
             </button>
@@ -7147,9 +7147,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               tabindex="-1"
             >
               <span class="export-item-copy"
-                ><strong>Copy diagram</strong
+                ><strong>ダイアグラムをコピー</strong
                 ><small class="hint"
-                  >PNG to clipboard</small
+                  >PNGをクリップボードへ</small
                 ></span
               >
             </button>
@@ -7157,10 +7157,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <div
             class="export-menu-section"
             role="group"
-            aria-label="Raster images"
+            aria-label="ラスター画像"
           >
             <span class="export-menu-heading" aria-hidden="true"
-              >Image</span
+              >画像</span
             >
             <button
               data-format="png"
@@ -7171,7 +7171,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               <span class="export-item-copy"
                 ><strong>PNG</strong
                 ><small class="hint"
-                  >Lossless image</small
+                  >無劣化画像</small
                 ></span
               >
             </button>
@@ -7184,7 +7184,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               <span class="export-item-copy"
                 ><strong>JPEG</strong
                 ><small class="hint"
-                  >Compact image</small
+                  >コンパクト画像</small
                 ></span
               >
             </button>
@@ -7196,17 +7196,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             >
               <span class="export-item-copy"
                 ><strong>WebP</strong
-                ><small class="hint">Modern image</small></span
+                ><small class="hint">モダン画像</small></span
               >
             </button>
           </div>
           <div
             class="export-menu-section"
             role="group"
-            aria-label="Vector and motion"
+            aria-label="ベクターとモーション"
           >
             <span class="export-menu-heading" aria-hidden="true"
-              >Vector &amp; motion</span
+              >ベクター &amp; モーション</span
             >
             <button
               data-format="svg"
@@ -7215,9 +7215,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               tabindex="-1"
             >
               <span class="export-item-copy"
-                ><strong>SVG · Auto</strong
+                ><strong>SVG・自動</strong
                 ><small class="hint"
-                  >Matches host theme</small
+                  >ホストテーマに追従</small
                 ></span
               >
             </button>
@@ -7228,9 +7228,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               tabindex="-1"
             >
               <span class="export-item-copy"
-                ><strong>SVG · Light</strong
+                ><strong>SVG・ライト</strong
                 ><small class="hint"
-                  >Always light</small
+                  >常にライト</small
                 ></span
               >
             </button>
@@ -7241,9 +7241,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               tabindex="-1"
             >
               <span class="export-item-copy"
-                ><strong>SVG · Dark</strong
+                ><strong>SVG・ダーク</strong
                 ><small class="hint"
-                  >Always dark</small
+                  >常にダーク</small
                 ></span
               >
             </button>
@@ -7256,7 +7256,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               <span class="export-item-copy"
                 ><strong>WebM</strong
                 ><small class="hint"
-                  >6s motion</small
+                  >6秒のモーション</small
                 ></span
               >
             </button>
@@ -7270,27 +7270,27 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="header">
         <div
           class="header-row"
-          data-preset-badge-signal-flow="SIGNAL FLOW"
-          data-preset-badge-blueprint="BLUEPRINT / REV 01"
-          data-preset-badge-editorial="EDITORIAL / FIELD NOTE"
+          data-preset-badge-signal-flow="シグナルフロー"
+          data-preset-badge-blueprint="ブループリント / 改訂01"
+          data-preset-badge-editorial="エディトリアル / フィールドノート"
         >
           <div class="pulse-dot"></div>
-          <h1>sokuto: 全体推論カスケード ＆ 双方向安全弁アーキテクチャ</h1>
+          <h1>sokuto 複合推論制御: 2 系統の粗密探索とインプロセス DAG 実行器</h1>
         </div>
-        <p class="subtitle">Dual-Tier推論基盤・双方向ガードレール・3軸Pareto最適ゲーティングによるミリ秒確定判断</p>
+        <p class="subtitle">語彙絞り込み (K&gt;30) / Soft-Beam 階層ルーター (要 mapping) と、静的検証・ショートサーキットを備えた DAG 制御フロー</p>
       </div>
 
   
-      <script id="archify-i18n-data" type="application/json">{"locale":"en","messages":{"viewer.kind.frontend":"Frontend","viewer.kind.backend":"Backend","viewer.kind.database":"Database","viewer.kind.cloud":"Cloud","viewer.kind.security":"Security","viewer.kind.messagebus":"Message bus","viewer.kind.external":"External","viewer.kind.neutral":"Neutral","viewer.kind.node":"Node","viewer.kind.start":"Start","viewer.kind.active":"Active","viewer.kind.waiting":"Waiting","viewer.kind.decision":"Decision","viewer.kind.success":"Success","viewer.kind.failure":"Failure","viewer.toolbar.actions":"Diagram actions","viewer.theme.toggle.title":"Toggle theme (T)","viewer.theme.toggle":"Toggle color theme","viewer.theme.dark":"Dark","viewer.theme.light":"Light","viewer.preset.choose.title":"Choose visual style (S cycles)","viewer.preset.choose":"Choose visual style","viewer.preset.style":"Style","viewer.preset.menu":"Visual style","viewer.preset.identity":"Visual identity","viewer.preset.cycles":"to cycle","viewer.preset.classic":"Classic","viewer.preset.classic.short":"Classic","viewer.preset.classic.hint":"Stable technical default","viewer.preset.flow":"Signal Flow","viewer.preset.flow.short":"Flow","viewer.preset.flow.hint":"Motion-forward presentation","viewer.preset.blueprint":"Blueprint","viewer.preset.blueprint.hint":"Engineering review","viewer.preset.editorial":"Editorial","viewer.preset.editorial.hint":"Publication and launch notes","viewer.preset.badge.signalFlow":"SIGNAL FLOW","viewer.preset.badge.blueprint":"BLUEPRINT / REV 01","viewer.preset.badge.editorial":"EDITORIAL / FIELD NOTE","viewer.preset.badge.editorialPlate":"ARCHIFY / PLATE 04","viewer.preset.current":"Visual style: {style}. Choose visual style","viewer.motion.live":"Live","viewer.motion.still":"Still","viewer.motion.pause":"Pause motion","viewer.motion.resume":"Resume motion","viewer.motion.reduced":"Motion paused by reduced-motion preference","viewer.motion.hidden":"Motion paused while this page is hidden","viewer.motion.yielding":"Pause motion; currently yielding to {owner}","viewer.motion.yielding.title":"Live preview enabled · yielding to {owner}","viewer.owner.route":"Route Probe","viewer.owner.lens":"Semantic Lens","viewer.owner.relationship":"Relationship Preview","viewer.owner.intent":"Intent Trace","viewer.owner.focus":"semantic focus","viewer.owner.legend":"legend preview","viewer.owner.reader":"reader interaction","viewer.present.enter":"Enter presentation stage","viewer.present.enter.title":"Presentation stage (F)","viewer.present.exit":"Exit presentation stage","viewer.present.exit.title":"Exit presentation stage (F or Escape)","viewer.present.present":"Present","viewer.present.exit.label":"Exit","viewer.export.button":"Export","viewer.export.button.title":"Export diagram (E)","viewer.export.diagram":"Export diagram","viewer.export.menu":"Export","viewer.export.subtitle":"Portable, clean outputs","viewer.export.share":"Share","viewer.export.shareCard":"Share Card","viewer.export.routeShareCard":"Route Share Card","viewer.export.reachShareCard":"Reach Share Card","viewer.export.copyDiagram":"Copy diagram","viewer.export.clipboardPng":"PNG to clipboard","viewer.export.raster":"Raster images","viewer.export.image":"Image","viewer.export.lossless":"Lossless image","viewer.export.compact":"Compact image","viewer.export.modern":"Modern image","viewer.export.vectorMotion":"Vector and motion","viewer.export.vectorMotion.heading":"Vector \u0026 motion","viewer.export.editable":"Editable vector","viewer.export.svg.auto":"SVG · Auto","viewer.export.svg.auto.hint":"Matches host theme","viewer.export.svg.light":"SVG · Light","viewer.export.svg.light.hint":"Always light","viewer.export.svg.dark":"SVG · Dark","viewer.export.svg.dark.hint":"Always dark","viewer.export.motion6s":"6s motion","viewer.export.unsupported":"Not supported by this browser","viewer.export.clipboardUnsupported":"Clipboard image write not supported by this browser","viewer.export.clipboardUnsupported.short":"Clipboard image write not supported in this browser.","viewer.export.motionUnavailable":"Motion capture unavailable in this browser","viewer.export.webmUnavailable":"WebM unavailable in this browser","viewer.export.failed":"Export failed: {message}","viewer.export.unknownVariant":"Unknown Share Card variant: {variant}","viewer.export.routeRequired":"Trace a route before exporting a Route Share Card","viewer.export.reachRequired":"Trace authored reach before exporting a Reach Share Card","viewer.export.unknown":"unknown","viewer.export.routeFailed":"Route Share Card export failed: {message}","viewer.export.reachFailed":"Reach Share Card export failed: {message}","viewer.export.copyFailed":"Copy failed: {message}","viewer.export.copiedPng":"Copied PNG to clipboard","viewer.export.downloadedRoute":"Downloaded Route Share Card","viewer.export.downloadedReach":"Downloaded Reach Share Card","viewer.export.downloadedWebm":"Downloaded WebM","viewer.export.recording":"Recording 6 seconds of motion…","viewer.export.card.routeSummary.one":"Path: {source} → {target} · {count} step","viewer.export.card.routeSummary.other":"Path: {source} → {target} · {count} steps","viewer.export.card.reachSummary":"Authored {direction} from {origin} · {nodes} · {links} · max {hops}","viewer.export.card.node.one":"{count} node","viewer.export.card.node.other":"{count} nodes","viewer.export.card.link.one":"{count} link","viewer.export.card.link.other":"{count} links","viewer.export.card.hop.one":"{count} hop","viewer.export.card.hop.other":"{count} hops","viewer.export.card.routeBadge":"ARCHIFY · ROUTE · {hops}","viewer.export.card.reachBadge":"ARCHIFY · {direction} REACH","viewer.export.direction.upstream":"Upstream","viewer.export.direction.downstream":"Downstream","viewer.export.error.canvasUnavailable":"Canvas unavailable for {label}","viewer.export.error.contextUnavailable":"2D canvas context unavailable for {label}","viewer.export.error.toBlobUnavailable":"canvas.toBlob unavailable for {label}","viewer.export.error.toBlobNull":"canvas.toBlob returned no data for {label}","viewer.export.error.variantsCombined":"Share Card variants cannot be combined","viewer.export.error.viewerState":"Share Card export could not remove temporary viewer state","viewer.export.error.routeState":"Route Card export could not preserve the resolved route safely","viewer.export.error.reachState":"Reach Card export could not preserve authored reach safely","viewer.export.error.webmRequirements":"WebM motion export requires a trace animation and browser MediaRecorder support","viewer.export.error.mediaRecorder":"MediaRecorder failed","viewer.export.error.emptyWebm":"MediaRecorder produced an empty WebM","viewer.export.error.webmBackground":"SVG background could not be loaded for WebM export","viewer.guide.title":"Explore this system","viewer.focus.selectedNodes":"{count} selected nodes","viewer.guide.eyebrow":"Diagram guide","viewer.guide.close":"Close diagram guide","viewer.guide.inspecting":"Inspecting compiled semantics","viewer.guide.actions":"Diagram exploration actions","viewer.guide.find":"Find any node","viewer.guide.find.hint":"Search labels, responsibilities, kinds, and stable IDs.","viewer.guide.route":"Trace a route","viewer.guide.route.aria":"Trace a directed route","viewer.guide.route.hint":"Ask how two semantic nodes connect in authored direction.","viewer.guide.map":"See the whole system","viewer.guide.map.hint":"Open Semantic Radar with a live viewport and stable nodes.","viewer.guide.lens":"Compare semantic kinds","viewer.guide.lens.hint":"Count roles, reveal their traffic, and compare direct authored links.","viewer.guide.present":"Enter Presentation Stage","viewer.guide.present.hint":"Give the live diagram the viewport without changing export.","viewer.guide.shortcuts":"Additional keyboard shortcuts","viewer.guide.shortcut.export":"Export","viewer.guide.shortcut.theme":"Theme","viewer.guide.shortcut.style":"Style","viewer.guide.shortcut.reset":"Reset","viewer.guide.shortcut.zoomIn":"Zoom in","viewer.guide.shortcut.zoomOut":"Zoom out","viewer.guide.shortcut.close":"Close","viewer.guide.credit":"Find Archify useful? A star on GitHub helps","viewer.guide.star":"Star","viewer.guide.facts":"{nodes} · {relationships}","viewer.guide.fact.node.one":"{count} semantic node","viewer.guide.fact.node.other":"{count} semantic nodes","viewer.guide.fact.relationship.one":"{count} relationship","viewer.guide.fact.relationship.other":"{count} relationships","viewer.guide.open":"Open diagram guide","viewer.finder.title":"Find a node","viewer.finder.close":"Close node finder","viewer.finder.placeholder":"Search labels or IDs","viewer.finder.search":"Search diagram nodes","viewer.finder.results":"Diagram nodes","viewer.finder.empty":"No matching nodes","viewer.finder.result.focus":"Focus {label}","viewer.finder.result.routeStart":"Choose {label} as route start","viewer.finder.result.routeTarget":"Choose {label} as route destination, {links}","viewer.finder.status.empty":"No matching nodes","viewer.finder.status.count.one":"{count} matching node","viewer.finder.status.count.other":"{count} matching nodes","viewer.finder.noun.nodes":"nodes","viewer.finder.link.one":"{count} link","viewer.finder.link.other":"{count} links","viewer.finder.result.focus.one":"Focus {label}, {count} related connection","viewer.finder.result.focus.other":"Focus {label}, {count} related connections","viewer.finder.status.filtered":"{visible} of {available} {noun}","viewer.finder.status.all":"{available} {noun}","viewer.passport.eyebrow":"Semantic passport","viewer.passport.metadata":"Node metadata","viewer.passport.evidence":"Verified source evidence","viewer.passport.verified":"Verified source","viewer.passport.verificationScope":"Verified against local Git at the pinned revision. Remote access has not been checked.","viewer.passport.reach":"Authored reach","viewer.passport.reach.trace":"Trace authored reachability","viewer.passport.upstream":"Upstream","viewer.passport.downstream":"Downstream","viewer.passport.upstream.trace":"Trace upstream authored reachability","viewer.passport.downstream.trace":"Trace downstream authored reachability","viewer.passport.close":"Close semantic passport","viewer.passport.move":"Move semantic passport. Drag, use arrow keys, or press Home to reset.","viewer.passport.copy":"Copy link","viewer.passport.copy.focus":"Copy link to focused node","viewer.passport.relations":"Relations","viewer.passport.relations.show":"Show connected relationships","viewer.passport.relations.hide":"Hide connected relationships","viewer.passport.relations.list":"Connected relationships","viewer.passport.copyRelation":"Copy relation","viewer.passport.copyNode":"Copy node","viewer.passport.copyPinned":"Copy link to pinned relationship","viewer.passport.copySource":"Copy link to source node","viewer.passport.copy.focused.success":"Focused node link copied","viewer.passport.copy.pinned.success":"Pinned relationship link copied","viewer.passport.copy.focused.failed":"Could not copy focused node link","viewer.passport.copy.pinned.failed":"Could not copy pinned relationship link","viewer.passport.relationship.none":"No connected relationships","viewer.passport.relationship.count.one":"{count} relation","viewer.passport.relationship.count.other":"{count} relations","viewer.passport.relationship.show.one":"Show {count} connected relationship","viewer.passport.relationship.show.other":"Show {count} connected relationships","viewer.passport.relationship.summary":"{out} outgoing · {in} incoming{loops}","viewer.passport.relationship.loops":" · {count} loop","viewer.passport.relationship.explorer":"Direct relationship explorer","viewer.passport.relationship.help":"Use arrow keys to explore relationships. Press Enter or Space to pin details; Escape clears.","viewer.passport.relationship.loopsBack":"loops back","viewer.passport.relationship.connectsTo":"connects to","viewer.passport.relationship.connectsFrom":"connects from","viewer.passport.relationship.pinned":"Pinned relationship · {from} → {to} · {label}","viewer.passport.relationship.inspect":"Inspect relationship {index} of {total}: {from} to {to}, {label}. Press Enter for details.","viewer.passport.relationship.group.out":"Outgoing","viewer.passport.relationship.group.in":"Incoming","viewer.passport.relationship.group.loop":"Self loops","viewer.passport.relationship.row":"{group}: {relationship}, {neighbor}","viewer.passport.relationship.direction.out":"OUT →","viewer.passport.relationship.direction.in":"← IN","viewer.passport.relationship.direction.loop":"LOOP","viewer.passport.sourceCount.one":"{count} verified source reference","viewer.passport.sourceCount.other":"{count} verified source references","viewer.passport.repository.open":"Open verified repository revision {revision}","viewer.passport.source.open":"Open verified source {path} at revision {revision}","viewer.passport.source.openLink":"Open ↗","viewer.passport.reach.upstream.one":"Trace {count} upstream authored node","viewer.passport.reach.upstream.other":"Trace {count} upstream authored nodes","viewer.passport.reach.downstream.one":"Trace {count} downstream authored node","viewer.passport.reach.downstream.other":"Trace {count} downstream authored nodes","viewer.passport.reach.noUpstream":"No upstream authored nodes","viewer.passport.reach.noDownstream":"No downstream authored nodes","viewer.passport.reach.status":"{direction} · {nodes} nodes · {links} links · max {hops} hops","viewer.route.eyebrow":"Path","viewer.route.start":"Click where the path starts","viewer.route.start.find":"Find start","viewer.route.start.find.aria":"Find a route start","viewer.route.copy":"Copy link","viewer.route.copy.aria":"Copy link to traced route","viewer.route.clear":"Clear","viewer.route.clear.aria":"Clear route probe","viewer.route.traced":"Path","viewer.route.pickTwo":"Click two nodes on the diagram","viewer.route.pickOne":"Click a node on the diagram","viewer.route.controls":"Route journey controls","viewer.route.previous":"Previous route position","viewer.route.play":"Play route journey","viewer.route.pause":"Pause route journey","viewer.route.replay":"Replay route journey","viewer.route.next":"Next route position","viewer.route.journey":"Journey","viewer.route.pause.label":"Pause","viewer.route.replay.label":"Replay","viewer.route.overview":"Overview","viewer.route.overview.aria":"Show complete route overview","viewer.route.instructions":"Click a start, then an end. Paths follow the arrows.","viewer.route.destination":"Where does the path from {label} end?","viewer.route.destination.find":"Find target","viewer.route.destination.find.aria":"Find a reachable route destination","viewer.route.differentDestination":"Choose a different destination","viewer.route.distinct":"Pick two different nodes.","viewer.route.unreachable":"Cannot reach {label} from here","viewer.route.unreachable.detail":"{target} cannot be reached from {source} along the arrows. Pick a highlighted node.","viewer.route.start.instructions":"Next, pick the end. Only nodes you can reach will light up.","viewer.route.copy.success":"Traced route link copied","viewer.route.copy.failed":"Could not copy traced route link","viewer.route.position":"Route position {index} of {total}: {label}","viewer.route.step":"Step {index} of {total} · {phase} · {label}","viewer.route.motionRequired":"Automatic journey requires Live motion","viewer.route.trigger.clear":"Clear traced route","viewer.route.overview.status":"{nodes} · {hops} · shortest path","viewer.route.overview.node.one":"{count} node","viewer.route.overview.node.other":"{count} nodes","viewer.route.overview.hop.one":"{count} step","viewer.route.overview.hop.other":"{count} steps","viewer.route.phase.playing":"Playing","viewer.route.phase.complete":"Complete","viewer.route.phase.inspecting":"Inspecting","viewer.route.destination.count.one":"{count} reachable node is highlighted. Click it.","viewer.route.destination.count.other":"{count} reachable nodes are highlighted. Click one.","viewer.route.noOutgoing":"No arrows lead out of this node. Clear it and pick another start.","viewer.route.result.title":"{source} to {target}","viewer.route.finder.source.title":"Choose route start","viewer.route.finder.source.placeholder":"Search route sources","viewer.route.finder.source.empty":"No matching route sources","viewer.route.finder.source.results":"Nodes that can start a route","viewer.route.finder.source.noun":"route sources","viewer.route.finder.source.badge":"start","viewer.route.finder.target.title":"Destination from {label}","viewer.route.finder.target.placeholder":"Search reachable destinations","viewer.route.finder.target.empty":"No matching reachable destinations","viewer.route.finder.target.results":"Reachable route destinations","viewer.route.finder.target.noun":"reachable destinations","viewer.route.hop.one":"{count} hop","viewer.route.hop.other":"{count} hops","viewer.lens.eyebrow":"Semantic lens","viewer.lens.title":"Compare system roles","viewer.lens.close":"Close semantic lens","viewer.lens.instruction":"Choose up to two semantic kinds. One reveals its real traffic; two compare only direct authored relationships.","viewer.lens.kinds":"Semantic kinds","viewer.lens.choose":"Choose a kind to inspect its nodes and touching relationships.","viewer.lens.copy":"Copy link to semantic lens","viewer.lens.clear":"Clear semantic lens","viewer.lens.open":"Open semantic lens","viewer.lens.openActive":"Open active semantic lens","viewer.lens.legend":"Semantic legend","viewer.lens.legend.inspect.one":"Inspect {label}, {count} node","viewer.lens.legend.inspect.other":"Inspect {label}, {count} nodes","viewer.lens.kind.count.one":"{label}, {count} node","viewer.lens.kind.count.other":"{label}, {count} nodes","viewer.lens.compare.one":"{first} → {second}: {forward} · {second} → {first}: {reverse} · {count} direct relationship","viewer.lens.compare.other":"{first} → {second}: {forward} · {second} → {first}: {reverse} · {count} direct relationships","viewer.lens.single":"{nodes} · {relationships} · connected peers remain visible","viewer.lens.node.one":"{count} {label} node","viewer.lens.node.other":"{count} {label} nodes","viewer.lens.relationship.one":"{count} touching relationship","viewer.lens.relationship.other":"{count} touching relationships","viewer.radar.title":"Semantic radar","viewer.radar.building":"Building overview","viewer.radar.openFull":"Open full semantic radar","viewer.radar.open":"Open radar","viewer.radar.close":"Close semantic radar","viewer.radar.surface":"Diagram overview. Click a node to focus it, or use arrow keys to pan.","viewer.radar.click":"Click node","viewer.radar.drag":"Drag to pan","viewer.radar.space":"Semantic radar needs more MAP space.","viewer.radar.nodes":"Semantic diagram radar nodes","viewer.radar.focus":"Focus {label} from Semantic Radar","viewer.radar.status":"{count} nodes · {viewport}","viewer.radar.fullMap":"{count} nodes · full map","viewer.radar.compacted":"Radar compacted to avoid covering the Semantic Passport or MAP controls.","viewer.radar.cancelWaiting":"Cancel semantic radar waiting for more MAP space","viewer.radar.needsSpace":"Semantic radar needs more visible MAP space","viewer.radar.viewport.full":"full map","viewer.radar.viewport.width":"{percent}% width","viewer.radar.viewport.scale":"{percent}% viewport","viewer.nav.controls":"Diagram view controls","viewer.nav.route":"Trace a directed route","viewer.nav.route.title":"Trace route (R)","viewer.nav.route.short":"ROUTE","viewer.nav.radar":"Open semantic radar","viewer.nav.radar.title":"Semantic radar (M)","viewer.nav.radar.short":"MAP","viewer.nav.lens":"Open semantic lens","viewer.nav.lens.title":"Semantic lens (L)","viewer.nav.lens.short":"LENS","viewer.nav.find":"Find a node","viewer.nav.find.title":"Find a node (/)","viewer.outline.title":"Node index","viewer.rail.show":"Notes \u0026 index","viewer.rail.controls":"Side panel","viewer.rail.collapse":"Collapse side panel","viewer.rail.bottom":"Move panel below the diagram","viewer.rail.right":"Move panel beside the diagram","viewer.nav.guide":"Open diagram guide","viewer.nav.guide.title":"Diagram guide (?)","viewer.nav.zoomOut":"Zoom out","viewer.nav.zoomOut.title":"Zoom out (-)","viewer.nav.reset":"Reset diagram view","viewer.nav.reset.title":"Reset view (0)","viewer.nav.read":"READ","viewer.nav.zoomIn":"Zoom in","viewer.nav.zoomIn.title":"Zoom in (+)","viewer.nav.camera":"{hint}. Reset diagram view","viewer.nav.camera.title":"{semantic}{hint} · reset view (0)","viewer.nav.camera.semantic":"Semantic camera active · ","viewer.nav.level.map":"MAP","viewer.nav.level.read":"READ","viewer.nav.level.full":"FULL","viewer.nav.level.auto":"AUTO","viewer.nav.detail.map":"Zoom in to reveal relationship labels and node context","viewer.nav.detail.read":"Zoom in again to reveal tags and annotations","viewer.nav.detail.full":"Full diagram detail","viewer.intent.summary":"{label}. {out} outgoing, {in} incoming{loops}. {total} connections. Press Enter for details.","viewer.intent.loops":", {count} self loop","viewer.common.copied":"Copied","viewer.common.copyFailed":"Copy failed","viewer.common.copyLink":"Copy link","viewer.common.clear":"Clear","viewer.common.close":"Close"}}</script>
+      <script id="archify-i18n-data" type="application/json">{"locale":"ja","messages":{"viewer.kind.frontend":"入力・要求","viewer.kind.backend":"Rust の処理","viewer.kind.database":"対応表","viewer.kind.cloud":"クラウド","viewer.kind.security":"閾値・検査","viewer.kind.messagebus":"実行・並行・中断","viewer.kind.external":"委譲・終端","viewer.kind.neutral":"中立","viewer.kind.node":"ノード","viewer.kind.start":"開始","viewer.kind.active":"アクティブ","viewer.kind.waiting":"待機","viewer.kind.decision":"判断","viewer.kind.success":"成功","viewer.kind.failure":"失敗","viewer.toolbar.actions":"ダイアグラム操作","viewer.theme.toggle.title":"テーマ切替 (T)","viewer.theme.toggle":"カラーテーマを切替","viewer.theme.dark":"ダーク","viewer.theme.light":"ライト","viewer.preset.choose.title":"ビジュアルスタイルを選択 (Sで循環)","viewer.preset.choose":"ビジュアルスタイルを選択","viewer.preset.style":"スタイル","viewer.preset.menu":"ビジュアルスタイル","viewer.preset.identity":"ビジュアルアイデンティティ","viewer.preset.cycles":"Sで循環","viewer.preset.classic":"クラシック","viewer.preset.classic.short":"クラシック","viewer.preset.classic.hint":"安定した技術標準","viewer.preset.flow":"シグナルフロー","viewer.preset.flow.short":"フロー","viewer.preset.flow.hint":"動きを強調した表現","viewer.preset.blueprint":"ブループリント","viewer.preset.blueprint.hint":"エンジニアリングレビュー向け","viewer.preset.editorial":"エディトリアル","viewer.preset.editorial.hint":"発行・公開ノート向け","viewer.preset.badge.signalFlow":"シグナルフロー","viewer.preset.badge.blueprint":"ブループリント / 改訂01","viewer.preset.badge.editorial":"エディトリアル / フィールドノート","viewer.preset.badge.editorialPlate":"ARCHIFY / プレート04","viewer.preset.current":"ビジュアルスタイル: {style}。ビジュアルスタイルを選択","viewer.motion.live":"ライブ","viewer.motion.still":"静止","viewer.motion.pause":"動きを一時停止","viewer.motion.resume":"動きを再開","viewer.motion.reduced":"「視差効果を減らす」設定により動きを一時停止しました","viewer.motion.hidden":"このページが非表示のため動きを一時停止しました","viewer.motion.yielding":"動きを一時停止、現在 {owner} に譲っています","viewer.motion.yielding.title":"ライブプレビュー有効 · {owner} に譲っています","viewer.owner.route":"ルートプローブ","viewer.owner.lens":"セマンティックレンズ","viewer.owner.relationship":"関係性プレビュー","viewer.owner.intent":"インテントトレース","viewer.owner.focus":"セマンティックフォーカス","viewer.owner.legend":"凡例プレビュー","viewer.owner.reader":"読者の操作","viewer.present.enter":"プレゼンテーションステージに入る","viewer.present.enter.title":"プレゼンテーションステージ (F)","viewer.present.exit":"プレゼンテーションステージを終了","viewer.present.exit.title":"プレゼンテーションステージを終了 (F または Escape)","viewer.present.present":"プレゼンテーション","viewer.present.exit.label":"終了","viewer.export.button":"エクスポート","viewer.export.button.title":"ダイアグラムをエクスポート (E)","viewer.export.diagram":"ダイアグラムをエクスポート","viewer.export.menu":"エクスポート","viewer.export.subtitle":"持ち運びやすくクリーンな出力","viewer.export.share":"共有","viewer.export.shareCard":"シェアカード","viewer.export.routeShareCard":"ルートシェアカード","viewer.export.reachShareCard":"到達範囲シェアカード","viewer.export.copyDiagram":"ダイアグラムをコピー","viewer.export.clipboardPng":"PNGをクリップボードへ","viewer.export.raster":"ラスター画像","viewer.export.image":"画像","viewer.export.lossless":"無劣化画像","viewer.export.compact":"コンパクト画像","viewer.export.modern":"モダン画像","viewer.export.vectorMotion":"ベクターとモーション","viewer.export.vectorMotion.heading":"ベクター \u0026 モーション","viewer.export.editable":"編集可能なベクター","viewer.export.svg.auto":"SVG・自動","viewer.export.svg.auto.hint":"ホストテーマに追従","viewer.export.svg.light":"SVG・ライト","viewer.export.svg.light.hint":"常にライト","viewer.export.svg.dark":"SVG・ダーク","viewer.export.svg.dark.hint":"常にダーク","viewer.export.motion6s":"6秒のモーション","viewer.export.unsupported":"このブラウザではサポートされていません","viewer.export.clipboardUnsupported":"このブラウザはクリップボードへの画像書き込みに対応していません","viewer.export.clipboardUnsupported.short":"このブラウザはクリップボードへの画像書き込みに対応していません。","viewer.export.motionUnavailable":"このブラウザではモーションキャプチャを利用できません","viewer.export.webmUnavailable":"このブラウザではWebMを利用できません","viewer.export.failed":"エクスポートに失敗しました: {message}","viewer.export.unknownVariant":"不明なシェアカードの種類です: {variant}","viewer.export.routeRequired":"ルートシェアカードをエクスポートする前にルートをトレースしてください","viewer.export.reachRequired":"到達範囲シェアカードをエクスポートする前に編集済みの到達範囲をトレースしてください","viewer.export.unknown":"不明","viewer.export.routeFailed":"ルートシェアカードのエクスポートに失敗しました: {message}","viewer.export.reachFailed":"到達範囲シェアカードのエクスポートに失敗しました: {message}","viewer.export.copyFailed":"コピーに失敗しました: {message}","viewer.export.copiedPng":"PNGをクリップボードにコピーしました","viewer.export.downloadedRoute":"ルートシェアカードをダウンロードしました","viewer.export.downloadedReach":"到達範囲シェアカードをダウンロードしました","viewer.export.downloadedWebm":"WebMをダウンロードしました","viewer.export.recording":"6秒間のモーションを録画中…","viewer.export.card.routeSummary.one":"ルート: {source} → {target} · {count} 個の有向ホップ","viewer.export.card.routeSummary.other":"ルート: {source} → {target} · {count} 個の有向ホップ","viewer.export.card.reachSummary":"{origin} からの編集済み{direction} · {nodes} · {links} · 最大{hops}","viewer.export.card.node.one":"{count} 個のノード","viewer.export.card.node.other":"{count} 個のノード","viewer.export.card.link.one":"{count} 個の接続","viewer.export.card.link.other":"{count} 個の接続","viewer.export.card.hop.one":"{count} ホップ","viewer.export.card.hop.other":"{count} ホップ","viewer.export.card.routeBadge":"ARCHIFY · ROUTE · {hops}","viewer.export.card.reachBadge":"ARCHIFY · {direction} REACH","viewer.export.direction.upstream":"アップストリーム","viewer.export.direction.downstream":"ダウンストリーム","viewer.export.error.canvasUnavailable":"{label} のキャンバスを利用できません","viewer.export.error.contextUnavailable":"{label} の2Dキャンバスコンテキストを利用できません","viewer.export.error.toBlobUnavailable":"{label} でcanvas.toBlobを利用できません","viewer.export.error.toBlobNull":"{label} のcanvas.toBlobがデータを返しませんでした","viewer.export.error.variantsCombined":"シェアカードの種類は組み合わせられません","viewer.export.error.viewerState":"シェアカードのエクスポートで一時的なビューアー状態を削除できませんでした","viewer.export.error.routeState":"ルートカードのエクスポートで解決済みルートを安全に保持できませんでした","viewer.export.error.reachState":"到達範囲カードのエクスポートで編集済み到達範囲を安全に保持できませんでした","viewer.export.error.webmRequirements":"WebMモーションのエクスポートにはトレースアニメーションとブラウザのMediaRecorder対応が必要です","viewer.export.error.mediaRecorder":"MediaRecorderが失敗しました","viewer.export.error.emptyWebm":"MediaRecorderが空のWebMを生成しました","viewer.export.error.webmBackground":"WebMエクスポート用のSVG背景を読み込めませんでした","viewer.guide.title":"このシステムを探索","viewer.focus.selectedNodes":"{count} 個のノードを選択中","viewer.guide.eyebrow":"ダイアグラムガイド","viewer.guide.close":"ダイアグラムガイドを閉じる","viewer.guide.inspecting":"コンパイル済みセマンティクスを検査中","viewer.guide.actions":"ダイアグラム探索アクション","viewer.guide.find":"任意のノードを検索","viewer.guide.find.hint":"ラベル、役割、種類、固定IDで検索します。","viewer.guide.route":"ルートをトレース","viewer.guide.route.aria":"有向ルートをトレース","viewer.guide.route.hint":"2つのセマンティックノードが編集済みの方向でどう接続されているかを確認します。","viewer.guide.map":"システム全体を表示","viewer.guide.map.hint":"ライブビューポートと固定ノードを持つセマンティックレーダーを開きます。","viewer.guide.lens":"セマンティックな種類を比較","viewer.guide.lens.hint":"役割を数え、そのトラフィックを表示し、直接編集されたリンクを比較します。","viewer.guide.present":"プレゼンテーションステージに入る","viewer.guide.present.hint":"エクスポートを変更せずに、ライブダイアグラムにビューポート全体を割り当てます。","viewer.guide.shortcuts":"その他のキーボードショートカット","viewer.guide.shortcut.export":"エクスポート","viewer.guide.shortcut.theme":"テーマ","viewer.guide.shortcut.style":"スタイル","viewer.guide.shortcut.reset":"リセット","viewer.guide.shortcut.zoomIn":"拡大","viewer.guide.shortcut.zoomOut":"縮小","viewer.guide.shortcut.close":"閉じる","viewer.guide.credit":"Archify が役立ったら GitHub でスターをどうぞ","viewer.guide.star":"Star","viewer.guide.facts":"{nodes} · {relationships}","viewer.guide.fact.node.one":"{count} 個のセマンティックノード","viewer.guide.fact.node.other":"{count} 個のセマンティックノード","viewer.guide.fact.relationship.one":"{count} 件の関係","viewer.guide.fact.relationship.other":"{count} 件の関係","viewer.guide.open":"ダイアグラムガイドを開く","viewer.finder.title":"ノードを検索","viewer.finder.close":"ノード検索を閉じる","viewer.finder.placeholder":"ラベルまたはIDで検索","viewer.finder.search":"ダイアグラムノードを検索","viewer.finder.results":"ダイアグラムノード","viewer.finder.empty":"一致するノードがありません","viewer.finder.result.focus":"{label} にフォーカス","viewer.finder.result.routeStart":"{label} をルートの起点として選択","viewer.finder.result.routeTarget":"{label} をルートの終点として選択、{links}","viewer.finder.status.empty":"一致するノードがありません","viewer.finder.status.count.one":"一致するノード {count} 個","viewer.finder.status.count.other":"一致するノード {count} 個","viewer.finder.noun.nodes":"ノード","viewer.finder.link.one":"{count} 件の接続","viewer.finder.link.other":"{count} 件の接続","viewer.finder.result.focus.one":"{label} にフォーカス、関連する接続 {count} 件","viewer.finder.result.focus.other":"{label} にフォーカス、関連する接続 {count} 件","viewer.finder.status.filtered":"{available} 件の{noun}中 {visible} 件","viewer.finder.status.all":"{available} 件の{noun}","viewer.passport.eyebrow":"セマンティックパスポート","viewer.passport.metadata":"ノードメタデータ","viewer.passport.evidence":"検証済みソースの根拠","viewer.passport.verified":"検証済みソース","viewer.passport.verificationScope":"固定されたリビジョン時点のローカルGitに対して検証済みです。リモートアクセスは確認していません。","viewer.passport.reach":"編集済みの到達範囲","viewer.passport.reach.trace":"編集済みの到達可能性をトレース","viewer.passport.upstream":"アップストリーム","viewer.passport.downstream":"ダウンストリーム","viewer.passport.upstream.trace":"アップストリームの編集済み到達可能性をトレース","viewer.passport.downstream.trace":"ダウンストリームの編集済み到達可能性をトレース","viewer.passport.close":"セマンティックパスポートを閉じる","viewer.passport.move":"セマンティックパスポートを移動。ドラッグ、矢印キー、または Home でリセット。","viewer.passport.copy":"リンクをコピー","viewer.passport.copy.focus":"フォーカス中のノードへのリンクをコピー","viewer.passport.relations":"関係","viewer.passport.relations.show":"関連する関係を表示","viewer.passport.relations.hide":"関連する関係を非表示","viewer.passport.relations.list":"関連する関係","viewer.passport.copyRelation":"関係をコピー","viewer.passport.copyNode":"ノードをコピー","viewer.passport.copyPinned":"固定された関係へのリンクをコピー","viewer.passport.copySource":"ソースノードへのリンクをコピー","viewer.passport.copy.focused.success":"フォーカス中のノードのリンクをコピーしました","viewer.passport.copy.pinned.success":"固定された関係のリンクをコピーしました","viewer.passport.copy.focused.failed":"フォーカス中のノードのリンクをコピーできませんでした","viewer.passport.copy.pinned.failed":"固定された関係のリンクをコピーできませんでした","viewer.passport.relationship.none":"関連する関係がありません","viewer.passport.relationship.count.one":"{count} 件の関係","viewer.passport.relationship.count.other":"{count} 件の関係","viewer.passport.relationship.show.one":"関連する関係 {count} 件を表示","viewer.passport.relationship.show.other":"関連する関係 {count} 件を表示","viewer.passport.relationship.summary":"出向 {out} · 入向 {in}{loops}","viewer.passport.relationship.loops":" · 自己ループ {count} 件","viewer.passport.relationship.explorer":"直接関係エクスプローラー","viewer.passport.relationship.help":"矢印キーで関係を探索します。EnterまたはSpaceで詳細を固定し、Escapeで解除します。","viewer.passport.relationship.loopsBack":"ループして戻る","viewer.passport.relationship.connectsTo":"接続先","viewer.passport.relationship.connectsFrom":"接続元","viewer.passport.relationship.pinned":"固定された関係 · {from} → {to} · {label}","viewer.passport.relationship.inspect":"第 {index}/{total} 件の関係を検査: {from} から {to} へ、{label}。詳細はEnterを押してください。","viewer.passport.relationship.group.out":"出向","viewer.passport.relationship.group.in":"入向","viewer.passport.relationship.group.loop":"自己ループ","viewer.passport.relationship.row":"{group}: {relationship}、{neighbor}","viewer.passport.relationship.direction.out":"出 →","viewer.passport.relationship.direction.in":"← 入","viewer.passport.relationship.direction.loop":"ループ","viewer.passport.sourceCount.one":"検証済みソース参照 {count} 件","viewer.passport.sourceCount.other":"検証済みソース参照 {count} 件","viewer.passport.repository.open":"検証済みリポジトリのリビジョン {revision} を開く","viewer.passport.source.open":"リビジョン {revision} の検証済みソース {path} を開く","viewer.passport.source.openLink":"開く ↗","viewer.passport.reach.upstream.one":"アップストリームの編集済みノード {count} 件をトレース","viewer.passport.reach.upstream.other":"アップストリームの編集済みノード {count} 件をトレース","viewer.passport.reach.downstream.one":"ダウンストリームの編集済みノード {count} 件をトレース","viewer.passport.reach.downstream.other":"ダウンストリームの編集済みノード {count} 件をトレース","viewer.passport.reach.noUpstream":"アップストリームの編集済みノードがありません","viewer.passport.reach.noDownstream":"ダウンストリームの編集済みノードがありません","viewer.passport.reach.status":"{direction} · ノード {nodes} 件 · 接続 {links} 件 · 最大 {hops} ホップ","viewer.route.eyebrow":"ルートプローブ","viewer.route.start":"開始ノードを選択","viewer.route.start.find":"開始点を検索","viewer.route.start.find.aria":"ルートの開始点を検索","viewer.route.copy":"リンクをコピー","viewer.route.copy.aria":"トレース済みルートへのリンクをコピー","viewer.route.clear":"クリア","viewer.route.clear.aria":"ルートプローブをクリア","viewer.route.traced":"トレース済みルート","viewer.route.pickTwo":"ダイアグラム上で2つのセマンティックノードを選択してください","viewer.route.pickOne":"ダイアグラム上でセマンティックノードを1つ選択してください","viewer.route.controls":"ルートジャーニーのコントロール","viewer.route.previous":"前のルート位置","viewer.route.play":"ルートジャーニーを再生","viewer.route.pause":"ルートジャーニーを一時停止","viewer.route.replay":"ルートジャーニーをリプレイ","viewer.route.next":"次のルート位置","viewer.route.journey":"ジャーニー","viewer.route.pause.label":"一時停止","viewer.route.replay.label":"リプレイ","viewer.route.overview":"概要","viewer.route.overview.aria":"ルート全体の概要を表示","viewer.route.instructions":"起点を選択してから終点を選択してください。方向が重要です。","viewer.route.destination":"{label} からの終点を選択","viewer.route.destination.find":"終点を検索","viewer.route.destination.find.aria":"到達可能なルートの終点を検索","viewer.route.differentDestination":"別の終点を選択","viewer.route.distinct":"ルートには2つの異なるセマンティックノードが必要です。","viewer.route.unreachable":"{label} への有向ルートがありません","viewer.route.unreachable.detail":"{source} から {target} には到達できません。ハイライトされた終点を選択してください。","viewer.route.start.instructions":"起点を選択してください。次のステップでは有向の終点のみが表示されます。","viewer.route.copy.success":"トレース済みルートのリンクをコピーしました","viewer.route.copy.failed":"ルートのリンクをコピーできませんでした","viewer.route.position":"ルート位置 {index}/{total}: {label}","viewer.route.step":"ステップ {index}/{total} · {phase} · {label}","viewer.route.motionRequired":"自動ジャーニーにはライブモーションが必要です","viewer.route.trigger.clear":"トレース済みルートをクリア","viewer.route.overview.status":"{nodes} · {hops} · 最短の編集済みルート","viewer.route.overview.node.one":"{count} 個のノード","viewer.route.overview.node.other":"{count} 個のノード","viewer.route.overview.hop.one":"{count} 有向ホップ","viewer.route.overview.hop.other":"{count} 有向ホップ","viewer.route.phase.playing":"再生中","viewer.route.phase.complete":"完了","viewer.route.phase.inspecting":"検査中","viewer.route.destination.count.one":"利用可能な有向終点 {count} 件。ハイライトされたノードを選択してください。","viewer.route.destination.count.other":"利用可能な有向終点 {count} 件。ハイライトされたノードを選択してください。","viewer.route.noOutgoing":"ここから始まる出向ルートはありません。クリアして別の起点を選択してください。","viewer.route.result.title":"{source} から {target}","viewer.route.finder.source.title":"ルートの開始点を選択","viewer.route.finder.source.placeholder":"ルートの起点を検索","viewer.route.finder.source.empty":"一致するルートの起点がありません","viewer.route.finder.source.results":"ルートを開始できるノード","viewer.route.finder.source.noun":"ルートの起点","viewer.route.finder.source.badge":"起点","viewer.route.finder.target.title":"{label} からの終点","viewer.route.finder.target.placeholder":"到達可能な終点を検索","viewer.route.finder.target.empty":"一致する到達可能な終点がありません","viewer.route.finder.target.results":"到達可能なルートの終点","viewer.route.finder.target.noun":"到達可能な終点","viewer.route.hop.one":"{count} ホップ","viewer.route.hop.other":"{count} ホップ","viewer.lens.eyebrow":"セマンティックレンズ","viewer.lens.title":"システムの役割を比較","viewer.lens.close":"セマンティックレンズを閉じる","viewer.lens.instruction":"セマンティックな種類を最大2つ選択してください。1つ選ぶと実際のトラフィックが表示され、2つ選ぶと直接の編集済み関係のみを比較します。","viewer.lens.kinds":"セマンティックな種類","viewer.lens.choose":"種類を選択すると、そのノードと接する関係を検査できます。","viewer.lens.copy":"セマンティックレンズへのリンクをコピー","viewer.lens.clear":"セマンティックレンズをクリア","viewer.lens.open":"セマンティックレンズを開く","viewer.lens.openActive":"アクティブなセマンティックレンズを開く","viewer.lens.legend":"セマンティック凡例","viewer.lens.legend.inspect.one":"{label} を検査、{count} 個のノード","viewer.lens.legend.inspect.other":"{label} を検査、{count} 個のノード","viewer.lens.kind.count.one":"{label}、{count} 個のノード","viewer.lens.kind.count.other":"{label}、{count} 個のノード","viewer.lens.compare.one":"{first} → {second}: {forward} · {second} → {first}: {reverse} · 直接関係 {count} 件","viewer.lens.compare.other":"{first} → {second}: {forward} · {second} → {first}: {reverse} · 直接関係 {count} 件","viewer.lens.single":"{nodes} · {relationships} · 接続された周辺ノードは表示されたままです","viewer.lens.node.one":"{label} ノード {count} 個","viewer.lens.node.other":"{label} ノード {count} 個","viewer.lens.relationship.one":"接する関係 {count} 件","viewer.lens.relationship.other":"接する関係 {count} 件","viewer.radar.title":"セマンティックレーダー","viewer.radar.building":"概要を構築中","viewer.radar.openFull":"完全なセマンティックレーダーを開く","viewer.radar.open":"レーダーを開く","viewer.radar.close":"セマンティックレーダーを閉じる","viewer.radar.surface":"ダイアグラムの概要です。ノードをクリックしてフォーカスするか、矢印キーでパンできます。","viewer.radar.click":"ノードをクリック","viewer.radar.drag":"ドラッグしてパン","viewer.radar.space":"セマンティックレーダーにはさらにMAPスペースが必要です。","viewer.radar.nodes":"セマンティックダイアグラムのレーダーノード","viewer.radar.focus":"セマンティックレーダーから {label} にフォーカス","viewer.radar.status":"{count} 個のノード · {viewport}","viewer.radar.fullMap":"{count} 個のノード · 全体マップ","viewer.radar.compacted":"セマンティックパスポートやMAPコントロールを覆わないよう、レーダーを縮小しました。","viewer.radar.cancelWaiting":"MAPスペースの確保待ちのセマンティックレーダーをキャンセル","viewer.radar.needsSpace":"セマンティックレーダーには表示可能なMAPスペースがさらに必要です","viewer.radar.viewport.full":"全体マップ","viewer.radar.viewport.width":"幅 {percent}%","viewer.radar.viewport.scale":"ビューポート {percent}%","viewer.nav.controls":"ダイアグラム表示コントロール","viewer.nav.route":"有向ルートをトレース","viewer.nav.route.title":"ルートをトレース (R)","viewer.nav.route.short":"パス","viewer.nav.radar":"セマンティックレーダーを開く","viewer.nav.radar.title":"セマンティックレーダー (M)","viewer.nav.radar.short":"マップ","viewer.nav.lens":"セマンティックレンズを開く","viewer.nav.lens.title":"セマンティックレンズ (L)","viewer.nav.lens.short":"レンズ","viewer.nav.find":"ノードを検索","viewer.nav.find.title":"ノードを検索 (/)","viewer.outline.title":"ノード索引","viewer.rail.show":"注釈と索引","viewer.rail.controls":"サイドパネル","viewer.rail.collapse":"サイドパネルを閉じる","viewer.rail.bottom":"パネルを図の下に移動","viewer.rail.right":"パネルを図の横に移動","viewer.nav.guide":"ダイアグラムガイドを開く","viewer.nav.guide.title":"ダイアグラムガイド (?)","viewer.nav.zoomOut":"縮小","viewer.nav.zoomOut.title":"縮小 (-)","viewer.nav.reset":"ダイアグラム表示をリセット","viewer.nav.reset.title":"表示をリセット (0)","viewer.nav.read":"閲覧","viewer.nav.zoomIn":"拡大","viewer.nav.zoomIn.title":"拡大 (+)","viewer.nav.camera":"{hint}。ダイアグラム表示をリセット","viewer.nav.camera.title":"{semantic}{hint} · 表示をリセット (0)","viewer.nav.camera.semantic":"セマンティックカメラ有効 · ","viewer.nav.level.map":"マップ","viewer.nav.level.read":"閲覧","viewer.nav.level.full":"全体","viewer.nav.level.auto":"自動","viewer.nav.detail.map":"拡大すると関係ラベルとノードのコンテキストが表示されます","viewer.nav.detail.read":"さらに拡大するとタグと注釈が表示されます","viewer.nav.detail.full":"ダイアグラムの完全な詳細","viewer.intent.summary":"{label}。出向 {out} 件、入向 {in} 件{loops}。合計 {total} 件の接続。詳細はEnterを押してください。","viewer.intent.loops":"、自己ループ {count} 件","viewer.common.copied":"コピーしました","viewer.common.copyFailed":"コピーに失敗しました","viewer.common.copyLink":"リンクをコピー","viewer.common.clear":"クリア","viewer.common.close":"閉じる"}}</script>
       <!-- Main Diagram -->
       <div
         class="diagram-container"
         data-detail-level="read"
-        data-preset-badge-editorial-plate="ARCHIFY / PLATE 04"
+        data-preset-badge-editorial-plate="ARCHIFY / プレート04"
       >
-        <svg viewBox="0 0 1072 808" data-reader-fit="width-first" data-layout-contract="readable-v2" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="signal-flow" data-quality-profile="showcase" data-node-ui="">
-        <title id="archify-diagram-title">sokuto: 全体推論カスケード ＆ 双方向安全弁アーキテクチャ</title>
-        <desc id="archify-diagram-description">Dual-Tier推論基盤・双方向ガードレール・3軸Pareto最適ゲーティングによるミリ秒確定判断</desc>
+        <svg viewBox="0 0 1169 802" data-reader-fit="width-first" data-layout-contract="readable-v2" role="img" lang="ja" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="signal-flow" data-quality-profile="showcase" data-node-ui="">
+        <title id="archify-diagram-title">sokuto 複合推論制御: 2 系統の粗密探索とインプロセス DAG 実行器</title>
+        <desc id="archify-diagram-description">語彙絞り込み (K&gt;30) / Soft-Beam 階層ルーター (要 mapping) と、静的検証・ショートサーキットを備えた DAG 制御フロー</desc>
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -7335,221 +7335,409 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <rect width="100%" height="100%" fill="url(#grid)" />
 
         <!-- Swimlanes -->
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-0" x="40" y="52" width="1016" height="106" rx="10" class="c-lane" stroke-width="1"/>
-        <text x="54" y="74" class="t-muted" font-size="10" font-weight="600">01 / クライアント ＆ 入力コンテキスト</text>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-0" x="40" y="52" width="1113" height="114" rx="10" class="c-lane" stroke-width="1"/>
+        <text x="54" y="74" class="t-muted" font-size="10" font-weight="600">01 / coarse.rs: 配布モデルで自動発動</text>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-1" x="40" y="178" width="1016" height="114" rx="10" class="c-lane" stroke-width="1"/>
-        <text x="54" y="200" class="t-muted" font-size="10" font-weight="600">02 / インラインガードレールプロキシ</text>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-1" x="40" y="186" width="1113" height="106" rx="10" class="c-lane" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="exception-lane" data-composition-frame-id="lane-1-exception" x="46" y="192" width="1101" height="94" rx="8" class="c-security-group" stroke-width="1"/>
+        <text x="54" y="208" class="t-security" font-size="10" font-weight="600">EX / hierarchical/: 対応表が必要 (配布モデルに無し)</text>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-2" x="40" y="312" width="1016" height="114" rx="10" class="c-lane" stroke-width="1"/>
-        <text x="54" y="334" class="t-muted" font-size="10" font-weight="600">03 / System 1: sokuto 推論コア</text>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-2" x="40" y="312" width="1113" height="114" rx="10" class="c-lane" stroke-width="1"/>
+        <text x="54" y="334" class="t-muted" font-size="10" font-weight="600">03 / DAG: 受付と実行前の検査</text>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-3" x="40" y="446" width="1016" height="106" rx="10" class="c-lane" stroke-width="1"/>
-        <text x="54" y="468" class="t-muted" font-size="10" font-weight="600">04 / 3軸 Pareto 最適ゲーティング</text>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-3" x="40" y="446" width="1113" height="106" rx="10" class="c-lane" stroke-width="1"/>
+        <text x="54" y="468" class="t-muted" font-size="10" font-weight="600">04 / DAG: 実行ループ</text>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-4" x="40" y="572" width="1016" height="112" rx="10" class="c-lane" stroke-width="1"/>
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="exception-lane" data-composition-frame-id="lane-4-exception" x="46" y="578" width="1004" height="100" rx="8" class="c-security-group" stroke-width="1"/>
-        <text x="54" y="594" class="t-security" font-size="10" font-weight="600">EX / System 2: フロンティア LLM</text>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-4" x="40" y="572" width="1113" height="106" rx="10" class="c-lane" stroke-width="1"/>
+        <text x="54" y="594" class="t-muted" font-size="10" font-weight="600">05 / DAG: 推論の実行と中断</text>
 
         <!-- Phase headers -->
-        <path d="M 96 35 H 292" class="a-default phase-rule" stroke-width="1" stroke-linecap="round" fill="none"/>
-        <rect x="136" y="27" width="116" height="16" rx="8" class="c-mask phase-chip"/>
-        <text x="194" y="38.5" class="t-muted" font-size="8" font-weight="600" text-anchor="middle" letter-spacing=".04em">入力受付 ＆ 安全検査</text>
-        <path d="M 427.4 35 H 623.4" class="a-emphasis phase-rule" stroke-width="1" stroke-linecap="round" fill="none"/>
-        <rect x="481.79999999999995" y="27" width="87.2" height="16" rx="8" class="c-mask phase-chip"/>
-        <text x="525.4" y="38.5" class="t-backend" font-size="8" font-weight="600" text-anchor="middle" letter-spacing=".04em">ミリ秒確定推論</text>
-        <path d="M 667.4000000000001 35 H 991.5000000000001" class="a-default phase-rule" stroke-width="1" stroke-linecap="round" fill="none"/>
-        <rect x="771.45" y="27" width="116" height="16" rx="8" class="c-mask phase-chip"/>
-        <text x="829.45" y="38.5" class="t-muted" font-size="8" font-weight="600" text-anchor="middle" letter-spacing=".04em">結果確定 ＆ 救済委譲</text>
+
 
         <!-- Workflow groups -->
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="group" data-composition-frame-id="group-0" x="170" y="216" width="374.4" height="72" rx="9" class="c-security-group" stroke-width="1"/>
-        <text x="180" y="214" class="t-security" font-size="7" font-weight="600">リアルタイム事前検査 (P99 0.44ms)</text>
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="group" data-composition-frame-id="group-1" x="378.9" y="350" width="256.5" height="72" rx="9" class="c-lane" stroke-width="1"/>
-        <text x="388.9" y="348" class="t-backend" font-size="7" font-weight="600">ゼロアロケーション実行 (12.6ms)</text>
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="group" data-composition-frame-id="group-2" x="618.9" y="610" width="428.6" height="70" rx="9" class="c-lane" stroke-width="1"/>
-        <text x="628.9" y="608" class="t-messagebus" font-size="7" font-weight="600">フロンティア LLM 救済推論 (16%)</text>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="group" data-composition-frame-id="group-0" x="415.6" y="90" width="524" height="72" rx="9" class="c-lane" stroke-width="1"/>
+        <text x="425.6" y="88" class="t-backend" font-size="7" font-weight="600">配布モデルで動く経路</text>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="group" data-composition-frame-id="group-1" x="258.8" y="350" width="294.8" height="72" rx="9" class="c-security-group" stroke-width="1"/>
+        <text x="268.8" y="348" class="t-security" font-size="7" font-weight="600">実行前の Fast-Fail</text>
 
         <!-- Edge paths -->
-        <path data-edge-from="gate_eval" data-edge-to="s1_decision" data-edge-label="高確信・分布内 (84%)" data-edge-key="0" data-edge-id="e_gate_s1" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="682.9,514;705.4,514;705.4,154" d="M 682.9 514 L 697.4 514 Q 705.4 514 705.4 506 L 705.4 154" class="a-emphasis" data-animate="edge" style="--step:3" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="gate_eval" data-edge-to="triage" data-edge-label="低確信・境界例・OOD (16%)" data-edge-key="1" data-edge-id="e_gate_triage" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="585.4,548;585.4,700;705.4,700;705.4,671" d="M 585.4 548 L 585.4 692 Q 585.4 700 593.4 700 L 697.4 700 Q 705.4 700 705.4 692 L 705.4 671" class="a-dashed" data-animate="edge" style="--step:6" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
-        <path data-edge-from="guard_proxy" data-edge-to="guard_blocked" data-edge-label="異常検知" data-edge-key="2" data-edge-id="e_guard_block" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="334,253;390.4,253" d="M 334 253 L 390.4 253" class="a-security" data-animate="edge" style="--step:7" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
-        <path data-edge-from="guard_proxy" data-edge-to="sokuto_core" data-edge-label="正常通過 (~0.4ms)" data-edge-key="3" data-edge-id="e_guard_s1" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="254,287;254,387;382.9,387" d="M 254 287 L 254 379 Q 254 387 262 387 L 382.9 387" class="a-emphasis" data-animate="edge" style="--step:1" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="req_state" data-edge-to="guard_proxy" data-edge-label="推論要求" data-edge-key="4" data-edge-id="e_req_guard" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="48,120;32,120;32,308;230,308;230,287" d="M 48 120 L 40 120 Q 32 120 32 128 L 32 300 Q 32 308 40 308 L 222 308 Q 230 308 230 300 L 230 287" class="a-default" data-animate="edge" style="--step:0" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="sokuto_core" data-edge-to="gate_eval" data-edge-label="確率幾何指標" data-edge-key="5" data-edge-id="e_s1_gate" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="465.4,421;465.4,514;487.9,514" d="M 465.4 421 L 465.4 506 Q 465.4 514 473.4 514 L 487.9 514" class="a-emphasis" data-animate="edge" style="--step:2" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="s2_llm" data-edge-to="s2_fallback" data-edge-label="救済決定返却" data-edge-key="6" data-edge-id="e_s2_done" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="953.5,611;953.5,146" d="M 953.5 611 L 953.5 146" class="a-default" data-animate="edge" style="--step:11" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="triage" data-edge-to="s2_llm" data-edge-label="CoT 自動構築" data-edge-key="7" data-edge-id="e_triage_s2" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="787.9,645;863.5,645" d="M 787.9 645 L 863.5 645" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="soft_beam" data-edge-to="fine_combine" data-edge-key="0" data-edge-id="beam-fine" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="754,254;841.6,254" d="M 754 254 L 841.6 254" class="a-dashed" data-animate="edge" style="--step:6" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="cancel" data-edge-to="spawn" data-edge-label="中断" data-edge-key="1" data-edge-id="cancel-spawn" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="549.6,640;602,640" d="M 549.6 640 L 602 640" class="a-dashed" data-animate="edge" style="--step:7" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="coarse_pass" data-edge-to="early_exit" data-edge-key="2" data-edge-id="coarse-exit" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="370.8,254;413.6,254" d="M 370.8 254 L 413.6 254" class="a-dashed" data-animate="edge" style="--step:8" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="compile" data-edge-to="inference" data-edge-label="entry_node から" data-edge-key="3" data-edge-id="compile-inference" data-edge-role="" data-composition-points="481.6,421;481.6,514;628,514" d="M 481.6 421 L 481.6 506 Q 481.6 514 489.6 514 L 628 514" class="a-emphasis" data-animate="edge" style="--step:9" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="cond_eval" data-edge-to="escalate" data-edge-label="confidence &lt; τ" data-edge-key="4" data-edge-id="cond-escalate" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="949.6,514;1034.8,514" d="M 949.6 514 L 1034.8 514" class="a-security" data-animate="edge" style="--step:10" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
+        <path data-edge-from="cond_eval" data-edge-to="inference" data-edge-label="次のノードへ" data-edge-key="5" data-edge-id="cond-next" data-edge-role="return" data-composition-points="889.6,480;889.6,452;680,452;680,488" d="M 889.6 480 L 889.6 460 Q 889.6 452 881.6 452 L 688 452 Q 680 452 680 460 L 680 488" class="a-default" data-animate="edge" style="--step:11" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="cond_eval" data-edge-to="parallel" data-edge-label="Parallel へ" data-edge-key="6" data-edge-id="cond-parallel" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="889.6,548;889.6,614" d="M 889.6 548 L 889.6 614" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="dag_req" data-edge-to="node_limit" data-edge-key="7" data-edge-id="dag-limit" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="186,387;262.8,387" d="M 186 387 L 262.8 387" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="early_exit" data-edge-to="soft_beam" data-edge-label="S ≥ 0.25" data-edge-key="8" data-edge-id="exit-beam" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="549.6,254;606,254" d="M 549.6 254 L 606 254" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="early_exit" data-edge-to="sys2" data-edge-label="S &lt; 0.25" data-edge-key="9" data-edge-id="exit-sys2" data-composition-routing="workflow-v2-auto" data-edge-role="error" data-composition-points="481.6,280;481.6,296;1082.8,296;1082.8,280" d="M 481.6 280 L 481.6 288 Q 481.6 296 489.6 296 L 1074.8 296 Q 1082.8 296 1082.8 288 L 1082.8 280" class="a-security" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
+        <path data-edge-from="fine_combine" data-edge-to="answer_out" data-edge-label="全候補の確率" data-edge-key="10" data-edge-id="fine-answer" data-edge-role="" data-composition-points="889.6,220;889.6,172;1082.8,172;1082.8,153" d="M 889.6 220 L 889.6 180 Q 889.6 172 897.6 172 L 1074.8 172 Q 1082.8 172 1082.8 164 L 1082.8 153" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="fine_infer" data-edge-to="reconstruct" data-edge-key="11" data-edge-id="fine-reconstruct" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="744,127;843.6,127" d="M 744 127 L 843.6 127" class="a-emphasis" data-animate="edge" style="--step:3" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="inference" data-edge-to="cond_eval" data-edge-label="回答・確信度" data-edge-key="12" data-edge-id="inference-cond" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="732,514;829.6,514" d="M 732 514 L 829.6 514" class="a-emphasis" data-animate="edge" style="--step:12" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="inference" data-edge-to="spawn" data-edge-label="推論を依頼" data-edge-key="13" data-edge-id="inference-spawn" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="680,540;680,606" d="M 680 540 L 680 606" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="lexical" data-edge-to="fine_infer" data-edge-label="上位 20 件" data-edge-key="14" data-edge-id="lexical-fine" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="543.6,127;616,127" d="M 543.6 127 L 616 127" class="a-emphasis" data-animate="edge" style="--step:2" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="node_limit" data-edge-to="compile" data-edge-key="15" data-edge-id="limit-compile" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="366.8,387;413.6,387" d="M 366.8 387 L 413.6 387" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="mapping_file" data-edge-to="coarse_pass" data-edge-label="対応表" data-edge-key="16" data-edge-id="mapping-coarse" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="212,254;258.8,254" d="M 212 254 L 258.8 254" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="parallel" data-edge-to="spawn" data-edge-label="子を並行推論" data-edge-key="17" data-edge-id="parallel-spawn" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="833.6,640;758,640" d="M 833.6 640 L 758 640" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="choice_q" data-edge-to="route_check" data-edge-key="18" data-edge-id="q-route" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="186,127;256.8,127" d="M 186 127 L 256.8 127" class="a-default" data-animate="edge" style="--step:0" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="reconstruct" data-edge-to="answer_out" data-edge-key="19" data-edge-id="reconstruct-answer" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="935.6,127;1020.8,127" d="M 935.6 127 L 1020.8 127" class="a-emphasis" data-animate="edge" style="--step:4" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="route_check" data-edge-to="coarse_pass" data-edge-label="対応表あり・K &gt; 16" data-edge-key="20" data-edge-id="route-hier" data-composition-routing="workflow-v2-auto" data-edge-role="branch" data-composition-points="314.8,161;314.8,188;386.8,188;386.8,247;370.8,247" d="M 314.8 161 L 314.8 180 Q 314.8 188 322.8 188 L 378.8 188 Q 386.8 188 386.8 196 L 386.8 239 Q 386.8 247 378.8 247 L 370.8 247" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="route_check" data-edge-to="lexical" data-edge-label="K &gt; 30" data-edge-key="21" data-edge-id="route-lexical" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="372.8,127;419.6,127" d="M 372.8 127 L 419.6 127" class="a-emphasis" data-animate="edge" style="--step:1" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
 
         <!-- Nodes -->
-        <g id="node-req_state" data-node-id="req_state" data-node-label="入力コンテキスト (State)" tabindex="0" role="button" aria-label="Focus 入力コンテキスト (State), State + 質問 + 選択肢群 (JSON), クライアント ＆ 入力コンテキスト › 入力受付 ＆ 安全検査" aria-pressed="false" data-node-kind="external" data-node-sublabel="State + 質問 + 選択肢群 (JSON)" data-node-context="クライアント ＆ 入力コンテキスト › 入力受付 ＆ 安全検査">
-          <title>入力コンテキスト (State) · State + 質問 + 選択肢群 (JSON) · クライアント ＆ 入力コンテキスト › 入力受付 ＆ 安全検査</title>
-          <rect x="48" y="94" width="172" height="52" rx="8" class="c-mask"/>
-          <rect x="48" y="94" width="172" height="52" rx="8" class="c-external" data-animate="node" style="--step:0" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="start" class="semantic-sigil s-external" transform="translate(54 100) scale(0.6875)">
+        <g id="node-choice_q" data-node-id="choice_q" data-node-label="大量候補の Choice" tabindex="0" role="button" aria-label="大量候補の Choice にフォーカス、K 件の Criteria::Map, coarse.rs: 配布モデルで自動発動" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="K 件の Criteria::Map" data-node-context="coarse.rs: 配布モデルで自動発動">
+          <title>大量候補の Choice · K 件の Criteria::Map · coarse.rs: 配布モデルで自動発動</title>
+          <rect x="74" y="101" width="112" height="52" rx="8" class="c-mask"/>
+          <rect x="74" y="101" width="112" height="52" rx="8" class="c-frontend" data-animate="node" style="--step:0" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="start" class="semantic-sigil s-frontend" transform="translate(80 107) scale(0.6875)">
             <circle cx="8" cy="8" r="5"/>
             <path d="m7 5.4 3.6 2.6L7 10.6Z" class="sigil-fill"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="134" y="126.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">入力コンテキスト (State)</text>
-          <text data-detail="context" x="134" y="141.1" class="t-muted" font-size="8" text-anchor="middle">State + 質問 + 選択肢群 (JSON)</text>
+          <text data-node-label="" data-detail-anchor="" x="130" y="132.2" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">大量候補の Choice</text>
+          <text data-detail="context" x="130" y="146.9" class="t-muted" font-size="8" text-anchor="middle">K 件の Criteria::Map</text>
         </g>
 
-        <g id="node-s1_decision" data-node-id="s1_decision" data-node-label="型付き決定 (AutoExecute)" tabindex="0" role="button" aria-label="Focus 型付き決定 (AutoExecute), ミリ秒即答・パース崩壊ゼロ・コスト$0, クライアント ＆ 入力コンテキスト › 結果確定 ＆ 救済委譲" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="ミリ秒即答・パース崩壊ゼロ・コスト$0" data-node-tag="84.0% 高確信・即座に完了" data-node-context="クライアント ＆ 入力コンテキスト › 結果確定 ＆ 救済委譲">
-          <title>型付き決定 (AutoExecute) · ミリ秒即答・パース崩壊ゼロ・コスト$0 · クライアント ＆ 入力コンテキスト › 結果確定 ＆ 救済委譲 · 84.0% 高確信・即座に完了</title>
-          <rect x="617.9" y="86" width="175" height="68" rx="8" class="c-mask"/>
-          <rect x="617.9" y="86" width="175" height="68" rx="8" class="c-frontend" data-animate="node" style="--step:4" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="success" class="semantic-sigil s-frontend" transform="translate(623.9 92) scale(0.6875)">
+        <g id="node-route_check" data-node-id="route_check" data-node-label="経路の判定" tabindex="0" role="button" aria-label="経路の判定 にフォーカス、対応表の有無と K で分岐, coarse.rs: 配布モデルで自動発動" aria-pressed="false" data-node-kind="security" data-node-sublabel="対応表の有無と K で分岐" data-node-tag="K≤30 は通常の推論" data-node-context="coarse.rs: 配布モデルで自動発動">
+          <title>経路の判定 · 対応表の有無と K で分岐 · coarse.rs: 配布モデルで自動発動 · K≤30 は通常の推論</title>
+          <rect x="256.8" y="93" width="116" height="68" rx="8" class="c-mask"/>
+          <rect x="256.8" y="93" width="116" height="68" rx="8" class="c-security" data-animate="node" style="--step:1" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="decision" class="semantic-sigil s-security" transform="translate(262.8 99) scale(0.6875)">
+            <path d="M8 2.2 13.8 8 8 13.8 2.2 8Z"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="314.8" y="114" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">経路の判定</text>
+          <text data-detail="context" x="314.8" y="131" class="t-muted" font-size="7.8" text-anchor="middle">対応表の有無と K で分岐</text>
+        <text data-detail="fine" x="314.8" y="149" class="t-security" font-size="7" text-anchor="middle">K≤30 は通常の推論</text>
+        </g>
+
+        <g id="node-lexical" data-node-id="lexical" data-node-label="LexicalCoarseScorer" tabindex="0" role="button" aria-label="LexicalCoarseScorer にフォーカス、語彙の重なりで上位 M=20, coarse.rs: 配布モデルで自動発動 › 配布モデルで動く経路" aria-pressed="false" data-node-kind="backend" data-node-sublabel="語彙の重なりで上位 M=20" data-node-tag="受け皿候補は残す" data-node-context="coarse.rs: 配布モデルで自動発動 › 配布モデルで動く経路">
+          <title>LexicalCoarseScorer · 語彙の重なりで上位 M=20 · coarse.rs: 配布モデルで自動発動 › 配布モデルで動く経路 · 受け皿候補は残す</title>
+          <rect x="419.6" y="93" width="124" height="68" rx="8" class="c-mask"/>
+          <rect x="419.6" y="93" width="124" height="68" rx="8" class="c-backend" data-animate="node" style="--step:2" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(425.6 99) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="481.6" y="124.2" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">LexicalCoarseScorer</text>
+          <text data-detail="context" x="481.6" y="138.9" class="t-muted" font-size="8" text-anchor="middle">語彙の重なりで上位 M=20</text>
+        <text data-detail="fine" x="481.6" y="151.7" class="t-backend" font-size="7" text-anchor="middle">受け皿候補は残す</text>
+        </g>
+
+        <g id="node-fine_infer" data-node-id="fine_infer" data-node-label="第 2 段の推論" tabindex="0" role="button" aria-label="第 2 段の推論 にフォーカス、絞った Choice を 1 回推論, coarse.rs: 配布モデルで自動発動 › 配布モデルで動く経路" aria-pressed="false" data-node-kind="backend" data-node-sublabel="絞った Choice を 1 回推論" data-node-context="coarse.rs: 配布モデルで自動発動 › 配布モデルで動く経路">
+          <title>第 2 段の推論 · 絞った Choice を 1 回推論 · coarse.rs: 配布モデルで自動発動 › 配布モデルで動く経路</title>
+          <rect x="616" y="101" width="128" height="52" rx="8" class="c-mask"/>
+          <rect x="616" y="101" width="128" height="52" rx="8" class="c-backend" data-animate="node" style="--step:3" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(622 107) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="680" y="122" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">第 2 段の推論</text>
+          <text data-detail="context" x="680" y="139" class="t-muted" font-size="8" text-anchor="middle">絞った Choice を 1 回推論</text>
+        </g>
+
+        <g id="node-reconstruct" data-node-id="reconstruct" data-node-label="全 K 件へ復元" tabindex="0" role="button" aria-label="全 K 件へ復元 にフォーカス、除外分は 0.0, coarse.rs: 配布モデルで自動発動 › 配布モデルで動く経路" aria-pressed="false" data-node-kind="backend" data-node-sublabel="除外分は 0.0" data-node-tag="確信度を再計算" data-node-context="coarse.rs: 配布モデルで自動発動 › 配布モデルで動く経路">
+          <title>全 K 件へ復元 · 除外分は 0.0 · coarse.rs: 配布モデルで自動発動 › 配布モデルで動く経路 · 確信度を再計算</title>
+          <rect x="843.6" y="93" width="92" height="68" rx="8" class="c-mask"/>
+          <rect x="843.6" y="93" width="92" height="68" rx="8" class="c-backend" data-animate="node" style="--step:4" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(849.6 99) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="889.6" y="124.9" class="t-primary" font-size="10.7" font-weight="600" text-anchor="middle">全 K 件へ復元</text>
+          <text data-detail="context" x="889.6" y="139.8" class="t-muted" font-size="8" text-anchor="middle">除外分は 0.0</text>
+        <text data-detail="fine" x="889.6" y="152.6" class="t-backend" font-size="7" text-anchor="middle">確信度を再計算</text>
+        </g>
+
+        <g id="node-answer_out" data-node-id="answer_out" data-node-label="回答 + ゲーティング" tabindex="0" role="button" aria-label="回答 + ゲーティング にフォーカス、自由エネルギーと確信度, coarse.rs: 配布モデルで自動発動" aria-pressed="false" data-node-kind="external" data-node-sublabel="自由エネルギーと確信度" data-node-context="coarse.rs: 配布モデルで自動発動">
+          <title>回答 + ゲーティング · 自由エネルギーと確信度 · coarse.rs: 配布モデルで自動発動</title>
+          <rect x="1020.8" y="101" width="124" height="52" rx="8" class="c-mask"/>
+          <rect x="1020.8" y="101" width="124" height="52" rx="8" class="c-external" data-animate="node" style="--step:5" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="success" class="semantic-sigil s-external" transform="translate(1026.8 107) scale(0.6875)">
             <circle cx="8" cy="8" r="5.3"/>
             <path d="m5.2 8 1.8 1.8 3.8-4"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="705.4" y="118.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">型付き決定 (AutoExecute)</text>
-          <text data-detail="context" x="705.4" y="132.8" class="t-muted" font-size="7.7" text-anchor="middle">ミリ秒即答・パース崩壊ゼロ・コスト$0</text>
-        <text data-detail="fine" x="705.4" y="145.6" class="t-frontend" font-size="7" text-anchor="middle">84.0% 高確信・即座に完了</text>
+          <text data-node-label="" data-detail-anchor="" x="1082.8" y="132.2" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">回答 + ゲーティング</text>
+          <text data-detail="context" x="1082.8" y="146.9" class="t-muted" font-size="8" text-anchor="middle">自由エネルギーと確信度</text>
         </g>
 
-        <g id="node-s2_fallback" data-node-id="s2_fallback" data-node-label="フォールバック完了" tabindex="0" role="button" aria-label="Focus フォールバック完了, 救済された型付き意思決定を返却, クライアント ＆ 入力コンテキスト › 結果確定 ＆ 救済委譲" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="救済された型付き意思決定を返却" data-node-context="クライアント ＆ 入力コンテキスト › 結果確定 ＆ 救済委譲">
-          <title>フォールバック完了 · 救済された型付き意思決定を返却 · クライアント ＆ 入力コンテキスト › 結果確定 ＆ 救済委譲</title>
-          <rect x="878.5" y="94" width="150" height="52" rx="8" class="c-mask"/>
-          <rect x="878.5" y="94" width="150" height="52" rx="8" class="c-frontend" data-animate="node" style="--step:7" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="neutral" class="semantic-sigil s-frontend" transform="translate(884.5 100) scale(0.6875)">
-            <rect x="3" y="3" width="10" height="10" rx="2"/>
-            <circle cx="8" cy="8" r="1.2" class="sigil-fill"/>
+        <g id="node-mapping_file" data-node-id="mapping_file" data-node-label="hierarchical_mapping.json" tabindex="0" role="button" aria-label="hierarchical_mapping.json にフォーカス、大分類と細分類の対応表, hierarchical/: 対応表が必要 (配布モデルに無し)" aria-pressed="false" data-node-kind="database" data-node-sublabel="大分類と細分類の対応表" data-node-tag="配布モデルに同梱なし" data-node-context="hierarchical/: 対応表が必要 (配布モデルに無し)">
+          <title>hierarchical_mapping.json · 大分類と細分類の対応表 · hierarchical/: 対応表が必要 (配布モデルに無し) · 配布モデルに同梱なし</title>
+          <rect x="48" y="220" width="164" height="68" rx="8" class="c-mask"/>
+          <rect x="48" y="220" width="164" height="68" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(54 226) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="956.9" y="115" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">フォールバック完了</text>
-          <text data-detail="context" x="953.5" y="132" class="t-muted" font-size="7.8" text-anchor="middle">救済された型付き意思決定を返却</text>
+          <text data-node-label="" data-detail-anchor="" x="130" y="251.5" class="t-primary" font-size="10.4" font-weight="600" text-anchor="middle">hierarchical_mapping.json</text>
+          <text data-detail="context" x="130" y="266.3" class="t-muted" font-size="8" text-anchor="middle">大分類と細分類の対応表</text>
+        <text data-detail="fine" x="130" y="279.1" class="t-database" font-size="7" text-anchor="middle">配布モデルに同梱なし</text>
         </g>
 
-        <g id="node-guard_proxy" data-node-id="guard_proxy" data-node-label="双方向ガードレール" tabindex="0" role="button" aria-label="Focus 双方向ガードレール, Fast-Fail / NLI意味検証, インラインガードレールプロキシ › リアルタイム事前検査 (P99 0.44ms) › 入力受付 ＆ 安全検査" aria-pressed="false" data-node-kind="security" data-node-sublabel="Fast-Fail / NLI意味検証" data-node-tag="P99 0.44ms" data-node-context="インラインガードレールプロキシ › リアルタイム事前検査 (P99 0.44ms) › 入力受付 ＆ 安全検査">
-          <title>双方向ガードレール · Fast-Fail / NLI意味検証 · インラインガードレールプロキシ › リアルタイム事前検査 (P99 0.44ms) › 入力受付 ＆ 安全検査 · P99 0.44ms</title>
-          <rect x="174" y="219" width="160" height="68" rx="8" class="c-mask"/>
-          <rect x="174" y="219" width="160" height="68" rx="8" class="c-security" data-animate="node" style="--step:1" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(180 225) scale(0.6875)">
-            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
-            <path d="m5.8 8 1.5 1.5 3-3"/>
+        <g id="node-coarse_pass" data-node-id="coarse_pass" data-node-label="第 1 パス: 大分類" tabindex="0" role="button" aria-label="第 1 パス: 大分類 にフォーカス、任意で Dirichlet 較正, hierarchical/: 対応表が必要 (配布モデルに無し)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="任意で Dirichlet 較正" data-node-context="hierarchical/: 対応表が必要 (配布モデルに無し)">
+          <title>第 1 パス: 大分類 · 任意で Dirichlet 較正 · hierarchical/: 対応表が必要 (配布モデルに無し)</title>
+          <rect x="258.8" y="228" width="112" height="52" rx="8" class="c-mask"/>
+          <rect x="258.8" y="228" width="112" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(264.8 234) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="254" y="240" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">双方向ガードレール</text>
-          <text data-detail="context" x="254" y="257" class="t-muted" font-size="8" text-anchor="middle">Fast-Fail / NLI意味検証</text>
-        <text data-detail="fine" x="254" y="275" class="t-security" font-size="7" text-anchor="middle">P99 0.44ms</text>
+          <text data-node-label="" data-detail-anchor="" x="314.8" y="259.2" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">第 1 パス: 大分類</text>
+          <text data-detail="context" x="314.8" y="273.9" class="t-muted" font-size="8" text-anchor="middle">任意で Dirichlet 較正</text>
         </g>
 
-        <g id="node-guard_blocked" data-node-id="guard_blocked" data-node-label="安全弁即時遮断" tabindex="0" role="button" aria-label="Focus 安全弁即時遮断, 不正記号・敵対的プロンプト棄却, インラインガードレールプロキシ › リアルタイム事前検査 (P99 0.44ms) › ミリ秒確定推論" aria-pressed="false" data-node-kind="security" data-node-sublabel="不正記号・敵対的プロンプト棄却" data-node-context="インラインガードレールプロキシ › リアルタイム事前検査 (P99 0.44ms) › ミリ秒確定推論">
-          <title>安全弁即時遮断 · 不正記号・敵対的プロンプト棄却 · インラインガードレールプロキシ › リアルタイム事前検査 (P99 0.44ms) › ミリ秒確定推論</title>
-          <rect x="390.4" y="227" width="150" height="52" rx="8" class="c-mask"/>
-          <rect x="390.4" y="227" width="150" height="52" rx="8" class="c-security" data-animate="node" style="--step:9" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="stop" class="semantic-sigil s-security" transform="translate(396.4 233) scale(0.6875)">
+        <g id="node-early_exit" data-node-id="early_exit" data-node-label="Early-Exit 判定" tabindex="0" role="button" aria-label="Early-Exit 判定 にフォーカス、S_coarse &lt; 0.25 で打ち切り, hierarchical/: 対応表が必要 (配布モデルに無し)" aria-pressed="false" data-node-kind="security" data-node-sublabel="S_coarse &lt; 0.25 で打ち切り" data-node-context="hierarchical/: 対応表が必要 (配布モデルに無し)">
+          <title>Early-Exit 判定 · S_coarse &lt; 0.25 で打ち切り · hierarchical/: 対応表が必要 (配布モデルに無し)</title>
+          <rect x="413.6" y="228" width="136" height="52" rx="8" class="c-mask"/>
+          <rect x="413.6" y="228" width="136" height="52" rx="8" class="c-security" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="decision" class="semantic-sigil s-security" transform="translate(419.6 234) scale(0.6875)">
+            <path d="M8 2.2 13.8 8 8 13.8 2.2 8Z"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="482.1" y="249" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Early-Exit 判定</text>
+          <text data-detail="context" x="481.6" y="266" class="t-muted" font-size="8" text-anchor="middle">S_coarse &lt; 0.25 で打ち切り</text>
+        </g>
+
+        <g id="node-soft_beam" data-node-id="soft_beam" data-node-label="Soft-Beam" tabindex="0" role="button" aria-label="Soft-Beam にフォーカス、M_coarse &lt; 0.35 で Top-2 合流, hierarchical/: 対応表が必要 (配布モデルに無し)" aria-pressed="false" data-node-kind="security" data-node-sublabel="M_coarse &lt; 0.35 で Top-2 合流" data-node-context="hierarchical/: 対応表が必要 (配布モデルに無し)">
+          <title>Soft-Beam · M_coarse &lt; 0.35 で Top-2 合流 · hierarchical/: 対応表が必要 (配布モデルに無し)</title>
+          <rect x="606" y="228" width="148" height="52" rx="8" class="c-mask"/>
+          <rect x="606" y="228" width="148" height="52" rx="8" class="c-security" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="decision" class="semantic-sigil s-security" transform="translate(612 234) scale(0.6875)">
+            <path d="M8 2.2 13.8 8 8 13.8 2.2 8Z"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="680" y="249" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Soft-Beam</text>
+          <text data-detail="context" x="680" y="266" class="t-muted" font-size="8" text-anchor="middle">M_coarse &lt; 0.35 で Top-2 合流</text>
+        </g>
+
+        <g id="node-fine_combine" data-node-id="fine_combine" data-node-label="第 2 パスと結合" tabindex="0" role="button" aria-label="第 2 パスと結合 にフォーカス、T_fine = 1 + 0.5·H, hierarchical/: 対応表が必要 (配布モデルに無し)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="T_fine = 1 + 0.5·H" data-node-tag="P(C)^0.85 · P(F|C)" data-node-context="hierarchical/: 対応表が必要 (配布モデルに無し)">
+          <title>第 2 パスと結合 · T_fine = 1 + 0.5·H · hierarchical/: 対応表が必要 (配布モデルに無し) · P(C)^0.85 · P(F|C)</title>
+          <rect x="841.6" y="220" width="96" height="68" rx="8" class="c-mask"/>
+          <rect x="841.6" y="220" width="96" height="68" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(847.6 226) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="889.6" y="250.7" class="t-primary" font-size="9.7" font-weight="600" text-anchor="middle">第 2 パスと結合</text>
+          <text data-detail="context" x="889.6" y="265.3" class="t-muted" font-size="8" text-anchor="middle">T_fine = 1 + 0.5·H</text>
+        <text data-detail="fine" x="889.6" y="278.1" class="t-backend" font-size="7" text-anchor="middle">P(C)^0.85 · P(F|C)</text>
+        </g>
+
+        <g id="node-sys2" data-node-id="sys2" data-node-label="System 2 へ委譲" tabindex="0" role="button" aria-label="System 2 へ委譲 にフォーカス、第 2 パスを省略, hierarchical/: 対応表が必要 (配布モデルに無し)" aria-pressed="false" data-node-kind="external" data-node-sublabel="第 2 パスを省略" data-node-context="hierarchical/: 対応表が必要 (配布モデルに無し)">
+          <title>System 2 へ委譲 · 第 2 パスを省略 · hierarchical/: 対応表が必要 (配布モデルに無し)</title>
+          <rect x="1034.8" y="228" width="96" height="52" rx="8" class="c-mask"/>
+          <rect x="1034.8" y="228" width="96" height="52" rx="8" class="c-external" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="stop" class="semantic-sigil s-external" transform="translate(1040.8 234) scale(0.6875)">
             <circle cx="8" cy="8" r="5.3"/>
             <rect x="6.1" y="6.1" width="3.8" height="3.8" rx=".5" class="sigil-fill"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="465.4" y="248" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">安全弁即時遮断</text>
-          <text data-detail="context" x="465.4" y="265" class="t-muted" font-size="7.8" text-anchor="middle">不正記号・敵対的プロンプト棄却</text>
+          <text data-node-label="" data-detail-anchor="" x="1082.8" y="258.7" class="t-primary" font-size="9.7" font-weight="600" text-anchor="middle">System 2 へ委譲</text>
+          <text data-detail="context" x="1082.8" y="273.3" class="t-muted" font-size="8" text-anchor="middle">第 2 パスを省略</text>
         </g>
 
-        <g id="node-sokuto_core" data-node-id="sokuto_core" data-node-label="sokuto 推論エンジン" tabindex="0" role="button" aria-label="Focus sokuto 推論エンジン, ModernBERT-ja + SAB (単一順伝播), System 1: sokuto 推論コア › ゼロアロケーション実行 (12.6ms) › ミリ秒確定推論" aria-pressed="false" data-node-kind="backend" data-node-sublabel="ModernBERT-ja + SAB (単一順伝播)" data-node-tag="CPU 12.6ms" data-node-context="System 1: sokuto 推論コア › ゼロアロケーション実行 (12.6ms) › ミリ秒確定推論">
-          <title>sokuto 推論エンジン · ModernBERT-ja + SAB (単一順伝播) · System 1: sokuto 推論コア › ゼロアロケーション実行 (12.6ms) › ミリ秒確定推論 · CPU 12.6ms</title>
-          <rect x="382.9" y="353" width="165" height="68" rx="8" class="c-mask"/>
-          <rect x="382.9" y="353" width="165" height="68" rx="8" class="c-backend" data-animate="node" style="--step:2" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(388.9 359) scale(0.6875)">
+        <g id="node-dag_req" data-node-id="dag_req" data-node-label="DagDefinition" tabindex="0" role="button" aria-label="DagDefinition にフォーカス、POST /v1/systemone/dag, DAG: 受付と実行前の検査" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="POST /v1/systemone/dag" data-node-context="DAG: 受付と実行前の検査">
+          <title>DagDefinition · POST /v1/systemone/dag · DAG: 受付と実行前の検査</title>
+          <rect x="74" y="361" width="112" height="52" rx="8" class="c-mask"/>
+          <rect x="74" y="361" width="112" height="52" rx="8" class="c-frontend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="start" class="semantic-sigil s-frontend" transform="translate(80 367) scale(0.6875)">
+            <circle cx="8" cy="8" r="5"/>
+            <path d="m7 5.4 3.6 2.6L7 10.6Z" class="sigil-fill"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="135.9" y="382" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">DagDefinition</text>
+          <text data-detail="context" x="130" y="399" class="t-muted" font-size="7.8" text-anchor="middle">POST /v1/systemone/dag</text>
+        </g>
+
+        <g id="node-node_limit" data-node-id="node_limit" data-node-label="ノード総数の上限" tabindex="0" role="button" aria-label="ノード総数の上限 にフォーカス、max_dag_nodes = 256, DAG: 受付と実行前の検査 › 実行前の Fast-Fail" aria-pressed="false" data-node-kind="security" data-node-sublabel="max_dag_nodes = 256" data-node-tag="静的検証より先に遮断" data-node-context="DAG: 受付と実行前の検査 › 実行前の Fast-Fail">
+          <title>ノード総数の上限 · max_dag_nodes = 256 · DAG: 受付と実行前の検査 › 実行前の Fast-Fail · 静的検証より先に遮断</title>
+          <rect x="262.8" y="353" width="104" height="68" rx="8" class="c-mask"/>
+          <rect x="262.8" y="353" width="104" height="68" rx="8" class="c-security" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(268.8 359) scale(0.6875)">
+            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+            <path d="m5.8 8 1.5 1.5 3-3"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="314.8" y="384" class="t-primary" font-size="10" font-weight="600" text-anchor="middle">ノード総数の上限</text>
+          <text data-detail="context" x="314.8" y="398.6" class="t-muted" font-size="8" text-anchor="middle">max_dag_nodes = 256</text>
+        <text data-detail="fine" x="314.8" y="411.4" class="t-security" font-size="7" text-anchor="middle">静的検証より先に遮断</text>
+        </g>
+
+        <g id="node-compile" data-node-id="compile" data-node-label="compile_dag" tabindex="0" role="button" aria-label="compile_dag にフォーカス、閉路・孤立・型・逆向き補間, DAG: 受付と実行前の検査 › 実行前の Fast-Fail" aria-pressed="false" data-node-kind="security" data-node-sublabel="閉路・孤立・型・逆向き補間" data-node-tag="違反は実行前に拒否" data-node-context="DAG: 受付と実行前の検査 › 実行前の Fast-Fail">
+          <title>compile_dag · 閉路・孤立・型・逆向き補間 · DAG: 受付と実行前の検査 › 実行前の Fast-Fail · 違反は実行前に拒否</title>
+          <rect x="413.6" y="353" width="136" height="68" rx="8" class="c-mask"/>
+          <rect x="413.6" y="353" width="136" height="68" rx="8" class="c-security" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(419.6 359) scale(0.6875)">
+            <path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+            <path d="m5.8 8 1.5 1.5 3-3"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="481.6" y="374" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">compile_dag</text>
+          <text data-detail="context" x="481.6" y="391" class="t-muted" font-size="8" text-anchor="middle">閉路・孤立・型・逆向き補間</text>
+        <text data-detail="fine" x="481.6" y="409" class="t-security" font-size="7" text-anchor="middle">違反は実行前に拒否</text>
+        </g>
+
+        <g id="node-inference" data-node-id="inference" data-node-label="Inference ノード" tabindex="0" role="button" aria-label="Inference ノード にフォーカス、{node_id.prop} を補間, DAG: 実行ループ" aria-pressed="false" data-node-kind="backend" data-node-sublabel="{node_id.prop} を補間" data-node-context="DAG: 実行ループ">
+          <title>Inference ノード · {node_id.prop} を補間 · DAG: 実行ループ</title>
+          <rect x="628" y="488" width="104" height="52" rx="8" class="c-mask"/>
+          <rect x="628" y="488" width="104" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(634 494) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="465.4" y="374" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">sokuto 推論エンジン</text>
-          <text data-detail="context" x="465.4" y="391" class="t-muted" font-size="8" text-anchor="middle">ModernBERT-ja + SAB (単一順伝播)</text>
-        <text data-detail="fine" x="465.4" y="409" class="t-backend" font-size="7" text-anchor="middle">CPU 12.6ms</text>
+          <text data-node-label="" data-detail-anchor="" x="680" y="519" class="t-primary" font-size="10" font-weight="600" text-anchor="middle">Inference ノード</text>
+          <text data-detail="context" x="680" y="533.2" class="t-muted" font-size="7.6" text-anchor="middle">{node_id.prop} を補間</text>
         </g>
 
-        <g id="node-gate_eval" data-node-id="gate_eval" data-node-label="3軸 Pareto 最適ゲーティング" tabindex="0" role="button" aria-label="Focus 3軸 Pareto 最適ゲーティング, 確信度 S_conf × マージン × 自由エネルギー, 3軸 Pareto 最適ゲーティング › ミリ秒確定推論" aria-pressed="false" data-node-kind="backend" data-node-sublabel="確信度 S_conf × マージン × 自由エネルギー" data-node-tag="Pareto 最適" data-node-context="3軸 Pareto 最適ゲーティング › ミリ秒確定推論">
-          <title>3軸 Pareto 最適ゲーティング · 確信度 S_conf × マージン × 自由エネルギー · 3軸 Pareto 最適ゲーティング › ミリ秒確定推論 · Pareto 最適</title>
-          <rect x="487.9" y="480" width="195" height="68" rx="8" class="c-mask"/>
-          <rect x="487.9" y="480" width="195" height="68" rx="8" class="c-backend" data-animate="node" style="--step:3" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="decision" class="semantic-sigil s-backend" transform="translate(493.9 486) scale(0.6875)">
+        <g id="node-cond_eval" data-node-id="cond_eval" data-node-label="条件を先頭から評価" tabindex="0" role="button" aria-label="条件を先頭から評価 にフォーカス、最初の一致へ遷移, DAG: 実行ループ" aria-pressed="false" data-node-kind="security" data-node-sublabel="最初の一致へ遷移" data-node-tag="Branch は推論しない" data-node-context="DAG: 実行ループ">
+          <title>条件を先頭から評価 · 最初の一致へ遷移 · DAG: 実行ループ · Branch は推論しない</title>
+          <rect x="829.6" y="480" width="120" height="68" rx="8" class="c-mask"/>
+          <rect x="829.6" y="480" width="120" height="68" rx="8" class="c-security" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="decision" class="semantic-sigil s-security" transform="translate(835.6 486) scale(0.6875)">
             <path d="M8 2.2 13.8 8 8 13.8 2.2 8Z"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="585.4" y="512.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">3軸 Pareto 最適ゲーティング</text>
-          <text data-detail="context" x="585.4" y="526.7" class="t-muted" font-size="7.6" text-anchor="middle">確信度 S_conf × マージン × 自由エネルギー</text>
-        <text data-detail="fine" x="585.4" y="539.4" class="t-backend" font-size="7" text-anchor="middle">Pareto 最適</text>
+          <text data-node-label="" data-detail-anchor="" x="889.6" y="511.4" class="t-primary" font-size="10.3" font-weight="600" text-anchor="middle">条件を先頭から評価</text>
+          <text data-detail="context" x="889.6" y="526.1" class="t-muted" font-size="8" text-anchor="middle">最初の一致へ遷移</text>
+        <text data-detail="fine" x="889.6" y="538.9" class="t-security" font-size="7" text-anchor="middle">Branch は推論しない</text>
         </g>
 
-        <g id="node-triage" data-node-id="triage" data-node-label="ニュートラル対比 Triage" tabindex="0" role="button" aria-label="Focus ニュートラル対比 Triage, 境界例・競合候補の CoT 構築, System 2: フロンティア LLM › フロンティア LLM 救済推論 (16%) › 結果確定 ＆ 救済委譲" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="境界例・競合候補の CoT 構築" data-node-context="System 2: フロンティア LLM › フロンティア LLM 救済推論 (16%) › 結果確定 ＆ 救済委譲">
-          <title>ニュートラル対比 Triage · 境界例・競合候補の CoT 構築 · System 2: フロンティア LLM › フロンティア LLM 救済推論 (16%) › 結果確定 ＆ 救済委譲</title>
-          <rect x="622.9" y="619" width="165" height="52" rx="8" class="c-mask"/>
-          <rect x="622.9" y="619" width="165" height="52" rx="8" class="c-messagebus" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="active" class="semantic-sigil s-messagebus" transform="translate(628.9 625) scale(0.6875)">
-            <path d="M2 8h3l1.5-3.5L9 12l1.6-4H14"/>
+        <g id="node-escalate" data-node-id="escalate" data-node-label="Escalate ノード" tabindex="0" role="button" aria-label="Escalate ノード にフォーカス、上位 LLM / 人手へ, DAG: 実行ループ" aria-pressed="false" data-node-kind="external" data-node-sublabel="上位 LLM / 人手へ" data-node-tag="status: escalated で返す" data-node-context="DAG: 実行ループ">
+          <title>Escalate ノード · 上位 LLM / 人手へ · DAG: 実行ループ · status: escalated で返す</title>
+          <rect x="1034.8" y="480" width="96" height="68" rx="8" class="c-mask"/>
+          <rect x="1034.8" y="480" width="96" height="68" rx="8" class="c-external" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="stop" class="semantic-sigil s-external" transform="translate(1040.8 486) scale(0.6875)">
+            <circle cx="8" cy="8" r="5.3"/>
+            <rect x="6.1" y="6.1" width="3.8" height="3.8" rx=".5" class="sigil-fill"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="705.4" y="651.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">ニュートラル対比 Triage</text>
-          <text data-detail="context" x="705.4" y="666.1" class="t-muted" font-size="8" text-anchor="middle">境界例・競合候補の CoT 構築</text>
+          <text data-node-label="" data-detail-anchor="" x="1082.8" y="510.7" class="t-primary" font-size="9.7" font-weight="600" text-anchor="middle">Escalate ノード</text>
+          <text data-detail="context" x="1082.8" y="525.3" class="t-muted" font-size="8" text-anchor="middle">上位 LLM / 人手へ</text>
+        <text data-detail="fine" x="1082.8" y="537.1" class="t-external" font-size="6.1" text-anchor="middle">status: escalated で返す</text>
         </g>
 
-        <g id="node-s2_llm" data-node-id="s2_llm" data-node-label="System 2 フロンティア LLM" tabindex="0" role="button" aria-label="Focus System 2 フロンティア LLM, 思考の連鎖 (CoT) による救済推論, System 2: フロンティア LLM › フロンティア LLM 救済推論 (16%) › 結果確定 ＆ 救済委譲" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="思考の連鎖 (CoT) による救済推論" data-node-tag="16.0% エスカレーション" data-node-context="System 2: フロンティア LLM › フロンティア LLM 救済推論 (16%) › 結果確定 ＆ 救済委譲">
-          <title>System 2 フロンティア LLM · 思考の連鎖 (CoT) による救済推論 · System 2: フロンティア LLM › フロンティア LLM 救済推論 (16%) › 結果確定 ＆ 救済委譲 · 16.0% エスカレーション</title>
-          <rect x="863.5" y="611" width="180" height="68" rx="8" class="c-mask"/>
-          <rect x="863.5" y="611" width="180" height="68" rx="8" class="c-cloud" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(869.5 617) scale(0.6875)">
-            <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
+        <g id="node-cancel" data-node-id="cancel" data-node-label="CancellationGuard" tabindex="0" role="button" aria-label="CancellationGuard にフォーカス、timeout で未開始の推論を省略, DAG: 推論の実行と中断" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="timeout で未開始の推論を省略" data-node-context="DAG: 推論の実行と中断">
+          <title>CancellationGuard · timeout で未開始の推論を省略 · DAG: 推論の実行と中断</title>
+          <rect x="413.6" y="614" width="136" height="52" rx="8" class="c-mask"/>
+          <rect x="413.6" y="614" width="136" height="52" rx="8" class="c-messagebus" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-messagebus" transform="translate(419.6 620) scale(0.6875)">
+            <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>
+            <circle cx="5" cy="4.5" r="1" class="sigil-fill"/>
+            <circle cx="10.5" cy="8" r="1" class="sigil-fill"/>
+            <circle cx="7" cy="11.5" r="1" class="sigil-fill"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="953.5" y="643.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">System 2 フロンティア LLM</text>
-          <text data-detail="context" x="953.5" y="658.1" class="t-muted" font-size="8" text-anchor="middle">思考の連鎖 (CoT) による救済推論</text>
-        <text data-detail="fine" x="953.5" y="670.9" class="t-cloud" font-size="7" text-anchor="middle">16.0% エスカレーション</text>
+          <text data-node-label="" data-detail-anchor="" x="488.70000000000005" y="635" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">CancellationGuard</text>
+          <text data-detail="context" x="481.6" y="652" class="t-muted" font-size="7.6" text-anchor="middle">timeout で未開始の推論を省略</text>
+        </g>
+
+        <g id="node-spawn" data-node-id="spawn" data-node-label="spawn_blocking" tabindex="0" role="button" aria-label="spawn_blocking にフォーカス、エンジン内の同期プール, DAG: 推論の実行と中断" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="エンジン内の同期プール" data-node-tag="LowLatencyResourcePool は本番未使用" data-node-context="DAG: 推論の実行と中断">
+          <title>spawn_blocking · エンジン内の同期プール · DAG: 推論の実行と中断 · LowLatencyResourcePool は本番未使用</title>
+          <rect x="602" y="606" width="156" height="68" rx="8" class="c-mask"/>
+          <rect x="602" y="606" width="156" height="68" rx="8" class="c-messagebus" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-messagebus" transform="translate(608 612) scale(0.6875)">
+            <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>
+            <circle cx="5" cy="4.5" r="1" class="sigil-fill"/>
+            <circle cx="10.5" cy="8" r="1" class="sigil-fill"/>
+            <circle cx="7" cy="11.5" r="1" class="sigil-fill"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="680" y="627" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">spawn_blocking</text>
+          <text data-detail="context" x="680" y="644" class="t-muted" font-size="8" text-anchor="middle">エンジン内の同期プール</text>
+        <text data-detail="fine" x="680" y="662" class="t-messagebus" font-size="7" text-anchor="middle">LowLatencyResourcePool は本番未使用</text>
+        </g>
+
+        <g id="node-parallel" data-node-id="parallel" data-node-label="Parallel ノード" tabindex="0" role="button" aria-label="Parallel ノード にフォーカス、最大 16 件 → join_node, DAG: 推論の実行と中断" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="最大 16 件 → join_node" data-node-context="DAG: 推論の実行と中断">
+          <title>Parallel ノード · 最大 16 件 → join_node · DAG: 推論の実行と中断</title>
+          <rect x="833.6" y="614" width="112" height="52" rx="8" class="c-mask"/>
+          <rect x="833.6" y="614" width="112" height="52" rx="8" class="c-messagebus" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="messagebus" class="semantic-sigil s-messagebus" transform="translate(839.6 620) scale(0.6875)">
+            <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>
+            <circle cx="5" cy="4.5" r="1" class="sigil-fill"/>
+            <circle cx="10.5" cy="8" r="1" class="sigil-fill"/>
+            <circle cx="7" cy="11.5" r="1" class="sigil-fill"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="889.6" y="646.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Parallel ノード</text>
+          <text data-detail="context" x="889.6" y="660.9" class="t-muted" font-size="7.8" text-anchor="middle">最大 16 件 → join_node</text>
         </g>
 
         <!-- Edge labels -->
-        <g data-detail="context" data-edge-from="gate_eval" data-edge-to="s1_decision" data-edge-label="高確信・分布内 (84%)" data-edge-key="0" data-edge-id="e_gate_s1">
-          <rect x="652.4" y="324" width="106" height="14" rx="3" class="c-mask"/>
-          <text x="705.4" y="334" class="t-edge-emphasis" font-size="8" text-anchor="middle">高確信・分布内 (84%)</text>
+
+        <g data-detail="context" data-edge-from="cancel" data-edge-to="spawn" data-edge-label="中断" data-edge-key="1" data-edge-id="cancel-spawn">
+          <rect x="560.8" y="620" width="30" height="14" rx="3" class="c-mask"/>
+          <text x="575.8" y="630" class="t-edge-dashed" font-size="8" text-anchor="middle">中断</text>
         </g>
-        <g data-detail="context" data-edge-from="gate_eval" data-edge-to="triage" data-edge-label="低確信・境界例・OOD (16%)" data-edge-key="1" data-edge-id="e_gate_triage">
-          <rect x="580.4" y="680" width="130" height="14" rx="3" class="c-mask"/>
-          <text x="645.4" y="690" class="t-edge-dashed" font-size="8" text-anchor="middle">低確信・境界例・OOD (16%)</text>
+
+        <g data-detail="context" data-edge-from="compile" data-edge-to="inference" data-edge-label="entry_node から" data-edge-key="3" data-edge-id="compile-inference">
+          <rect x="513.8" y="494" width="82" height="14" rx="3" class="c-mask"/>
+          <text x="554.8" y="504" class="t-edge-emphasis" font-size="8" text-anchor="middle">entry_node から</text>
         </g>
-        <g data-detail="context" data-edge-from="guard_proxy" data-edge-to="guard_blocked" data-edge-label="異常検知" data-edge-key="2" data-edge-id="e_guard_block">
-          <rect x="338" y="233" width="48.4" height="14" rx="3" class="c-mask"/>
-          <text x="362.2" y="243" class="t-edge-security" font-size="8" text-anchor="middle">異常検知</text>
+        <g data-detail="context" data-edge-from="cond_eval" data-edge-to="escalate" data-edge-label="confidence &lt; τ" data-edge-key="4" data-edge-id="cond-escalate">
+          <rect x="953.6" y="494" width="77.2" height="14" rx="3" class="c-mask"/>
+          <text x="992.2" y="504" class="t-edge-security" font-size="8" text-anchor="middle">confidence &lt; τ</text>
         </g>
-        <g data-detail="context" data-edge-from="guard_proxy" data-edge-to="sokuto_core" data-edge-label="正常通過 (~0.4ms)" data-edge-key="3" data-edge-id="e_guard_s1">
-          <rect x="272.65" y="367" width="91.6" height="14" rx="3" class="c-mask"/>
-          <text x="318.45" y="377" class="t-edge-emphasis" font-size="8" text-anchor="middle">正常通過 (~0.4ms)</text>
+        <g data-detail="context" data-edge-from="cond_eval" data-edge-to="inference" data-edge-label="次のノードへ" data-edge-key="5" data-edge-id="cond-next">
+          <rect x="751" y="432" width="67.6" height="14" rx="3" class="c-mask"/>
+          <text x="784.8" y="442" class="t-muted" font-size="8" text-anchor="middle">次のノードへ</text>
         </g>
-        <g data-detail="context" data-edge-from="req_state" data-edge-to="guard_proxy" data-edge-label="推論要求" data-edge-key="4" data-edge-id="e_req_guard">
-          <rect x="106.8" y="288" width="48.4" height="14" rx="3" class="c-mask"/>
-          <text x="131" y="298" class="t-muted" font-size="8" text-anchor="middle">推論要求</text>
+        <g data-detail="context" data-edge-from="cond_eval" data-edge-to="parallel" data-edge-label="Parallel へ" data-edge-key="6" data-edge-id="cond-parallel">
+          <rect x="858.2" y="571" width="62.8" height="14" rx="3" class="c-mask"/>
+          <text x="889.6" y="581" class="t-muted" font-size="8" text-anchor="middle">Parallel へ</text>
         </g>
-        <g data-detail="context" data-edge-from="sokuto_core" data-edge-to="gate_eval" data-edge-label="確率幾何指標" data-edge-key="5" data-edge-id="e_s1_gate">
-          <rect x="431.59999999999997" y="457.5" width="67.6" height="14" rx="3" class="c-mask"/>
-          <text x="465.4" y="467.5" class="t-edge-emphasis" font-size="8" text-anchor="middle">確率幾何指標</text>
+
+        <g data-detail="context" data-edge-from="early_exit" data-edge-to="soft_beam" data-edge-label="S ≥ 0.25" data-edge-key="8" data-edge-id="exit-beam">
+          <rect x="553.5999999999999" y="234" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="577.8" y="244" class="t-edge-dashed" font-size="8" text-anchor="middle">S ≥ 0.25</text>
         </g>
-        <g data-detail="context" data-edge-from="s2_llm" data-edge-to="s2_fallback" data-edge-label="救済決定返却" data-edge-key="6" data-edge-id="e_s2_done">
-          <rect x="919.7" y="368.5" width="67.6" height="14" rx="3" class="c-mask"/>
-          <text x="953.5" y="378.5" class="t-muted" font-size="8" text-anchor="middle">救済決定返却</text>
+        <g data-detail="context" data-edge-from="early_exit" data-edge-to="sys2" data-edge-label="S &lt; 0.25" data-edge-key="9" data-edge-id="exit-sys2">
+          <rect x="758" y="276" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="782.2" y="286" class="t-edge-security" font-size="8" text-anchor="middle">S &lt; 0.25</text>
         </g>
-        <g data-detail="context" data-edge-from="triage" data-edge-to="s2_llm" data-edge-label="CoT 自動構築" data-edge-key="7" data-edge-id="e_triage_s2">
-          <rect x="791.9000000000001" y="625" width="67.6" height="14" rx="3" class="c-mask"/>
-          <text x="825.7" y="635" class="t-edge-dashed" font-size="8" text-anchor="middle">CoT 自動構築</text>
+        <g data-detail="context" data-edge-from="fine_combine" data-edge-to="answer_out" data-edge-label="全候補の確率" data-edge-key="10" data-edge-id="fine-answer">
+          <rect x="952.4000000000001" y="152" width="67.6" height="14" rx="3" class="c-mask"/>
+          <text x="986.2" y="162" class="t-edge-dashed" font-size="8" text-anchor="middle">全候補の確率</text>
+        </g>
+
+        <g data-detail="context" data-edge-from="inference" data-edge-to="cond_eval" data-edge-label="回答・確信度" data-edge-key="12" data-edge-id="inference-cond">
+          <rect x="747" y="494" width="67.6" height="14" rx="3" class="c-mask"/>
+          <text x="780.8" y="504" class="t-edge-emphasis" font-size="8" text-anchor="middle">回答・確信度</text>
+        </g>
+        <g data-detail="context" data-edge-from="inference" data-edge-to="spawn" data-edge-label="推論を依頼" data-edge-key="13" data-edge-id="inference-spawn">
+          <rect x="651" y="563" width="58" height="14" rx="3" class="c-mask"/>
+          <text x="680" y="573" class="t-muted" font-size="8" text-anchor="middle">推論を依頼</text>
+        </g>
+        <g data-detail="context" data-edge-from="lexical" data-edge-to="fine_infer" data-edge-label="上位 20 件" data-edge-key="14" data-edge-id="lexical-fine">
+          <rect x="550.8" y="107" width="58" height="14" rx="3" class="c-mask"/>
+          <text x="579.8" y="117" class="t-edge-emphasis" font-size="8" text-anchor="middle">上位 20 件</text>
+        </g>
+
+        <g data-detail="context" data-edge-from="mapping_file" data-edge-to="coarse_pass" data-edge-label="対応表" data-edge-key="16" data-edge-id="mapping-coarse">
+          <rect x="216" y="234" width="38.8" height="14" rx="3" class="c-mask"/>
+          <text x="235.4" y="244" class="t-edge-dashed" font-size="8" text-anchor="middle">対応表</text>
+        </g>
+        <g data-detail="context" data-edge-from="parallel" data-edge-to="spawn" data-edge-label="子を並行推論" data-edge-key="17" data-edge-id="parallel-spawn">
+          <rect x="762" y="620" width="67.6" height="14" rx="3" class="c-mask"/>
+          <text x="795.8" y="630" class="t-muted" font-size="8" text-anchor="middle">子を並行推論</text>
+        </g>
+
+
+        <g data-detail="context" data-edge-from="route_check" data-edge-to="coarse_pass" data-edge-label="対応表あり・K &gt; 16" data-edge-key="20" data-edge-id="route-hier">
+          <rect x="302.6" y="168" width="96.39999999999999" height="14" rx="3" class="c-mask"/>
+          <text x="350.8" y="178" class="t-edge-dashed" font-size="8" text-anchor="middle">対応表あり・K &gt; 16</text>
+        </g>
+        <g data-detail="context" data-edge-from="route_check" data-edge-to="lexical" data-edge-label="K &gt; 30" data-edge-key="21" data-edge-id="route-lexical">
+          <rect x="376.80000000000007" y="107" width="38.8" height="14" rx="3" class="c-mask"/>
+          <text x="396.20000000000005" y="117" class="t-edge-emphasis" font-size="8" text-anchor="middle">K &gt; 30</text>
         </g>
 
         <!-- Legend -->
         <g data-legend="" data-legend-bridge="">
-          <text x="20" y="708" class="t-primary" font-size="12" font-weight="650">Legend</text>
-          <g data-legend-semantic-kind="frontend" data-legend-kind="frontend" data-legend-label="User UI" data-legend-x="20" data-legend-baseline="728" data-legend-width="76">
-            <rect x="20" y="720" width="14" height="9" rx="2" class="c-frontend" stroke-width="1"/>
-            <text x="42" y="728" class="t-muted" font-size="7.5" font-weight="500">User UI</text>
+          <text x="20" y="702" class="t-primary" font-size="12" font-weight="650">凡例</text>
+          <g data-legend-semantic-kind="frontend" data-legend-kind="frontend" data-legend-label="入力・要求" data-legend-x="20" data-legend-baseline="722" data-legend-width="90">
+            <rect x="20" y="714" width="14" height="9" rx="2" class="c-frontend" stroke-width="1"/>
+            <text x="42" y="722" class="t-muted" font-size="7.5" font-weight="500">入力・要求</text>
           </g>
-          <g data-legend-semantic-kind="backend" data-legend-kind="backend" data-legend-label="Agent logic" data-legend-x="103" data-legend-baseline="728" data-legend-width="95">
-            <rect x="103" y="720" width="14" height="9" rx="2" class="c-backend" stroke-width="1"/>
-            <text x="125" y="728" class="t-muted" font-size="7.5" font-weight="500">Agent logic</text>
+          <g data-legend-semantic-kind="backend" data-legend-kind="backend" data-legend-label="Rust の処理" data-legend-x="117" data-legend-baseline="722" data-legend-width="95">
+            <rect x="117" y="714" width="14" height="9" rx="2" class="c-backend" stroke-width="1"/>
+            <text x="139" y="722" class="t-muted" font-size="7.5" font-weight="500">Rust の処理</text>
           </g>
-          <g data-legend-semantic-kind="security" data-legend-kind="security" data-legend-label="Policy" data-legend-x="205" data-legend-baseline="728" data-legend-width="71">
-            <rect x="205" y="720" width="14" height="9" rx="2" class="c-security" stroke-width="1"/>
-            <text x="227" y="728" class="t-muted" font-size="7.5" font-weight="500">Policy</text>
+          <g data-legend-semantic-kind="security" data-legend-kind="security" data-legend-label="閾値・検査" data-legend-x="219" data-legend-baseline="722" data-legend-width="90">
+            <rect x="219" y="714" width="14" height="9" rx="2" class="c-security" stroke-width="1"/>
+            <text x="241" y="722" class="t-muted" font-size="7.5" font-weight="500">閾値・検査</text>
           </g>
-          <g data-legend-semantic-kind="messagebus" data-legend-kind="messagebus" data-legend-label="Tool action" data-legend-x="283" data-legend-baseline="728" data-legend-width="95">
-            <rect x="283" y="720" width="14" height="9" rx="2" class="c-messagebus" stroke-width="1"/>
-            <text x="305" y="728" class="t-muted" font-size="7.5" font-weight="500">Tool action</text>
+          <g data-legend-semantic-kind="messagebus" data-legend-kind="messagebus" data-legend-label="実行・並行・中断" data-legend-x="316" data-legend-baseline="722" data-legend-width="118">
+            <rect x="316" y="714" width="14" height="9" rx="2" class="c-messagebus" stroke-width="1"/>
+            <text x="338" y="722" class="t-muted" font-size="7.5" font-weight="500">実行・並行・中断</text>
           </g>
-          <g data-legend-semantic-kind="cloud" data-legend-kind="cloud" data-legend-label="Cloud service" data-legend-x="385" data-legend-baseline="728" data-legend-width="104">
-            <rect x="385" y="720" width="14" height="9" rx="2" class="c-cloud" stroke-width="1"/>
-            <text x="407" y="728" class="t-muted" font-size="7.5" font-weight="500">Cloud service</text>
+          <g data-legend-semantic-kind="database" data-legend-kind="database" data-legend-label="対応表" data-legend-x="441" data-legend-baseline="722" data-legend-width="71">
+            <rect x="441" y="714" width="14" height="9" rx="2" class="c-database" stroke-width="1"/>
+            <text x="463" y="722" class="t-muted" font-size="7.5" font-weight="500">対応表</text>
           </g>
-          <g data-legend-semantic-kind="external" data-legend-kind="external" data-legend-label="External system" data-legend-x="496" data-legend-baseline="728" data-legend-width="113">
-            <rect x="496" y="720" width="14" height="9" rx="2" class="c-external" stroke-width="1"/>
-            <text x="518" y="728" class="t-muted" font-size="7.5" font-weight="500">External system</text>
+          <g data-legend-semantic-kind="external" data-legend-kind="external" data-legend-label="委譲・終端" data-legend-x="519" data-legend-baseline="722" data-legend-width="90">
+            <rect x="519" y="714" width="14" height="9" rx="2" class="c-external" stroke-width="1"/>
+            <text x="541" y="722" class="t-muted" font-size="7.5" font-weight="500">委譲・終端</text>
           </g>
         </g>
       </svg>
@@ -7571,40 +7759,40 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <div class="diagram-guide-head">
             <span>
               <span class="diagram-guide-eyebrow"
-                >Diagram guide</span
+                >ダイアグラムガイド</span
               >
               <strong class="diagram-guide-title" id="diagram-guide-title"
-                >Explore this system</strong
+                >このシステムを探索</strong
               >
             </span>
             <button
               class="diagram-guide-close"
               id="diagram-guide-close"
               type="button"
-              aria-label="Close diagram guide"
+              aria-label="ダイアグラムガイドを閉じる"
             >
               &#215;
             </button>
           </div>
           <p class="diagram-guide-stats" id="diagram-guide-stats">
-            Inspecting compiled semantics
+            コンパイル済みセマンティクスを検査中
           </p>
           <div
             class="diagram-guide-actions"
             id="diagram-guide-actions"
             role="group"
-            aria-label="Diagram exploration actions"
+            aria-label="ダイアグラム探索アクション"
           >
             <button
               class="diagram-guide-action"
               type="button"
               data-guide-action="find"
-              aria-label="Find any node"
+              aria-label="任意のノードを検索"
             >
               <span class="diagram-guide-index" aria-hidden="true">01</span>
               <span class="diagram-guide-action-copy"
-                ><strong>Find any node</strong
-                ><small>Search labels, responsibilities, kinds, and stable IDs.</small></span
+                ><strong>任意のノードを検索</strong
+                ><small>ラベル、役割、種類、固定IDで検索します。</small></span
               >
               <kbd aria-hidden="true">/</kbd>
             </button>
@@ -7612,12 +7800,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               class="diagram-guide-action"
               type="button"
               data-guide-action="route"
-              aria-label="Trace a directed route"
+              aria-label="有向ルートをトレース"
             >
               <span class="diagram-guide-index" aria-hidden="true">02</span>
               <span class="diagram-guide-action-copy"
-                ><strong>Trace a route</strong
-                ><small>Ask how two semantic nodes connect in authored direction.</small></span
+                ><strong>ルートをトレース</strong
+                ><small>2つのセマンティックノードが編集済みの方向でどう接続されているかを確認します。</small></span
               >
               <kbd aria-hidden="true">R</kbd>
             </button>
@@ -7625,12 +7813,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               class="diagram-guide-action"
               type="button"
               data-guide-action="map"
-              aria-label="See the whole system"
+              aria-label="システム全体を表示"
             >
               <span class="diagram-guide-index" aria-hidden="true">03</span>
               <span class="diagram-guide-action-copy"
-                ><strong>See the whole system</strong
-                ><small>Open Semantic Radar with a live viewport and stable nodes.</small></span
+                ><strong>システム全体を表示</strong
+                ><small>ライブビューポートと固定ノードを持つセマンティックレーダーを開きます。</small></span
               >
               <kbd aria-hidden="true">M</kbd>
             </button>
@@ -7638,12 +7826,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               class="diagram-guide-action"
               type="button"
               data-guide-action="lens"
-              aria-label="Compare semantic kinds"
+              aria-label="セマンティックな種類を比較"
             >
               <span class="diagram-guide-index" aria-hidden="true">04</span>
               <span class="diagram-guide-action-copy"
-                ><strong>Compare semantic kinds</strong
-                ><small>Count roles, reveal their traffic, and compare direct authored links.</small></span
+                ><strong>セマンティックな種類を比較</strong
+                ><small>役割を数え、そのトラフィックを表示し、直接編集されたリンクを比較します。</small></span
               >
               <kbd aria-hidden="true">L</kbd>
             </button>
@@ -7651,27 +7839,27 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               class="diagram-guide-action"
               type="button"
               data-guide-action="present"
-              aria-label="Enter presentation stage"
+              aria-label="プレゼンテーションステージに入る"
             >
               <span class="diagram-guide-index" aria-hidden="true">05</span>
               <span class="diagram-guide-action-copy"
-                ><strong>Enter Presentation Stage</strong
-                ><small>Give the live diagram the viewport without changing export.</small></span
+                ><strong>プレゼンテーションステージに入る</strong
+                ><small>エクスポートを変更せずに、ライブダイアグラムにビューポート全体を割り当てます。</small></span
               >
               <kbd aria-hidden="true">F</kbd>
             </button>
           </div>
           <div
             class="diagram-guide-shortcuts"
-            aria-label="Additional keyboard shortcuts"
+            aria-label="その他のキーボードショートカット"
           >
-            <span><kbd>E</kbd> Export</span
-            ><span><kbd>T</kbd> Theme</span
-            ><span><kbd>S</kbd> Style</span
-            ><span><kbd>0</kbd> Reset</span
-            ><span><kbd>+</kbd> Zoom in</span
-            ><span><kbd>-</kbd> Zoom out</span
-            ><span><kbd>Esc</kbd> Close</span>
+            <span><kbd>E</kbd> エクスポート</span
+            ><span><kbd>T</kbd> テーマ</span
+            ><span><kbd>S</kbd> スタイル</span
+            ><span><kbd>0</kbd> リセット</span
+            ><span><kbd>+</kbd> 拡大</span
+            ><span><kbd>-</kbd> 縮小</span
+            ><span><kbd>Esc</kbd> 閉じる</span>
           </div>
           <p
             class="diagram-guide-feedback"
@@ -7683,7 +7871,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             href="https://github.com/tt-a1i/archify"
             target="_blank"
             rel="noopener noreferrer"
-            ><span>Find Archify useful? A star on GitHub helps</span
+            ><span>Archify が役立ったら GitHub でスターをどうぞ</span
             ><span class="diagram-guide-credit-link"
               ><span class="diagram-guide-star" aria-hidden="true"></span
               >Star
@@ -7700,12 +7888,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           aria-labelledby="node-finder-title"
         >
           <div class="node-finder-head">
-            <strong id="node-finder-title">Find a node</strong>
+            <strong id="node-finder-title">ノードを検索</strong>
             <button
               class="node-finder-close"
               id="node-finder-close"
               type="button"
-              aria-label="Close node finder"
+              aria-label="ノード検索を閉じる"
             >
               &#215;
             </button>
@@ -7718,8 +7906,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               type="search"
               autocomplete="off"
               spellcheck="false"
-              placeholder="Search labels or IDs"
-              aria-label="Search diagram nodes"
+              placeholder="ラベルまたはIDで検索"
+              aria-label="ダイアグラムノードを検索"
               aria-describedby="node-finder-status"
             />
             <kbd aria-hidden="true">/</kbd>
@@ -7728,10 +7916,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             class="node-finder-results"
             id="node-finder-results"
             role="group"
-            aria-label="Diagram nodes"
+            aria-label="ダイアグラムノード"
           ></div>
           <p class="node-finder-empty" id="node-finder-empty" hidden>
-            No matching nodes
+            一致するノードがありません
           </p>
           <p
             class="node-finder-status"
@@ -7752,12 +7940,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               id="btn-focus-move"
               type="button"
               data-focus-drag-handle
-              aria-label="Move semantic passport. Drag, use arrow keys, or press Home to reset."
-              title="Move semantic passport. Drag, use arrow keys, or press Home to reset."
+              aria-label="セマンティックパスポートを移動。ドラッグ、矢印キー、または Home でリセット。"
+              title="セマンティックパスポートを移動。ドラッグ、矢印キー、または Home でリセット。"
             ></button>
             <div class="relationship-lens-copy">
               <span class="relationship-lens-eyebrow"
-                >Semantic passport</span
+                >セマンティックパスポート</span
               >
               <strong
                 class="relationship-lens-title"
@@ -7772,7 +7960,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               <div
                 class="semantic-passport-meta"
                 id="focus-passport-meta"
-                aria-label="Node metadata"
+                aria-label="ノードメタデータ"
               >
                 <span id="focus-kind" data-passport="kind"></span>
                 <span id="focus-context" data-passport="context" hidden></span>
@@ -7784,11 +7972,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 class="semantic-passport-evidence"
                 id="focus-evidence"
                 hidden
-                aria-label="Verified source evidence"
+                aria-label="検証済みソースの根拠"
               >
                 <div class="semantic-passport-evidence-head">
                   <span class="semantic-passport-evidence-status"
-                    >Verified source</span
+                    >検証済みソース</span
                   >
                   <a
                     class="semantic-passport-repository"
@@ -7810,29 +7998,29 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               ></span>
               <div class="semantic-passport-reach" id="focus-reach" hidden>
                 <span class="semantic-passport-reach-label"
-                  >Authored reach</span
+                  >編集済みの到達範囲</span
                 >
                 <div
                   class="semantic-passport-reach-actions"
                   role="group"
-                  aria-label="Trace authored reachability"
+                  aria-label="編集済みの到達可能性をトレース"
                 >
                   <button
                     id="btn-reach-upstream"
                     type="button"
-                    aria-label="Trace upstream authored reachability"
+                    aria-label="アップストリームの編集済み到達可能性をトレース"
                     aria-pressed="false"
                   >
-                    <span>Upstream</span
+                    <span>アップストリーム</span
                     ><strong id="focus-reach-upstream-count">0</strong>
                   </button>
                   <button
                     id="btn-reach-downstream"
                     type="button"
-                    aria-label="Trace downstream authored reachability"
+                    aria-label="ダウンストリームの編集済み到達可能性をトレース"
                     aria-pressed="false"
                   >
-                    <span>Downstream</span
+                    <span>ダウンストリーム</span
                     ><strong id="focus-reach-downstream-count">0</strong>
                   </button>
                 </div>
@@ -7848,33 +8036,33 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               <button
                 id="btn-focus-clear"
                 type="button"
-                aria-label="Close semantic passport"
-                title="Close"
+                aria-label="セマンティックパスポートを閉じる"
+                title="閉じる"
               >
                 &#215;
               </button>
               <button
                 id="btn-focus-copy"
                 type="button"
-                aria-label="Copy link to focused node"
+                aria-label="フォーカス中のノードへのリンクをコピー"
               >
-                Copy link
+                リンクをコピー
               </button>
               <button
                 id="btn-focus-relations"
                 type="button"
-                aria-label="Show connected relationships"
+                aria-label="関連する関係を表示"
                 aria-expanded="false"
                 aria-controls="relationship-lens-list"
               >
-                Relations
+                関係
               </button>
             </div>
           </div>
           <div
             class="relationship-lens-list"
             id="relationship-lens-list"
-            aria-label="Connected relationships"
+            aria-label="関連する関係"
           ></div>
         </div>
         <div
@@ -7888,10 +8076,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <div class="route-probe-head">
             <span class="route-probe-copy">
               <span class="route-probe-eyebrow"
-                >Path</span
+                >ルートプローブ</span
               >
               <strong class="route-probe-title" id="route-probe-title"
-                >Click where the path starts</strong
+                >開始ノードを選択</strong
               >
             </span>
             <span class="route-probe-actions">
@@ -7899,36 +8087,36 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 class="route-probe-find"
                 id="route-probe-find"
                 type="button"
-                aria-label="Find a route start"
+                aria-label="ルートの開始点を検索"
                 data-node-finder-trigger
               >
-                Find start
+                開始点を検索
               </button>
               <button
                 class="route-probe-copy-link"
                 id="route-probe-copy"
                 type="button"
-                aria-label="Copy link to traced route"
+                aria-label="トレース済みルートへのリンクをコピー"
                 hidden
               >
-                Copy link
+                リンクをコピー
               </button>
               <button
                 id="route-probe-clear"
                 type="button"
-                aria-label="Clear route probe"
+                aria-label="ルートプローブをクリア"
               >
-                Clear
+                クリア
               </button>
             </span>
           </div>
           <div
             class="route-probe-path"
             id="route-probe-path"
-            aria-label="Path"
+            aria-label="トレース済みルート"
           >
             <span class="route-probe-placeholder"
-              >Click two nodes on the diagram</span
+              >ダイアグラム上で2つのセマンティックノードを選択してください</span
             >
           </div>
           <div
@@ -7936,14 +8124,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             id="route-journey-controls"
             hidden
             role="group"
-            aria-label="Route journey controls"
+            aria-label="ルートジャーニーのコントロール"
             data-playing="false"
           >
             <button
               id="route-journey-prev"
               type="button"
-              aria-label="Previous route position"
-              title="Previous route position"
+              aria-label="前のルート位置"
+              title="前のルート位置"
             >
               &#8592;
             </button>
@@ -7951,22 +8139,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               class="route-journey-play"
               id="route-journey-play"
               type="button"
-              aria-label="Play route journey"
+              aria-label="ルートジャーニーを再生"
               aria-pressed="false"
-              title="Play route journey"
+              title="ルートジャーニーを再生"
             >
               <span id="route-journey-play-icon" aria-hidden="true"
                 >&#9654;</span
               >
               <span id="route-journey-play-label"
-                >Journey</span
+                >ジャーニー</span
               >
             </button>
             <button
               id="route-journey-next"
               type="button"
-              aria-label="Next route position"
-              title="Next route position"
+              aria-label="次のルート位置"
+              title="次のルート位置"
             >
               &#8594;
             </button>
@@ -7974,17 +8162,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
               class="route-journey-overview"
               id="route-journey-overview"
               type="button"
-              aria-label="Show complete route overview"
-              title="Show complete route overview"
+              aria-label="ルート全体の概要を表示"
+              title="ルート全体の概要を表示"
             >
-              Overview
+              概要
             </button>
           </div>
           <small
             class="route-probe-status"
             id="route-probe-status"
             aria-live="polite"
-            >Click a start, then an end. Paths follow the arrows.</small
+            >起点を選択してから終点を選択してください。方向が重要です。</small
           >
         </div>
         <div
@@ -7998,52 +8186,52 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <div class="semantic-lens-head">
             <span>
               <span class="semantic-lens-eyebrow"
-                >Semantic lens</span
+                >セマンティックレンズ</span
               >
               <strong class="semantic-lens-title" id="semantic-lens-title"
-                >Compare system roles</strong
+                >システムの役割を比較</strong
               >
             </span>
             <button
               class="semantic-lens-close"
               id="semantic-lens-close"
               type="button"
-              aria-label="Close semantic lens"
+              aria-label="セマンティックレンズを閉じる"
             >
               &#215;
             </button>
           </div>
           <p class="semantic-lens-instruction">
-            Choose up to two semantic kinds. One reveals its real traffic; two compare only direct authored relationships.
+            セマンティックな種類を最大2つ選択してください。1つ選ぶと実際のトラフィックが表示され、2つ選ぶと直接の編集済み関係のみを比較します。
           </p>
           <div
             class="semantic-lens-kinds"
             id="semantic-lens-kinds"
             role="group"
-            aria-label="Semantic kinds"
+            aria-label="セマンティックな種類"
           ></div>
           <p
             class="semantic-lens-status"
             id="semantic-lens-status"
             aria-live="polite"
           >
-            Choose a kind to inspect its nodes and touching relationships.
+            種類を選択すると、そのノードと接する関係を検査できます。
           </p>
           <div class="semantic-lens-actions">
             <button
               id="semantic-lens-copy"
               type="button"
-              aria-label="Copy link to semantic lens"
+              aria-label="セマンティックレンズへのリンクをコピー"
               hidden
             >
-              Copy link
+              リンクをコピー
             </button>
             <button
               id="semantic-lens-clear"
               type="button"
-              aria-label="Clear semantic lens"
+              aria-label="セマンティックレンズをクリア"
             >
-              Clear
+              クリア
             </button>
           </div>
         </div>
@@ -8058,25 +8246,25 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <span class="overview-map-live" aria-hidden="true"></span>
             <span class="overview-map-copy">
               <strong id="overview-map-title"
-                >Semantic radar</strong
+                >セマンティックレーダー</strong
               >
               <small id="overview-map-status" aria-live="polite"
-                >Building overview</small
+                >概要を構築中</small
               >
             </span>
             <button
               class="overview-map-expand"
               id="overview-map-expand"
               type="button"
-              aria-label="Open full semantic radar"
+              aria-label="完全なセマンティックレーダーを開く"
             >
-              Open radar
+              レーダーを開く
             </button>
             <button
               class="overview-map-close"
               id="overview-map-close"
               type="button"
-              aria-label="Close semantic radar"
+              aria-label="セマンティックレーダーを閉じる"
             >
               &#215;
             </button>
@@ -8086,11 +8274,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             id="overview-map-surface"
             tabindex="0"
             role="group"
-            aria-label="Diagram overview. Click a node to focus it, or use arrow keys to pan."
+            aria-label="ダイアグラムの概要です。ノードをクリックしてフォーカスするか、矢印キーでパンできます。"
           ></div>
           <div class="overview-map-hint" aria-hidden="true">
-            <span>Click node</span
-            ><span>Drag to pan</span>
+            <span>ノードをクリック</span
+            ><span>ドラッグしてパン</span>
           </div>
         </div>
         <p
@@ -8100,7 +8288,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           aria-live="polite"
           hidden
         >
-          Semantic radar needs more MAP space.
+          セマンティックレーダーにはさらにMAPスペースが必要です。
         </p>
         <button
           class="rail-reveal no-print"
@@ -8111,53 +8299,53 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           aria-expanded="false"
         >
           <span class="rail-reveal-icon" aria-hidden="true"></span
-          ><span>Notes &amp; index</span>
+          ><span>注釈と索引</span>
         </button>
         <div
           class="diagram-nav no-print"
           role="toolbar"
-          aria-label="Diagram view controls"
+          aria-label="ダイアグラム表示コントロール"
         >
           <button
             id="btn-route-probe"
             type="button"
-            aria-label="Trace a directed route"
+            aria-label="有向ルートをトレース"
             aria-pressed="false"
             aria-controls="route-probe"
-            title="Trace route (R)"
+            title="ルートをトレース (R)"
           >
-            ROUTE
+            パス
           </button>
           <button
             id="btn-overview-map"
             type="button"
-            aria-label="Open semantic radar"
+            aria-label="セマンティックレーダーを開く"
             aria-expanded="false"
             aria-controls="overview-map"
-            title="Semantic radar (M)"
+            title="セマンティックレーダー (M)"
           >
-            MAP
+            マップ
           </button>
           <button
             id="btn-semantic-lens"
             type="button"
-            aria-label="Open semantic lens"
+            aria-label="セマンティックレンズを開く"
             aria-haspopup="dialog"
             aria-expanded="false"
             aria-pressed="false"
             aria-controls="semantic-lens"
-            title="Semantic lens (L)"
+            title="セマンティックレンズ (L)"
           >
-            LENS
+            レンズ
           </button>
           <button
             id="btn-node-finder"
             type="button"
-            aria-label="Find a node"
+            aria-label="ノードを検索"
             aria-haspopup="dialog"
             aria-expanded="false"
             aria-controls="node-finder"
-            title="Find a node (/)"
+            title="ノードを検索 (/)"
             data-node-finder-trigger
           >
             <span class="diagram-nav-icon find" aria-hidden="true"></span>
@@ -8165,37 +8353,37 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <button
             id="btn-diagram-guide"
             type="button"
-            aria-label="Open diagram guide"
+            aria-label="ダイアグラムガイドを開く"
             aria-haspopup="dialog"
             aria-expanded="false"
             aria-controls="diagram-guide"
-            title="Diagram guide (?)"
+            title="ダイアグラムガイド (?)"
           >
             <span class="diagram-nav-icon guide" aria-hidden="true"></span>
           </button>
           <button
             data-view="out"
             type="button"
-            aria-label="Zoom out"
-            title="Zoom out (-)"
+            aria-label="縮小"
+            title="縮小 (-)"
           >
             <span class="diagram-nav-icon minus" aria-hidden="true"></span>
           </button>
           <button
             data-view="reset"
             type="button"
-            aria-label="Reset diagram view"
-            title="Reset view (0)"
+            aria-label="ダイアグラム表示をリセット"
+            title="表示をリセット (0)"
           >
             <span class="diagram-nav-detail" data-view-detail hidden
-              >READ</span
+              >閲覧</span
             ><span class="diagram-nav-percent" data-view-percent>100%</span>
           </button>
           <button
             data-view="in"
             type="button"
-            aria-label="Zoom in"
-            title="Zoom in (+)"
+            aria-label="拡大"
+            title="拡大 (+)"
           >
             <span class="diagram-nav-icon plus" aria-hidden="true"></span>
           </button>
@@ -8206,15 +8394,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <div
           class="rail-controls no-print"
           role="toolbar"
-          aria-label="Side panel"
+          aria-label="サイドパネル"
         >
           <button
             class="rail-control"
             id="rail-placement"
             type="button"
             hidden
-            aria-label="Move panel below the diagram"
-            title="Move panel below the diagram"
+            aria-label="パネルを図の下に移動"
+            title="パネルを図の下に移動"
             data-placement="right"
           >
             <span class="rail-control-icon placement" aria-hidden="true"></span>
@@ -8226,15 +8414,74 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             hidden
             aria-controls="reader-rail"
             aria-expanded="true"
-            aria-label="Collapse side panel"
-            title="Collapse side panel"
+            aria-label="サイドパネルを閉じる"
+            title="サイドパネルを閉じる"
           >
             <span class="rail-control-icon collapse" aria-hidden="true"></span>
           </button>
         </div>
         <!-- Info Cards -->
     <div class="cards">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot cyan"></div>
+          <h3>配布モデルで動く範囲</h3>
+        </div>
+        <ul>
+          <li>自動で発動するのは coarse.rs (K &gt; 30) だけ。語彙スコアで上位 M=20 件に絞り、none や該当なしなどの受け皿候補は点数によらず残す。配布モデルの単一モデル構成の経路で働き、分離モデル (State キャッシュ) の経路では使わない。</li>
+          <li>hierarchical/ は hierarchical_mapping.json を読み込めたときだけ動く。対象は全候補キーが対応表にあり K &gt; 16 (auto_hierarchical 有効時は K &gt; 8) の Choice。配布モデルには対応表が無く、auto_hierarchical を指定しても挙動は変わらない。</li>
+          <li>配布モデルでの階層ルーティングの品質ゲートは基準未達のため #[ignore] にしてある。</li>
+        </ul>
+      </div>
 
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot violet"></div>
+          <h3>階層ルーターの既定値</h3>
+        </div>
+        <ul>
+          <li>Early-Exit: S_coarse = P(C1)·(1 − H) &lt; 0.25 で第 2 パスを省略 (H は大分類の正規化エントロピー)。</li>
+          <li>Soft-Beam: M_coarse = P(C1) − P(C2) &lt; 0.35 で Top-2 クラスタを合流。</li>
+          <li>第 2 パスの温度に T_fine = 1 + γ·H (γ = 0.5) を掛け、S(F) = P(C)^α · P(F|C) (α = 0.85) を正規化して全候補の確率にする。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot emerald"></div>
+          <h3>実測 (docs/benchmarks)</h3>
+        </div>
+        <ul>
+          <li>coarse.rs の遅延 p50: Tier 1 39.18 ms / Tier 2 78.86 ms。77 候補 (定型の説明文)、上位 16 件に絞る設定、反復 20 回、Apple Silicon の Mac、HTTP を含まない。精度は未計測 (latency-throughput.md 第 5 節)。</li>
+          <li>Banking77-ja (Tier 2、説明文あり、サーバー経由) の正解率: K=30 で 40.8%、上位 20 件への絞り込みを含む K=32 で 42.7% (accuracy-calibration.md 2.1)。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot rose"></div>
+          <h3>DAG 実行器の安全機構</h3>
+        </div>
+        <ul>
+          <li>max_dag_nodes (既定 256) で、compile_dag の n² のメモリ確保とノード数に比例する再帰の深さを、静的検証より前に抑える。Parallel の子は最大 16 件。</li>
+          <li>timeout_ms は既定 100 ms (サーバー側の上限 5,000 ms)、ステップ数の上限は 50。timeout で CancellationGuard が drop され、未開始の推論を省略する。</li>
+          <li>推論はエンジン内の同期セッションプールで行う。LowLatencyResourcePool は実装とテストにあるだけで、本番の経路では使っていない。</li>
+          <li>DAG の Inference ノードは 1 問ずつ推論し (predict_single_question)、粗密探索の経路は通らない。</li>
+          <li>反事実 DAG の品質ゲート (一致率 98% 以上、平均 40 ms 以下) は配布モデルで未達のため #[ignore] にしてある。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot slate"></div>
+          <h3>出典 (sokuto 48da480)</h3>
+        </div>
+        <ul>
+          <li>crates/sokuto-runtime/src/engine/coarse.rs、hierarchical/router.rs、hierarchical/calibration.rs</li>
+          <li>crates/sokuto-server/src/service/inference.rs (経路の判定)、guardrails/limits.rs</li>
+          <li>crates/sokuto-runtime/src/dag/validator.rs、executor.rs、pool.rs</li>
+        </ul>
+      </div>
     </div>
         <nav
           class="node-outline no-print"
@@ -8244,7 +8491,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         >
           <div class="node-outline-head">
             <strong id="node-outline-title"
-              >Node index</strong
+              >ノード索引</strong
             >
             <span class="node-outline-count" id="node-outline-count"></span>
           </div>
