@@ -16,7 +16,7 @@ const QUICK_CHIPS: QuickChip[] = [
   { label: 'history', command: 'history' },
   { label: 'skills', command: 'skills' },
   { label: 'neofetch', command: 'neofetch' },
-  { label: 'sokuto', command: 'sokuto --bench' },
+  { label: 'sokuto', command: 'sokuto benchmark' },
   { label: 'fv', command: 'fv' },
   { label: 'clear', command: 'clear' },
 ];

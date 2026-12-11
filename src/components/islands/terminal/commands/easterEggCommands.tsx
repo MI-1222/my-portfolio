@@ -102,31 +102,31 @@ export const easterEggCommands: CommandDefinition[] = [
   },
   {
     name: 'sokuto',
-    summary: '推論ベンチマークのシミュレート',
+    summary: '推論ベンチマークの記録の再現',
     description:
-      'sokuto 非自己回帰型判断推論エンジンのベンチマークをシミュレートする。',
-    usage: 'sokuto [--bench]',
-    subCommands: ['--bench'],
-    handler: async (args: string[], context: CommandContext) => {
+      'sokuto のベンチマークの記録 (2026-12-04、Apple M4 Pro の CPU) を再現する。ブラウザでは推論しない。',
+    usage: 'sokuto [benchmark | --bench]',
+    subCommands: ['benchmark', '--bench'],
+    handler: async (_args: string[], context: CommandContext) => {
       context.setBusy(true);
       try {
         context.addLine({
           type: 'system',
-          text: '[SIMULATION REPLAY] Initializing sokuto benchmark trace (Apple Silicon physical run)...',
+          text: '[SIMULATION REPLAY] Replaying a recorded sokuto benchmark (2026-12-04, Apple M4 Pro CPU). No inference runs in this browser.',
         });
 
         await context.wait(200);
 
         context.addLine({
           type: 'output',
-          text: '[1/3] Loading non-autoregressive decision model weights... OK (42.8 MB)',
+          text: '$ sokuto benchmark --scenario all --iterations 500',
         });
 
         await context.wait(250);
 
         context.addLine({
           type: 'output',
-          text: '[2/3] Warming up KV-cache free parallel token evaluator... OK',
+          text: '[1/3] INT8 ONNX models: Tier 1 (130M) 278.4 MiB | Tier 2 (310M) 537.5 MiB (file size, not resident memory)',
         });
 
         await context.wait(300);
@@ -136,35 +136,65 @@ export const easterEggCommands: CommandDefinition[] = [
           node: (
             <div class="my-1 space-y-1 rounded border border-border-subtle bg-surface/70 p-2 font-mono text-xs">
               <div class="font-bold text-accent-cyan">
-                [3/3] Inference Benchmark Results:
+                [2/3] E2E latency p50 (median of 5 runs, 500 iterations each, 8
+                threads):
               </div>
-              <div class="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
-                <div>
-                  <span class="block text-[10px] text-text-muted">
-                    Deterministic Latency (p50)
-                  </span>
-                  <span class="font-bold text-accent-green">12.61 ms</span>
-                </div>
-                <div>
-                  <span class="block text-[10px] text-text-muted">
-                    Expected Calibration Error (ECE)
-                  </span>
-                  <span class="font-bold text-accent-cyan">2.08 %</span>
-                </div>
-                <div>
-                  <span class="block text-[10px] text-text-muted">
-                    Throughput
-                  </span>
-                  <span class="font-bold text-text-primary">79.3 req/s</span>
-                </div>
-                <div>
-                  <span class="block text-[10px] text-text-muted">Safety</span>
-                  <span class="font-bold text-accent-coral">Rust 2024</span>
-                </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left whitespace-nowrap">
+                  <thead class="text-[10px] text-text-muted">
+                    <tr>
+                      <th class="pr-3 font-normal">Primitive</th>
+                      <th class="pr-3 font-normal">Tier 1 (130M-INT8)</th>
+                      <th class="font-normal">Tier 2 (310M-INT8)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="pr-3">Choice (K=3)</td>
+                      <td class="pr-3 text-accent-green">
+                        12.88 ms (77.6 dec/s)
+                      </td>
+                      <td class="text-accent-green">23.47 ms (42.6 dec/s)</td>
+                    </tr>
+                    <tr>
+                      <td class="pr-3">Noul</td>
+                      <td class="pr-3 text-accent-green">
+                        12.16 ms (82.2 dec/s)
+                      </td>
+                      <td class="text-accent-green">22.31 ms (44.8 dec/s)</td>
+                    </tr>
+                    <tr>
+                      <td class="pr-3">Score (K=5)</td>
+                      <td class="pr-3 text-accent-green">
+                        17.73 ms (56.4 dec/s)
+                      </td>
+                      <td class="text-accent-green">33.69 ms (29.7 dec/s)</td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
-              <div class="pt-1 text-[11px] text-text-secondary">
-                STATUS: Non-autoregressive classification converged in single
-                forward pass.
+            </div>
+          ),
+        });
+
+        await context.wait(250);
+
+        context.addLine({
+          type: 'output',
+          node: (
+            <div class="my-1 space-y-0.5 border-l-2 border-accent-coral bg-accent-coral/5 px-2 py-1 font-mono text-xs">
+              <div class="font-bold text-accent-coral">[3/3] Known limits:</div>
+              <div class="text-text-secondary">
+                - Banking77-ja Choice (K=8, 770 questions): accuracy 58.3% /
+                85.7%, Adaptive ECE 27.2% / 32.1% (calibration is not
+                sufficient)
+              </div>
+              <div class="text-text-secondary">
+                - Noul does not read the direction of a question reliably. Use a
+                2-option Choice for yes/no decisions.
+              </div>
+              <div class="text-text-secondary">
+                - Latency on Linux and x86_64 is not measured.
               </div>
             </div>
           ),
