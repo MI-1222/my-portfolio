@@ -1,11 +1,19 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { FileSnapshot } from './fileAttacks';
+import { shouldReloadForIsolation } from './isolationReload';
+import {
+  OperationGate,
+  canDiscardVault,
+  canOverwriteStored,
+  type StoredAccessState,
+} from './operationGate';
 import {
   INITIAL_LIFECYCLE,
   transitionLifecycle,
   type LifecycleEvent,
   type LifecycleSnapshot,
 } from './sessionLifecycle';
+import { describeAutoLock, lockByUser } from './sessionLock';
 import {
   openAndUnlock,
   type UnlockMethod,
@@ -17,7 +25,6 @@ import {
   type EntryFields,
   type EntrySummary,
   type LoadedVault,
-  type LockReason,
   type VaultSession,
 } from './vaultSdk';
 
@@ -110,16 +117,6 @@ export interface VaultPlayground {
   discardVault(): void;
 }
 
-/** `crossOriginIsolated` が偽のときに、再読み込みを 1 回だけ試したことを残す `sessionStorage` のキー。 */
-const RELOAD_FLAG_KEY = 'vault-playground-isolation-reload';
-
-/** 自動施錠の理由ごとの表示。 */
-const AUTO_LOCK_MESSAGES: Record<LockReason, string> = {
-  expired: '無操作の期限か再認証の連続失敗により、自動で施錠。',
-  hidden: 'タブが隠れたため、自動で施錠。',
-  pagehide: 'ページを離れたため、自動で施錠。',
-};
-
 const decoder = new TextDecoder();
 
 /** 秘密でない要約を、画面に出す形にする。 */
@@ -139,25 +136,14 @@ function toEntryView(summary: EntrySummary): EntryView {
 
 /**
  * ページが COOP / COEP と Wasm 用の CSP を伴って読み込まれていない場合に、再読み込みを 1 回だけ試す。
- *
- * クライアントルーターによるページ遷移では、遷移先の応答のヘッダーが適用されない。
- * 境界をまたぐ遷移は `Layout.astro` が通常の読み込みに切り替えるため、ここは切り替えが効かなかった場合の備えである。
- * その状態では `vault.wasm` をコンパイルできないため、ヘッダー付きで読み込み直す。
- * ヘッダーを付けない開発サーバーでの無限の再読み込みを避けるため、試行は 1 回に限る。
+ * 判定は {@link shouldReloadForIsolation} が行う。
  *
  * @returns 再読み込みを始めた場合は `true`。
  */
 function reloadWithIsolationHeaders(): boolean {
-  try {
-    if (window.crossOriginIsolated) {
-      sessionStorage.removeItem(RELOAD_FLAG_KEY);
-      return false;
-    }
-    if (sessionStorage.getItem(RELOAD_FLAG_KEY) !== null) {
-      return false;
-    }
-    sessionStorage.setItem(RELOAD_FLAG_KEY, '1');
-  } catch {
+  if (
+    !shouldReloadForIsolation(window.crossOriginIsolated, () => sessionStorage)
+  ) {
     return false;
   }
   window.location.reload();
@@ -194,9 +180,16 @@ export function useVaultPlayground(): VaultPlayground {
   const sessionRef = useRef<VaultSession | undefined>(undefined);
   const storedRef = useRef<Uint8Array | undefined>(undefined);
   const dirtyRef = useRef(false);
-  const busyRef = useRef(false);
+  const [gate] = useState(() => new OperationGate());
   const aliveRef = useRef(true);
   const confirmRecoveryRef = useRef<(() => void) | undefined>(undefined);
+
+  /** 保管先を外から変える操作の可否の判定に使う、今の状態。 */
+  const storedAccess = (): StoredAccessState => ({
+    hasStored: storedRef.current !== undefined,
+    hasSession: sessionRef.current !== undefined,
+    busy: gate.busy,
+  });
 
   /** 保管しているファイルを差し替える。 */
   const replaceStored = (vault: Uint8Array | undefined): void => {
@@ -261,32 +254,25 @@ export function useVaultPlayground(): VaultPlayground {
    * @param onSkipped 別の操作の実行中で、`operation` を実行しなかったときに呼ぶ。渡した秘密の消去に使う。
    * @returns 操作が成功した場合は `true`。失敗した場合と、実行しなかった場合は `false`。
    */
-  const run = async (
+  const run = (
     operation: () => Promise<OperationStatus | undefined>,
     onSkipped?: () => void,
-  ): Promise<boolean> => {
-    if (busyRef.current) {
-      onSkipped?.();
-      return false;
-    }
-    busyRef.current = true;
-    setBusy(true);
-    try {
-      const result = await operation();
-      if (result && aliveRef.current) {
-        setStatus(result);
-      }
-      return true;
-    } catch (error) {
-      reportFailure(error);
-      return false;
-    } finally {
-      busyRef.current = false;
-      if (aliveRef.current) {
-        setBusy(false);
-      }
-    }
-  };
+  ): Promise<boolean> =>
+    gate.run(operation, {
+      onStart: () => setBusy(true),
+      onSucceeded: (result) => {
+        if (result && aliveRef.current) {
+          setStatus(result);
+        }
+      },
+      onFailed: reportFailure,
+      onSettled: () => {
+        if (aliveRef.current) {
+          setBusy(false);
+        }
+      },
+      onSkipped,
+    });
 
   useEffect(() => {
     aliveRef.current = true;
@@ -401,12 +387,7 @@ export function useVaultPlayground(): VaultPlayground {
               const lost = dirtyRef.current;
               if (aliveRef.current) {
                 showLocked();
-                report(
-                  'info',
-                  lost
-                    ? `${AUTO_LOCK_MESSAGES[reason]}保存していない変更は失われました。`
-                    : AUTO_LOCK_MESSAGES[reason],
-                );
+                report('info', describeAutoLock(reason, lost));
               }
             },
             recordOutcome: recordUnlock,
@@ -482,27 +463,21 @@ export function useVaultPlayground(): VaultPlayground {
     if (!session) {
       return;
     }
-    await run(async () => {
-      const lost = dirtyRef.current;
-      try {
-        await session.lock();
-      } finally {
-        // 施錠の確認に失敗しても、Worker は停止しているため、解錠中の画面は残さない。
-        showLocked();
-        advanceLifecycle('locked');
-      }
-      return {
-        message: lost
-          ? '施錠に成功。保存していない変更は破棄しました。'
-          : '施錠に成功。',
-        code: undefined,
-        tone: 'success',
-      };
-    });
+    await run(async () => ({
+      message: await lockByUser(session, {
+        hasUnsavedChanges: () => dirtyRef.current,
+        showLocked: () => {
+          showLocked();
+          advanceLifecycle('locked');
+        },
+      }),
+      code: undefined,
+      tone: 'success',
+    }));
   };
 
   const discardVault = (): void => {
-    if (sessionRef.current || busyRef.current) {
+    if (!canDiscardVault(storedAccess())) {
       return;
     }
     replaceStored(undefined);
@@ -521,7 +496,7 @@ export function useVaultPlayground(): VaultPlayground {
   const getLoaded = (): LoadedVault | undefined => loadedRef.current;
 
   const overwriteStored = (vault: Uint8Array): boolean => {
-    if (!storedRef.current || sessionRef.current || busyRef.current) {
+    if (!canOverwriteStored(storedAccess())) {
       return false;
     }
     replaceStored(vault);
