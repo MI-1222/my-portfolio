@@ -209,7 +209,13 @@ export default function AssuranceMatrixTable({
       <p class="text-xs text-text-secondary">{MATRIX_LEGEND}</p>
 
       {/* relative は、sr-only の絶対配置の要素を枠の中に収めるために必要である。無いと、枠の外へ漏れてページが横に伸びる。 */}
-      <div class="relative overflow-x-auto rounded-md border border-border-subtle">
+      {/* 狭い幅では横にあふれてスクロールする。キーボードでも届くよう、フォーカスを受け取る領域にする。 */}
+      <div
+        class="relative overflow-x-auto rounded-md border border-border-subtle"
+        role="region"
+        tabIndex={0}
+        aria-label="保証のマトリクス (横にスクロールできる)"
+      >
         <table class="w-full min-w-136 text-left font-mono text-[11px] sm:text-xs xl:min-w-0">
           <caption class="sr-only">
             性質ごとの、確かめる層の対応。直近に実行した攻撃に対応するセルを強調する。
