@@ -176,3 +176,29 @@ export async function hasDocumentMark(page: Page): Promise<boolean> {
     DOCUMENT_MARK,
   );
 }
+
+/**
+ * ページを開き、すべての Island (Preact の部品) の hydration と、その購読の登録が終わるまで待つ。
+ *
+ * Astro は、描画を終えた `astro-island` 要素から `ssr` 属性を外す。
+ * ターミナルやコマンドパレットのキーとイベントの購読は `useEffect` で登録され、
+ * Preact は `useEffect` を描画の後の `requestAnimationFrame` に続く `setTimeout` で実行する。
+ * そのため、属性が外れた後に、同じ順でフレームとタスクを 1 つずつ待つ。
+ *
+ * @param page 開くページ。
+ * @param path 開くパス。
+ */
+export async function gotoHydrated(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await page.waitForFunction(
+    () => document.querySelector('astro-island[ssr]') === null,
+  );
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          setTimeout(resolve, 0);
+        });
+      }),
+  );
+}

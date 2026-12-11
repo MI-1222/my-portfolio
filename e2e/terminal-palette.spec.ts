@@ -1,0 +1,341 @@
+/**
+ * ターミナルとコマンドパレット (⌘K) の操作の E2E テスト。
+ *
+ * キーの判定とコマンドの出力は `node:test` の単体テストが検査する。
+ * ここでは、部品の配線 (開閉、フォーカスの移動と復帰、IME の変換中の Enter、処理の後のフォーカスの復帰、
+ * 記事のボタンからの実行、パレットの検索と遷移、2 つのオーバーレイの排他) を実ブラウザで検査する。
+ */
+import type { Locator, Page } from '@playwright/test';
+import { playgroundPath } from '../src/data/playgrounds';
+import { TERMINAL_INPUT_ID } from '../src/components/islands/terminal/terminalKeys';
+import {
+  expect,
+  gotoHydrated,
+  hasDocumentMark,
+  markDocument,
+  test,
+} from './fixtures';
+
+/** ターミナルのダイアログ。 */
+function terminal(page: Page): Locator {
+  return page.getByRole('dialog', { name: 'Interactive Terminal' });
+}
+
+/** ターミナルの入力欄。 */
+function terminalInput(page: Page): Locator {
+  return page.locator(`#${TERMINAL_INPUT_ID}`);
+}
+
+/** ターミナルの出力の領域。 */
+function terminalLog(page: Page): Locator {
+  return terminal(page).getByRole('log');
+}
+
+/** コマンドパレットのダイアログ。 */
+function palette(page: Page): Locator {
+  return page.getByRole('dialog', { name: 'コマンドパレット' });
+}
+
+/** コマンドパレットの検索欄。 */
+function paletteInput(page: Page): Locator {
+  return palette(page).getByRole('combobox');
+}
+
+/** ヘッダーのターミナルを開くボタン。 */
+function terminalTrigger(page: Page): Locator {
+  return page.getByRole('banner').getByRole('button', {
+    name: 'ターミナルを開く',
+  });
+}
+
+/**
+ * ターミナルの出力の領域に、文と完全に一致する出力の行があることを確かめる。
+ * 入力の行 (プロンプトと打ったコマンド) は文全体が一致しないため、出力だけに一致する。
+ */
+async function expectOutputLine(page: Page, text: string): Promise<void> {
+  await expect(
+    terminalLog(page).getByText(text, { exact: true }),
+  ).toBeVisible();
+}
+
+/**
+ * 最後の入力の行 (読み上げから外した、プロンプトと打ったコマンドの行) の後に、出力の行が続くことを確かめる。
+ * 入力の行もコマンドの文字列を含むため、文の一致では、コマンドが何も出力しない場合と区別できない。
+ */
+async function expectOutputAfterLastCommand(page: Page): Promise<void> {
+  await expect
+    .poll(() =>
+      terminalLog(page).evaluate((log) => {
+        const children = Array.from(log.children);
+        const index = children.findLastIndex(
+          (child) => child.getAttribute('aria-hidden') === 'true',
+        );
+        return index === -1 ? 0 : children.length - index - 1;
+      }),
+    )
+    .toBeGreaterThan(0);
+}
+
+/** ターミナルの処理が終わり、入力を受け付ける状態になるまで待つ。 */
+async function waitForTerminalIdle(page: Page): Promise<void> {
+  await expect(terminalInput(page)).not.toHaveAttribute('readonly');
+  await expect(terminalInput(page)).toBeFocused();
+}
+
+test.describe('ターミナル', () => {
+  test('ヘッダーのボタンで開いてコマンドを実行でき、Esc で閉じるとボタンにフォーカスが戻る。', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, '/');
+
+    await terminalTrigger(page).click();
+    await expect(terminal(page)).toBeVisible();
+    await expect(terminalInput(page)).toBeFocused();
+
+    await terminalInput(page).fill('echo e2e-terminal-marker');
+    await terminalInput(page).press('Enter');
+    await expectOutputLine(page, 'e2e-terminal-marker');
+    await waitForTerminalIdle(page);
+    await expect(terminalInput(page)).toHaveValue('');
+
+    await page.keyboard.press('Escape');
+    await expect(terminal(page)).toBeHidden();
+    await expect(terminalTrigger(page)).toBeFocused();
+  });
+
+  test('`` ` `` で開き、Ctrl+` で閉じる。', async ({ page }) => {
+    await gotoHydrated(page, '/');
+
+    await page.keyboard.press('Backquote');
+    await expect(terminal(page)).toBeVisible();
+    await expect(terminalInput(page)).toBeFocused();
+
+    await page.keyboard.press('Control+Backquote');
+    await expect(terminal(page)).toBeHidden();
+  });
+
+  test('↑ で新しい順にコマンドを呼び戻せる。', async ({ page }) => {
+    await gotoHydrated(page, '/');
+    await terminalTrigger(page).click();
+
+    for (const marker of ['e2e-history-first', 'e2e-history-second']) {
+      await terminalInput(page).fill(`echo ${marker}`);
+      await terminalInput(page).press('Enter');
+      await expectOutputLine(page, marker);
+      await waitForTerminalIdle(page);
+    }
+    await expect(terminalInput(page)).toHaveValue('');
+
+    await terminalInput(page).press('ArrowUp');
+    await expect(terminalInput(page)).toHaveValue('echo e2e-history-second');
+    await terminalInput(page).press('ArrowUp');
+    await expect(terminalInput(page)).toHaveValue('echo e2e-history-first');
+  });
+
+  test('IME の変換中の Enter ではコマンドを実行しない。', async ({ page }) => {
+    await gotoHydrated(page, '/');
+    await terminalTrigger(page).click();
+    await terminalInput(page).fill('echo e2e-ime-marker');
+
+    // 変換を確定する Enter と同じく、isComposing が真の keydown を送る。
+    await terminalInput(page).evaluate((input) => {
+      input.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          code: 'Enter',
+          isComposing: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+    await expect(terminalInput(page)).toHaveValue('echo e2e-ime-marker');
+    await expect(
+      terminalLog(page).getByText('e2e-ime-marker', { exact: true }),
+    ).toHaveCount(0);
+
+    // 変換を終えた後の Enter では実行する。
+    await terminalInput(page).press('Enter');
+    await expectOutputLine(page, 'e2e-ime-marker');
+  });
+
+  test('クイックチップで実行した後、入力欄にフォーカスが戻る。', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, '/');
+    await terminalTrigger(page).click();
+
+    await terminal(page)
+      .getByRole('button', { name: 'whoami', exact: true })
+      .click();
+
+    await waitForTerminalIdle(page);
+    await expectOutputAfterLastCommand(page);
+  });
+
+  test('記事の実行ボタンで開き、ボタンのコマンドを実行する。', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, '/projects/fidelogic-vault');
+    const runner = page.locator('.terminal-runner-btn').first();
+    const command = await runner.getAttribute('data-command');
+    expect(command).toBeTruthy();
+
+    await runner.click();
+
+    await expect(terminal(page)).toBeVisible();
+    // 入力の行 (読み上げから外した、プロンプトと打ったコマンドの行) が出た後に、処理の終わりを待つ。
+    // 入力欄へのフォーカスはコマンドの実行の直前に移るため、先に終わりを待つと、実行の前の状態を読む。
+    const commandLine = terminalLog(page)
+      .locator(':scope > [aria-hidden="true"]')
+      .filter({ hasText: command as string });
+    await expect(commandLine).toHaveCount(1);
+    await waitForTerminalIdle(page);
+    await expectOutputAfterLastCommand(page);
+  });
+
+  test('ソフト遷移の後のページでも開ける。', async ({ page }) => {
+    await gotoHydrated(page, '/');
+    await markDocument(page);
+    await page
+      .getByRole('banner')
+      .getByRole('link', { name: 'History' })
+      .click();
+    await expect(page).toHaveURL(/\/history\/?$/);
+    expect(await hasDocumentMark(page)).toBe(true);
+
+    // 遷移で引き継いだ Island のキーの購読で開く。ヘッダーのボタンは、遷移の後に付け直されるため使わない。
+    await page.keyboard.press('Backquote');
+    await expect(terminalInput(page)).toBeFocused();
+    await terminalInput(page).fill('echo e2e-after-navigation');
+    await terminalInput(page).press('Enter');
+    await expectOutputLine(page, 'e2e-after-navigation');
+  });
+});
+
+test.describe('コマンドパレット', () => {
+  for (const shortcut of ['Control+k', 'Meta+k']) {
+    test(`${shortcut} で開いて検索欄にフォーカスし、Esc で閉じると元の要素にフォーカスが戻る。`, async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      const historyLink = page
+        .getByRole('banner')
+        .getByRole('link', { name: 'History' });
+      await historyLink.focus();
+
+      await page.keyboard.press(shortcut);
+      await expect(palette(page)).toBeVisible();
+      await expect(paletteInput(page)).toBeFocused();
+
+      await page.keyboard.press('Escape');
+      await expect(palette(page)).toBeHidden();
+      await expect(historyLink).toBeFocused();
+    });
+  }
+
+  test('開いている間に Ctrl+K を押すと閉じる。', async ({ page }) => {
+    await gotoHydrated(page, '/');
+    await page.keyboard.press('Control+k');
+    await expect(paletteInput(page)).toBeFocused();
+
+    await page.keyboard.press('Control+k');
+
+    await expect(palette(page)).toBeHidden();
+  });
+
+  test('ヘッダーのボタンで開ける。', async ({ page }) => {
+    await gotoHydrated(page, '/');
+
+    await page
+      .getByRole('banner')
+      .getByRole('button', { name: 'コマンドパレットを開く' })
+      .click();
+
+    await expect(palette(page)).toBeVisible();
+    await expect(paletteInput(page)).toBeFocused();
+  });
+
+  test('検索で絞り込み、Enter で選んだページへ移る。', async ({ page }) => {
+    await gotoHydrated(page, '/');
+    await page.keyboard.press('Control+k');
+
+    await paletteInput(page).fill('開発履歴');
+    await expect(paletteInput(page)).toHaveAttribute(
+      'aria-activedescendant',
+      'nav-history',
+    );
+    await paletteInput(page).press('Enter');
+
+    await expect(page).toHaveURL(/\/history\/?$/);
+    await expect(palette(page)).toBeHidden();
+  });
+
+  test('↓ で選択が次の候補へ移る。', async ({ page }) => {
+    await gotoHydrated(page, '/');
+    await page.keyboard.press('Control+k');
+    const options = palette(page).getByRole('option');
+    await expect(options.nth(1)).toBeVisible();
+    const secondId = await options.nth(1).getAttribute('id');
+
+    await paletteInput(page).press('ArrowDown');
+
+    await expect(paletteInput(page)).toHaveAttribute(
+      'aria-activedescendant',
+      secondId as string,
+    );
+    await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
+    await expect(options.nth(0)).toHaveAttribute('aria-selected', 'false');
+  });
+
+  test('一致する候補が無いと、その旨を表示する。', async ({ page }) => {
+    await gotoHydrated(page, '/');
+    await page.keyboard.press('Control+k');
+
+    await paletteInput(page).fill('e2e-no-such-item-zzzz');
+
+    await expect(palette(page).getByRole('option')).toHaveCount(0);
+    await expect(palette(page)).toContainText('NO_MATCH_FOUND');
+  });
+
+  test('ターミナルとパレットは、片方を開くともう片方が閉じる。', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, '/');
+    await terminalTrigger(page).click();
+    await expect(terminalInput(page)).toBeFocused();
+
+    await page.keyboard.press('Control+k');
+    await expect(palette(page)).toBeVisible();
+    await expect(terminal(page)).toBeHidden();
+    // 利用者が操作できる状態 (検索欄にフォーカスが移った後) で、次のキーを押す。
+    // ターミナルのキーの購読は描画の後に登録し直されるため、閉じた直後の同じフレームのキーは、閉じる前の状態で判定される。
+    await expect(paletteInput(page)).toBeFocused();
+
+    await page.keyboard.press('Control+Backquote');
+    await expect(terminal(page)).toBeVisible();
+    await expect(palette(page)).toBeHidden();
+  });
+
+  test('Playground へ移ると、文書を読み込み直してオリジンが分離される。', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, '/');
+    await markDocument(page);
+    await page.keyboard.press('Control+k');
+
+    await paletteInput(page).fill('fidelogic-vault Playground');
+    await expect(paletteInput(page)).toHaveAttribute(
+      'aria-activedescendant',
+      'nav-playground',
+    );
+    await paletteInput(page).press('Enter');
+
+    await expect(page).toHaveURL(
+      new RegExp(`${playgroundPath('fidelogic-vault')}$`),
+    );
+    await expect(page.getByText('SDK の読み込みに成功。')).toBeVisible();
+    expect(await hasDocumentMark(page)).toBe(false);
+    expect(await page.evaluate(() => window.crossOriginIsolated)).toBe(true);
+  });
+});
