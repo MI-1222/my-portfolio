@@ -11,7 +11,4 @@
 | :------------------------------------------------- | :------------------------------------------------------- |
 | `sokuto/architecture-wasm-boundary.candidate.json` | `public/diagrams/sokuto/architecture-wasm-boundary.html` |
 | `sokuto/composite-routing-and-dag.candidate.json`  | `public/diagrams/sokuto/composite-routing-and-dag.html`  |
-| `sokuto/cascade-architecture.candidate.json`       | `public/diagrams/sokuto/cascade-architecture.html`       |
-| `sokuto/coarse-to-fine.candidate.json`             | `public/diagrams/sokuto/coarse-to-fine.html`             |
-| `sokuto/state-l3-cache.candidate.json`             | `public/diagrams/sokuto/state-l3-cache.html`             |
 | `fidelogic-vault/trust-layers.candidate.json`      | `public/diagrams/fidelogic-vault/trust-layers.html`      |
