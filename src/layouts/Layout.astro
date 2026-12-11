@@ -39,8 +39,14 @@ const {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {/*
+     * favicon.ico に sizes を付けるのは、Chrome が SVG より ICO を選ばないようにするためである。
+     * ICO の中身は 16/32/48px だが、sizes は意図して 32x32 とする。
+     * ICO と apple-touch-icon は favicon.svg から書き出したもので、ロゴを変えたら作り直す。
+     */}
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
     <meta name="description" content={description} />
