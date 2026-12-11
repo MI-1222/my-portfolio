@@ -5,7 +5,12 @@
  * - 外部の Web フォント (Google Fonts) への要求を、空の応答に差し替える。ネットワークの状態でテストの結果が変わらないようにするためである
  * - ページのコンソールのエラーと警告、CSP の違反、捕捉されなかった例外を集め、テストの終わりに 0 件であることを確かめる
  */
-import { test as base, expect, type BrowserContext } from '@playwright/test';
+import {
+  test as base,
+  expect,
+  type BrowserContext,
+  type Page,
+} from '@playwright/test';
 import { THEME_STORAGE_KEY, type Theme } from '../src/scripts/theme';
 
 /** 空の応答に差し替える、Web フォントの配信元。 */
@@ -141,5 +146,33 @@ export async function useStoredTheme(
       window.localStorage.setItem(key, value);
     },
     [THEME_STORAGE_KEY, theme] as const,
+  );
+}
+
+/** 文書の読み込みを区別する印の、`window` のプロパティ名。 */
+const DOCUMENT_MARK = '__e2eDocumentMark';
+
+/**
+ * 文書の読み込みを区別する印を、現在の文書に付ける。
+ * クライアントルーターのページ遷移 (ソフト遷移) では印が残り、文書を読み込み直すと消える。
+ *
+ * @param page 印を付けるページ。
+ */
+export async function markDocument(page: Page): Promise<void> {
+  await page.evaluate((key) => {
+    (window as unknown as Record<string, unknown>)[key] = true;
+  }, DOCUMENT_MARK);
+}
+
+/**
+ * {@link markDocument} で付けた印が、現在の文書に残っているかを返す。
+ *
+ * @param page 調べるページ。
+ * @returns 印が残っていれば `true` (ソフト遷移だった)。
+ */
+export async function hasDocumentMark(page: Page): Promise<boolean> {
+  return page.evaluate(
+    (key) => (window as unknown as Record<string, unknown>)[key] === true,
+    DOCUMENT_MARK,
   );
 }
