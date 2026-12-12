@@ -148,11 +148,23 @@ export interface ServerTiming {
   readonly runs: number;
 }
 
+/** ブラウザの WASM で推論したときの、段階ごとの時間 (ミリ秒)。 */
+export interface PhaseTiming {
+  /** 前処理 (トークナイズと入力の組み立て)。 */
+  readonly prepareMs: number;
+  /** モデルの forward。質問の数だけ繰り返した合計。 */
+  readonly forwardMs: number;
+  /** 後処理 (確率の算出とゲーティング)。 */
+  readonly finishMs: number;
+}
+
 /** エンジンが返す判定の結果。 */
 export interface JudgeResult {
   readonly response: SystemOneResponse;
   /** サーバーの中の時間。測っていないエンジンでは `null`。 */
   readonly timing: ServerTiming | null;
+  /** 段階ごとの時間。ブラウザの WASM のエンジンだけが付ける。 */
+  readonly phases?: PhaseTiming;
 }
 
 /** 例文の分類。想定内、境界、想定外。 */
