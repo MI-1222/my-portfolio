@@ -45,8 +45,8 @@ export const playgrounds: readonly PlaygroundItem[] = [
     projectId: 'sokuto',
     title: 'sokuto Playground',
     summary:
-      '手元の FP32 のモデルで、あらかじめ推論した結果を再生します。想定内、境界、想定外の例文について、Tier 1 と Tier 2 の確率、ゲーティングの経路、OOD とエネルギー、サーバー内の時間を見比べられます。ブラウザは推論せず、何も送信しません。',
-    releaseLabel: 'beta (事前計算の再生)',
+      '想定内、境界、想定外の例文について、Tier 1 と Tier 2 の確率、ゲーティングの経路、OOD とエネルギー、サーバー内の時間を見比べられます。既定では、手元の FP32 のモデルであらかじめ推論した結果を再生し、ブラウザは推論せず、何も送信しません。ライブ推論に切り替えると、入力した文を Cloudflare Workers を経由して Cloud Run へ送り、Tier 1 を判定します。',
+    releaseLabel: 'beta (事前計算とライブ推論)',
     tags: ['Rust', 'ONNX Runtime', 'OOD'],
     accent: 'purple',
   },
