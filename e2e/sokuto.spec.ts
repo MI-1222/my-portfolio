@@ -486,6 +486,20 @@ test.describe('sokuto の Playground の WASM モード', () => {
     }
   });
 
+  test('スマートフォンの幅で WASM モードを開いても、横にはみ出さない。', async ({
+    page,
+  }) => {
+    await page.setViewportSize(MOBILE_VIEWPORT);
+    await pick(page, startsWith('WASM'));
+    await expect(page.getByTestId('wasm-state')).toHaveText('準備前');
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
   test.describe('スマートフォンの端末', () => {
     test.use({ userAgent: IPHONE_USER_AGENT });
 

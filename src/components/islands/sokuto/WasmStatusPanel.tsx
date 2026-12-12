@@ -187,6 +187,25 @@ export default function WasmStatusPanel({
       {controller.phase === 'ready' && controller.info !== undefined && (
         <dl class="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-x-4 gap-y-2 text-xs">
           <div>
+            <dt class="text-text-secondary">実行</dt>
+            <dd class="font-mono text-text-primary">
+              WASM (onnxruntime-web {controller.info.onnxruntimeWebVersion})
+            </dd>
+          </div>
+          <div>
+            <dt class="text-text-secondary">前処理と後処理</dt>
+            <dd class="font-mono text-text-primary">
+              sokuto-wasm {controller.info.sokutoVersion}
+            </dd>
+          </div>
+          <div class="min-w-0">
+            <dt class="text-text-secondary">モデル</dt>
+            <dd class="font-mono break-all text-text-primary">
+              {controller.info.modelRepository} (
+              {controller.info.modelRevision.slice(0, 7)})
+            </dd>
+          </div>
+          <div>
             <dt class="text-text-secondary">スレッド数</dt>
             <dd class="font-mono text-text-primary">
               {controller.info.threads}

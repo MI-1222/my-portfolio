@@ -210,6 +210,16 @@ describe('parseWasmManifest: ファイルの記述の異常', () => {
 });
 
 describe('parseWasmManifest: 版とパスの整合', () => {
+  test('ハイフンとドットを含むプレリリース版 (0.4.0-beta.2) の受理に成功。', () => {
+    const value = validManifest();
+    const version = '0.4.0-beta.2';
+    value.sokutoVersion = version;
+    for (const file of value.pipeline.files) {
+      file.path = file.path.replace('/1.2.3/', `/${version}/`);
+    }
+    assert.equal(parseWasmManifest(value).sokutoVersion, version);
+  });
+
   const badVersions = [
     'onnxruntime-web',
     '1.0.0+build',
