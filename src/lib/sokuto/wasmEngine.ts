@@ -29,7 +29,10 @@ export interface WasmPipeline {
   finish(prepared: WasmPrepared, logits: Float32Array): string;
 }
 
-/** 質問 1 つ分の forward の入力。 */
+/**
+ * 質問 1 つ分の forward の入力。
+ * forward は、バッファを Worker に転送して使えなくすることがある。呼び出し側は、入力を再び読まない。
+ */
 export interface ForwardInput {
   readonly inputIds: BigInt64Array;
   readonly attentionMask: BigInt64Array;
@@ -209,16 +212,18 @@ async function runForward(
   let total = 0;
   for (let index = 0; index < prepared.length; index += 1) {
     const opIndices = prepared.opIndices(index);
+    // forward は入力のバッファを Worker に転送することがあり、転送すると長さが 0 になる。先に控える。
+    const candidateCount = opIndices.length;
     const logits = await forward({
       inputIds: prepared.inputIds(index),
       attentionMask: prepared.attentionMask(index),
       opIndices,
       questionType: prepared.questionType(index),
     });
-    if (logits.length !== opIndices.length) {
+    if (logits.length !== candidateCount) {
       throw new WasmEngineError(
         'invalid-output',
-        `質問 '${prepared.questionId(index)}' のロジットの数 (${logits.length}) が、候補の数 (${opIndices.length}) と一致しません。`,
+        `質問 '${prepared.questionId(index)}' のロジットの数 (${logits.length}) が、候補の数 (${candidateCount}) と一致しません。`,
       );
     }
     if (!logits.every(Number.isFinite)) {

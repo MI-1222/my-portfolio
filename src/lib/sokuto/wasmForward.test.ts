@@ -119,6 +119,29 @@ describe('createOrtForward', () => {
     assert.equal(result[0], 0.25);
   });
 
+  test('セッションが入力のバッファを転送 (detach) しても、logits の要素数の検査に成功。', async () => {
+    const { Tensor } = fakeTensor();
+    const session: OrtSessionLike = {
+      inputNames: ['input_ids'],
+      run: async (feeds) => {
+        // Worker への転送と同じく、入力のバッファを使えなくする。
+        for (const tensor of Object.values(feeds)) {
+          const data = tensor.data as BigInt64Array;
+          structuredClone(data, { transfer: [data.buffer] });
+        }
+        return { logits: { data: Float32Array.of(0.5, -1.5) } };
+      },
+    };
+    const input = {
+      ...INPUT,
+      inputIds: INPUT.inputIds.slice(),
+      attentionMask: INPUT.attentionMask.slice(),
+      opIndices: INPUT.opIndices.slice(),
+    };
+    const result = await createOrtForward(Tensor, session)(input);
+    assert.deepEqual(result, Float32Array.of(0.5, -1.5));
+  });
+
   test('出力に logits が無い場合に失敗。', async () => {
     const { Tensor } = fakeTensor();
     const { session } = fakeSession(

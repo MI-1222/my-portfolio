@@ -44,6 +44,8 @@ export function createOrtForward(
 ): WasmForward {
   const hasQuestionType = session.inputNames.includes('question_type');
   return async (input) => {
+    // onnxruntime-web は、Worker で動かす設定のとき、入力のバッファを転送して長さを 0 にする。先に控える。
+    const candidateCount = input.opIndices.length;
     const feeds: Record<string, OrtTensorLike> = {
       input_ids: new Tensor('int64', input.inputIds, [
         1,
@@ -70,9 +72,9 @@ export function createOrtForward(
     if (!(data instanceof Float32Array)) {
       throw new Error('出力 logits が Float32Array で得られませんでした。');
     }
-    if (data.length !== input.opIndices.length) {
+    if (data.length !== candidateCount) {
       throw new Error(
-        `出力 logits の要素数 (${data.length}) が、候補の数 (${input.opIndices.length}) と一致しません。`,
+        `出力 logits の要素数 (${data.length}) が、候補の数 (${candidateCount}) と一致しません。`,
       );
     }
     return Float32Array.from(data);

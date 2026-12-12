@@ -408,6 +408,26 @@ describe('createWasmEngine: 失敗の扱い', () => {
   });
 });
 
+describe('createWasmEngine: 入力のバッファが転送される forward', () => {
+  test('forward が入力のバッファを転送 (detach) しても、ロジットの数の検査に成功。', async () => {
+    const { pipeline, calls } = fakePipeline(TWO_QUESTIONS);
+    const engine = createWasmEngine({
+      pipeline,
+      modelLabel: 'm',
+      forward: async (input) => {
+        const count = input.opIndices.length;
+        // Worker への転送と同じく、入力のバッファを使えなくする。
+        structuredClone(input.opIndices, {
+          transfer: [input.opIndices.buffer],
+        });
+        return new Float32Array(count);
+      },
+    });
+    await assert.doesNotReject(engine.judge(REQUEST));
+    assert.equal(calls.finish.length, 1);
+  });
+});
+
 describe('createWasmEngine: 設定と出力の検査', () => {
   test('maxSequenceLength が 1 以上の整数でない場合に、生成が RangeError で失敗。', () => {
     const { pipeline } = fakePipeline([]);
