@@ -1,0 +1,106 @@
+import type { JSX } from 'preact';
+import type { JudgeRequest } from '../../../lib/sokuto/types';
+import { ROUTE_INFO, formatTiming } from '../../../lib/sokuto/view';
+import QuestionResult from './QuestionResult';
+import type { JudgeOutcome } from './useSokutoPlayground';
+
+interface ResultsPanelProps {
+  readonly request: JudgeRequest;
+  readonly outcome: JudgeOutcome;
+  /** どのエンジンの結果かを示す文。結果を表示している間だけ出す。 */
+  readonly engineLabel: string;
+}
+
+/**
+ * 判定の結果。質問ごとの結果と、全体の集計、サーバー内の時間を示す。
+ *
+ * @returns 結果の JSX 要素。
+ */
+export default function ResultsPanel({
+  request,
+  outcome,
+  engineLabel,
+}: ResultsPanelProps): JSX.Element {
+  return (
+    <section
+      class="min-w-0 space-y-4 rounded-xl border border-border-subtle bg-surface/80 p-5"
+      aria-labelledby="sokuto-results-heading"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2
+          id="sokuto-results-heading"
+          class="font-mono text-sm font-semibold tracking-wide text-text-primary"
+        >
+          判定結果
+        </h2>
+        {outcome.status === 'ready' && (
+          <span class="font-mono text-[11px] text-text-muted">
+            {engineLabel}
+          </span>
+        )}
+      </div>
+
+      {outcome.status === 'loading' && (
+        <p role="status" class="text-sm text-text-secondary">
+          結果を読み込んでいます。
+        </p>
+      )}
+
+      {outcome.status === 'error' && (
+        <p
+          role="alert"
+          class="rounded-lg border border-accent-coral/50 bg-accent-coral/10 px-3 py-2 text-sm text-text-primary"
+        >
+          {outcome.message}
+        </p>
+      )}
+
+      {outcome.status === 'ready' && (
+        <div class="space-y-4">
+          <p role="status" class="sr-only">
+            結果を更新しました。
+          </p>
+          <dl class="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-x-4 gap-y-2 text-xs">
+            {outcome.result.response.routing !== undefined && (
+              <div>
+                <dt class="text-text-secondary">全体の経路</dt>
+                <dd class="text-text-primary">
+                  {
+                    ROUTE_INFO[outcome.result.response.routing.aggregate_route]
+                      .label
+                  }
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt class="text-text-secondary">入力のトークン数</dt>
+              <dd class="font-mono text-text-primary">
+                {outcome.result.response.usage.input_tokens}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-text-secondary">サーバー内の時間</dt>
+              <dd class="font-mono text-text-primary">
+                {formatTiming(outcome.result.timing)}
+              </dd>
+            </div>
+          </dl>
+
+          <div class="space-y-3">
+            {Object.entries(request.questions).map(([id, question]) => {
+              const answer = outcome.result.response.answers[id];
+              return answer === undefined ? null : (
+                <QuestionResult
+                  key={id}
+                  id={id}
+                  question={question}
+                  answer={answer}
+                />
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

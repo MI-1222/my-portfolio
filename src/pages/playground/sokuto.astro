@@ -1,0 +1,71 @@
+---
+/**
+ * sokuto の Playground ページ (/playground/sokuto)。
+ * 手元の FP32 のモデルで、あらかじめ推論した結果を再生する。ブラウザは推論せず、何も送信しない。
+ * このパスにも、Wasm 用の CSP と COOP / COEP / CORP を Worker が付ける。
+ */
+import Container from '../../components/common/Container.astro';
+import SokutoPlayground from '../../components/islands/sokuto/SokutoPlayground';
+import {
+  PLAYGROUND_INDEX_PATH,
+  requirePlaygroundById,
+} from '../../data/playgrounds';
+import { requireProjectById } from '../../data/projects';
+import Layout from '../../layouts/Layout.astro';
+
+/** 目次のカードと同じ、段階の表示。 */
+const { releaseLabel, projectId } = requirePlaygroundById('sokuto');
+
+/** 題材の制作物の記事へのリンク。 */
+const articleLink = requireProjectById(projectId).link;
+---
+
+<Layout
+  title="sokuto Playground | MI-1222"
+  description="sokuto の判定を、想定内・境界・想定外の例文で見比べられます。手元で推論した結果を再生し、確率、ゲーティングの経路、OOD とエネルギーを示します。"
+>
+  <Container size="full" class="py-10 sm:py-16">
+    <div class="mx-auto w-full max-w-400">
+      <header class="space-y-3 pb-8">
+        <p class="font-mono text-xs">
+          <a
+            href={PLAYGROUND_INDEX_PATH}
+            class="text-text-muted transition-colors hover:text-text-primary"
+          >
+            ← Playground 一覧
+          </a>
+        </p>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <p class="font-mono text-xs text-accent-green">PLAYGROUND //</p>
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-accent-coral/50 bg-accent-coral/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-text-primary">
+            <span
+              class="inline-block size-1.5 shrink-0 rounded-full bg-accent-coral"
+              aria-hidden="true"
+            ></span>
+            {releaseLabel}
+          </span>
+        </div>
+        <h1 class="text-3xl font-extrabold tracking-tight text-text-primary sm:text-4xl">
+          sokuto Playground
+        </h1>
+        <p class="max-w-3xl text-sm leading-relaxed text-text-secondary sm:text-base">
+          文章を生成せず、1
+          回の推論で確率を返す判定を、例文で見比べます。想定内、境界、想定外の入力に対して、階層とゲーティングの設定を切り替えると、確率、経路、OOD
+          の判定がどう変わるかを確かめられます。
+        </p>
+        {articleLink && (
+          <p class="font-mono text-xs">
+            <a
+              href={articleLink}
+              class="text-text-muted transition-colors hover:text-text-primary"
+            >
+              記事を読む →
+            </a>
+          </p>
+        )}
+      </header>
+
+      <SokutoPlayground client:load />
+    </div>
+  </Container>
+</Layout>

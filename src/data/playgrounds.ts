@@ -40,6 +40,16 @@ export const playgrounds: readonly PlaygroundItem[] = [
     tags: ['WebAssembly', 'Rust', 'Zero-Knowledge'],
     accent: 'cyan',
   },
+  {
+    id: 'sokuto',
+    projectId: 'sokuto',
+    title: 'sokuto Playground',
+    summary:
+      '手元の FP32 のモデルで、あらかじめ推論した結果を再生します。想定内、境界、想定外の例文について、Tier 1 と Tier 2 の確率、ゲーティングの経路、OOD とエネルギー、サーバー内の時間を見比べられます。ブラウザは推論せず、何も送信しません。',
+    releaseLabel: 'beta (事前計算の再生)',
+    tags: ['Rust', 'ONNX Runtime', 'OOD'],
+    accent: 'purple',
+  },
 ];
 
 /**
