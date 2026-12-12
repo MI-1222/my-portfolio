@@ -43,7 +43,7 @@ const MODE_OPTIONS: readonly Option<PlaygroundMode>[] = [
     value: 'wasm',
     label: 'WASM (ブラウザ内)',
     description:
-      '入力した文を、このブラウザの中で判定する。Tier 1 だけ。文は送信しないが、初回にモデルを取得する。',
+      '入力した文を、このブラウザの中で判定する。Tier 1 だけ。文は送信しないが、初回にモデルを取得する。スマートフォンとタブレットでは非推奨。',
   },
 ];
 

@@ -445,6 +445,9 @@ test.describe('sokuto の Playground の WASM モード', () => {
     ).toBeEnabled();
     await expect(page.getByRole('button', { name: '判定する' })).toBeDisabled();
     await expect(page.getByTestId('wasm-mobile-warning')).toHaveCount(0);
+    await expect(
+      page.getByRole('region', { name: 'WASM モードの注意' }),
+    ).toContainText('スマートフォンとタブレットでは、推奨しません。');
     expect(heavyRequests).toEqual([]);
     await pick(page, startsWith('事前計算'));
     await expect(page.getByText('事前計算の結果を表示中。')).toBeVisible();
@@ -548,9 +551,12 @@ test.describe('sokuto の Playground の WASM モード', () => {
     test('確認に応じるまで、準備を押せない。', async ({ page }) => {
       await pick(page, startsWith('WASM'));
       await expect(page.getByTestId('wasm-mobile-warning')).toBeVisible();
+      await expect(page.getByTestId('wasm-mobile-warning')).toContainText(
+        '推奨しません',
+      );
       const prepare = page.getByRole('button', { name: /^同意して準備する/u });
       await expect(prepare).toBeDisabled();
-      await page.getByLabel('理解した上で、続ける。').check();
+      await page.getByLabel('推奨されないことを理解した上で、続ける。').check();
       await expect(prepare).toBeEnabled();
     });
   });

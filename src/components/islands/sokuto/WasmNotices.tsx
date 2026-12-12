@@ -23,6 +23,11 @@ export default function WasmNotices(): JSX.Element {
       </h2>
       <ul class="list-disc space-y-2 pl-5 text-xs leading-relaxed text-text-secondary sm:text-sm">
         <li>
+          スマートフォンとタブレットでは、推奨しません。約 512 MiB の取得と、数
+          GB
+          のメモリが要るため、通信量や動作の重さ、タブが閉じられる心配があります。パソコンの利用を勧めます。
+        </li>
+        <li>
           判定は、このブラウザの中で行います。入力した文は、どこにも送信しません。
           通信するのは、モデルのファイルを取得するときだけです。
         </li>

@@ -148,7 +148,8 @@ export default function WasmStatusPanel({
           data-testid="wasm-mobile-warning"
         >
           <p>
-            スマートフォンまたはタブレットと判断しました。準備では、数 GB
+            スマートフォンまたはタブレットと判断しました。WASM
+            モードは、これらの端末では推奨しません。準備では、数 GB
             のメモリを使うことがあり、端末が重くなる、またはタブが閉じられることがあります。通信量にも注意してください。
           </p>
           <label class="flex items-start gap-2">
@@ -160,7 +161,7 @@ export default function WasmStatusPanel({
                 wasm.setMobileAcknowledged(event.currentTarget.checked)
               }
             />
-            <span>理解した上で、続ける。</span>
+            <span>推奨されないことを理解した上で、続ける。</span>
           </label>
         </div>
       )}
