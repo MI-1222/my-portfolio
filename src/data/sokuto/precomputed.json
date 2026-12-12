@@ -1,0 +1,2669 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "sokuto": {
+      "version": "0.4.0-beta.1",
+      "commit": "2186ccc"
+    },
+    "referenceTime": "2026-12-12T00:00:00Z",
+    "machine": {
+      "chip": "Apple M4 Pro",
+      "os": "macOS",
+      "arch": "arm64"
+    },
+    "server": {
+      "poolSize": 1,
+      "intraThreads": 4,
+      "interThreads": 1
+    },
+    "models": {
+      "tier1": {
+        "name": "130M-FP32",
+        "precision": "FP32",
+        "sha256": "60c6c95d374275b5d7f240ad277bdb0f9a54229efdeb7c819aed885f1f2b4911"
+      },
+      "tier2": {
+        "name": "310M-FP32",
+        "precision": "FP32",
+        "sha256": "67d8d4d6c6b700e081c60a7c7a090071df9b4d80c0fffff079c1c5ca67da9cab"
+      }
+    }
+  },
+  "results": [
+    {
+      "sampleId": "support-desk",
+      "gatingMode": "default",
+      "request": {
+        "tier": "tier1",
+        "state": "購入したワイヤレスイヤホンの左側だけ、音が出なくなりました。保証の対象になるか知りたいです。",
+        "questions": {
+          "department": {
+            "type": "choice",
+            "instructions": "問い合わせの担当部門を判定してください。",
+            "criteria": {
+              "technical": "製品の不具合や使い方に関する技術的な問い合わせ",
+              "billing": "請求や支払い、領収書に関する問い合わせ",
+              "sales": "製品の導入や見積もり、新規購入の相談",
+              "general": "その他の一般的な問い合わせ"
+            }
+          },
+          "urgency": {
+            "type": "score",
+            "instructions": "対応の緊急度を評価してください。",
+            "criteria": [
+              "急がない (数日以内の返信でよい)",
+              "やや急ぎ (翌営業日までに対応)",
+              "至急 (当日中の折り返しが必要)",
+              "緊急 (直ちに対応が必要)"
+            ]
+          }
+        }
+      },
+      "response": {
+        "model": "sokuto-tier1-fp32",
+        "answers": {
+          "department": {
+            "type": "choice",
+            "choice": "technical",
+            "probabilities": {
+              "technical": 0.9041948743045096,
+              "billing": 0.024804463630944084,
+              "sales": 0.01037620677420128,
+              "general": 0.06062445529034504
+            },
+            "confidence": 0.6001114342759248,
+            "gating": {
+              "route": "confirm_or_escalate",
+              "confidence": 0.6001114342759248,
+              "entropy": 0.2886054077414867,
+              "margin": 0.8435704190141646,
+              "energy": -4.929687510449235,
+              "is_ood": false,
+              "reason": "実効確信度(0.600)が確認要求境界 [0.350, 0.700) 内のため二次検証が必要です。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "technical",
+                    "probability": 0.9041948743045096
+                  },
+                  {
+                    "candidate": "general",
+                    "probability": 0.06062445529034504
+                  },
+                  {
+                    "candidate": "billing",
+                    "probability": 0.024804463630944084
+                  }
+                ],
+                "margin": 0.8435704190141646,
+                "uncertainty_reason": "実効確信度(0.600)が確認要求境界 [0.350, 0.700) 内のため二次検証が必要です。"
+              }
+            }
+          },
+          "urgency": {
+            "type": "score",
+            "score": 0.589937085972631,
+            "legend": {
+              "0": "急がない (数日以内の返信でよい)",
+              "1": "やや急ぎ (翌営業日までに対応)",
+              "2": "至急 (当日中の折り返しが必要)",
+              "3": "緊急 (直ちに対応が必要)"
+            },
+            "probabilities": {
+              "0": 0.7287708288530489,
+              "1": 0.06768077117953514,
+              "2": 0.08838888510915217,
+              "3": 0.1151595148582638
+            },
+            "confidence": 0.5068239200290493,
+            "gating": {
+              "route": "confirm_or_escalate",
+              "confidence": 0.2,
+              "entropy": 0.4931760799709507,
+              "is_ood": false,
+              "reason": "[Bimodal Contradiction] 意見二極化(バイモーダル分布)を検出したため二次検証を要求 (BC: 0.898 > 0.555, VarRatio: 0.493 > 0.350)。 | 実効確信度(0.507)が確認要求境界 [0.350, 0.700) 内のため二次検証が必要です。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "0",
+                    "probability": 0.7287708288530489
+                  },
+                  {
+                    "candidate": "3",
+                    "probability": 0.1151595148582638
+                  },
+                  {
+                    "candidate": "2",
+                    "probability": 0.08838888510915217
+                  }
+                ],
+                "uncertainty_reason": "実効確信度(0.507)が確認要求境界 [0.350, 0.700) 内のため二次検証が必要です。"
+              }
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 158,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "confirm_or_escalate",
+          "auto_execute_count": 0,
+          "confirm_count": 2,
+          "fallback_count": 0,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 34.754,
+        "inferenceMs": 34.64,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "support-desk",
+      "gatingMode": "tuned",
+      "request": {
+        "tier": "tier1",
+        "state": "購入したワイヤレスイヤホンの左側だけ、音が出なくなりました。保証の対象になるか知りたいです。",
+        "questions": {
+          "department": {
+            "type": "choice",
+            "instructions": "問い合わせの担当部門を判定してください。",
+            "criteria": {
+              "technical": "製品の不具合や使い方に関する技術的な問い合わせ",
+              "billing": "請求や支払い、領収書に関する問い合わせ",
+              "sales": "製品の導入や見積もり、新規購入の相談",
+              "general": "その他の一般的な問い合わせ"
+            }
+          },
+          "urgency": {
+            "type": "score",
+            "instructions": "対応の緊急度を評価してください。",
+            "criteria": [
+              "急がない (数日以内の返信でよい)",
+              "やや急ぎ (翌営業日までに対応)",
+              "至急 (当日中の折り返しが必要)",
+              "緊急 (直ちに対応が必要)"
+            ]
+          }
+        },
+        "gating": {
+          "energy_threshold": 2.5
+        }
+      },
+      "response": {
+        "model": "sokuto-tier1-fp32",
+        "answers": {
+          "department": {
+            "type": "choice",
+            "choice": "technical",
+            "probabilities": {
+              "technical": 0.9041948743045096,
+              "billing": 0.024804463630944084,
+              "sales": 0.01037620677420128,
+              "general": 0.06062445529034504
+            },
+            "confidence": 0.6001114342759248,
+            "gating": {
+              "route": "confirm_or_escalate",
+              "confidence": 0.6001114342759248,
+              "entropy": 0.2886054077414867,
+              "margin": 0.8435704190141646,
+              "energy": -4.929687510449235,
+              "is_ood": false,
+              "reason": "実効確信度(0.600)が確認要求境界 [0.350, 0.700) 内のため二次検証が必要です。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "technical",
+                    "probability": 0.9041948743045096
+                  },
+                  {
+                    "candidate": "general",
+                    "probability": 0.06062445529034504
+                  },
+                  {
+                    "candidate": "billing",
+                    "probability": 0.024804463630944084
+                  }
+                ],
+                "margin": 0.8435704190141646,
+                "uncertainty_reason": "実効確信度(0.600)が確認要求境界 [0.350, 0.700) 内のため二次検証が必要です。"
+              }
+            }
+          },
+          "urgency": {
+            "type": "score",
+            "score": 0.589937085972631,
+            "legend": {
+              "0": "急がない (数日以内の返信でよい)",
+              "1": "やや急ぎ (翌営業日までに対応)",
+              "2": "至急 (当日中の折り返しが必要)",
+              "3": "緊急 (直ちに対応が必要)"
+            },
+            "probabilities": {
+              "0": 0.7287708288530489,
+              "1": 0.06768077117953514,
+              "2": 0.08838888510915217,
+              "3": 0.1151595148582638
+            },
+            "confidence": 0.5068239200290493,
+            "gating": {
+              "route": "confirm_or_escalate",
+              "confidence": 0.2,
+              "entropy": 0.4931760799709507,
+              "is_ood": false,
+              "reason": "[Bimodal Contradiction] 意見二極化(バイモーダル分布)を検出したため二次検証を要求 (BC: 0.898 > 0.555, VarRatio: 0.493 > 0.350)。 | 実効確信度(0.507)が確認要求境界 [0.350, 0.700) 内のため二次検証が必要です。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "0",
+                    "probability": 0.7287708288530489
+                  },
+                  {
+                    "candidate": "3",
+                    "probability": 0.1151595148582638
+                  },
+                  {
+                    "candidate": "2",
+                    "probability": 0.08838888510915217
+                  }
+                ],
+                "uncertainty_reason": "実効確信度(0.507)が確認要求境界 [0.350, 0.700) 内のため二次検証が必要です。"
+              }
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 158,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "confirm_or_escalate",
+          "auto_execute_count": 0,
+          "confirm_count": 2,
+          "fallback_count": 0,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 34.755,
+        "inferenceMs": 34.637,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "outage-report",
+      "gatingMode": "default",
+      "request": {
+        "tier": "tier1",
+        "state": "月末の請求バッチが途中で止まったままになり、経理部の約 30 人が売上の集計を行えません。",
+        "questions": {
+          "severity": {
+            "type": "choice",
+            "instructions": "障害の重大度を判定してください。",
+            "criteria": {
+              "critical": "全社または主要な業務が止まっている障害",
+              "high": "一部の部署や機能が使えず、業務に大きな支障が出ている障害",
+              "medium": "一部の機能に不具合があるが、代わりの手段で業務を続けられる障害",
+              "low": "表示の誤りなど、業務への影響がほとんどない不具合"
+            }
+          },
+          "page_oncall": {
+            "type": "noul",
+            "instructions": "直ちに担当者を呼び出すべき状態である。"
+          }
+        }
+      },
+      "response": {
+        "model": "sokuto-tier1-fp32",
+        "answers": {
+          "severity": {
+            "type": "choice",
+            "choice": "critical",
+            "probabilities": {
+              "critical": 0.4341146481147681,
+              "high": 0.41462256746029014,
+              "medium": 0.12363167526165704,
+              "low": 0.027631109163284904
+            },
+            "confidence": 0.0042380249438077515,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.0042380249438077515,
+              "entropy": 0.7825770876423013,
+              "margin": 0.01949208065447794,
+              "energy": 1.544002846554343,
+              "is_ood": true,
+              "reason": "正規化自由エネルギー(1.544 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "critical",
+                    "probability": 0.4341146481147681
+                  },
+                  {
+                    "candidate": "high",
+                    "probability": 0.41462256746029014
+                  },
+                  {
+                    "candidate": "medium",
+                    "probability": 0.12363167526165704
+                  }
+                ],
+                "margin": 0.01949208065447794,
+                "uncertainty_reason": "正規化自由エネルギー(1.544 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。"
+              }
+            }
+          },
+          "page_oncall": {
+            "type": "noul",
+            "noul": 0.026288426969508637,
+            "gating": {
+              "route": "auto_execute",
+              "confidence": 0.9474231460609828,
+              "entropy": 0.1754224610832957,
+              "margin": 0.9474231460609828,
+              "is_ood": false,
+              "reason": "実効確信度(0.947 >= 0.700)が高水準であるため自動実行が承認されました。"
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 169,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 1,
+          "confirm_count": 0,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 39.443,
+        "inferenceMs": 39.336,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "outage-report",
+      "gatingMode": "tuned",
+      "request": {
+        "tier": "tier1",
+        "state": "月末の請求バッチが途中で止まったままになり、経理部の約 30 人が売上の集計を行えません。",
+        "questions": {
+          "severity": {
+            "type": "choice",
+            "instructions": "障害の重大度を判定してください。",
+            "criteria": {
+              "critical": "全社または主要な業務が止まっている障害",
+              "high": "一部の部署や機能が使えず、業務に大きな支障が出ている障害",
+              "medium": "一部の機能に不具合があるが、代わりの手段で業務を続けられる障害",
+              "low": "表示の誤りなど、業務への影響がほとんどない不具合"
+            }
+          },
+          "page_oncall": {
+            "type": "noul",
+            "instructions": "直ちに担当者を呼び出すべき状態である。"
+          }
+        },
+        "gating": {
+          "energy_threshold": 2.5
+        }
+      },
+      "response": {
+        "model": "sokuto-tier1-fp32",
+        "answers": {
+          "severity": {
+            "type": "choice",
+            "choice": "critical",
+            "probabilities": {
+              "critical": 0.4341146481147681,
+              "high": 0.41462256746029014,
+              "medium": 0.12363167526165704,
+              "low": 0.027631109163284904
+            },
+            "confidence": 0.0042380249438077515,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.0042380249438077515,
+              "entropy": 0.7825770876423013,
+              "margin": 0.01949208065447794,
+              "energy": 1.544002846554343,
+              "is_ood": false,
+              "reason": "実効確信度(0.004 < 0.350)が低水準のため安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "critical",
+                    "probability": 0.4341146481147681
+                  },
+                  {
+                    "candidate": "high",
+                    "probability": 0.41462256746029014
+                  },
+                  {
+                    "candidate": "medium",
+                    "probability": 0.12363167526165704
+                  }
+                ],
+                "margin": 0.01949208065447794,
+                "uncertainty_reason": "実効確信度(0.004 < 0.350)が低水準のため安全弁フォールバックを適用しました。"
+              }
+            }
+          },
+          "page_oncall": {
+            "type": "noul",
+            "noul": 0.026288426969508637,
+            "gating": {
+              "route": "auto_execute",
+              "confidence": 0.9474231460609828,
+              "entropy": 0.1754224610832957,
+              "margin": 0.9474231460609828,
+              "is_ood": false,
+              "reason": "実効確信度(0.947 >= 0.700)が高水準であるため自動実行が承認されました。"
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 169,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 1,
+          "confirm_count": 0,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 39.473,
+        "inferenceMs": 39.362,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "product-review",
+      "gatingMode": "default",
+      "request": {
+        "tier": "tier1",
+        "state": "梱包が丁寧で、商品も説明どおりの品質でした。使いやすく、また購入したいです。",
+        "questions": {
+          "sentiment": {
+            "type": "choice",
+            "instructions": "レビュー全体の評価を判定してください。",
+            "criteria": {
+              "positive": "全体として好意的で、おすすめしたい内容",
+              "neutral": "良い点も悪い点も述べておらず、事実だけを書いた内容",
+              "negative": "全体として否定的で、おすすめできない内容"
+            }
+          },
+          "satisfaction": {
+            "type": "score",
+            "instructions": "投稿者の満足度を評価してください。",
+            "criteria": [
+              "全く満足していない",
+              "あまり満足していない",
+              "どちらともいえない",
+              "やや満足している",
+              "非常に満足している"
+            ]
+          },
+          "recommends": {
+            "type": "noul",
+            "instructions": "投稿者は、この商品を人にすすめたいと考えている。"
+          }
+        }
+      },
+      "response": {
+        "model": "sokuto-tier1-fp32",
+        "answers": {
+          "sentiment": {
+            "type": "choice",
+            "choice": "positive",
+            "probabilities": {
+              "positive": 0.5689879206524985,
+              "neutral": 0.41594312328478533,
+              "negative": 0.01506895606271628
+            },
+            "confidence": 0.04871273385330654,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.04871273385330654,
+              "entropy": 0.6817093119717956,
+              "margin": 0.15304479736771315,
+              "energy": -2.4742226390727518,
+              "is_ood": false,
+              "reason": "実効確信度(0.049 < 0.350)が低水準のため安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "positive",
+                    "probability": 0.5689879206524985
+                  },
+                  {
+                    "candidate": "neutral",
+                    "probability": 0.41594312328478533
+                  },
+                  {
+                    "candidate": "negative",
+                    "probability": 0.01506895606271628
+                  }
+                ],
+                "margin": 0.15304479736771315,
+                "uncertainty_reason": "実効確信度(0.049 < 0.350)が低水準のため安全弁フォールバックを適用しました。"
+              }
+            }
+          },
+          "satisfaction": {
+            "type": "score",
+            "score": 2.862691742123698,
+            "legend": {
+              "0": "全く満足していない",
+              "1": "あまり満足していない",
+              "2": "どちらともいえない",
+              "3": "やや満足している",
+              "4": "非常に満足している"
+            },
+            "probabilities": {
+              "0": 0.05384112786328336,
+              "1": 0.07409771909918902,
+              "2": 0.06787569253811208,
+              "3": 0.5638992040493777,
+              "4": 0.24028625645003795
+            },
+            "confidence": 0.7324326453816421,
+            "gating": {
+              "route": "auto_execute",
+              "confidence": 0.7324326453816421,
+              "entropy": 0.2675673546183579,
+              "is_ood": false,
+              "reason": "実効確信度(0.732 >= 0.700)が高水準であるため自動実行が承認されました。"
+            }
+          },
+          "recommends": {
+            "type": "noul",
+            "noul": 0.9984419795437729,
+            "gating": {
+              "route": "auto_execute",
+              "confidence": 0.9968839590875458,
+              "entropy": 0.016776204462907576,
+              "margin": 0.9968839590875458,
+              "is_ood": false,
+              "reason": "実効確信度(0.997 >= 0.700)が高水準であるため自動実行が承認されました。"
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 182,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 2,
+          "confirm_count": 0,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 43.544,
+        "inferenceMs": 43.426,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "product-review",
+      "gatingMode": "tuned",
+      "request": {
+        "tier": "tier1",
+        "state": "梱包が丁寧で、商品も説明どおりの品質でした。使いやすく、また購入したいです。",
+        "questions": {
+          "sentiment": {
+            "type": "choice",
+            "instructions": "レビュー全体の評価を判定してください。",
+            "criteria": {
+              "positive": "全体として好意的で、おすすめしたい内容",
+              "neutral": "良い点も悪い点も述べておらず、事実だけを書いた内容",
+              "negative": "全体として否定的で、おすすめできない内容"
+            }
+          },
+          "satisfaction": {
+            "type": "score",
+            "instructions": "投稿者の満足度を評価してください。",
+            "criteria": [
+              "全く満足していない",
+              "あまり満足していない",
+              "どちらともいえない",
+              "やや満足している",
+              "非常に満足している"
+            ]
+          },
+          "recommends": {
+            "type": "noul",
+            "instructions": "投稿者は、この商品を人にすすめたいと考えている。"
+          }
+        },
+        "gating": {
+          "energy_threshold": 2.5
+        }
+      },
+      "response": {
+        "model": "sokuto-tier1-fp32",
+        "answers": {
+          "sentiment": {
+            "type": "choice",
+            "choice": "positive",
+            "probabilities": {
+              "positive": 0.5689879206524985,
+              "neutral": 0.41594312328478533,
+              "negative": 0.01506895606271628
+            },
+            "confidence": 0.04871273385330654,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.04871273385330654,
+              "entropy": 0.6817093119717956,
+              "margin": 0.15304479736771315,
+              "energy": -2.4742226390727518,
+              "is_ood": false,
+              "reason": "実効確信度(0.049 < 0.350)が低水準のため安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "positive",
+                    "probability": 0.5689879206524985
+                  },
+                  {
+                    "candidate": "neutral",
+                    "probability": 0.41594312328478533
+                  },
+                  {
+                    "candidate": "negative",
+                    "probability": 0.01506895606271628
+                  }
+                ],
+                "margin": 0.15304479736771315,
+                "uncertainty_reason": "実効確信度(0.049 < 0.350)が低水準のため安全弁フォールバックを適用しました。"
+              }
+            }
+          },
+          "satisfaction": {
+            "type": "score",
+            "score": 2.862691742123698,
+            "legend": {
+              "0": "全く満足していない",
+              "1": "あまり満足していない",
+              "2": "どちらともいえない",
+              "3": "やや満足している",
+              "4": "非常に満足している"
+            },
+            "probabilities": {
+              "0": 0.05384112786328336,
+              "1": 0.07409771909918902,
+              "2": 0.06787569253811208,
+              "3": 0.5638992040493777,
+              "4": 0.24028625645003795
+            },
+            "confidence": 0.7324326453816421,
+            "gating": {
+              "route": "auto_execute",
+              "confidence": 0.7324326453816421,
+              "entropy": 0.2675673546183579,
+              "is_ood": false,
+              "reason": "実効確信度(0.732 >= 0.700)が高水準であるため自動実行が承認されました。"
+            }
+          },
+          "recommends": {
+            "type": "noul",
+            "noul": 0.9984419795437729,
+            "gating": {
+              "route": "auto_execute",
+              "confidence": 0.9968839590875458,
+              "entropy": 0.016776204462907576,
+              "margin": 0.9968839590875458,
+              "is_ood": false,
+              "reason": "実効確信度(0.997 >= 0.700)が高水準であるため自動実行が承認されました。"
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 182,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 2,
+          "confirm_count": 0,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 42.663,
+        "inferenceMs": 42.541,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "mixed-review",
+      "gatingMode": "default",
+      "request": {
+        "tier": "tier1",
+        "state": "画面は見やすく、操作も簡単です。ただ、動作が重く、仕事で使うには不安があります。",
+        "questions": {
+          "sentiment": {
+            "type": "choice",
+            "instructions": "レビュー全体の評価を判定してください。",
+            "criteria": {
+              "positive": "全体として好意的で、おすすめしたい内容",
+              "negative": "全体として否定的で、おすすめできない内容",
+              "mixed": "好意的な点と否定的な点が拮抗していて、賛否が分かれる内容"
+            }
+          },
+          "satisfaction": {
+            "type": "score",
+            "instructions": "投稿者の満足度を評価してください。",
+            "criteria": [
+              "全く満足していない",
+              "あまり満足していない",
+              "どちらともいえない",
+              "やや満足している",
+              "非常に満足している"
+            ]
+          }
+        }
+      },
+      "response": {
+        "model": "sokuto-tier1-fp32",
+        "answers": {
+          "sentiment": {
+            "type": "choice",
+            "choice": "positive",
+            "probabilities": {
+              "positive": 0.45303448236328353,
+              "negative": 0.31960495805914935,
+              "mixed": 0.2273605595775671
+            },
+            "confidence": 0.004684582894210731,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.004684582894210731,
+              "entropy": 0.9648909570903298,
+              "margin": 0.13342952430413418,
+              "energy": 3.070427547802576,
+              "is_ood": true,
+              "reason": "正規化自由エネルギー(3.070 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "positive",
+                    "probability": 0.45303448236328353
+                  },
+                  {
+                    "candidate": "negative",
+                    "probability": 0.31960495805914935
+                  },
+                  {
+                    "candidate": "mixed",
+                    "probability": 0.2273605595775671
+                  }
+                ],
+                "margin": 0.13342952430413418,
+                "uncertainty_reason": "正規化自由エネルギー(3.070 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。"
+              }
+            }
+          },
+          "satisfaction": {
+            "type": "score",
+            "score": 1.5892645420438343,
+            "legend": {
+              "0": "全く満足していない",
+              "1": "あまり満足していない",
+              "2": "どちらともいえない",
+              "3": "やや満足している",
+              "4": "非常に満足している"
+            },
+            "probabilities": {
+              "0": 0.1863428550865762,
+              "1": 0.3922069700075545,
+              "2": 0.1302625154529551,
+              "3": 0.22821809668128706,
+              "4": 0.062969562771627
+            },
+            "confidence": 0.6377572195752017,
+            "gating": {
+              "route": "confirm_or_escalate",
+              "confidence": 0.2,
+              "entropy": 0.3622427804247983,
+              "is_ood": false,
+              "reason": "[Bimodal Contradiction] 意見二極化(バイモーダル分布)を検出したため二次検証を要求 (BC: 0.572 > 0.555, VarRatio: 0.362 > 0.350)。 | 実効確信度(0.638)が確認要求境界 [0.350, 0.700) 内のため二次検証が必要です。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "1",
+                    "probability": 0.3922069700075545
+                  },
+                  {
+                    "candidate": "3",
+                    "probability": 0.22821809668128706
+                  },
+                  {
+                    "candidate": "0",
+                    "probability": 0.1863428550865762
+                  }
+                ],
+                "uncertainty_reason": "実効確信度(0.638)が確認要求境界 [0.350, 0.700) 内のため二次検証が必要です。"
+              }
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 146,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 0,
+          "confirm_count": 1,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 34.319,
+        "inferenceMs": 34.195,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "mixed-review",
+      "gatingMode": "tuned",
+      "request": {
+        "tier": "tier1",
+        "state": "画面は見やすく、操作も簡単です。ただ、動作が重く、仕事で使うには不安があります。",
+        "questions": {
+          "sentiment": {
+            "type": "choice",
+            "instructions": "レビュー全体の評価を判定してください。",
+            "criteria": {
+              "positive": "全体として好意的で、おすすめしたい内容",
+              "negative": "全体として否定的で、おすすめできない内容",
+              "mixed": "好意的な点と否定的な点が拮抗していて、賛否が分かれる内容"
+            }
+          },
+          "satisfaction": {
+            "type": "score",
+            "instructions": "投稿者の満足度を評価してください。",
+            "criteria": [
+              "全く満足していない",
+              "あまり満足していない",
+              "どちらともいえない",
+              "やや満足している",
+              "非常に満足している"
+            ]
+          }
+        },
+        "gating": {
+          "energy_threshold": 2.5
+        }
+      },
+      "response": {
+        "model": "sokuto-tier1-fp32",
+        "answers": {
+          "sentiment": {
+            "type": "choice",
+            "choice": "positive",
+            "probabilities": {
+              "positive": 0.45303448236328353,
+              "negative": 0.31960495805914935,
+              "mixed": 0.2273605595775671
+            },
+            "confidence": 0.004684582894210731,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.004684582894210731,
+              "entropy": 0.9648909570903298,
+              "margin": 0.13342952430413418,
+              "energy": 3.070427547802576,
+              "is_ood": true,
+              "reason": "正規化自由エネルギー(3.070 > 2.500)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "positive",
+                    "probability": 0.45303448236328353
+                  },
+                  {
+                    "candidate": "negative",
+                    "probability": 0.31960495805914935
+                  },
+                  {
+                    "candidate": "mixed",
+                    "probability": 0.2273605595775671
+                  }
+                ],
+                "margin": 0.13342952430413418,
+                "uncertainty_reason": "正規化自由エネルギー(3.070 > 2.500)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。"
+              }
+            }
+          },
+          "satisfaction": {
+            "type": "score",
+            "score": 1.5892645420438343,
+            "legend": {
+              "0": "全く満足していない",
+              "1": "あまり満足していない",
+              "2": "どちらともいえない",
+              "3": "やや満足している",
+              "4": "非常に満足している"
+            },
+            "probabilities": {
+              "0": 0.1863428550865762,
+              "1": 0.3922069700075545,
+              "2": 0.1302625154529551,
+              "3": 0.22821809668128706,
+              "4": 0.062969562771627
+            },
+            "confidence": 0.6377572195752017,
+            "gating": {
+              "route": "confirm_or_escalate",
+              "confidence": 0.2,
+              "entropy": 0.3622427804247983,
+              "is_ood": false,
+              "reason": "[Bimodal Contradiction] 意見二極化(バイモーダル分布)を検出したため二次検証を要求 (BC: 0.572 > 0.555, VarRatio: 0.362 > 0.350)。 | 実効確信度(0.638)が確認要求境界 [0.350, 0.700) 内のため二次検証が必要です。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "1",
+                    "probability": 0.3922069700075545
+                  },
+                  {
+                    "candidate": "3",
+                    "probability": 0.22821809668128706
+                  },
+                  {
+                    "candidate": "0",
+                    "probability": 0.1863428550865762
+                  }
+                ],
+                "uncertainty_reason": "実効確信度(0.638)が確認要求境界 [0.350, 0.700) 内のため二次検証が必要です。"
+              }
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 146,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 0,
+          "confirm_count": 1,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 34.539,
+        "inferenceMs": 34.42,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "two-topics",
+      "gatingMode": "default",
+      "request": {
+        "tier": "tier1",
+        "state": "11 月分の請求書の金額が契約と違っています。あわせて、アプリが起動せず、ずっと使えない状態です。",
+        "questions": {
+          "department": {
+            "type": "choice",
+            "instructions": "問い合わせの担当部門を判定してください。",
+            "criteria": {
+              "technical": "製品の不具合や使い方に関する技術的な問い合わせ",
+              "billing": "請求や支払い、領収書に関する問い合わせ",
+              "sales": "製品の導入や見積もり、新規購入の相談",
+              "general": "その他の一般的な問い合わせ"
+            }
+          }
+        }
+      },
+      "response": {
+        "model": "sokuto-tier1-fp32",
+        "answers": {
+          "department": {
+            "type": "choice",
+            "choice": "technical",
+            "probabilities": {
+              "technical": 0.8014813050478218,
+              "billing": 0.16304308140884993,
+              "sales": 0.007734867839530674,
+              "general": 0.027740745703797517
+            },
+            "confidence": 0.3574495855067352,
+            "gating": {
+              "route": "confirm_or_escalate",
+              "confidence": 0.3574495855067352,
+              "entropy": 0.44011875813239504,
+              "margin": 0.6384382236389718,
+              "energy": -4.53107455988193,
+              "is_ood": false,
+              "reason": "実効確信度(0.357)が確認要求境界 [0.350, 0.700) 内のため二次検証が必要です。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "technical",
+                    "probability": 0.8014813050478218
+                  },
+                  {
+                    "candidate": "billing",
+                    "probability": 0.16304308140884993
+                  },
+                  {
+                    "candidate": "general",
+                    "probability": 0.027740745703797517
+                  }
+                ],
+                "margin": 0.6384382236389718,
+                "uncertainty_reason": "実効確信度(0.357)が確認要求境界 [0.350, 0.700) 内のため二次検証が必要です。"
+              }
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 108,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "confirm_or_escalate",
+          "auto_execute_count": 0,
+          "confirm_count": 1,
+          "fallback_count": 0,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 21.223,
+        "inferenceMs": 21.132,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "two-topics",
+      "gatingMode": "tuned",
+      "request": {
+        "tier": "tier1",
+        "state": "11 月分の請求書の金額が契約と違っています。あわせて、アプリが起動せず、ずっと使えない状態です。",
+        "questions": {
+          "department": {
+            "type": "choice",
+            "instructions": "問い合わせの担当部門を判定してください。",
+            "criteria": {
+              "technical": "製品の不具合や使い方に関する技術的な問い合わせ",
+              "billing": "請求や支払い、領収書に関する問い合わせ",
+              "sales": "製品の導入や見積もり、新規購入の相談",
+              "general": "その他の一般的な問い合わせ"
+            }
+          }
+        },
+        "gating": {
+          "energy_threshold": 2.5
+        }
+      },
+      "response": {
+        "model": "sokuto-tier1-fp32",
+        "answers": {
+          "department": {
+            "type": "choice",
+            "choice": "technical",
+            "probabilities": {
+              "technical": 0.8014813050478218,
+              "billing": 0.16304308140884993,
+              "sales": 0.007734867839530674,
+              "general": 0.027740745703797517
+            },
+            "confidence": 0.3574495855067352,
+            "gating": {
+              "route": "confirm_or_escalate",
+              "confidence": 0.3574495855067352,
+              "entropy": 0.44011875813239504,
+              "margin": 0.6384382236389718,
+              "energy": -4.53107455988193,
+              "is_ood": false,
+              "reason": "実効確信度(0.357)が確認要求境界 [0.350, 0.700) 内のため二次検証が必要です。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "technical",
+                    "probability": 0.8014813050478218
+                  },
+                  {
+                    "candidate": "billing",
+                    "probability": 0.16304308140884993
+                  },
+                  {
+                    "candidate": "general",
+                    "probability": 0.027740745703797517
+                  }
+                ],
+                "margin": 0.6384382236389718,
+                "uncertainty_reason": "実効確信度(0.357)が確認要求境界 [0.350, 0.700) 内のため二次検証が必要です。"
+              }
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 108,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "confirm_or_escalate",
+          "auto_execute_count": 0,
+          "confirm_count": 1,
+          "fallback_count": 0,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 20.528,
+        "inferenceMs": 20.44,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "too-short",
+      "gatingMode": "default",
+      "request": {
+        "tier": "tier1",
+        "state": "届きません。",
+        "questions": {
+          "request_type": {
+            "type": "choice",
+            "instructions": "要求の種類を判定してください。",
+            "criteria": {
+              "tracking": "荷物の配送状況や追跡番号の確認",
+              "cancel": "注文のキャンセルの依頼",
+              "address_change": "お届け先住所の変更の依頼",
+              "return": "返品や返金の手続きの依頼"
+            }
+          }
+        }
+      },
+      "response": {
+        "model": "sokuto-tier1-fp32",
+        "answers": {
+          "request_type": {
+            "type": "choice",
+            "choice": "return",
+            "probabilities": {
+              "tracking": 0.024443637289707477,
+              "cancel": 0.281600213591435,
+              "address_change": 0.1099291555263888,
+              "return": 0.5840269935924687
+            },
+            "confidence": 0.08331394360319382,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.08331394360319382,
+              "entropy": 0.7245153236664126,
+              "margin": 0.3024267800010337,
+              "energy": -2.162488790243568,
+              "is_ood": false,
+              "reason": "実効確信度(0.083 < 0.350)が低水準のため安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "return",
+                    "probability": 0.5840269935924687
+                  },
+                  {
+                    "candidate": "cancel",
+                    "probability": 0.281600213591435
+                  },
+                  {
+                    "candidate": "address_change",
+                    "probability": 0.1099291555263888
+                  }
+                ],
+                "margin": 0.3024267800010337,
+                "uncertainty_reason": "実効確信度(0.083 < 0.350)が低水準のため安全弁フォールバックを適用しました。"
+              }
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 80,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 0,
+          "confirm_count": 0,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 17.137,
+        "inferenceMs": 17.055,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "too-short",
+      "gatingMode": "tuned",
+      "request": {
+        "tier": "tier1",
+        "state": "届きません。",
+        "questions": {
+          "request_type": {
+            "type": "choice",
+            "instructions": "要求の種類を判定してください。",
+            "criteria": {
+              "tracking": "荷物の配送状況や追跡番号の確認",
+              "cancel": "注文のキャンセルの依頼",
+              "address_change": "お届け先住所の変更の依頼",
+              "return": "返品や返金の手続きの依頼"
+            }
+          }
+        },
+        "gating": {
+          "energy_threshold": 2.5
+        }
+      },
+      "response": {
+        "model": "sokuto-tier1-fp32",
+        "answers": {
+          "request_type": {
+            "type": "choice",
+            "choice": "return",
+            "probabilities": {
+              "tracking": 0.024443637289707477,
+              "cancel": 0.281600213591435,
+              "address_change": 0.1099291555263888,
+              "return": 0.5840269935924687
+            },
+            "confidence": 0.08331394360319382,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.08331394360319382,
+              "entropy": 0.7245153236664126,
+              "margin": 0.3024267800010337,
+              "energy": -2.162488790243568,
+              "is_ood": false,
+              "reason": "実効確信度(0.083 < 0.350)が低水準のため安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "return",
+                    "probability": 0.5840269935924687
+                  },
+                  {
+                    "candidate": "cancel",
+                    "probability": 0.281600213591435
+                  },
+                  {
+                    "candidate": "address_change",
+                    "probability": 0.1099291555263888
+                  }
+                ],
+                "margin": 0.3024267800010337,
+                "uncertainty_reason": "実効確信度(0.083 < 0.350)が低水準のため安全弁フォールバックを適用しました。"
+              }
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 80,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 0,
+          "confirm_count": 0,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 17.311,
+        "inferenceMs": 17.222,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "recipe",
+      "gatingMode": "default",
+      "request": {
+        "tier": "tier1",
+        "state": "小麦粉と卵と牛乳を混ぜて生地を作ります。油をひいたフライパンで両面を焼き、仕上げに蜂蜜をかけます。",
+        "questions": {
+          "department": {
+            "type": "choice",
+            "instructions": "問い合わせの担当部門を判定してください。",
+            "criteria": {
+              "technical": "製品の不具合や使い方に関する技術的な問い合わせ",
+              "billing": "請求や支払い、領収書に関する問い合わせ",
+              "sales": "製品の導入や見積もり、新規購入の相談"
+            }
+          }
+        }
+      },
+      "response": {
+        "model": "sokuto-tier1-fp32",
+        "answers": {
+          "department": {
+            "type": "choice",
+            "choice": "technical",
+            "probabilities": {
+              "technical": 0.7561571276909728,
+              "billing": 0.1704373468683372,
+              "sales": 0.07340552544068998
+            },
+            "confidence": 0.2100457053300927,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.2100457053300927,
+              "entropy": 0.6413887455959122,
+              "margin": 0.5857197808226355,
+              "energy": 1.1074217642310344,
+              "is_ood": true,
+              "reason": "正規化自由エネルギー(1.107 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "technical",
+                    "probability": 0.7561571276909728
+                  },
+                  {
+                    "candidate": "billing",
+                    "probability": 0.1704373468683372
+                  },
+                  {
+                    "candidate": "sales",
+                    "probability": 0.07340552544068998
+                  }
+                ],
+                "margin": 0.5857197808226355,
+                "uncertainty_reason": "正規化自由エネルギー(1.107 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。"
+              }
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 104,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 0,
+          "confirm_count": 0,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 20.728,
+        "inferenceMs": 20.644,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "recipe",
+      "gatingMode": "tuned",
+      "request": {
+        "tier": "tier1",
+        "state": "小麦粉と卵と牛乳を混ぜて生地を作ります。油をひいたフライパンで両面を焼き、仕上げに蜂蜜をかけます。",
+        "questions": {
+          "department": {
+            "type": "choice",
+            "instructions": "問い合わせの担当部門を判定してください。",
+            "criteria": {
+              "technical": "製品の不具合や使い方に関する技術的な問い合わせ",
+              "billing": "請求や支払い、領収書に関する問い合わせ",
+              "sales": "製品の導入や見積もり、新規購入の相談"
+            }
+          }
+        },
+        "gating": {
+          "energy_threshold": 2.5
+        }
+      },
+      "response": {
+        "model": "sokuto-tier1-fp32",
+        "answers": {
+          "department": {
+            "type": "choice",
+            "choice": "technical",
+            "probabilities": {
+              "technical": 0.7561571276909728,
+              "billing": 0.1704373468683372,
+              "sales": 0.07340552544068998
+            },
+            "confidence": 0.2100457053300927,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.2100457053300927,
+              "entropy": 0.6413887455959122,
+              "margin": 0.5857197808226355,
+              "energy": 1.1074217642310344,
+              "is_ood": false,
+              "reason": "実効確信度(0.210 < 0.350)が低水準のため安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "technical",
+                    "probability": 0.7561571276909728
+                  },
+                  {
+                    "candidate": "billing",
+                    "probability": 0.1704373468683372
+                  },
+                  {
+                    "candidate": "sales",
+                    "probability": 0.07340552544068998
+                  }
+                ],
+                "margin": 0.5857197808226355,
+                "uncertainty_reason": "実効確信度(0.210 < 0.350)が低水準のため安全弁フォールバックを適用しました。"
+              }
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 104,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 0,
+          "confirm_count": 0,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 20.41,
+        "inferenceMs": 20.31,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "missing-category",
+      "gatingMode": "default",
+      "request": {
+        "tier": "tier1",
+        "state": "1 月の社員旅行の宿泊先を手配したいです。参加は 12 名で、2 泊の予定です。",
+        "questions": {
+          "request_type": {
+            "type": "choice",
+            "instructions": "社内の情報システム窓口への依頼の種類を判定してください。",
+            "criteria": {
+              "password_reset": "パスワードの再設定の依頼",
+              "account_unlock": "ロックされたアカウントの解除の依頼",
+              "device_request": "貸与する端末や周辺機器の申請"
+            }
+          }
+        }
+      },
+      "response": {
+        "model": "sokuto-tier1-fp32",
+        "answers": {
+          "request_type": {
+            "type": "choice",
+            "choice": "device_request",
+            "probabilities": {
+              "password_reset": 0.1057568793321122,
+              "account_unlock": 0.07727267577657679,
+              "device_request": 0.816970444891311
+            },
+            "confidence": 0.32240217845606184,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.32240217845606184,
+              "entropy": 0.5466872482914891,
+              "margin": 0.7112135655591988,
+              "energy": 2.9930392504836276,
+              "is_ood": true,
+              "reason": "正規化自由エネルギー(2.993 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "device_request",
+                    "probability": 0.816970444891311
+                  },
+                  {
+                    "candidate": "password_reset",
+                    "probability": 0.1057568793321122
+                  },
+                  {
+                    "candidate": "account_unlock",
+                    "probability": 0.07727267577657679
+                  }
+                ],
+                "margin": 0.7112135655591988,
+                "uncertainty_reason": "正規化自由エネルギー(2.993 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。"
+              }
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 100,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 0,
+          "confirm_count": 0,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 20.966,
+        "inferenceMs": 20.874,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "missing-category",
+      "gatingMode": "tuned",
+      "request": {
+        "tier": "tier1",
+        "state": "1 月の社員旅行の宿泊先を手配したいです。参加は 12 名で、2 泊の予定です。",
+        "questions": {
+          "request_type": {
+            "type": "choice",
+            "instructions": "社内の情報システム窓口への依頼の種類を判定してください。",
+            "criteria": {
+              "password_reset": "パスワードの再設定の依頼",
+              "account_unlock": "ロックされたアカウントの解除の依頼",
+              "device_request": "貸与する端末や周辺機器の申請"
+            }
+          }
+        },
+        "gating": {
+          "energy_threshold": 2.5
+        }
+      },
+      "response": {
+        "model": "sokuto-tier1-fp32",
+        "answers": {
+          "request_type": {
+            "type": "choice",
+            "choice": "device_request",
+            "probabilities": {
+              "password_reset": 0.1057568793321122,
+              "account_unlock": 0.07727267577657679,
+              "device_request": 0.816970444891311
+            },
+            "confidence": 0.32240217845606184,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.32240217845606184,
+              "entropy": 0.5466872482914891,
+              "margin": 0.7112135655591988,
+              "energy": 2.9930392504836276,
+              "is_ood": true,
+              "reason": "正規化自由エネルギー(2.993 > 2.500)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "device_request",
+                    "probability": 0.816970444891311
+                  },
+                  {
+                    "candidate": "password_reset",
+                    "probability": 0.1057568793321122
+                  },
+                  {
+                    "candidate": "account_unlock",
+                    "probability": 0.07727267577657679
+                  }
+                ],
+                "margin": 0.7112135655591988,
+                "uncertainty_reason": "正規化自由エネルギー(2.993 > 2.500)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。"
+              }
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 100,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 0,
+          "confirm_count": 0,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 21.948,
+        "inferenceMs": 21.88,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "english-text",
+      "gatingMode": "default",
+      "request": {
+        "tier": "tier1",
+        "state": "The museum opens at nine in the morning and closes at five in the afternoon. Tickets are sold at the entrance.",
+        "questions": {
+          "department": {
+            "type": "choice",
+            "instructions": "問い合わせの担当部門を判定してください。",
+            "criteria": {
+              "technical": "製品の不具合や使い方に関する技術的な問い合わせ",
+              "billing": "請求や支払い、領収書に関する問い合わせ",
+              "sales": "製品の導入や見積もり、新規購入の相談"
+            }
+          }
+        }
+      },
+      "response": {
+        "model": "sokuto-tier1-fp32",
+        "answers": {
+          "department": {
+            "type": "choice",
+            "choice": "technical",
+            "probabilities": {
+              "technical": 0.5292593939065002,
+              "billing": 0.2640085761281102,
+              "sales": 0.20673202996538956
+            },
+            "confidence": 0.020372596639566545,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.020372596639566545,
+              "entropy": 0.923194971422907,
+              "margin": 0.26525081777839005,
+              "energy": 3.714992450059306,
+              "is_ood": true,
+              "reason": "正規化自由エネルギー(3.715 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "technical",
+                    "probability": 0.5292593939065002
+                  },
+                  {
+                    "candidate": "billing",
+                    "probability": 0.2640085761281102
+                  },
+                  {
+                    "candidate": "sales",
+                    "probability": 0.20673202996538956
+                  }
+                ],
+                "margin": 0.26525081777839005,
+                "uncertainty_reason": "正規化自由エネルギー(3.715 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。"
+              }
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 106,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 0,
+          "confirm_count": 0,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 22.663,
+        "inferenceMs": 22.563,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "english-text",
+      "gatingMode": "tuned",
+      "request": {
+        "tier": "tier1",
+        "state": "The museum opens at nine in the morning and closes at five in the afternoon. Tickets are sold at the entrance.",
+        "questions": {
+          "department": {
+            "type": "choice",
+            "instructions": "問い合わせの担当部門を判定してください。",
+            "criteria": {
+              "technical": "製品の不具合や使い方に関する技術的な問い合わせ",
+              "billing": "請求や支払い、領収書に関する問い合わせ",
+              "sales": "製品の導入や見積もり、新規購入の相談"
+            }
+          }
+        },
+        "gating": {
+          "energy_threshold": 2.5
+        }
+      },
+      "response": {
+        "model": "sokuto-tier1-fp32",
+        "answers": {
+          "department": {
+            "type": "choice",
+            "choice": "technical",
+            "probabilities": {
+              "technical": 0.5292593939065002,
+              "billing": 0.2640085761281102,
+              "sales": 0.20673202996538956
+            },
+            "confidence": 0.020372596639566545,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.020372596639566545,
+              "entropy": 0.923194971422907,
+              "margin": 0.26525081777839005,
+              "energy": 3.714992450059306,
+              "is_ood": true,
+              "reason": "正規化自由エネルギー(3.715 > 2.500)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "technical",
+                    "probability": 0.5292593939065002
+                  },
+                  {
+                    "candidate": "billing",
+                    "probability": 0.2640085761281102
+                  },
+                  {
+                    "candidate": "sales",
+                    "probability": 0.20673202996538956
+                  }
+                ],
+                "margin": 0.26525081777839005,
+                "uncertainty_reason": "正規化自由エネルギー(3.715 > 2.500)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。"
+              }
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 106,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 0,
+          "confirm_count": 0,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 21.458,
+        "inferenceMs": 21.372,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "support-desk",
+      "gatingMode": "default",
+      "request": {
+        "tier": "tier2",
+        "state": "購入したワイヤレスイヤホンの左側だけ、音が出なくなりました。保証の対象になるか知りたいです。",
+        "questions": {
+          "department": {
+            "type": "choice",
+            "instructions": "問い合わせの担当部門を判定してください。",
+            "criteria": {
+              "technical": "製品の不具合や使い方に関する技術的な問い合わせ",
+              "billing": "請求や支払い、領収書に関する問い合わせ",
+              "sales": "製品の導入や見積もり、新規購入の相談",
+              "general": "その他の一般的な問い合わせ"
+            }
+          },
+          "urgency": {
+            "type": "score",
+            "instructions": "対応の緊急度を評価してください。",
+            "criteria": [
+              "急がない (数日以内の返信でよい)",
+              "やや急ぎ (翌営業日までに対応)",
+              "至急 (当日中の折り返しが必要)",
+              "緊急 (直ちに対応が必要)"
+            ]
+          }
+        }
+      },
+      "response": {
+        "model": "sokuto-tier2-fp32",
+        "answers": {
+          "department": {
+            "type": "choice",
+            "choice": "technical",
+            "probabilities": {
+              "technical": 0.8222348656185943,
+              "billing": 0.031167974999533107,
+              "sales": 0.03888855162655376,
+              "general": 0.10770860775531887
+            },
+            "confidence": 0.3870683053464422,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.3870683053464422,
+              "entropy": 0.4582868003984429,
+              "margin": 0.7145262578632754,
+              "energy": 1.723899397247314,
+              "is_ood": true,
+              "reason": "正規化自由エネルギー(1.724 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "technical",
+                    "probability": 0.8222348656185943
+                  },
+                  {
+                    "candidate": "general",
+                    "probability": 0.10770860775531887
+                  },
+                  {
+                    "candidate": "sales",
+                    "probability": 0.03888855162655376
+                  }
+                ],
+                "margin": 0.7145262578632754,
+                "uncertainty_reason": "正規化自由エネルギー(1.724 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。"
+              }
+            }
+          },
+          "urgency": {
+            "type": "score",
+            "score": 1.9417716226195856,
+            "legend": {
+              "0": "急がない (数日以内の返信でよい)",
+              "1": "やや急ぎ (翌営業日までに対応)",
+              "2": "至急 (当日中の折り返しが必要)",
+              "3": "緊急 (直ちに対応が必要)"
+            },
+            "probabilities": {
+              "0": 0.18831898985936954,
+              "1": 0.08752023115931007,
+              "2": 0.3182309454836857,
+              "3": 0.4059298334976347
+            },
+            "confidence": 0.44740645326130357,
+            "gating": {
+              "route": "confirm_or_escalate",
+              "confidence": 0.2,
+              "entropy": 0.5525935467386964,
+              "is_ood": false,
+              "reason": "[Bimodal Contradiction] 意見二極化(バイモーダル分布)を検出したため二次検証を要求 (BC: 0.708 > 0.555, VarRatio: 0.553 > 0.350)。 | 実効確信度(0.447)が確認要求境界 [0.350, 0.700) 内のため二次検証が必要です。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "3",
+                    "probability": 0.4059298334976347
+                  },
+                  {
+                    "candidate": "2",
+                    "probability": 0.3182309454836857
+                  },
+                  {
+                    "candidate": "0",
+                    "probability": 0.18831898985936954
+                  }
+                ],
+                "uncertainty_reason": "実効確信度(0.447)が確認要求境界 [0.350, 0.700) 内のため二次検証が必要です。"
+              }
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 158,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 0,
+          "confirm_count": 1,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 75.139,
+        "inferenceMs": 75.021,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "outage-report",
+      "gatingMode": "default",
+      "request": {
+        "tier": "tier2",
+        "state": "月末の請求バッチが途中で止まったままになり、経理部の約 30 人が売上の集計を行えません。",
+        "questions": {
+          "severity": {
+            "type": "choice",
+            "instructions": "障害の重大度を判定してください。",
+            "criteria": {
+              "critical": "全社または主要な業務が止まっている障害",
+              "high": "一部の部署や機能が使えず、業務に大きな支障が出ている障害",
+              "medium": "一部の機能に不具合があるが、代わりの手段で業務を続けられる障害",
+              "low": "表示の誤りなど、業務への影響がほとんどない不具合"
+            }
+          },
+          "page_oncall": {
+            "type": "noul",
+            "instructions": "直ちに担当者を呼び出すべき状態である。"
+          }
+        }
+      },
+      "response": {
+        "model": "sokuto-tier2-fp32",
+        "answers": {
+          "severity": {
+            "type": "choice",
+            "choice": "critical",
+            "probabilities": {
+              "critical": 0.6486703672198583,
+              "high": 0.1640692897129977,
+              "medium": 0.14595174930655863,
+              "low": 0.04130859376058531
+            },
+            "confidence": 0.13858943579111002,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.13858943579111002,
+              "entropy": 0.7140133560905093,
+              "margin": 0.48460107750686054,
+              "energy": 2.075970428663937,
+              "is_ood": true,
+              "reason": "正規化自由エネルギー(2.076 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "critical",
+                    "probability": 0.6486703672198583
+                  },
+                  {
+                    "candidate": "high",
+                    "probability": 0.1640692897129977
+                  },
+                  {
+                    "candidate": "medium",
+                    "probability": 0.14595174930655863
+                  }
+                ],
+                "margin": 0.48460107750686054,
+                "uncertainty_reason": "正規化自由エネルギー(2.076 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。"
+              }
+            }
+          },
+          "page_oncall": {
+            "type": "noul",
+            "noul": 0.03440483486683334,
+            "gating": {
+              "route": "auto_execute",
+              "confidence": 0.9311903302663334,
+              "entropy": 0.21602219365444283,
+              "margin": 0.9311903302663334,
+              "is_ood": false,
+              "reason": "実効確信度(0.931 >= 0.700)が高水準であるため自動実行が承認されました。"
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 169,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 1,
+          "confirm_count": 0,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 86.126,
+        "inferenceMs": 86.016,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "product-review",
+      "gatingMode": "default",
+      "request": {
+        "tier": "tier2",
+        "state": "梱包が丁寧で、商品も説明どおりの品質でした。使いやすく、また購入したいです。",
+        "questions": {
+          "sentiment": {
+            "type": "choice",
+            "instructions": "レビュー全体の評価を判定してください。",
+            "criteria": {
+              "positive": "全体として好意的で、おすすめしたい内容",
+              "neutral": "良い点も悪い点も述べておらず、事実だけを書いた内容",
+              "negative": "全体として否定的で、おすすめできない内容"
+            }
+          },
+          "satisfaction": {
+            "type": "score",
+            "instructions": "投稿者の満足度を評価してください。",
+            "criteria": [
+              "全く満足していない",
+              "あまり満足していない",
+              "どちらともいえない",
+              "やや満足している",
+              "非常に満足している"
+            ]
+          },
+          "recommends": {
+            "type": "noul",
+            "instructions": "投稿者は、この商品を人にすすめたいと考えている。"
+          }
+        }
+      },
+      "response": {
+        "model": "sokuto-tier2-fp32",
+        "answers": {
+          "sentiment": {
+            "type": "choice",
+            "choice": "positive",
+            "probabilities": {
+              "positive": 0.8489645963288052,
+              "neutral": 0.1148028789079254,
+              "negative": 0.03623252476326953
+            },
+            "confidence": 0.39487462763888787,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.39487462763888787,
+              "entropy": 0.4621421707657437,
+              "margin": 0.7341617174208798,
+              "energy": 1.2674834520006772,
+              "is_ood": true,
+              "reason": "正規化自由エネルギー(1.267 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "positive",
+                    "probability": 0.8489645963288052
+                  },
+                  {
+                    "candidate": "neutral",
+                    "probability": 0.1148028789079254
+                  },
+                  {
+                    "candidate": "negative",
+                    "probability": 0.03623252476326953
+                  }
+                ],
+                "margin": 0.7341617174208798,
+                "uncertainty_reason": "正規化自由エネルギー(1.267 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。"
+              }
+            }
+          },
+          "satisfaction": {
+            "type": "score",
+            "score": 3.7894457624144406,
+            "legend": {
+              "0": "全く満足していない",
+              "1": "あまり満足していない",
+              "2": "どちらともいえない",
+              "3": "やや満足している",
+              "4": "非常に満足している"
+            },
+            "probabilities": {
+              "0": 0.017276405420958343,
+              "1": 0.019742433336306955,
+              "2": 0.020912522540472173,
+              "3": 0.04039627081186122,
+              "4": 0.9016723678904014
+            },
+            "confidence": 0.8665455848073476,
+            "gating": {
+              "route": "auto_execute",
+              "confidence": 0.8665455848073476,
+              "entropy": 0.13345441519265244,
+              "is_ood": false,
+              "reason": "実効確信度(0.867 >= 0.700)が高水準であるため自動実行が承認されました。"
+            }
+          },
+          "recommends": {
+            "type": "noul",
+            "noul": 0.9856489591343477,
+            "gating": {
+              "route": "auto_execute",
+              "confidence": 0.9712979182686954,
+              "entropy": 0.10842202599182381,
+              "margin": 0.9712979182686954,
+              "is_ood": false,
+              "reason": "実効確信度(0.971 >= 0.700)が高水準であるため自動実行が承認されました。"
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 182,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 2,
+          "confirm_count": 0,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 92.863,
+        "inferenceMs": 92.678,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "mixed-review",
+      "gatingMode": "default",
+      "request": {
+        "tier": "tier2",
+        "state": "画面は見やすく、操作も簡単です。ただ、動作が重く、仕事で使うには不安があります。",
+        "questions": {
+          "sentiment": {
+            "type": "choice",
+            "instructions": "レビュー全体の評価を判定してください。",
+            "criteria": {
+              "positive": "全体として好意的で、おすすめしたい内容",
+              "negative": "全体として否定的で、おすすめできない内容",
+              "mixed": "好意的な点と否定的な点が拮抗していて、賛否が分かれる内容"
+            }
+          },
+          "satisfaction": {
+            "type": "score",
+            "instructions": "投稿者の満足度を評価してください。",
+            "criteria": [
+              "全く満足していない",
+              "あまり満足していない",
+              "どちらともいえない",
+              "やや満足している",
+              "非常に満足している"
+            ]
+          }
+        }
+      },
+      "response": {
+        "model": "sokuto-tier2-fp32",
+        "answers": {
+          "sentiment": {
+            "type": "choice",
+            "choice": "positive",
+            "probabilities": {
+              "positive": 0.8307506732411314,
+              "negative": 0.04671587918057136,
+              "mixed": 0.12253344757829727
+            },
+            "confidence": 0.3508199114161562,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.3508199114161562,
+              "entropy": 0.5046436337554242,
+              "margin": 0.7082172256628341,
+              "energy": 1.5545798881363146,
+              "is_ood": true,
+              "reason": "正規化自由エネルギー(1.555 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "positive",
+                    "probability": 0.8307506732411314
+                  },
+                  {
+                    "candidate": "mixed",
+                    "probability": 0.12253344757829727
+                  },
+                  {
+                    "candidate": "negative",
+                    "probability": 0.04671587918057136
+                  }
+                ],
+                "margin": 0.7082172256628341,
+                "uncertainty_reason": "正規化自由エネルギー(1.555 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。"
+              }
+            }
+          },
+          "satisfaction": {
+            "type": "score",
+            "score": 3.430857053591437,
+            "legend": {
+              "0": "全く満足していない",
+              "1": "あまり満足していない",
+              "2": "どちらともいえない",
+              "3": "やや満足している",
+              "4": "非常に満足している"
+            },
+            "probabilities": {
+              "0": 0.039412997915761194,
+              "1": 0.039923800335469294,
+              "2": 0.09059592153238458,
+              "3": 0.11052771067434089,
+              "4": 0.719539569542044
+            },
+            "confidence": 0.7152725317428346,
+            "gating": {
+              "route": "auto_execute",
+              "confidence": 0.7152725317428346,
+              "entropy": 0.28472746825716544,
+              "is_ood": false,
+              "reason": "実効確信度(0.715 >= 0.700)が高水準であるため自動実行が承認されました。"
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 146,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 1,
+          "confirm_count": 0,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 78.211,
+        "inferenceMs": 78.099,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "two-topics",
+      "gatingMode": "default",
+      "request": {
+        "tier": "tier2",
+        "state": "11 月分の請求書の金額が契約と違っています。あわせて、アプリが起動せず、ずっと使えない状態です。",
+        "questions": {
+          "department": {
+            "type": "choice",
+            "instructions": "問い合わせの担当部門を判定してください。",
+            "criteria": {
+              "technical": "製品の不具合や使い方に関する技術的な問い合わせ",
+              "billing": "請求や支払い、領収書に関する問い合わせ",
+              "sales": "製品の導入や見積もり、新規購入の相談",
+              "general": "その他の一般的な問い合わせ"
+            }
+          }
+        }
+      },
+      "response": {
+        "model": "sokuto-tier2-fp32",
+        "answers": {
+          "department": {
+            "type": "choice",
+            "choice": "technical",
+            "probabilities": {
+              "technical": 0.4454620368705179,
+              "billing": 0.4104613453672938,
+              "sales": 0.0446658984119427,
+              "general": 0.09941071935024552
+            },
+            "confidence": 0.007378235309468362,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.007378235309468362,
+              "entropy": 0.7891974417480091,
+              "margin": 0.0350006915032241,
+              "energy": 1.7170001930367667,
+              "is_ood": true,
+              "reason": "正規化自由エネルギー(1.717 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "technical",
+                    "probability": 0.4454620368705179
+                  },
+                  {
+                    "candidate": "billing",
+                    "probability": 0.4104613453672938
+                  },
+                  {
+                    "candidate": "general",
+                    "probability": 0.09941071935024552
+                  }
+                ],
+                "margin": 0.0350006915032241,
+                "uncertainty_reason": "正規化自由エネルギー(1.717 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。"
+              }
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 108,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 0,
+          "confirm_count": 0,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 46.307,
+        "inferenceMs": 46.221,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "too-short",
+      "gatingMode": "default",
+      "request": {
+        "tier": "tier2",
+        "state": "届きません。",
+        "questions": {
+          "request_type": {
+            "type": "choice",
+            "instructions": "要求の種類を判定してください。",
+            "criteria": {
+              "tracking": "荷物の配送状況や追跡番号の確認",
+              "cancel": "注文のキャンセルの依頼",
+              "address_change": "お届け先住所の変更の依頼",
+              "return": "返品や返金の手続きの依頼"
+            }
+          }
+        }
+      },
+      "response": {
+        "model": "sokuto-tier2-fp32",
+        "answers": {
+          "request_type": {
+            "type": "choice",
+            "choice": "cancel",
+            "probabilities": {
+              "tracking": 0.07056328315041528,
+              "cancel": 0.7461249496184552,
+              "address_change": 0.05667475846183071,
+              "return": 0.1266370087692987
+            },
+            "confidence": 0.24860711052668263,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.24860711052668263,
+              "entropy": 0.5986893462592555,
+              "margin": 0.6194879408491565,
+              "energy": 2.102999807661898,
+              "is_ood": true,
+              "reason": "正規化自由エネルギー(2.103 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "cancel",
+                    "probability": 0.7461249496184552
+                  },
+                  {
+                    "candidate": "return",
+                    "probability": 0.1266370087692987
+                  },
+                  {
+                    "candidate": "tracking",
+                    "probability": 0.07056328315041528
+                  }
+                ],
+                "margin": 0.6194879408491565,
+                "uncertainty_reason": "正規化自由エネルギー(2.103 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。"
+              }
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 80,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 0,
+          "confirm_count": 0,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 36.867,
+        "inferenceMs": 36.775,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "recipe",
+      "gatingMode": "default",
+      "request": {
+        "tier": "tier2",
+        "state": "小麦粉と卵と牛乳を混ぜて生地を作ります。油をひいたフライパンで両面を焼き、仕上げに蜂蜜をかけます。",
+        "questions": {
+          "department": {
+            "type": "choice",
+            "instructions": "問い合わせの担当部門を判定してください。",
+            "criteria": {
+              "technical": "製品の不具合や使い方に関する技術的な問い合わせ",
+              "billing": "請求や支払い、領収書に関する問い合わせ",
+              "sales": "製品の導入や見積もり、新規購入の相談"
+            }
+          }
+        }
+      },
+      "response": {
+        "model": "sokuto-tier2-fp32",
+        "answers": {
+          "department": {
+            "type": "choice",
+            "choice": "sales",
+            "probabilities": {
+              "technical": 0.1405616238285827,
+              "billing": 0.05684491316210786,
+              "sales": 0.8025934630093093
+            },
+            "confidence": 0.2912524263234976,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.2912524263234976,
+              "entropy": 0.5600628110516158,
+              "margin": 0.6620318391807266,
+              "energy": 2.0651238487087844,
+              "is_ood": true,
+              "reason": "正規化自由エネルギー(2.065 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "sales",
+                    "probability": 0.8025934630093093
+                  },
+                  {
+                    "candidate": "technical",
+                    "probability": 0.1405616238285827
+                  },
+                  {
+                    "candidate": "billing",
+                    "probability": 0.05684491316210786
+                  }
+                ],
+                "margin": 0.6620318391807266,
+                "uncertainty_reason": "正規化自由エネルギー(2.065 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。"
+              }
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 104,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 0,
+          "confirm_count": 0,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 43.418,
+        "inferenceMs": 43.329,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "missing-category",
+      "gatingMode": "default",
+      "request": {
+        "tier": "tier2",
+        "state": "1 月の社員旅行の宿泊先を手配したいです。参加は 12 名で、2 泊の予定です。",
+        "questions": {
+          "request_type": {
+            "type": "choice",
+            "instructions": "社内の情報システム窓口への依頼の種類を判定してください。",
+            "criteria": {
+              "password_reset": "パスワードの再設定の依頼",
+              "account_unlock": "ロックされたアカウントの解除の依頼",
+              "device_request": "貸与する端末や周辺機器の申請"
+            }
+          }
+        }
+      },
+      "response": {
+        "model": "sokuto-tier2-fp32",
+        "answers": {
+          "request_type": {
+            "type": "choice",
+            "choice": "device_request",
+            "probabilities": {
+              "password_reset": 0.042597371742844455,
+              "account_unlock": 0.03967944754141818,
+              "device_request": 0.9177231807157374
+            },
+            "confidence": 0.6032763214120792,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.6032763214120792,
+              "entropy": 0.31064046423207964,
+              "margin": 0.8751258089728929,
+              "energy": 1.8153125127702685,
+              "is_ood": true,
+              "reason": "正規化自由エネルギー(1.815 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "device_request",
+                    "probability": 0.9177231807157374
+                  },
+                  {
+                    "candidate": "password_reset",
+                    "probability": 0.042597371742844455
+                  },
+                  {
+                    "candidate": "account_unlock",
+                    "probability": 0.03967944754141818
+                  }
+                ],
+                "margin": 0.8751258089728929,
+                "uncertainty_reason": "正規化自由エネルギー(1.815 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。"
+              }
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 100,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 0,
+          "confirm_count": 0,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 44.307,
+        "inferenceMs": 44.218,
+        "runs": 5
+      }
+    },
+    {
+      "sampleId": "english-text",
+      "gatingMode": "default",
+      "request": {
+        "tier": "tier2",
+        "state": "The museum opens at nine in the morning and closes at five in the afternoon. Tickets are sold at the entrance.",
+        "questions": {
+          "department": {
+            "type": "choice",
+            "instructions": "問い合わせの担当部門を判定してください。",
+            "criteria": {
+              "technical": "製品の不具合や使い方に関する技術的な問い合わせ",
+              "billing": "請求や支払い、領収書に関する問い合わせ",
+              "sales": "製品の導入や見積もり、新規購入の相談"
+            }
+          }
+        }
+      },
+      "response": {
+        "model": "sokuto-tier2-fp32",
+        "answers": {
+          "department": {
+            "type": "choice",
+            "choice": "sales",
+            "probabilities": {
+              "technical": 0.14421623287207083,
+              "billing": 0.08356443449574763,
+              "sales": 0.7722193326321817
+            },
+            "confidence": 0.23569528343865123,
+            "gating": {
+              "route": "fallback",
+              "confidence": 0.23569528343865123,
+              "entropy": 0.6246908916075672,
+              "margin": 0.6280030997601108,
+              "energy": 2.1608958636513735,
+              "is_ood": true,
+              "reason": "正規化自由エネルギー(2.161 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。",
+              "escalation": {
+                "top_candidates": [
+                  {
+                    "candidate": "sales",
+                    "probability": 0.7722193326321817
+                  },
+                  {
+                    "candidate": "technical",
+                    "probability": 0.14421623287207083
+                  },
+                  {
+                    "candidate": "billing",
+                    "probability": 0.08356443449574763
+                  }
+                ],
+                "margin": 0.6280030997601108,
+                "uncertainty_reason": "正規化自由エネルギー(2.161 > -1.000)が閾値を超過したため、未定義カテゴリまたは該当なし(OOD)として安全弁フォールバックを適用しました。"
+              }
+            }
+          }
+        },
+        "usage": {
+          "input_tokens": 106,
+          "output_tokens": 0
+        },
+        "routing": {
+          "aggregate_route": "fallback",
+          "auto_execute_count": 0,
+          "confirm_count": 0,
+          "fallback_count": 1,
+          "escalation_needed": true
+        }
+      },
+      "timing": {
+        "httpMs": 46.025,
+        "inferenceMs": 45.929,
+        "runs": 5
+      }
+    }
+  ]
+}

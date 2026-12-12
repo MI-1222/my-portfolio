@@ -10,8 +10,9 @@
  */
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { playgroundPath } from '../src/data/playgrounds';
 import { THEMES } from '../src/scripts/theme';
-import { expect, test, useStoredTheme } from './fixtures';
+import { expect, gotoHydrated, test, useStoredTheme } from './fixtures';
 import { MOBILE_VIEWPORT, PAGES, openPage } from './pageCases';
 
 /** 検査する WCAG の規則の分類。A と AA を、2.0 から 2.2 まで含める。 */
@@ -85,6 +86,43 @@ for (const theme of THEMES) {
     });
   }
 }
+
+test('ライブ推論の画面 (入力欄と入力の誤りの表示) に、WCAG の違反が無い。', async ({
+  page,
+  browserIssues,
+}) => {
+  browserIssues.ignore(/Couldn't load preload assets/);
+  browserIssues.ignore(
+    /Connecting to 'https:\/\/fonts\.googleapis\.com\/.*connect-src 'self'/,
+  );
+  browserIssues.ignore(
+    /^csp: connect-src が https:\/\/fonts\.googleapis\.com\//,
+  );
+  // 準備完了の状態を模した応答。通信は Worker に届かない。
+  await page.route('**/api/sokuto/status', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        turnstileSiteKey: '1x00000000000000000000AA',
+        session: { remainingJudges: 20, expiresAt: Date.now() + 600_000 },
+        instance: { phase: 'ready' },
+        dailyJudgesExhausted: false,
+      }),
+    }),
+  );
+  await gotoHydrated(page, playgroundPath('sokuto'));
+  await page
+    .locator('label')
+    .filter({ hasText: /^ライブ推論/u })
+    .click();
+  await expect(page.getByTestId('live-state')).toHaveText('準備完了');
+  // 入力の誤りを出して、その表示も検査する。
+  await page.getByLabel('State').fill('');
+  await page.getByRole('button', { name: '判定する' }).click();
+  await expect(page.getByRole('alert').first()).toBeVisible();
+  expect(await findViolations(page)).toEqual([]);
+});
 
 test('記事の図の iframe が、すべて名前を持つ。', async ({
   page,

@@ -55,7 +55,13 @@ describe('resolveRobotsTag', () => {
     );
   });
 
+  test('ライブ推論の API の応答には noindex を付ける。', () => {
+    assert.equal(resolve('https://example.com/api/sokuto/status'), 'noindex');
+  });
+
   test('接頭辞が一致するだけの別のパスには付けない。', () => {
+    assert.equal(resolve('https://example.com/api'), null);
+    assert.equal(resolve('https://example.com/api-docs/'), null);
     assert.equal(resolve('https://example.com/diagrams-index/'), null);
     assert.equal(resolve('https://example.com/demos'), null);
   });

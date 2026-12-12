@@ -3,7 +3,8 @@
  * Playground の目次ページ (/playground/)。
  * `src/data/playgrounds.ts` の一覧を、トップの制作物と同じ様式のカードで並べる。
  * このパスにも、Wasm 用の CSP と COOP / COEP / CORP を Worker が付ける。
- * そのため、目次から各 Playground への遷移は、文書を読み込み直さずに済む。
+ * そのため、目次から fidelogic-vault の Playground への遷移は、文書を読み込み直さずに済む。
+ * sokuto の Playground は Turnstile 用の CSP が加わるため、目次との間は通常の読み込みになる。
  */
 import Card from '../../components/common/Card.astro';
 import Container from '../../components/common/Container.astro';

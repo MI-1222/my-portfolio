@@ -4,9 +4,17 @@
  * 検索結果に載せない応答への `X-Robots-Tag` を付与し、テキストの応答の文字コードを補う。
  */
 import { SITE_ORIGIN } from '../src/data/site';
-import { isWasmPath } from '../src/lib/isolation/wasmPaths';
+import { isTurnstilePath, isWasmPath } from '../src/lib/isolation/wasmPaths';
 import { withTextCharset } from './contentType';
 import { resolveRobotsTag } from './robotsTag';
+import {
+  handleSokutoApi,
+  type SokutoEnv,
+  type WaitUntilContext,
+} from './sokuto/api';
+
+// Durable Object のクラスは、エントリーポイントから公開する (`wrangler.jsonc` の `durable_objects` が名前で参照する)。
+export { SokutoGuard } from './sokuto/guardObject';
 
 /** 正とする公開ホスト名。これ以外のホストへの応答は検索結果に載せない。 */
 const CANONICAL_HOST = new URL(SITE_ORIGIN).hostname;
@@ -14,7 +22,7 @@ const CANONICAL_HOST = new URL(SITE_ORIGIN).hostname;
 /**
  * Worker環境バインディングのインターフェース。
  */
-export interface Env {
+export interface Env extends SokutoEnv {
   /** 静的アセット配信用の組み込みバインディング。 */
   ASSETS: {
     fetch: (_request: Request | string) => Promise<Response>;
@@ -45,6 +53,19 @@ const BASE_CSP_DIRECTIVES: Record<string, string> = {
 const WASM_CSP_OVERRIDES: Record<string, string> = {
   'script-src': "'self' 'unsafe-inline' 'wasm-unsafe-eval'",
   'worker-src': "'self'",
+};
+
+/** Turnstile の配信元。ウィジェットのスクリプト、iframe、検証用の通信がここへ向かう。 */
+const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com';
+
+/**
+ * Turnstile を読み込むパス ({@link isTurnstilePath}) で、Wasm 用の CSP にさらに上書きするディレクティブ。
+ * `script-src` は、Wasm 用の値に配信元を足す。
+ */
+const TURNSTILE_CSP_OVERRIDES: Record<string, string> = {
+  'script-src': `'self' 'unsafe-inline' 'wasm-unsafe-eval' ${TURNSTILE_ORIGIN}`,
+  'frame-src': `'self' ${TURNSTILE_ORIGIN}`,
+  'connect-src': `'self' ${TURNSTILE_ORIGIN}`,
 };
 
 /**
@@ -99,17 +120,35 @@ const WASM_HEADERS: Record<string, string> = {
   'Cross-Origin-Resource-Policy': 'same-origin',
 };
 
+/**
+ * Turnstile を読み込むパスに付ける CSP。Wasm 用の CSP に、Turnstile の配信元を足したもの。
+ * COOP / COEP / CORP は Wasm 用と同じで、COEP `require-corp` の下でも Turnstile が動くことを
+ * Chromium、Firefox、WebKit で確かめてある。
+ */
+const TURNSTILE_CSP = serializeCsp({
+  ...BASE_CSP_DIRECTIVES,
+  ...WASM_CSP_OVERRIDES,
+  ...TURNSTILE_CSP_OVERRIDES,
+});
+
 export default {
   /**
    * 受信したHTTPリクエストを処理し、セキュリティヘッダーを付与したレスポンスを返却する。
    *
    * @param request 受信したHTTPリクエストオブジェクト。
    * @param env Worker環境変数およびアセットバインディング。
+   * @param ctx 応答の後も続ける処理を登録する窓口。
    * @returns セキュリティヘッダーと、必要なら `X-Robots-Tag` が付与され、テキストの文字コードを補ったResponseオブジェクト。
    */
-  async fetch(request: Request, env: Env): Promise<Response> {
-    // 静的アセットからレスポンスを取得。
-    const response = await env.ASSETS.fetch(request);
+  async fetch(
+    request: Request,
+    env: Env,
+    ctx: WaitUntilContext = { waitUntil: () => undefined },
+  ): Promise<Response> {
+    // ライブ推論の API は Worker が処理し、それ以外は静的アセットからレスポンスを取得。
+    const response =
+      (await handleSokutoApi(request, env, ctx)) ??
+      (await env.ASSETS.fetch(request));
 
     // 既存のヘッダーを保持したまま新しいヘッダーオブジェクトを生成。
     const newHeaders = new Headers(response.headers);
@@ -124,6 +163,9 @@ export default {
     if (isWasmPath(url.pathname)) {
       for (const [key, value] of Object.entries(WASM_HEADERS)) {
         newHeaders.set(key, value);
+      }
+      if (isTurnstilePath(url.pathname)) {
+        newHeaders.set('Content-Security-Policy', TURNSTILE_CSP);
       }
     }
 

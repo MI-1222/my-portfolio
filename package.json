@@ -16,6 +16,7 @@
     "check": "astro check",
     "test": "node --import ./scripts/resolve-ts-extensions.mjs --test 'src/**/*.test.ts' 'worker/**/*.test.ts' 'scripts/**/*.test.mjs'",
     "check:links": "node scripts/check-dist-links.mjs",
+    "generate:sokuto": "node --import ./scripts/resolve-ts-extensions.mjs scripts/generate-sokuto-precomputed.mjs",
     "check:worker": "wrangler deploy --dry-run",
     "test:e2e": "playwright test",
     "format": "prettier --write src worker scripts e2e astro.config.mjs playwright.config.ts eslint.config.js tsconfig.json README.md",

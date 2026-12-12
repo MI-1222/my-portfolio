@@ -17,6 +17,11 @@ pnpm-debug.log*
 .env
 .env.production
 
+# wrangler dev の秘密の値 (サンプルの .dev.vars.example だけを管理する)
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
 # macOS-specific files
 .DS_Store
 

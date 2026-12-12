@@ -24,6 +24,29 @@ export interface PageCase {
   readonly readyText?: string;
 }
 
+/** Playground ごとの、読み込みの完了を示す文。 */
+const PLAYGROUND_READY_TEXTS: Readonly<Record<string, string>> = {
+  'fidelogic-vault': 'SDK の読み込みに成功。',
+  sokuto: '事前計算の結果を表示中。',
+};
+
+/**
+ * Playground の、読み込みの完了を示す文を返す。
+ *
+ * @param id Playground の id。
+ * @returns 完了を示す文。
+ * @throws 一覧に Playground を足して、`PLAYGROUND_READY_TEXTS` に足し忘れた場合。完了を待たずに検査が終わるのを防ぐ。
+ */
+function playgroundReadyText(id: string): string {
+  const text = PLAYGROUND_READY_TEXTS[id];
+  if (text === undefined) {
+    throw new Error(
+      `Playground '${id}' の完了を示す文が、e2e/pageCases.ts に無い。`,
+    );
+  }
+  return text;
+}
+
 /** 存在しないパス。404 のページを返す。 */
 export const MISSING_PATH = '/no-such-page/';
 
@@ -55,7 +78,7 @@ export const PAGES: readonly PageCase[] = [
     path: playgroundPath(item.id),
     status: 200,
     isolated: true,
-    readyText: 'SDK の読み込みに成功。',
+    readyText: playgroundReadyText(item.id),
   })),
   { path: MISSING_PATH, status: 404, isolated: false },
 ];

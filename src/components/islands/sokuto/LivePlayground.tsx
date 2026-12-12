@@ -1,0 +1,109 @@
+import type { JSX } from 'preact';
+import { samples } from '../../../data/sokuto/samples';
+import { TUNED_ENERGY_THRESHOLD } from '../../../lib/sokuto/request';
+import type { GatingMode } from '../../../lib/sokuto/types';
+import EnvironmentNotes from './EnvironmentNotes';
+import LiveInputForm from './LiveInputForm';
+import LiveNotices from './LiveNotices';
+import LiveStatusPanel from './LiveStatusPanel';
+import OptionGroup, { type Option } from './OptionGroup';
+import ResultsPanel from './ResultsPanel';
+import { useLivePlayground } from './useLivePlayground';
+
+/** ライブ推論のゲーティングの選択肢。Tier 1 だけを扱う。 */
+const GATING_OPTIONS: readonly Option<GatingMode>[] = [
+  {
+    value: 'default',
+    label: '既定値',
+    description:
+      'サーバーの既定値のまま。Tier 1 の配布物はOODの閾値を持たず、エネルギーの閾値が−1.0になる。',
+  },
+  {
+    value: 'tuned',
+    label: '調整後',
+    description: `エネルギーの閾値を${TUNED_ENERGY_THRESHOLD}に置き換える。`,
+  },
+];
+
+/**
+ * ライブ推論の画面。Cloud Run 上の sokuto-server に、入力した文を判定させる。
+ * この部品を表示した時点で、API の状態を取得する。Turnstile は、「実行の準備」を押すまで読み込まない。
+ *
+ * @returns ライブ推論の JSX 要素。
+ */
+export default function LivePlayground(): JSX.Element {
+  const live = useLivePlayground(samples);
+  const { controller } = live;
+  const outcome = controller.outcome;
+
+  return (
+    <div class="space-y-6">
+      <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div class="min-w-0 space-y-6">
+          <LiveStatusPanel controller={controller} onPrepare={live.prepare} />
+          <LiveInputForm
+            draft={live.draft}
+            samples={samples}
+            errors={live.draftErrors}
+            canAddQuestion={live.canAddQuestion}
+            canJudge={controller.live === 'ready' && controller.busy === 'none'}
+            judging={controller.busy === 'judging'}
+            onStateChange={live.setState}
+            onQuestionChange={live.updateQuestion}
+            onAddQuestion={live.addQuestion}
+            onRemoveQuestion={live.removeQuestion}
+            onLoadSample={live.loadSample}
+            onJudge={live.judge}
+          />
+        </div>
+        <div class="min-w-0 space-y-6">
+          <section
+            class="min-w-0 space-y-4 rounded-xl border border-border-subtle bg-surface/80 p-5"
+            aria-labelledby="sokuto-live-conditions-heading"
+          >
+            <h2
+              id="sokuto-live-conditions-heading"
+              class="font-mono text-sm font-semibold tracking-wide text-text-primary"
+            >
+              判定の条件
+            </h2>
+            <p class="text-xs text-text-secondary">
+              階層は Tier 1 に固定です。
+            </p>
+            <OptionGroup
+              legend="ゲーティングの設定"
+              name="sokuto-live-gating"
+              options={GATING_OPTIONS}
+              value={live.gatingMode}
+              onChange={live.setGatingMode}
+            />
+          </section>
+          {outcome.status === 'idle' || live.lastRequest === undefined ? (
+            <section
+              class="min-w-0 space-y-2 rounded-xl border border-border-subtle bg-surface/80 p-5"
+              aria-labelledby="sokuto-live-results-heading"
+            >
+              <h2
+                id="sokuto-live-results-heading"
+                class="font-mono text-sm font-semibold tracking-wide text-text-primary"
+              >
+                判定結果
+              </h2>
+              <p class="text-sm text-text-secondary">
+                「判定する」を押すと、結果がここに出ます。
+              </p>
+            </section>
+          ) : (
+            <ResultsPanel
+              request={live.lastRequest}
+              outcome={outcome}
+              engineLabel="ライブ推論 (Cloud Run, Tier 1) の結果を表示中。"
+            />
+          )}
+        </div>
+      </div>
+      <LiveNotices />
+      <EnvironmentNotes />
+    </div>
+  );
+}
