@@ -1,33 +1,17 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import {
-  draftFromSample,
-  draftToSample,
-  nextQuestionId,
-  type Draft,
-  type QuestionDraft,
-} from '../../../lib/sokuto/draft';
+import type { Draft, QuestionDraft } from '../../../lib/sokuto/draft';
 import { createLiveClient, LiveApiError } from '../../../lib/sokuto/liveApi';
 import {
   createLiveController,
   type LiveControllerState,
 } from '../../../lib/sokuto/liveController';
-import { SOKUTO_INPUT_LIMITS, buildRequest } from '../../../lib/sokuto/request';
 import type {
   GatingMode,
   JudgeRequest,
   SokutoSample,
 } from '../../../lib/sokuto/types';
 import { requestTurnstileToken } from '../../../lib/sokuto/turnstileWidget';
-
-/** 空の質問の下書き。ID は、既存の質問と重複しないものを付ける。 */
-function emptyQuestion(existing: readonly QuestionDraft[]): QuestionDraft {
-  return {
-    id: nextQuestionId(existing.map((question) => question.id)),
-    type: 'choice',
-    instructions: '',
-    criteriaText: '',
-  };
-}
+import { useDraftEditor } from './useDraftEditor';
 
 /** ライブ推論の画面の状態と操作。 */
 export interface LivePlayground {
@@ -88,53 +72,22 @@ export function useLivePlayground(
     };
   }, [controller]);
 
-  const first = samples[0];
-  if (first === undefined) {
-    throw new Error('例文が 1 件もありません。');
-  }
-  const [draft, setDraft] = useState<Draft>(() => draftFromSample(first));
+  const editor = useDraftEditor(samples);
   const [gatingMode, setGatingMode] = useState<GatingMode>('default');
-  const [draftErrors, setDraftErrors] = useState<readonly string[]>([]);
   const [lastRequest, setLastRequest] = useState<JudgeRequest | undefined>();
 
   return {
     controller: controller.getState(),
-    draft,
+    draft: editor.draft,
     gatingMode,
-    draftErrors,
+    draftErrors: editor.draftErrors,
     lastRequest,
-    canAddQuestion: draft.questions.length < SOKUTO_INPUT_LIMITS.maxQuestions,
-    setState: (state) => setDraft((current) => ({ ...current, state })),
-    updateQuestion: (index, patch) =>
-      setDraft((current) => ({
-        ...current,
-        questions: current.questions.map((question, position) =>
-          position === index ? { ...question, ...patch } : question,
-        ),
-      })),
-    addQuestion: () =>
-      setDraft((current) =>
-        current.questions.length >= SOKUTO_INPUT_LIMITS.maxQuestions
-          ? current
-          : {
-              ...current,
-              questions: [
-                ...current.questions,
-                emptyQuestion(current.questions),
-              ],
-            },
-      ),
-    removeQuestion: (index) =>
-      setDraft((current) => ({
-        ...current,
-        questions: current.questions.filter(
-          (_, position) => position !== index,
-        ),
-      })),
-    loadSample: (sample) => {
-      setDraft(draftFromSample(sample));
-      setDraftErrors([]);
-    },
+    canAddQuestion: editor.canAddQuestion,
+    setState: editor.setState,
+    updateQuestion: editor.updateQuestion,
+    addQuestion: editor.addQuestion,
+    removeQuestion: editor.removeQuestion,
+    loadSample: editor.loadSample,
     setGatingMode,
     prepare: (container) => {
       void controller.prepare(async () => {
@@ -154,13 +107,10 @@ export function useLivePlayground(
       });
     },
     judge: () => {
-      const result = draftToSample(draft);
-      if (!result.ok) {
-        setDraftErrors(result.errors);
+      const request = editor.createRequest('tier1', gatingMode);
+      if (request === undefined) {
         return;
       }
-      setDraftErrors([]);
-      const request = buildRequest(result.value, 'tier1', gatingMode);
       setLastRequest(request);
       void controller.judge(request);
     },
