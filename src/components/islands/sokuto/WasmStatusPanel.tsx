@@ -1,4 +1,5 @@
 import type { JSX } from 'preact';
+import { useState } from 'preact/hooks';
 import type { WasmPhase } from '../../../lib/sokuto/wasmController';
 import { describeWasmProgress, formatBytes } from '../../../lib/sokuto/view';
 import type { WasmPlayground } from './useWasmPlayground';
@@ -68,6 +69,12 @@ export default function WasmStatusPanel({
     (controller.phase === 'idle' || controller.phase === 'failed');
   const cached =
     inspection.status === 'ready' ? inspection.value.modelCached : false;
+  // 一部のファイルだけが保存されている場合も、削除できるようにする。
+  const hasSaved =
+    inspection.status === 'ready' &&
+    inspection.value.downloadBytes < inspection.value.totalBytes;
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const deleting = wasm.deletion === 'deleting';
 
   return (
     <section
@@ -252,6 +259,61 @@ export default function WasmStatusPanel({
                 : inspection.status === 'ready'
                   ? `同意して準備する (${formatBytes(inspection.value.downloadBytes)}を取得)`
                   : '準備する'}
+            </button>
+          )}
+        </div>
+      )}
+
+      {hasSaved && !preparing && (
+        <div class="space-y-2 border-t border-border-subtle pt-3">
+          {wasm.deletion === 'failed' && (
+            <p
+              role="alert"
+              class="rounded-lg border border-accent-coral/50 bg-accent-coral/10 px-3 py-2 text-sm text-text-primary"
+            >
+              保存したモデルを削除できませんでした。ブラウザの設定から、このサイトのデータを削除してください。
+            </p>
+          )}
+          {confirmingDelete ? (
+            <div class="space-y-2">
+              <p class="text-xs leading-relaxed text-text-secondary">
+                保存したモデルを削除すると、次に準備するときは、改めて{' '}
+                {inspection.status === 'ready'
+                  ? formatBytes(inspection.value.totalBytes)
+                  : ''}{' '}
+                を取得します。
+                {controller.phase === 'ready' &&
+                  '読み込み済みのモデルは、このページを閉じるまで使えます。'}
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => {
+                    setConfirmingDelete(false);
+                    wasm.deleteSavedModel();
+                  }}
+                  class={`${BUTTON_CLASS} border-accent-coral bg-accent-coral/10 enabled:hover:bg-accent-coral/20`}
+                >
+                  削除する
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDelete(false)}
+                  class={`${BUTTON_CLASS} hover:bg-surface-raised border-border-subtle bg-surface`}
+                >
+                  やめる
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => setConfirmingDelete(true)}
+              class={`${BUTTON_CLASS} enabled:hover:bg-surface-raised border-border-subtle bg-surface`}
+            >
+              {deleting ? '削除しています…' : '保存したモデルを削除'}
             </button>
           )}
         </div>

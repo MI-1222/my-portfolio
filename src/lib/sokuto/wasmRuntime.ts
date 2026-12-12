@@ -146,6 +146,23 @@ async function openModelCache(): Promise<ModelCache | null> {
 }
 
 /**
+ * 保存先が既にある場合だけ、開く。読むだけの確認で、空の保存先を作らないために使う。
+ * 無い、または使えない環境では `null`。
+ */
+async function openExistingModelCache(): Promise<ModelCache | null> {
+  if (typeof caches === 'undefined') {
+    return null;
+  }
+  try {
+    return (await caches.has(MODEL_CACHE_NAME))
+      ? await caches.open(MODEL_CACHE_NAME)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * ブラウザに、保存したデータを自動で消さないよう頼む。結果は使わない。
  * 許可されるかはブラウザ次第で、許可されなくても動作に影響しない。
  * 許可の確認を待つブラウザ (Firefox) では、結果が返らないことがあるため、呼び出し側は待たない。
@@ -209,7 +226,7 @@ export async function inspectWasmDistribution(
 ): Promise<WasmDistributionInspection> {
   const manifest = await fetchManifest(signal);
   signal?.throwIfAborted();
-  const cache = await openModelCache();
+  const cache = await openExistingModelCache();
   const files = MODEL_FILE_NAMES.map((name) =>
     findModelFileEntry(manifest.model.files, name),
   );
@@ -231,6 +248,21 @@ export async function inspectWasmDistribution(
     downloadBytes,
     modelCached: cachedFlags.every(Boolean),
   };
+}
+
+/**
+ * このブラウザに保存した、モデルのファイルをすべて削除する。
+ * 保存先 ({@link MODEL_CACHE_NAME}) は、モデルのファイル専用で、旧版の URL で保存したものも含めて消える。
+ * マニフェストを使わないため、オフラインでも削除できる。
+ * 読み込み済みの実行環境には影響しない。次に準備するときは、改めて取得する。
+ *
+ * @throws 保存先の削除を、ブラウザが拒否した場合。
+ */
+export async function deleteSavedWasmModel(): Promise<void> {
+  if (typeof caches === 'undefined') {
+    return;
+  }
+  await caches.delete(MODEL_CACHE_NAME);
 }
 
 /**

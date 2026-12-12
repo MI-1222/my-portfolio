@@ -40,6 +40,7 @@ export interface WasmControllerState {
   /**
    * モデルが保存済みか。確認前は `undefined`。
    * 確認は `init` の 1 回と、準備の完了時だけ行う。準備の失敗や中断の途中で保存が進んでも、反映しない。
+   * モデルを削除しても更新しない。削除後の保存状況は、配布物の確認 (`inspectWasmDistribution`) の結果を使う。
    */
   readonly modelCached: boolean | undefined;
   /** 実行中の判定があるか。 */

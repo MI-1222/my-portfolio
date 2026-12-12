@@ -500,6 +500,45 @@ test.describe('sokuto の Playground の WASM モード', () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
+  test('保存したモデルを、確認を経て削除すると、次は取得する表示に戻る。', async ({
+    page,
+  }) => {
+    // ページを開いた (同じオリジンの) 状態で、保存先に、モデルのファイルの代わりの小さな内容を入れる。
+    // 保存済みかは、保存先にあるかだけで判定する (内容の検証は、準備のときに行う)。モデルの取得は行わない。
+    await page.evaluate(async () => {
+      const response = await fetch('/demos/sokuto/0.4.0-beta.2/manifest.json');
+      const manifest = (await response.json()) as {
+        model: { files: { url: string }[] };
+      };
+      const cache = await caches.open('sokuto-wasm-model');
+      for (const file of manifest.model.files) {
+        await cache.put(file.url, new Response('dummy'));
+      }
+    });
+    await gotoHydrated(page, SOKUTO_PATH);
+    await pick(page, startsWith('WASM'));
+    await expect(page.getByTestId('wasm-download-note')).toContainText(
+      '保存されています',
+    );
+    await page.getByRole('button', { name: '保存したモデルを削除' }).click();
+    await expect(page.getByText(/改めて/u)).toBeVisible();
+    // 確認で「やめる」と、削除されない。
+    await page.getByRole('button', { name: 'やめる' }).click();
+    await expect(page.getByTestId('wasm-download-note')).toContainText(
+      '保存されています',
+    );
+    await page.getByRole('button', { name: '保存したモデルを削除' }).click();
+    await page.getByRole('button', { name: '削除する' }).click();
+    await expect(page.getByTestId('wasm-download-note')).toContainText(
+      '取得します',
+    );
+    await expect(
+      page.getByRole('button', { name: '保存したモデルを削除' }),
+    ).toHaveCount(0);
+    const remaining = await page.evaluate(() => caches.keys());
+    expect(remaining).not.toContain('sokuto-wasm-model');
+  });
+
   test.describe('スマートフォンの端末', () => {
     test.use({ userAgent: IPHONE_USER_AGENT });
 

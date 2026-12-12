@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   createWasmController,
   type WasmControllerState,
@@ -9,6 +9,7 @@ import {
 } from '../../../lib/sokuto/wasmEnvironment';
 import {
   createWasmRuntime,
+  deleteSavedWasmModel,
   inspectWasmDistribution,
   type WasmDistributionInspection,
 } from '../../../lib/sokuto/wasmRuntime';
@@ -20,6 +21,9 @@ export type InspectionState =
   | { readonly status: 'loading' }
   | { readonly status: 'ready'; readonly value: WasmDistributionInspection }
   | { readonly status: 'error' };
+
+/** 保存したモデルの削除の状況。 */
+export type DeletionState = 'idle' | 'deleting' | 'failed';
 
 /** WASM モードの画面の状態と操作。 */
 export interface WasmPlayground {
@@ -37,6 +41,10 @@ export interface WasmPlayground {
   readonly lastRequest: JudgeRequest | undefined;
   readonly editor: DraftEditor;
   readonly setMobileAcknowledged: (value: boolean) => void;
+  /** 保存したモデルの削除の状況。 */
+  readonly deletion: DeletionState;
+  /** 保存したモデルを削除する。準備中は何もしない。読み込み済みの実行環境には影響しない。 */
+  readonly deleteSavedModel: () => void;
   /** 配布物の量と保存済みかの確認を、もう一度行う。確認に失敗したときの再試行に使う。 */
   readonly retryInspection: () => void;
   readonly prepare: () => void;
@@ -71,6 +79,8 @@ export function useWasmPlayground(
   const [inspection, setInspection] = useState<InspectionState>({
     status: 'loading',
   });
+  // 確認は並行して走りうる。最後に始めた確認の結果だけを反映する。
+  const latestInspection = useRef(0);
   const controller = useMemo(
     () =>
       createWasmController({
@@ -84,12 +94,21 @@ export function useWasmPlayground(
             signal,
           }),
         checkModelCached: async () => {
+          latestInspection.current += 1;
+          const order = latestInspection.current;
           try {
             const value = await inspectWasmDistribution();
-            setInspection({ status: 'ready', value });
+            if (order === latestInspection.current) {
+              setInspection({ status: 'ready', value });
+            }
             return value.modelCached;
           } catch (error) {
-            setInspection({ status: 'error' });
+            if (order === latestInspection.current) {
+              // 取得済みの結果がある間の再確認の失敗では、その結果を残す。
+              setInspection((current) =>
+                current.status === 'ready' ? current : { status: 'error' },
+              );
+            }
             throw error;
           }
         },
@@ -109,6 +128,15 @@ export function useWasmPlayground(
     };
   }, [controller]);
 
+  const [deletion, setDeletion] = useState<DeletionState>('idle');
+  const phase = controller.getState().phase;
+  // 準備の完了でモデルが保存されるため、保存済みかの表示を最新にする。
+  useEffect(() => {
+    if (phase === 'ready') {
+      void controller.init();
+    }
+  }, [phase, controller]);
+
   const editor = useDraftEditor(samples);
   const device = useMemo(detectDevice, []);
   const [mobileAcknowledged, setMobileAcknowledged] = useState(false);
@@ -118,6 +146,7 @@ export function useWasmPlayground(
   const startable = state.phase === 'idle' || state.phase === 'failed';
   const canPrepare =
     startable &&
+    deletion !== 'deleting' &&
     inspection.status === 'ready' &&
     (device.kind === 'desktop' || mobileAcknowledged);
 
@@ -130,6 +159,36 @@ export function useWasmPlayground(
     lastRequest,
     editor,
     setMobileAcknowledged,
+    deletion,
+    deleteSavedModel: () => {
+      if (
+        deletion === 'deleting' ||
+        controller.getState().phase === 'preparing'
+      ) {
+        return;
+      }
+      setDeletion('deleting');
+      deleteSavedWasmModel().then(
+        () => {
+          setDeletion('idle');
+          // 再確認の結果が返るまでの間も、削除の結果を表示に反映する (取得量は、全ファイル分に戻る)。
+          setInspection((current) =>
+            current.status === 'ready'
+              ? {
+                  status: 'ready',
+                  value: {
+                    ...current.value,
+                    downloadBytes: current.value.totalBytes,
+                    modelCached: false,
+                  },
+                }
+              : current,
+          );
+          void controller.init();
+        },
+        () => setDeletion('failed'),
+      );
+    },
     retryInspection: () => {
       setInspection({ status: 'loading' });
       void controller.init();
