@@ -28,7 +28,7 @@
   //   有効にする、止めるときは、このファイルの値を変えて反映する。
   // - TURNSTILE_SITE_KEY: Turnstile のサイトキー (公開してよい値。ホスト名に紐づく)。
   "vars": {
-    "SOKUTO_LIVE_ENABLED": "false",
+    "SOKUTO_LIVE_ENABLED": "true",
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGsQY91tEdcBCymo",
   },
   "observability": {

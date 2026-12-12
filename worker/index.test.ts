@@ -510,7 +510,7 @@ describe('Durable Object の接続', () => {
     assert.equal(SokutoGuard.name, 'SokutoGuard');
   });
 
-  test('wrangler.jsonc の binding、マイグレーション、停止スイッチの既定値が、Worker の期待と一致する。', () => {
+  test('wrangler.jsonc の binding、マイグレーション、停止スイッチの値の形式が、Worker の期待と一致する。', () => {
     assert.match(
       wranglerConfig,
       /"bindings":\s*\[\{\s*"name":\s*"SOKUTO_GUARD",\s*"class_name":\s*"SokutoGuard"\s*\}\]/u,
@@ -519,6 +519,6 @@ describe('Durable Object の接続', () => {
       wranglerConfig,
       /"new_sqlite_classes":\s*\[\s*"SokutoGuard"\s*\]/u,
     );
-    assert.match(wranglerConfig, /"SOKUTO_LIVE_ENABLED":\s*"false"/u);
+    assert.match(wranglerConfig, /"SOKUTO_LIVE_ENABLED":\s*"(?:true|false)"/u);
   });
 });
