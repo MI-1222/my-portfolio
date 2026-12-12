@@ -1,6 +1,10 @@
 import type { JSX } from 'preact';
 import type { JudgeRequest } from '../../../lib/sokuto/types';
-import { ROUTE_INFO, formatTiming } from '../../../lib/sokuto/view';
+import {
+  ROUTE_INFO,
+  formatPhaseTiming,
+  formatTiming,
+} from '../../../lib/sokuto/view';
 import QuestionResult from './QuestionResult';
 import type { JudgeOutcome } from './useSokutoPlayground';
 
@@ -12,7 +16,7 @@ interface ResultsPanelProps {
 }
 
 /**
- * 判定の結果。質問ごとの結果と、全体の集計、サーバー内の時間を示す。
+ * 判定の結果。質問ごとの結果と、全体の集計、サーバー内の時間 (WASM の結果では、ブラウザ内の段階ごとの時間) を示す。
  *
  * @returns 結果の JSX 要素。
  */
@@ -78,12 +82,21 @@ export default function ResultsPanel({
                 {outcome.result.response.usage.input_tokens}
               </dd>
             </div>
-            <div>
-              <dt class="text-text-secondary">サーバー内の時間</dt>
-              <dd class="font-mono text-text-primary">
-                {formatTiming(outcome.result.timing)}
-              </dd>
-            </div>
+            {outcome.result.phases === undefined ? (
+              <div>
+                <dt class="text-text-secondary">サーバー内の時間</dt>
+                <dd class="font-mono text-text-primary">
+                  {formatTiming(outcome.result.timing)}
+                </dd>
+              </div>
+            ) : (
+              <div>
+                <dt class="text-text-secondary">ブラウザ内の時間</dt>
+                <dd class="font-mono text-text-primary">
+                  {formatPhaseTiming(outcome.result.phases)}
+                </dd>
+              </div>
+            )}
           </dl>
 
           <div class="space-y-3">

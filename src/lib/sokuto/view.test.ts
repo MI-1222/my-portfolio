@@ -4,7 +4,9 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  formatBytes,
   formatPercent,
+  formatPhaseTiming,
   formatTiming,
   LIVE_STATE_INFO,
   probabilityRows,
@@ -171,6 +173,39 @@ describe('formatTiming', () => {
 
   test('測っていなければ、未計測。', () => {
     assert.equal(formatTiming(null), '未計測');
+  });
+});
+
+describe('formatBytes', () => {
+  const cases: readonly [number, string][] = [
+    [0, '0 B'],
+    [999, '999 B'],
+    [1024, '1.0 KiB'],
+    [1536, '1.5 KiB'],
+    [1024 * 1024 - 1, '1.0 MiB'],
+    [1024 * 1024 - 52, '1023.9 KiB'],
+    [1024 * 1024, '1.0 MiB'],
+    [537_027_077, '512.1 MiB'],
+    [1024 ** 3 - 1, '1.00 GiB'],
+    [1024 ** 3, '1.00 GiB'],
+  ];
+  for (const [bytes, expected] of cases) {
+    test(`${bytes} B が、${expected} に変換されることを確認。`, () => {
+      assert.equal(formatBytes(bytes), expected);
+    });
+  }
+});
+
+describe('formatPhaseTiming', () => {
+  test('3 つの段階の時間の整形に成功。', () => {
+    assert.equal(
+      formatPhaseTiming({ prepareMs: 12.34, forwardMs: 456.78, finishMs: 1.2 }),
+      '前処理 12.3 ms / 推論 456.8 ms / 後処理 1.2 ms',
+    );
+  });
+
+  test('測っていなければ、未計測になることを確認。', () => {
+    assert.equal(formatPhaseTiming(undefined), '未計測');
   });
 });
 

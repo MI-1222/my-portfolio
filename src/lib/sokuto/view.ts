@@ -4,6 +4,7 @@
 import type { LiveState } from './liveApi';
 import type {
   GatingRoute,
+  PhaseTiming,
   ServerTiming,
   SokutoAnswer,
   SokutoQuestion,
@@ -142,6 +143,42 @@ export function formatTiming(timing: ServerTiming | null): string {
     return '未計測';
   }
   return `HTTP ${timing.httpMs.toFixed(1)} ms (うち推論${timing.inferenceMs.toFixed(1)} ms)`;
+}
+
+/**
+ * バイト数を、2 進接頭辞 (KiB、MiB、GiB) の表示用の文にする。
+ *
+ * @param bytes バイト数 (0 以上)。
+ * @returns `512.1 MiB` の形。1 KiB 未満は `999 B`、1 GiB 以上は小数 2 桁。
+ */
+export function formatBytes(bytes: number): string {
+  const KIB = 1024;
+  if (bytes < KIB) {
+    return `${bytes} B`;
+  }
+  // 丸めた結果が 1024 に届く値は、次の単位で示す (`1024.0 KiB` と書かない)。
+  const kib = bytes / KIB;
+  if (Number(kib.toFixed(1)) < KIB) {
+    return `${kib.toFixed(1)} KiB`;
+  }
+  const mib = kib / KIB;
+  if (Number(mib.toFixed(1)) < KIB) {
+    return `${mib.toFixed(1)} MiB`;
+  }
+  return `${(mib / KIB).toFixed(2)} GiB`;
+}
+
+/**
+ * ブラウザの WASM で推論したときの、段階ごとの時間を表示用の文にする。
+ *
+ * @param phases 段階ごとの時間。測っていなければ `undefined`。
+ * @returns `前処理 12.3 ms / 推論 456.8 ms / 後処理 1.2 ms` の形。`undefined` なら `未計測`。
+ */
+export function formatPhaseTiming(phases: PhaseTiming | undefined): string {
+  if (phases === undefined) {
+    return '未計測';
+  }
+  return `前処理 ${phases.prepareMs.toFixed(1)} ms / 推論 ${phases.forwardMs.toFixed(1)} ms / 後処理 ${phases.finishMs.toFixed(1)} ms`;
 }
 
 /** ライブ推論の状態の表示。`tone` は、色の系統を選ぶ。 */
