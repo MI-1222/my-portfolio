@@ -59,13 +59,21 @@ const WASM_CSP_OVERRIDES: Record<string, string> = {
 const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com';
 
 /**
- * Turnstile を読み込むパス ({@link isTurnstilePath}) で、Wasm 用の CSP にさらに上書きするディレクティブ。
+ * sokuto の Playground の WASM モードで、モデルなどを取得する配信元 (Hugging Face Hub)。
+ * `huggingface.co` からのダウンロードは、`*.hf.co` の CDN へリダイレクトされる。
+ * 足すのは、`connect-src` の sokuto の Playground のパス ({@link isTurnstilePath}) だけで、ほかのパスには広げない。
+ */
+const MODEL_ORIGINS = 'https://huggingface.co https://*.hf.co';
+
+/**
+ * Turnstile を読み込むパス ({@link isTurnstilePath}、sokuto の Playground) で、Wasm 用の CSP にさらに上書きするディレクティブ。
  * `script-src` は、Wasm 用の値に配信元を足す。
+ * `connect-src` には、Turnstile の検証用の通信と、WASM モードのモデルの取得先 ({@link MODEL_ORIGINS}) を足す。
  */
 const TURNSTILE_CSP_OVERRIDES: Record<string, string> = {
   'script-src': `'self' 'unsafe-inline' 'wasm-unsafe-eval' ${TURNSTILE_ORIGIN}`,
   'frame-src': `'self' ${TURNSTILE_ORIGIN}`,
-  'connect-src': `'self' ${TURNSTILE_ORIGIN}`,
+  'connect-src': `'self' ${TURNSTILE_ORIGIN} ${MODEL_ORIGINS}`,
 };
 
 /**

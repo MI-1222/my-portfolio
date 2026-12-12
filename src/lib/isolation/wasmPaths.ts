@@ -27,8 +27,9 @@ export function isWasmPath(pathname: string): boolean {
 }
 
 /**
- * Turnstile を読み込むパスのルート。Worker は、このパスの応答にだけ、Turnstile 用の CSP
- * (`challenges.cloudflare.com` を `script-src`、`frame-src`、`connect-src` に足す) を付ける。
+ * Turnstile を読み込むパスのルート (sokuto の Playground)。Worker は、このパスの応答にだけ、専用の CSP
+ * (`challenges.cloudflare.com` を `script-src`、`frame-src`、`connect-src` に足し、
+ * `connect-src` には WASM モードのモデルの取得先 (Hugging Face Hub) も足す) を付ける。
  */
 export const TURNSTILE_PATH_ROOTS: readonly string[] = ['/playground/sokuto'];
 

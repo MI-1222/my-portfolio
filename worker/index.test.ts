@@ -214,13 +214,17 @@ describe('Wasm を実行するパスの応答', () => {
   });
 });
 
-/** Turnstile を読み込むパスの CSP。Wasm 用の CSP に、Turnstile の配信元を足したもの。 */
+/**
+ * Turnstile を読み込むパス (sokuto の Playground) の CSP。
+ * Wasm 用の CSP に、Turnstile の配信元と、WASM モードのモデルの配信元 (Hugging Face Hub) を足したもの。
+ */
 const EXPECTED_TURNSTILE_CSP: Readonly<Record<string, string>> = {
   ...EXPECTED_WASM_CSP,
   'script-src':
     "'self' 'unsafe-inline' 'wasm-unsafe-eval' https://challenges.cloudflare.com",
   'frame-src': "'self' https://challenges.cloudflare.com",
-  'connect-src': "'self' https://challenges.cloudflare.com",
+  'connect-src':
+    "'self' https://challenges.cloudflare.com https://huggingface.co https://*.hf.co",
 };
 
 describe('Turnstile を読み込むパスの応答', () => {
@@ -259,6 +263,13 @@ describe('Turnstile を読み込むパスの応答', () => {
       const response = await fetchPath(path);
       const header = response.headers.get('Content-Security-Policy') ?? '';
       assert.ok(!header.includes('challenges.cloudflare.com'), header);
+    });
+
+    test(`${path} の CSP に、モデルの配信元 (Hugging Face Hub) を足さない。`, async () => {
+      const response = await fetchPath(path);
+      const header = response.headers.get('Content-Security-Policy') ?? '';
+      assert.ok(!header.includes('huggingface.co'), header);
+      assert.ok(!header.includes('https://*.hf.co'), header);
     });
   }
 });
