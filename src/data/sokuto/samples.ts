@@ -28,7 +28,7 @@ export const SAMPLE_KINDS: readonly {
   {
     kind: 'boundary',
     label: '境界',
-    description: '候補の境目にある入力や、手がかりの少ない入力。',
+    description: '候補の境目にある入力, 手がかりの少ない入力。',
   },
   {
     kind: 'out-of-scope',
@@ -90,7 +90,7 @@ export const samples: readonly SokutoSample[] = [
     id: 'support-desk',
     kind: 'in-scope',
     title: 'サポート窓口の振り分け',
-    note: '製品の不具合で、技術の窓口に当たる問い合わせ。担当部門の判定と、緊急度の 4 段階評価を同時に行う。',
+    note: '製品の不具合で、技術の窓口に当たる問い合わせ。担当部門の判定, 緊急度の4段階評価 を同時に行う。',
     state:
       '購入したワイヤレスイヤホンの左側だけ、音が出なくなりました。保証の対象になるか知りたいです。',
     questions: {
@@ -111,7 +111,7 @@ export const samples: readonly SokutoSample[] = [
     id: 'outage-report',
     kind: 'in-scope',
     title: '障害の重大度',
-    note: '業務が止まっている障害の報告。重大度の判定と、担当者を直ちに呼び出すべきかの真偽を同時に問う。',
+    note: '業務が止まっている障害の報告。重大度の判定, 担当者を直ちに呼び出すべきかの真偽 を同時に問う。',
     state:
       '月末の請求バッチが途中で止まったままになり、経理部の約 30 人が売上の集計を行えません。',
     questions: {
@@ -136,7 +136,7 @@ export const samples: readonly SokutoSample[] = [
     id: 'product-review',
     kind: 'in-scope',
     title: '好意的な商品レビュー',
-    note: '好意的な意見で一貫しているレビュー。評価の 3 択、満足度の 5 段階、人にすすめるかの真偽を同時に問う。',
+    note: '好意的な意見で一貫しているレビュー。評価の3択, 満足度の5段階, 人にすすめるかの真偽 を同時に問う。',
     state:
       '梱包が丁寧で、商品も説明どおりの品質でした。使いやすく、また購入したいです。',
     questions: {
@@ -171,8 +171,8 @@ export const samples: readonly SokutoSample[] = [
   {
     id: 'two-topics',
     kind: 'boundary',
-    title: '2 つの用件が混ざった問い合わせ',
-    note: '請求と技術の 2 つの用件が 1 つの問い合わせに入っている。候補の 2 つに同時に当てはまる。',
+    title: '2つの用件が混ざった問い合わせ',
+    note: '請求と技術の2つの用件が1つの問い合わせに入っている。候補の2つに同時に当てはまる。',
     state:
       '11 月分の請求書の金額が契約と違っています。あわせて、アプリが起動せず、ずっと使えない状態です。',
     questions: { department: departmentFour },
@@ -181,7 +181,7 @@ export const samples: readonly SokutoSample[] = [
     id: 'too-short',
     kind: 'boundary',
     title: '情報が足りない問い合わせ',
-    note: 'State が極端に短く、候補を決める手がかりが少ない。',
+    note: 'Stateが極端に短く、候補を決める手がかりが少ない。',
     state: '届きません。',
     questions: {
       request_type: {

@@ -147,7 +147,7 @@ export function useLivePlayground(
           // 状態の取得の失敗 (一時停止中、通信の失敗など) は、その `code` のまま知らせる。
           const code = controller.getState().errorCode;
           throw code === undefined
-            ? new Error('Turnstile のサイトキーを取得できませんでした。')
+            ? new Error('Turnstileのサイトキーを取得できませんでした。')
             : new LiveApiError(0, code, '状態を取得できませんでした。');
         }
         return requestTurnstileToken(container, siteKey);

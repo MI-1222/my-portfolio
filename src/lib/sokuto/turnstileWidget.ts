@@ -53,7 +53,7 @@ function loadTurnstile(): Promise<TurnstileApi> {
     const timer = window.setTimeout(() => {
       loading = undefined;
       script.remove();
-      reject(new Error('Turnstile の読み込みが時間切れです。'));
+      reject(new Error('Turnstileの読み込みが時間切れです。'));
     }, SCRIPT_TIMEOUT_MS);
     script.src = SCRIPT_URL;
     script.async = true;
@@ -61,7 +61,7 @@ function loadTurnstile(): Promise<TurnstileApi> {
       window.clearTimeout(timer);
       if (window.turnstile === undefined) {
         loading = undefined;
-        reject(new Error('Turnstile を読み込めませんでした。'));
+        reject(new Error('Turnstileを読み込めませんでした。'));
         return;
       }
       resolve(window.turnstile);
@@ -70,7 +70,7 @@ function loadTurnstile(): Promise<TurnstileApi> {
       window.clearTimeout(timer);
       loading = undefined;
       script.remove();
-      reject(new Error('Turnstile を読み込めませんでした。'));
+      reject(new Error('Turnstileを読み込めませんでした。'));
     };
     document.head.append(script);
   });
@@ -105,16 +105,16 @@ export async function requestTurnstileToken(
       settle();
     };
     const timer = window.setTimeout(() => {
-      finish(() => reject(new Error('Turnstile の確認が時間切れです。')));
+      finish(() => reject(new Error('Turnstileの確認が時間切れです。')));
     }, TOKEN_TIMEOUT_MS);
     state.widgetId = turnstile.render(container, {
       sitekey: siteKey,
       action: TURNSTILE_ACTION,
       callback: (token) => finish(() => resolve(token)),
       'error-callback': () =>
-        finish(() => reject(new Error('Turnstile の確認に失敗しました。'))),
+        finish(() => reject(new Error('Turnstileの確認に失敗しました。'))),
       'expired-callback': () =>
-        finish(() => reject(new Error('Turnstile のトークンが期限切れです。'))),
+        finish(() => reject(new Error('Turnstileのトークンが期限切れです。'))),
       theme: 'dark',
       language: 'ja',
     });

@@ -64,7 +64,7 @@ function GatingBlock({ gating, isChoice }: GatingBlockProps): JSX.Element {
     ['確信度', formatPercent(gating.confidence)],
     ...(gating.margin === undefined
       ? []
-      : [['上位 2 候補の差', formatPercent(gating.margin)] as const]),
+      : [['上位2候補の差', formatPercent(gating.margin)] as const]),
     ...(gating.entropy === undefined
       ? []
       : [['分布の不確実さ', gating.entropy.toFixed(3)] as const]),
@@ -120,7 +120,7 @@ function GatingBlock({ gating, isChoice }: GatingBlockProps): JSX.Element {
         <p class="text-xs text-text-primary">
           <span class="font-mono font-semibold">OOD: </span>
           {gating.is_ood
-            ? '該当 (候補のどれにも当てはまらない入力として扱った)'
+            ? '該当(候補のどれにも当てはまらない入力として扱った)'
             : '該当せず'}
         </p>
       )}

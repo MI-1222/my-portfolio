@@ -36,7 +36,7 @@ const MODE_OPTIONS: readonly Option<PlaygroundMode>[] = [
     value: 'live',
     label: 'ライブ推論',
     description:
-      '入力した文を、Cloud Run 上の sokuto で判定する。Tier 1 だけ。文を送信する。',
+      '入力した文を、Cloud Run 上の sokutoで判定する。Tier 1 だけ。文を送信する。',
   },
 ];
 

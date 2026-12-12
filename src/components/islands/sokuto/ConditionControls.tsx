@@ -24,8 +24,8 @@ const TIER_OPTIONS: readonly Option<Tier>[] = [
 /** 階層ごとの、既定値の説明。 */
 const DEFAULT_DESCRIPTIONS: Readonly<Record<Tier, string>> = {
   tier1:
-    'サーバーの既定値のまま。Tier 1 の配布物は OOD の閾値を持たず、エネルギーの閾値が −1.0 になる。',
-  tier2: '配布物が持つ OOD の設定を使う。エネルギーの閾値は 1.0 になる。',
+    'サーバーの既定値のまま。Tier 1 の配布物はOODの閾値を持たず、エネルギーの閾値が−1.0になる。',
+  tier2: '配布物が持つOODの設定を使う。エネルギーの閾値は1.0になる。',
 };
 
 interface ConditionControlsProps {
@@ -58,8 +58,8 @@ export default function ConditionControls({
       value: 'tuned',
       label: '調整後',
       description: available.includes('tuned')
-        ? `エネルギーの閾値を ${TUNED_ENERGY_THRESHOLD} に置き換える。`
-        : 'Tier 2 には用意していない。配布物の設定が、OOD の閾値を既に持つため。',
+        ? `エネルギーの閾値を${TUNED_ENERGY_THRESHOLD}に置き換える。`
+        : 'Tier 2 には用意していない。配布物の設定が、OODの閾値を既に持つため。',
       disabled: !available.includes('tuned'),
     },
   ];

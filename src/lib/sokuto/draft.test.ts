@@ -350,7 +350,7 @@ describe('識別子の扱いと、本文の大きさ', () => {
       { length: 17 },
       (_, i) => `c${i}: d`,
     ).join('\n');
-    assert.ok(expectErrors(tooMany).some((m) => m.includes('候補が 17 個')));
+    assert.ok(expectErrors(tooMany).some((m) => m.includes('候補が17個')));
 
     const control = baseDraft();
     control.questions[0].criteriaText = 'a\u0085b: d';
@@ -360,7 +360,7 @@ describe('識別子の扱いと、本文の大きさ', () => {
 
     const badId = baseDraft();
     badId.questions[0].id = 'a/b';
-    assert.ok(expectErrors(badId).some((m) => m.includes('ID が使えません')));
+    assert.ok(expectErrors(badId).some((m) => m.includes('IDが使えません')));
   });
 
   test('エラーの文に、入力した本文 (識別子、説明、ID) を含めない。', () => {

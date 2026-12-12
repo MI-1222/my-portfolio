@@ -90,7 +90,7 @@ const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   internal_error:
     '内部のエラーが起きました。時間をおいて、もう一度試してください。',
   daily_limit:
-    '本日の利用の上限に達しました。UTC の日付が変わった後に試してください。',
+    '本日の利用の上限に達しました。UTCの日付が変わった後に試してください。',
   session_limit:
     'このセッションの判定の回数の上限に達しました。セッションの期限が切れた後に試してください。',
   turnstile_failed:

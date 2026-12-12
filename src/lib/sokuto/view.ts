@@ -110,8 +110,8 @@ export function probabilityRows(
  * 回答の要点を 1 行の文にする。
  *
  * - Choice: `採択: <候補>`
- * - Score: `期待値 <値> (0〜<最大の添字>)`。値は小数第 2 位まで。
- * - Noul: `真である確率 <百分率>`
+ * - Score: `期待値<値>(0〜<最大の添字>)`。値は小数第 2 位まで。
+ * - Noul: `真である確率<百分率>`
  *
  * @param question 回答に対応する質問。
  * @param answer 回答。
@@ -126,22 +126,22 @@ export function summarizeAnswer(
   }
   if (answer.type === 'score') {
     const last = question.type === 'score' ? question.criteria.length - 1 : 0;
-    return `期待値 ${answer.score.toFixed(2)} (0〜${last})`;
+    return `期待値${answer.score.toFixed(2)}(0〜${last})`;
   }
-  return `真である確率 ${formatPercent(answer.noul)}`;
+  return `真である確率${formatPercent(answer.noul)}`;
 }
 
 /**
  * サーバー内の時間を表示用の文にする。
  *
  * @param timing サーバー内の時間。測っていなければ `null`。
- * @returns `HTTP 37.2 ms (うち推論 37.1 ms)` の形。`null` なら `未計測`。
+ * @returns `HTTP 37.2 ms (うち推論37.1 ms)` の形。`null` なら `未計測`。
  */
 export function formatTiming(timing: ServerTiming | null): string {
   if (timing === null) {
     return '未計測';
   }
-  return `HTTP ${timing.httpMs.toFixed(1)} ms (うち推論 ${timing.inferenceMs.toFixed(1)} ms)`;
+  return `HTTP ${timing.httpMs.toFixed(1)} ms (うち推論${timing.inferenceMs.toFixed(1)} ms)`;
 }
 
 /** ライブ推論の状態の表示。`tone` は、色の系統を選ぶ。 */
@@ -163,7 +163,7 @@ export const LIVE_STATE_INFO: Readonly<
   },
   starting: {
     label: '起動中',
-    description: 'サーバーを起動しています。1 分ほどかかることがあります。',
+    description: 'サーバーを起動しています。1分ほどかかることがあります。',
     tone: 'progress',
   },
   ready: {

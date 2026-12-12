@@ -93,7 +93,7 @@ export default function LiveStatusPanel({
         {remaining !== undefined && (
           <p class="text-xs text-text-secondary">
             このセッションの残りの判定:{' '}
-            <span class="font-mono text-text-primary">{remaining}</span> 回
+            <span class="font-mono text-text-primary">{remaining}</span>回
           </p>
         )}
       </div>

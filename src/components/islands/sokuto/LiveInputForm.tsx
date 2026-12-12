@@ -17,12 +17,12 @@ const CRITERIA_HELP: Readonly<
 > = {
   choice: {
     label: '候補',
-    hint: '1 行に 1 つ、「識別子: 説明」の形で書く。',
+    hint: '1行に1つ、「識別子: 説明」の形で書く。',
     placeholder: 'high: 業務が止まっている\nlow: 軽微な不具合',
   },
   score: {
     label: '段階',
-    hint: '1 行に 1 つ、低い段階から高い段階の順に説明を書く (2〜10 行)。',
+    hint: '1行に1つ、低い段階から高い段階の順に説明を書く(2〜10行)。',
     placeholder: '低い\n中\n高い',
   },
   noul: { label: '', hint: '', placeholder: '' },
@@ -144,7 +144,7 @@ export default function LiveInputForm({
           onInput={(event) => onStateChange(event.currentTarget.value)}
         />
         <p class="text-right font-mono text-[11px] text-text-muted">
-          {stateLength} / {limits.stateChars} 文字
+          {stateLength} / {limits.stateChars}文字
         </p>
       </div>
 
@@ -157,7 +157,7 @@ export default function LiveInputForm({
             class="min-w-0 space-y-3 rounded-lg border border-border-subtle p-3"
           >
             <legend class="px-1 text-xs font-semibold text-text-primary">
-              質問 {index + 1}
+              質問{index + 1}
             </legend>
             <div class="grid gap-3 sm:grid-cols-2">
               <div class="space-y-1">
@@ -165,7 +165,7 @@ export default function LiveInputForm({
                   for={`${prefix}-id`}
                   class="block text-xs text-text-secondary"
                 >
-                  質問の ID
+                  質問のID
                 </label>
                 <input
                   id={`${prefix}-id`}
@@ -270,12 +270,12 @@ export default function LiveInputForm({
           disabled={!canAddQuestion}
           onClick={onAddQuestion}
         >
-          質問を追加 ({draft.questions.length} / {limits.maxQuestions})
+          質問を追加({draft.questions.length} / {limits.maxQuestions})
         </button>
       </div>
       <p class="text-[11px] leading-relaxed text-text-muted">
-        State、指示文、候補の説明の合計は {limits.totalChars}{' '}
-        文字までです。候補は 1 つの質問に {limits.maxCandidates} 個までです。
+        State, 指示文, 候補の説明 の合計は{limits.totalChars}
+        文字までです。候補は1つの質問に{limits.maxCandidates}個までです。
       </p>
 
       {errors.length > 0 && (

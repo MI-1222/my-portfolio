@@ -147,7 +147,7 @@ describe('summarizeAnswer', () => {
       probabilities: { '0': 0.3, '1': 0.4, '2': 0.3 },
       confidence: 0.3,
     };
-    assert.equal(summarizeAnswer(scoreQuestion, answer), '期待値 1.29 (0〜2)');
+    assert.equal(summarizeAnswer(scoreQuestion, answer), '期待値1.29(0〜2)');
   });
 
   test('Noul は、真である確率を百分率で示す。', () => {
@@ -156,7 +156,7 @@ describe('summarizeAnswer', () => {
         { type: 'noul', instructions: '返金' },
         { type: 'noul', noul: 0.01723 },
       ),
-      '真である確率 1.7%',
+      '真である確率1.7%',
     );
   });
 });
@@ -165,7 +165,7 @@ describe('formatTiming', () => {
   test('HTTP の時間と推論の時間を示す。', () => {
     assert.equal(
       formatTiming({ httpMs: 37.213, inferenceMs: 37.112, runs: 5 }),
-      'HTTP 37.2 ms (うち推論 37.1 ms)',
+      'HTTP 37.2 ms (うち推論37.1 ms)',
     );
   });
 

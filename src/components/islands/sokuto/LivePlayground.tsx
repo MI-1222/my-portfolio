@@ -16,12 +16,12 @@ const GATING_OPTIONS: readonly Option<GatingMode>[] = [
     value: 'default',
     label: '既定値',
     description:
-      'サーバーの既定値のまま。Tier 1 の配布物は OOD の閾値を持たず、エネルギーの閾値が −1.0 になる。',
+      'サーバーの既定値のまま。Tier 1 の配布物はOODの閾値を持たず、エネルギーの閾値が−1.0になる。',
   },
   {
     value: 'tuned',
     label: '調整後',
-    description: `エネルギーの閾値を ${TUNED_ENERGY_THRESHOLD} に置き換える。`,
+    description: `エネルギーの閾値を${TUNED_ENERGY_THRESHOLD}に置き換える。`,
   },
 ];
 
@@ -97,7 +97,7 @@ export default function LivePlayground(): JSX.Element {
             <ResultsPanel
               request={live.lastRequest}
               outcome={outcome}
-              engineLabel="ライブ推論 (Cloud Run、Tier 1) の結果を表示中。"
+              engineLabel="ライブ推論 (Cloud Run, Tier 1) の結果を表示中。"
             />
           )}
         </div>

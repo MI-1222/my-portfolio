@@ -190,7 +190,7 @@ export function checkInputLimits(
   const stateLength = countChars(state);
   if (stateLength > limits.stateChars) {
     violations.push(
-      `State が ${stateLength} 文字で、上限の ${limits.stateChars} 文字を超えています。`,
+      `Stateが${stateLength}文字で、上限の${limits.stateChars}文字を超えています。`,
     );
   }
 
@@ -211,7 +211,7 @@ export function checkInputLimits(
       const descriptions = Object.values(question.criteria);
       if (descriptions.length > limits.maxCandidates) {
         violations.push(
-          `質問 ${index + 1} の候補が ${descriptions.length} 個で、上限の ${limits.maxCandidates} 個を超えています。`,
+          `質問${index + 1}の候補が${descriptions.length}個で、上限の${limits.maxCandidates}個を超えています。`,
         );
       }
       total += sumChars(descriptions);
@@ -221,7 +221,7 @@ export function checkInputLimits(
   }
   if (total > limits.totalChars) {
     violations.push(
-      `State と質問の文字数の合計が ${total} 文字で、上限の ${limits.totalChars} 文字を超えています。`,
+      `Stateと質問の文字数の合計が${total}文字で、上限の${limits.totalChars}文字を超えています。`,
     );
   }
   return violations;

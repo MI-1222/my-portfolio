@@ -101,13 +101,13 @@ function buildQuestion(
       const entries: [string, string][] = [];
       const seen = new Set<string>();
       if (lines.length === 0) {
-        errors.push(`${label}の候補が 1 つもありません。`);
+        errors.push(`${label}の候補が1つもありません。`);
       }
       lines.forEach((line, index) => {
         const match = /^([^:：]*)[:：](.*)$/u.exec(line);
         if (match === null) {
           errors.push(
-            `${label}の候補の ${index + 1} 行目に、識別子と説明を区切る「:」がありません。`,
+            `${label}の候補の${index + 1}行目に、識別子と説明を区切る「:」がありません。`,
           );
           return;
         }
@@ -115,17 +115,17 @@ function buildQuestion(
         const description = (match[2] ?? '').trim();
         if (!isValidCandidateKey(key)) {
           errors.push(
-            `${label}の候補の ${index + 1} 行目の識別子が使えません (空でなく、制御文字を含まず、${MAX_CANDIDATE_KEY_CHARS} 文字以内にしてください)。`,
+            `${label}の候補の${index + 1}行目の識別子が使えません(空でなく, 制御文字を含まず, ${MAX_CANDIDATE_KEY_CHARS}文字以内にしてください)。`,
           );
         } else if (isIndexLike(key)) {
           errors.push(
-            `${label}の候補の ${index + 1} 行目の識別子が、数字だけです。数字だけの識別子は、書いた順を保てないため使えません。`,
+            `${label}の候補の${index + 1}行目の識別子が、数字だけです。数字だけの識別子は、書いた順を保てないため使えません。`,
           );
         } else if (description === '') {
-          errors.push(`${label}の候補の ${index + 1} 行目の説明が空です。`);
+          errors.push(`${label}の候補の${index + 1}行目の説明が空です。`);
         } else if (seen.has(key)) {
           errors.push(
-            `${label}の候補の ${index + 1} 行目の識別子が、前の行と重複しています。`,
+            `${label}の候補の${index + 1}行目の識別子が、前の行と重複しています。`,
           );
         } else {
           seen.add(key);
@@ -142,7 +142,7 @@ function buildQuestion(
     case 'score':
       if (lines.length < SCORE_LEVELS.min || lines.length > SCORE_LEVELS.max) {
         errors.push(
-          `${label}の段階は、${SCORE_LEVELS.min}〜${SCORE_LEVELS.max} 個にしてください。`,
+          `${label}の段階は、${SCORE_LEVELS.min}〜${SCORE_LEVELS.max}個にしてください。`,
         );
       }
       question = {
@@ -167,22 +167,22 @@ function buildQuestion(
 export function draftToSample(draft: Draft): DraftResult {
   const errors: string[] = [];
   if (!hasText(draft.state)) {
-    errors.push('State が空です。');
+    errors.push('Stateが空です。');
   }
   const entries: [string, SokutoQuestion][] = [];
   const seenIds = new Set<string>();
   draft.questions.forEach((item, index) => {
-    const label = `質問 ${index + 1}`;
+    const label = `質問${index + 1}`;
     if (isIndexLike(item.id)) {
       errors.push(
-        `${label}の ID が、数字だけです。数字だけの ID は、書いた順を保てないため使えません。`,
+        `${label}のIDが、数字だけです。数字だけのIDは、書いた順を保てないため使えません。`,
       );
     } else if (!QUESTION_ID_PATTERN.test(item.id)) {
       errors.push(
-        `${label}の ID が使えません (文字、数字、「_」「.」「-」の 1〜32 文字にしてください)。`,
+        `${label}のIDが使えません(文字, 数字, 「_」「.」「-」 の1〜32文字にしてください)。`,
       );
     } else if (seenIds.has(item.id)) {
-      errors.push(`${label}の ID が、前の質問と重複しています。`);
+      errors.push(`${label}のIDが、前の質問と重複しています。`);
     }
     const question = buildQuestion(item, label, errors);
     if (question !== undefined && !seenIds.has(item.id)) {

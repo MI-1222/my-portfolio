@@ -23,7 +23,7 @@ const articleLink = requireProjectById(projectId).link;
 
 <Layout
   title="sokuto Playground | MI-1222"
-  description="sokuto の判定を、想定内・境界・想定外の例文で見比べられます。手元で推論した結果を再生し、確率、ゲーティングの経路、OOD とエネルギーを示します。"
+  description="sokutoの判定を、想定内, 境界, 想定外 の例文で見比べられます。手元で推論した結果を再生し、確率, ゲーティングの経路, OOD, エネルギー を示します。"
 >
   <Container size="full" class="py-10 sm:py-16">
     <div class="mx-auto w-full max-w-400">
@@ -33,7 +33,7 @@ const articleLink = requireProjectById(projectId).link;
             href={PLAYGROUND_INDEX_PATH}
             class="text-text-muted transition-colors hover:text-text-primary"
           >
-            ← Playground 一覧
+            ← Playground一覧
           </a>
         </p>
         <div class="flex flex-wrap items-center gap-2.5">
@@ -50,9 +50,9 @@ const articleLink = requireProjectById(projectId).link;
           sokuto Playground
         </h1>
         <p class="max-w-3xl text-sm leading-relaxed text-text-secondary sm:text-base">
-          文章を生成せず、1
-          回の推論で確率を返す判定を、例文で見比べます。想定内、境界、想定外の入力に対して、階層とゲーティングの設定を切り替えると、確率、経路、OOD
-          の判定がどう変わるかを確かめられます。
+          文章を生成せず、1回の推論で確率を返す判定を、例文で見比べます。
+          想定内, 境界, 想定外 の入力に対して、階層, ゲーティングの設定
+          を切り替えると、確率, 経路, OODの判定 がどう変わるかを確かめられます。
         </p>
         {articleLink && (
           <p class="font-mono text-xs">

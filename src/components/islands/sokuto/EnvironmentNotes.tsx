@@ -19,15 +19,15 @@ function environmentRows(
 ): readonly (readonly [string, string])[] {
   const { sokuto, machine, server, models } = meta;
   return [
-    ['sokuto', `v${sokuto.version} (コミット ${sokuto.commit})`],
+    ['sokuto', `v${sokuto.version} (コミット${sokuto.commit})`],
     ['機械', `${machine.chip} / ${machine.os} (${machine.arch})`],
     [
       'モデル',
-      `${models.tier1.name}、${models.tier2.name} (ONNX Runtime の CPU で実行)`,
+      `${models.tier1.name}, ${models.tier2.name} (ONNX Runtime の CPUで実行)`,
     ],
     [
       'サーバーの設定',
-      `セッションのプール ${server.poolSize}、スレッド ${server.intraThreads} (演算内) / ${server.interThreads} (演算間)`,
+      `セッションのプール${server.poolSize}, スレッド${server.intraThreads}(演算内) / ${server.interThreads}(演算間)`,
     ],
     ['基準時刻', `${meta.referenceTime} (UTC)`],
   ];
@@ -69,8 +69,9 @@ export default function EnvironmentNotes({
           </li>
         )}
         <li>
-          確率の較正は不十分です。表示している確率を、そのまま「当たる確率」として読まないでください。測定の条件と値は、sokuto
-          の{' '}
+          確率の較正は不十分です。
+          表示している確率を、そのまま「当たる確率」として読まないでください。
+          測定の条件と値は、sokutoの
           <a
             href={`${DOCS_BASE}/benchmarks/accuracy-calibration.md`}
             target="_blank"
@@ -79,33 +80,32 @@ export default function EnvironmentNotes({
           >
             精度と確率較正の文書
           </a>
-          にあります。OOD の判定の評価は、
+          にあります。OODの判定の評価は、
           <a
             href={`${DOCS_BASE}/benchmarks/ood-evaluation.md`}
             target="_blank"
             rel="noopener noreferrer"
             class={LINK_CLASS}
           >
-            OOD 検知性能評価の文書
+            OOD検知性能評価の文書
           </a>
           にあります。
         </li>
         <li>
-          「調整後」のエネルギーの閾値は、sokuto の手作りの 26
-          件で調整した値です。ここの例文は、その 26
-          件とは別に書いたもので、閾値の選択には使っていません。26
-          件は少なく、他の入力で同じように働くとは言えません。
+          「調整後」のエネルギーの閾値は、sokutoの手作りの26件で調整した値です。
+          ここの例文は、その26件とは別に書いたもので、閾値の選択には使っていません。
+          26件は少なく、他の入力で同じように働くとは言えません。
         </li>
         <li>
-          「昨日」などの相対日時は、基準時刻の UTC
-          の日付で解決されます。日本時間の日付とずれうるため、例文は相対日時を使わずに書いています。
+          「昨日」などの相対日時は、基準時刻のUTCの日付で解決されます。
+          日本時間の日付とずれうるため、例文は相対日時を使わずに書いています。
         </li>
         {meta !== undefined && (
           <li>
-            サーバー内の時間は、1 回の呼び出しの前後で
-            <code class="font-mono text-text-primary"> /metrics </code>
+            サーバー内の時間は、1回の呼び出しの前後で
+            <code class="font-mono text-text-primary">/metrics</code>
             を読んだ差を、温めた後の複数回の中央値にしたものです。手元の機械での値で、Cloud
-            Run や、ブラウザの値ではありません。
+            Run, ブラウザ の値ではありません。
           </li>
         )}
       </ul>
@@ -127,13 +127,13 @@ export default function EnvironmentNotes({
           </dl>
           <details class="text-xs">
             <summary class="cursor-pointer text-text-secondary hover:text-text-primary">
-              モデルの SHA-256
+              モデルのSHA-256
             </summary>
             <dl class="mt-2 space-y-1.5">
               {(['tier1', 'tier2'] as const).map((tier) => (
                 <div key={tier}>
                   <dt class="text-text-secondary">
-                    {meta.models[tier].name} の model.onnx
+                    {meta.models[tier].name}のmodel.onnx
                   </dt>
                   <dd class="font-mono wrap-anywhere text-text-primary">
                     {meta.models[tier].sha256}

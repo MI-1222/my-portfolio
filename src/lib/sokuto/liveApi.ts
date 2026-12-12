@@ -214,7 +214,7 @@ function parseRetryAfter(value: string | null): number | undefined {
 /** エラーの応答を {@link LiveApiError} にする。 */
 async function toApiError(response: Response): Promise<LiveApiError> {
   let code = 'unknown';
-  let message = '判定の API からエラーが返りました。';
+  let message = '判定のAPIからエラーが返りました。';
   try {
     const body: unknown = await response.json();
     if (isRecord(body) && isRecord(body.error)) {

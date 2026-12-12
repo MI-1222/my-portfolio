@@ -141,7 +141,7 @@ test.describe('sokuto の Playground', () => {
     );
     await pick(page, startsWith('ライブ推論'));
     await expect(page.getByTestId('live-state')).toHaveText('準備完了');
-    const ids = page.getByLabel('質問の ID');
+    const ids = page.getByLabel('質問のID');
     const first = await ids.count();
     await page.getByRole('button', { name: /^質問を追加/u }).click();
     await expect(ids).toHaveCount(first + 1);
@@ -303,7 +303,7 @@ test.describe('sokuto の Playground', () => {
               await expect(
                 article.locator('p', { hasText: 'OOD:' }),
                 `${label} の OOD`,
-              ).toContainText(gating!.is_ood ? '該当 (' : '該当せず');
+              ).toContainText(gating!.is_ood ? '該当(' : '該当せず');
               await expect(
                 article.getByText(gating!.energy!.toFixed(3), { exact: true }),
                 `${label} のエネルギー`,
@@ -354,7 +354,7 @@ test.describe('sokuto の Playground', () => {
     await expect(
       notes.getByText(precomputed.meta.referenceTime, { exact: false }),
     ).toBeVisible();
-    await expect(notes.getByText(/130M-FP32、310M-FP32/u)).toBeVisible();
+    await expect(notes.getByText(/130M-FP32, 310M-FP32/u)).toBeVisible();
     await expect(
       notes.getByRole('link', { name: '精度と確率較正の文書' }),
     ).toHaveAttribute(
