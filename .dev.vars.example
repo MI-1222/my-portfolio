@@ -1,0 +1,17 @@
+# `wrangler dev` で使う秘密の値と設定のひな形。`.dev.vars` にコピーして値を入れる (`.dev.vars` はコミットしない)。
+# 本番では、秘密の値は `wrangler secret put` で渡す。
+
+# ライブ推論の停止スイッチ。"true" のときだけ API が動く。手元で試すときに "true" にする。
+SOKUTO_LIVE_ENABLED=false
+
+# Cloud Run のサービスの URL。手元の確認では、偽のサーバー (http://localhost:<ポート>) を指せる。
+SOKUTO_CLOUD_RUN_URL=
+
+# Turnstile のサイトキーと秘密鍵。手元では、Cloudflare が公開しているテスト用の鍵を使える。
+#   サイトキー (常に成功):    1x00000000000000000000AA
+#   秘密鍵 (常に成功):        1x0000000000000000000000000000000AA
+TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET_KEY=
+
+# サービスアカウントの鍵の JSON を 1 行にした文字列。Cloud Run の呼び出し元 (roles/run.invoker だけを持つもの) の鍵。
+SOKUTO_SERVICE_ACCOUNT_KEY=

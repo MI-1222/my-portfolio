@@ -7,7 +7,8 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { type Env } from './index';
+import { readFileSync } from 'node:fs';
+import worker, { SokutoGuard, type Env } from './index';
 
 /** テストで使うオリジン。Worker はパスだけを見るため、値は任意である。 */
 const ORIGIN = 'https://example.com';
@@ -213,6 +214,130 @@ describe('Wasm を実行するパスの応答', () => {
   });
 });
 
+/** Turnstile を読み込むパスの CSP。Wasm 用の CSP に、Turnstile の配信元を足したもの。 */
+const EXPECTED_TURNSTILE_CSP: Readonly<Record<string, string>> = {
+  ...EXPECTED_WASM_CSP,
+  'script-src':
+    "'self' 'unsafe-inline' 'wasm-unsafe-eval' https://challenges.cloudflare.com",
+  'frame-src': "'self' https://challenges.cloudflare.com",
+  'connect-src': "'self' https://challenges.cloudflare.com",
+};
+
+describe('Turnstile を読み込むパスの応答', () => {
+  for (const path of [
+    '/playground/sokuto',
+    '/playground/sokuto/',
+    '/playground/sokuto/?mode=live',
+  ]) {
+    test(`${path} の CSP は、Wasm 用の CSP に Turnstile の配信元を足したもの。`, async () => {
+      const response = await fetchPath(path);
+      const csp = parseCsp(response.headers.get('Content-Security-Policy'));
+      assert.deepEqual(Object.fromEntries(csp), EXPECTED_TURNSTILE_CSP);
+    });
+
+    test(`${path} に共通のヘッダーと COOP / COEP / CORP が付く。`, async () => {
+      const response = await fetchPath(path);
+      assertCommonHeaders(response);
+      for (const [name, value] of Object.entries(EXPECTED_ISOLATION_HEADERS)) {
+        assert.equal(
+          response.headers.get(name),
+          value,
+          `${name} の値が異なる。`,
+        );
+      }
+    });
+  }
+
+  for (const path of [
+    '/playground/',
+    '/playground/fidelogic-vault/',
+    '/playground/sokuto-foo/',
+    '/playground/Sokuto/',
+    '/',
+  ]) {
+    test(`${path} の CSP に、Turnstile の配信元を足さない。`, async () => {
+      const response = await fetchPath(path);
+      const header = response.headers.get('Content-Security-Policy') ?? '';
+      assert.ok(!header.includes('challenges.cloudflare.com'), header);
+    });
+  }
+});
+
+describe('ライブ推論の API の応答', () => {
+  /** ライブ推論を無効にした環境 (停止スイッチが無い) で API を呼ぶ。 */
+  async function callApi(init: RequestInit = {}) {
+    const { env, requests } = createEnv();
+    const response = await worker.fetch(
+      new Request(`${ORIGIN}/api/sokuto/status`, {
+        headers: { Origin: ORIGIN },
+        ...init,
+      }),
+      env,
+    );
+    return { response, requests };
+  }
+
+  test('API のパスは Worker が処理し、静的アセットを取りにいかない。', async () => {
+    const { response, requests } = await callApi();
+    assert.equal(response.status, 503);
+    assert.equal(requests.length, 0);
+  });
+
+  test('API の応答にも、共通のセキュリティヘッダーと noindex が付き、キャッシュされない。', async () => {
+    const { response } = await callApi();
+    assertCommonHeaders(response);
+    assert.equal(response.headers.get('X-Robots-Tag'), 'noindex');
+    assert.equal(response.headers.get('Cache-Control'), 'no-store');
+    assert.equal(
+      response.headers.get('Content-Type'),
+      'application/json; charset=utf-8',
+    );
+  });
+
+  test('正とするホストでも、API の応答には noindex が付く (/api/ の規則による)。', async () => {
+    const { env } = createEnv();
+    const response = await worker.fetch(
+      new Request('https://mi-1222.com/api/sokuto/status', {
+        headers: { Origin: 'https://mi-1222.com' },
+      }),
+      env,
+    );
+    assert.equal(response.headers.get('X-Robots-Tag'), 'noindex');
+  });
+
+  test('環境変数は API の処理へ渡る (有効にして Durable Object が無ければ not_configured)。', async () => {
+    const { env } = createEnv();
+    const response = await worker.fetch(
+      new Request(`${ORIGIN}/api/sokuto/status`, {
+        headers: { Origin: ORIGIN },
+      }),
+      {
+        ...env,
+        SOKUTO_LIVE_ENABLED: 'true',
+        SOKUTO_CLOUD_RUN_URL: 'https://sokuto.example.run.app',
+        TURNSTILE_SITE_KEY: 'site-key',
+        TURNSTILE_SECRET_KEY: 'secret',
+        SOKUTO_SERVICE_ACCOUNT_KEY: '{}',
+      },
+    );
+    assert.equal(response.status, 503);
+    const body = (await response.json()) as { error: { code: string } };
+    assert.equal(body.error.code, 'not_configured');
+  });
+
+  test('API の CSP はサイト全体の CSP (Wasm や Turnstile を許可しない)。', async () => {
+    const { response } = await callApi();
+    const csp = parseCsp(response.headers.get('Content-Security-Policy'));
+    assert.deepEqual(Object.fromEntries(csp), EXPECTED_BASE_CSP);
+  });
+
+  test('API の外のパスは、これまでどおり静的アセットを返す。', async () => {
+    const { env, requests } = createEnv();
+    await worker.fetch(new Request(`${ORIGIN}/api-docs/`), env);
+    assert.equal(requests.length, 1);
+  });
+});
+
 describe('キャッシュの制御', () => {
   test('/_astro/ の配下は 1 年の immutable でキャッシュする。', async () => {
     const response = await fetchPath('/_astro/index.BxYz123.js', {
@@ -370,5 +495,30 @@ describe('テキストの文字コード', () => {
       response.headers.get('Content-Type'),
       'text/plain; charset=utf-8',
     );
+  });
+});
+
+describe('Durable Object の接続', () => {
+  /** `wrangler.jsonc` の本文。コメントを含むため、文字列のまま検査する。 */
+  const wranglerConfig = readFileSync(
+    new URL('../wrangler.jsonc', import.meta.url),
+    'utf8',
+  );
+
+  test('SokutoGuard を Worker から export している。', () => {
+    assert.equal(typeof SokutoGuard, 'function');
+    assert.equal(SokutoGuard.name, 'SokutoGuard');
+  });
+
+  test('wrangler.jsonc の binding、マイグレーション、停止スイッチの既定値が、Worker の期待と一致する。', () => {
+    assert.match(
+      wranglerConfig,
+      /"bindings":\s*\[\{\s*"name":\s*"SOKUTO_GUARD",\s*"class_name":\s*"SokutoGuard"\s*\}\]/u,
+    );
+    assert.match(
+      wranglerConfig,
+      /"new_sqlite_classes":\s*\[\s*"SokutoGuard"\s*\]/u,
+    );
+    assert.match(wranglerConfig, /"SOKUTO_LIVE_ENABLED":\s*"false"/u);
   });
 });

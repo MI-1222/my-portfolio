@@ -166,7 +166,7 @@ const isArticle = ogType === 'article';
         resetOverlays();
       });
     </script>
-    {/* Wasm を実行するパス (Playground) との境界をまたぐ遷移の、通常の読み込みへの切り替え。 */}
+    {/* Wasm を実行するパス (Playground) と、Turnstile を使うパスとの境界をまたぐ遷移の、通常の読み込みへの切り替え。 */}
     <script>
       import { TransitionBeforePreparationEvent } from 'astro:transitions/client';
       import { requiresDocumentLoad } from '../lib/isolation/wasmPaths';

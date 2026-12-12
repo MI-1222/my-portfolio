@@ -14,6 +14,23 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
   },
+  // ライブ推論 (sokuto) の回数の上限と、Cloud Run のインスタンスの状態を持つ Durable Object (SQLite)。
+  // クラスは `worker/index.ts` から公開している。
+  "durable_objects": {
+    "bindings": [{ "name": "SOKUTO_GUARD", "class_name": "SokutoGuard" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SokutoGuard"] }],
+  // ライブ推論の設定。秘密の値 (サービスアカウントの鍵と Turnstile の秘密鍵) は、ここに書かず、
+  // `wrangler secret put SOKUTO_SERVICE_ACCOUNT_KEY` と `wrangler secret put TURNSTILE_SECRET_KEY` で渡す。
+  // - SOKUTO_LIVE_ENABLED: 停止スイッチ。"true" のときだけ API が動く。ダッシュボードで変えた値は、次のデプロイでこの値に戻る。
+  //   有効にする、止めるときは、このファイルの値を変えて反映する。
+  // - SOKUTO_CLOUD_RUN_URL: Cloud Run のサービスの URL。空のあいだ、API は 503 (not_configured) を返す。
+  // - TURNSTILE_SITE_KEY: Turnstile のサイトキー (公開してよい値。ホスト名に紐づく)。
+  "vars": {
+    "SOKUTO_LIVE_ENABLED": "false",
+    "SOKUTO_CLOUD_RUN_URL": "",
+    "TURNSTILE_SITE_KEY": "",
+  },
   "observability": {
     "enabled": true,
   },
