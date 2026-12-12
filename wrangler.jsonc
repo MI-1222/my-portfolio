@@ -28,8 +28,7 @@
   // - TURNSTILE_SITE_KEY: Turnstile のサイトキー (公開してよい値。ホスト名に紐づく)。
   "vars": {
     "SOKUTO_LIVE_ENABLED": "false",
-    "SOKUTO_CLOUD_RUN_URL": "",
-    "TURNSTILE_SITE_KEY": "",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGsQY91tEdcBCymo",
   },
   "observability": {
     "enabled": true,
