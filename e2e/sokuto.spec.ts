@@ -9,6 +9,7 @@ import type { Locator, Page } from '@playwright/test';
 import { precomputed } from '../src/data/sokuto/precomputedData';
 import { SAMPLE_KINDS, samples } from '../src/data/sokuto/samples';
 import { PLAYGROUND_INDEX_PATH, playgroundPath } from '../src/data/playgrounds';
+import { evaluateExpectation } from '../src/lib/sokuto/expected';
 import { availableGatingModes } from '../src/lib/sokuto/request';
 import type { GatingMode, SokutoSample, Tier } from '../src/lib/sokuto/types';
 import {
@@ -283,6 +284,26 @@ test.describe('sokuto の Playground', () => {
               label,
             ).toBeVisible();
 
+            // 例文に決めた想定と、回答との比較。
+            const expected = sample.expected?.[id];
+            expect(expected, `${label} の想定の定義`).toBeDefined();
+            const view = evaluateExpectation(expected!, answer);
+            const expectation = article.getByTestId('expectation');
+            await expect(expectation, `${label} の想定`).toContainText(
+              view.text,
+            );
+            if (view.verdictLabel === undefined) {
+              await expect(
+                expectation.locator('[data-verdict]'),
+                `${label} の比較`,
+              ).toHaveCount(0);
+            } else {
+              await expect(
+                expectation.locator('[data-verdict]'),
+                `${label} の比較`,
+              ).toContainText(view.verdictLabel);
+            }
+
             // 確率の棒グラフ (先頭の行は確率が最大) と、ゲーティングの経路、OOD、エネルギー。
             const top = probabilityRows(question, answer)[0];
             if (top !== undefined) {
@@ -354,6 +375,9 @@ test.describe('sokuto の Playground', () => {
     await expect(panel.getByText(/^HTTP \d/u)).toBeVisible();
     await expect(panel.getByTestId('results-reading-note')).toContainText(
       '正解かどうかは判定しません',
+    );
+    await expect(panel.getByTestId('expectation-note')).toContainText(
+      '正解のデータではありません',
     );
 
     const notes = page.getByRole('region', { name: '結果の読み方' });

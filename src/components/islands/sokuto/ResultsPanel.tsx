@@ -1,4 +1,9 @@
 import type { JSX } from 'preact';
+import { samples } from '../../../data/sokuto/samples';
+import {
+  evaluateExpectation,
+  findExpectations,
+} from '../../../lib/sokuto/expected';
 import type { JudgeRequest } from '../../../lib/sokuto/types';
 import {
   ROUTE_INFO,
@@ -25,6 +30,7 @@ export default function ResultsPanel({
   outcome,
   engineLabel,
 }: ResultsPanelProps): JSX.Element {
+  const expectations = findExpectations(request, samples);
   return (
     <section
       class="min-w-0 space-y-4 rounded-xl border border-border-subtle bg-surface/80 p-5"
@@ -107,16 +113,34 @@ export default function ResultsPanel({
             この画面は正解のデータを持たないため、それが正解かどうかは判定しません。
             判定をそのまま使えるかの目安は、ゲーティングの経路が示します。
           </p>
+          {expectations !== undefined && (
+            <p
+              class="text-xs leading-relaxed text-text-secondary"
+              data-testid="expectation-note"
+            >
+              「想定」は、例文の設計と、文と質問だけを見て独立に答えた 3
+              つの注釈 (言語モデルによる)
+              の一致から決めた目安で、正解のデータではありません。
+              注釈が割れた項目は「決められない」とし、比べません。
+              結果が想定と異なっても、モデルの誤りとは限りません。
+            </p>
+          )}
 
           <div class="space-y-3">
             {Object.entries(request.questions).map(([id, question]) => {
               const answer = outcome.result.response.answers[id];
+              const expected = expectations?.[id];
               return answer === undefined ? null : (
                 <QuestionResult
                   key={id}
                   id={id}
                   question={question}
                   answer={answer}
+                  expectation={
+                    expected === undefined
+                      ? undefined
+                      : evaluateExpectation(expected, answer)
+                  }
                 />
               );
             })}

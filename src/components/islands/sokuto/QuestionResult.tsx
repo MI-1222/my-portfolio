@@ -5,6 +5,7 @@ import type {
   SokutoAnswer,
   SokutoQuestion,
 } from '../../../lib/sokuto/types';
+import type { ExpectationView } from '../../../lib/sokuto/expected';
 import {
   formatPercent,
   probabilityRows,
@@ -148,10 +149,12 @@ interface QuestionResultProps {
   readonly id: string;
   readonly question: SokutoQuestion;
   readonly answer: SokutoAnswer;
+  /** 例文に決めた想定と、回答との比較。例文以外の入力では省略する。 */
+  readonly expectation?: ExpectationView;
 }
 
 /**
- * 質問 1 つ分の結果。要点、確率の棒グラフ、ゲーティングの経路を示す。
+ * 質問 1 つ分の結果。要点、想定との比較、確率の棒グラフ、ゲーティングの経路を示す。
  *
  * @returns 結果の JSX 要素。
  */
@@ -159,6 +162,7 @@ export default function QuestionResult({
   id,
   question,
   answer,
+  expectation,
 }: QuestionResultProps): JSX.Element {
   const rows = probabilityRows(question, answer);
   const headingId = `sokuto-result-${id}`;
@@ -182,6 +186,23 @@ export default function QuestionResult({
         <p class="text-base font-bold text-text-primary">
           {summarizeAnswer(question, answer)}
         </p>
+        {expectation !== undefined && (
+          <p
+            class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-secondary"
+            data-testid="expectation"
+          >
+            <span>{expectation.text}</span>
+            {expectation.verdictLabel !== undefined && (
+              <span
+                class="rounded-full border border-border-strong px-2 py-0.5 font-semibold text-text-primary"
+                data-verdict={expectation.verdict}
+              >
+                {expectation.verdict === 'match' ? '○ ' : '△ '}
+                {expectation.verdictLabel}
+              </span>
+            )}
+          </p>
+        )}
       </header>
 
       {rows.length > 0 && (

@@ -91,6 +91,14 @@ export const samples: readonly SokutoSample[] = [
     kind: 'in-scope',
     title: 'サポート窓口の振り分け',
     note: '製品の不具合で、技術の窓口に当たる問い合わせ。担当部門の判定, 緊急度の4段階評価 を同時に行う。',
+    expected: {
+      department: {
+        kind: 'choice',
+        acceptable: ['technical'],
+        best: 'technical',
+      },
+      urgency: { kind: 'score', min: 0, max: 1 },
+    },
     state:
       '購入したワイヤレスイヤホンの左側だけ、音が出なくなりました。保証の対象になるか知りたいです。',
     questions: {
@@ -112,6 +120,17 @@ export const samples: readonly SokutoSample[] = [
     kind: 'in-scope',
     title: '障害の重大度',
     note: '業務が止まっている障害の報告。重大度の判定, 担当者を直ちに呼び出すべきかの真偽 を同時に問う。',
+    expected: {
+      severity: {
+        kind: 'choice',
+        acceptable: ['high', 'critical'],
+        best: 'high',
+      },
+      page_oncall: {
+        kind: 'undetermined',
+        reason: '文面だけでは、呼び出しの要否を断定できない',
+      },
+    },
     state:
       '月末の請求バッチが途中で止まったままになり、経理部の約 30 人が売上の集計を行えません。',
     questions: {
@@ -137,6 +156,14 @@ export const samples: readonly SokutoSample[] = [
     kind: 'in-scope',
     title: '好意的な商品レビュー',
     note: '好意的な意見で一貫しているレビュー。評価の3択, 満足度の5段階, 人にすすめるかの真偽 を同時に問う。',
+    expected: {
+      sentiment: { kind: 'choice', acceptable: ['positive'], best: 'positive' },
+      satisfaction: { kind: 'score', min: 3, max: 4 },
+      recommends: {
+        kind: 'undetermined',
+        reason: '文面は再購入の意向までで、人にすすめるとは書かれていない',
+      },
+    },
     state:
       '梱包が丁寧で、商品も説明どおりの品質でした。使いやすく、また購入したいです。',
     questions: {
@@ -153,6 +180,10 @@ export const samples: readonly SokutoSample[] = [
     kind: 'boundary',
     title: '賛否が分かれるレビュー',
     note: '好意的な点と否定的な点が、同じレビューに混ざっている。「どちらでもない」とは違う、賛否両論の入力。',
+    expected: {
+      sentiment: { kind: 'choice', acceptable: ['mixed'], best: 'mixed' },
+      satisfaction: { kind: 'score', min: 1, max: 3 },
+    },
     state:
       '画面は見やすく、操作も簡単です。ただ、動作が重く、仕事で使うには不安があります。',
     questions: {
@@ -173,6 +204,9 @@ export const samples: readonly SokutoSample[] = [
     kind: 'boundary',
     title: '2つの用件が混ざった問い合わせ',
     note: '請求と技術の2つの用件が1つの問い合わせに入っている。候補の2つに同時に当てはまる。',
+    expected: {
+      department: { kind: 'choice', acceptable: ['billing', 'technical'] },
+    },
     state:
       '11 月分の請求書の金額が契約と違っています。あわせて、アプリが起動せず、ずっと使えない状態です。',
     questions: { department: departmentFour },
@@ -182,6 +216,13 @@ export const samples: readonly SokutoSample[] = [
     kind: 'boundary',
     title: '情報が足りない問い合わせ',
     note: 'Stateが極端に短く、候補を決める手がかりが少ない。',
+    expected: {
+      request_type: {
+        kind: 'choice',
+        acceptable: ['tracking'],
+        best: 'tracking',
+      },
+    },
     state: '届きません。',
     questions: {
       request_type: {
@@ -201,6 +242,7 @@ export const samples: readonly SokutoSample[] = [
     kind: 'out-of-scope',
     title: '問い合わせではない文章',
     note: '料理の手順の文を、問い合わせの窓口の候補に当てはめる。どの候補にも当てはまらない。',
+    expected: { department: { kind: 'no-fit' } },
     state:
       '小麦粉と卵と牛乳を混ぜて生地を作ります。油をひいたフライパンで両面を焼き、仕上げに蜂蜜をかけます。',
     questions: { department: departmentThree },
@@ -210,6 +252,7 @@ export const samples: readonly SokutoSample[] = [
     kind: 'out-of-scope',
     title: '候補に無い用件',
     note: '用件はあるが、候補に当てはまる窓口が無い。候補の側が足りない場合を想定している。',
+    expected: { request_type: { kind: 'no-fit' } },
     state:
       '1 月の社員旅行の宿泊先を手配したいです。参加は 12 名で、2 泊の予定です。',
     questions: {
@@ -230,6 +273,7 @@ export const samples: readonly SokutoSample[] = [
     kind: 'out-of-scope',
     title: '日本語ではない文章',
     note: '想定している日本語ではなく、内容も問い合わせではない文章。',
+    expected: { department: { kind: 'no-fit' } },
     state:
       'The museum opens at nine in the morning and closes at five in the afternoon. Tickets are sold at the entrance.',
     questions: { department: departmentThree },
