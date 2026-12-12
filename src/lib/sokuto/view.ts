@@ -2,6 +2,7 @@
  * Playground の画面に出す値を、応答から作る関数群。DOM に触れない。
  */
 import type { LiveState } from './liveApi';
+import type { WasmRuntimeProgress } from './wasmRuntime';
 import type {
   GatingRoute,
   PhaseTiming,
@@ -166,6 +167,76 @@ export function formatBytes(bytes: number): string {
     return `${mib.toFixed(1)} MiB`;
   }
   return `${(mib / KIB).toFixed(2)} GiB`;
+}
+
+/** WASM モードの準備の進捗の表示。 */
+export interface WasmProgressView {
+  /** いま行っていることを示す文。 */
+  readonly label: string;
+  /** 進み具合 (0 以上 1 以下)。割合で示せない段階では `undefined`。 */
+  readonly ratio: number | undefined;
+  /** 受け取った量の文。示せない段階では `undefined`。 */
+  readonly detail: string | undefined;
+}
+
+/**
+ * WASM モードの準備の進捗を、表示用の値にする。
+ *
+ * @param progress 準備の最新の進捗。通知がまだ無ければ `undefined`。
+ * @returns 文と、進み具合。割合は、ダウンロードと検証のときだけ持つ。
+ */
+export function describeWasmProgress(
+  progress: WasmRuntimeProgress | undefined,
+): WasmProgressView {
+  if (progress === undefined) {
+    return {
+      label: '準備を始めています。',
+      ratio: undefined,
+      detail: undefined,
+    };
+  }
+  switch (progress.phase) {
+    case 'manifest':
+      return {
+        label: '配布物の情報 (マニフェスト) を確認しています。',
+        ratio: undefined,
+        detail: undefined,
+      };
+    case 'libraries':
+      return {
+        label: '推論のライブラリを読み込んでいます。',
+        ratio: undefined,
+        detail: undefined,
+      };
+    case 'session':
+      return {
+        label: '推論のセッションを作っています。',
+        ratio: undefined,
+        detail: undefined,
+      };
+    case 'download':
+    case 'verify': {
+      const label =
+        progress.phase === 'download'
+          ? 'モデルを取得しています。'
+          : 'モデルの SHA-256 を検証しています。';
+      const { loadedBytes, totalBytes } = progress;
+      if (
+        loadedBytes === undefined ||
+        totalBytes === undefined ||
+        !Number.isFinite(loadedBytes) ||
+        !Number.isFinite(totalBytes) ||
+        totalBytes <= 0
+      ) {
+        return { label, ratio: undefined, detail: undefined };
+      }
+      return {
+        label,
+        ratio: Math.min(1, Math.max(0, loadedBytes / totalBytes)),
+        detail: `${formatBytes(Math.max(0, loadedBytes))} / ${formatBytes(totalBytes)}`,
+      };
+    }
+  }
 }
 
 /**
