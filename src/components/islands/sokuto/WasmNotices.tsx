@@ -1,0 +1,62 @@
+import type { JSX } from 'preact';
+
+/** 外部リンクのクラス。 */
+const LINK_CLASS =
+  'text-accent-cyan underline underline-offset-2 hover:text-text-primary';
+
+/**
+ * WASM モードの注意書き。入力の扱い、取得と保存、ライブ推論との違いを示す。
+ *
+ * @returns 注意書きの JSX 要素。
+ */
+export default function WasmNotices(): JSX.Element {
+  return (
+    <section
+      class="min-w-0 space-y-3 rounded-xl border border-border-subtle bg-surface/80 p-5"
+      aria-labelledby="sokuto-wasm-notes-heading"
+    >
+      <h2
+        id="sokuto-wasm-notes-heading"
+        class="font-mono text-sm font-semibold tracking-wide text-text-primary"
+      >
+        WASM モードの注意
+      </h2>
+      <ul class="list-disc space-y-2 pl-5 text-xs leading-relaxed text-text-secondary sm:text-sm">
+        <li>
+          判定は、このブラウザの中で行います。入力した文は、どこにも送信しません。
+          通信するのは、モデルのファイルを取得するときだけです。
+        </li>
+        <li>
+          モデルは、
+          <a
+            href="https://huggingface.co/MI-1222/sokuto-ja-130m-fp32"
+            target="_blank"
+            rel="noopener noreferrer"
+            class={LINK_CLASS}
+          >
+            Hugging Face
+          </a>
+          から取得します。取得のとき、Hugging Face へ、通信の情報 (IP
+          アドレスなど) が伝わります。 版を固定した URL から取得し、SHA-256
+          で、想定した内容かを確かめてから使います。
+        </li>
+        <li>
+          取得したモデルは、ブラウザの Cache Storage
+          に保存します。容量が足りない場合や、ブラウザの設定で削除された場合は、保存されず、次も取得します。
+        </li>
+        <li>
+          準備では、数 GB
+          のメモリを使うことがあります。メモリの少ない端末では、タブが閉じられることがあります。
+        </li>
+        <li>
+          ライブ推論と違い、ガードレールと階層のルーティングを持ちません。
+          「昨日」などの相対日時を含む入力では、ライブ推論と結果が変わることがあります。
+        </li>
+        <li>
+          Tier 1
+          だけに対応し、ゲーティングの設定は既定値で固定です。長すぎる入力は、判定できません。
+        </li>
+      </ul>
+    </section>
+  );
+}
