@@ -20,11 +20,12 @@
     "bindings": [{ "name": "SOKUTO_GUARD", "class_name": "SokutoGuard" }],
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SokutoGuard"] }],
-  // ライブ推論の設定。秘密の値 (サービスアカウントの鍵と Turnstile の秘密鍵) は、ここに書かず、
-  // `wrangler secret put SOKUTO_SERVICE_ACCOUNT_KEY` と `wrangler secret put TURNSTILE_SECRET_KEY` で渡す。
+  // ライブ推論の設定。秘密の値 (サービスアカウントの鍵、Turnstile の秘密鍵、Cloud Run のサービスの URL) は、ここに書かず、
+  // `wrangler secret put SOKUTO_SERVICE_ACCOUNT_KEY`、`wrangler secret put TURNSTILE_SECRET_KEY`、
+  // `wrangler secret put SOKUTO_CLOUD_RUN_URL` で渡す。
+  // - SOKUTO_CLOUD_RUN_URL: 未設定か空のあいだ、API は 503 (not_configured) を返す。
   // - SOKUTO_LIVE_ENABLED: 停止スイッチ。"true" のときだけ API が動く。ダッシュボードで変えた値は、次のデプロイでこの値に戻る。
   //   有効にする、止めるときは、このファイルの値を変えて反映する。
-  // - SOKUTO_CLOUD_RUN_URL: Cloud Run のサービスの URL。空のあいだ、API は 503 (not_configured) を返す。
   // - TURNSTILE_SITE_KEY: Turnstile のサイトキー (公開してよい値。ホスト名に紐づく)。
   "vars": {
     "SOKUTO_LIVE_ENABLED": "false",
