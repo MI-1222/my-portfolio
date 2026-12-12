@@ -44,6 +44,20 @@ export type DraftResult =
   | { readonly ok: false; readonly errors: string[] };
 
 /**
+ * 既存の質問と重複しない、新しい質問の ID を作る。
+ * 質問を削除してから追加しても、重複しない。
+ *
+ * @param existingIds 既存の質問の ID の一覧。
+ * @returns `q1`, `q2`, ... のうち、最初に未使用の ID。
+ */
+export function nextQuestionId(existingIds: readonly string[]): string {
+  const used = new Set(existingIds);
+  let number = 1;
+  while (used.has(`q${number}`)) number += 1;
+  return `q${number}`;
+}
+
+/**
  * 欄の文字列を、行ごとに分ける。前後の空白と、空の行を除く。
  *
  * @param text 欄の文字列。

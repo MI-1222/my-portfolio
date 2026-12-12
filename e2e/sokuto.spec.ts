@@ -90,6 +90,150 @@ test.describe('sokuto の Playground', () => {
     expect(await page.evaluate(() => window.crossOriginIsolated)).toBe(true);
   });
 
+  test('ライブ推論に切り替えると、停止スイッチが閉じた環境では一時停止中と表示し、事前計算へ戻せる。', async ({
+    page,
+    browserIssues,
+  }) => {
+    // 停止スイッチが閉じていると、状態の取得が 503 になり、ブラウザがその失敗をコンソールに出す。
+    browserIssues.ignore(/\/api\/sokuto\/status/u);
+    // 監視を先に登録し、ページを開き直してから、切り替え前の通信が無いことを確かめる。
+    const sokutoRequests: string[] = [];
+    page.on('request', (request) => {
+      const url = request.url();
+      if (
+        url.includes('/api/sokuto/') ||
+        url.includes('challenges.cloudflare.com')
+      ) {
+        sokutoRequests.push(url);
+      }
+    });
+    await gotoHydrated(page, SOKUTO_PATH);
+    await expect(page.getByText('事前計算の結果を表示中。')).toBeVisible();
+    expect(sokutoRequests).toEqual([]);
+    await pick(page, startsWith('ライブ推論'));
+    await expect(page.getByTestId('live-state')).toHaveText('一時停止中');
+    expect(
+      sokutoRequests.some((url) => url.includes('/api/sokuto/status')),
+    ).toBe(true);
+    await expect(page.getByRole('button', { name: '判定する' })).toBeDisabled();
+    await expect(
+      page.getByRole('button', { name: '実行の準備' }),
+    ).toBeDisabled();
+    await pick(page, startsWith('事前計算'));
+    await expect(page.getByText('事前計算の結果を表示中。')).toBeVisible();
+  });
+
+  test('ライブ推論の入力欄で、質問を足して消して足しても、質問の ID が重複しない。', async ({
+    page,
+  }) => {
+    // 準備完了の状態を模した応答で、入力欄を操作できる状態にする。通信は Worker に届かない。
+    await page.route('**/api/sokuto/status', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          turnstileSiteKey: '1x00000000000000000000AA',
+          session: { remainingJudges: 20, expiresAt: Date.now() + 600_000 },
+          instance: { phase: 'ready' },
+          dailyJudgesExhausted: false,
+        }),
+      }),
+    );
+    await pick(page, startsWith('ライブ推論'));
+    await expect(page.getByTestId('live-state')).toHaveText('準備完了');
+    const ids = page.getByLabel('質問の ID');
+    const first = await ids.count();
+    await page.getByRole('button', { name: /^質問を追加/u }).click();
+    await expect(ids).toHaveCount(first + 1);
+    await page.getByRole('button', { name: 'この質問を削除' }).first().click();
+    await page.getByRole('button', { name: /^質問を追加/u }).click();
+    await expect(ids).toHaveCount(first + 1);
+    const values = await ids.evaluateAll((inputs) =>
+      inputs.map((input) => (input as HTMLInputElement).value),
+    );
+    expect(new Set(values).size).toBe(values.length);
+  });
+
+  test('ライブ推論で、準備から判定までを行うと、結果が表示され、残りの回数が減る。', async ({
+    page,
+  }) => {
+    // Worker と Turnstile を模した応答で、画面の流れだけを確かめる。
+    const sample = samples[0]!;
+    const entry = precomputed.results.find(
+      (item) =>
+        item.sampleId === sample.id &&
+        item.request.tier === 'tier1' &&
+        item.gatingMode === 'default',
+    )!;
+    let warmedUp = false;
+    let judgeBody: { gatingMode?: unknown; questions?: unknown } = {};
+    await page.route('**/api/sokuto/status', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          turnstileSiteKey: '1x00000000000000000000AA',
+          session: warmedUp
+            ? { remainingJudges: 20, expiresAt: Date.now() + 600_000 }
+            : null,
+          instance: { phase: warmedUp ? 'ready' : 'cold' },
+          dailyJudgesExhausted: false,
+        }),
+      }),
+    );
+    await page.route('**/api/sokuto/warmup', (route) => {
+      warmedUp = true;
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ instance: { phase: 'ready' } }),
+      });
+    });
+    await page.route('**/api/sokuto/judge', (route) => {
+      judgeBody = route.request().postDataJSON();
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(entry.response),
+      });
+    });
+    await page.route('https://challenges.cloudflare.com/**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'text/javascript',
+        body: `window.turnstile = {
+          render: (_container, options) => {
+            setTimeout(() => options.callback('test-token'), 0);
+            return 'widget';
+          },
+          remove: () => {},
+        };`,
+      }),
+    );
+    await pick(page, startsWith('ライブ推論'));
+    await expect(page.getByTestId('live-state')).toHaveText('停止中');
+    await page.getByRole('button', { name: '実行の準備' }).click();
+    await expect(page.getByTestId('live-state')).toHaveText('準備完了');
+    await expect(page.getByText('残りの判定:')).toContainText('20');
+    await page.getByRole('button', { name: '判定する' }).click();
+    for (const [id, question] of Object.entries(sample.questions)) {
+      const article = results(page).getByRole('article', {
+        name: new RegExp(`^${id}`, 'u'),
+      });
+      await expect(
+        article.getByText(
+          summarizeAnswer(question, entry.response.answers[id]!),
+          { exact: true },
+        ),
+      ).toBeVisible();
+    }
+    await expect(page.getByText('残りの判定:')).toContainText('19');
+    expect(judgeBody.gatingMode).toBe('default');
+    expect(Object.keys(judgeBody)).toEqual(
+      expect.arrayContaining(['state', 'questions', 'gatingMode']),
+    );
+  });
+
   test('例文は、分類ごとに並び、すべて選べる。', async ({ page }) => {
     for (const { label } of SAMPLE_KINDS) {
       await expect(

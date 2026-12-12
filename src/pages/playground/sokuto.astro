@@ -1,7 +1,8 @@
 ---
 /**
  * sokuto の Playground ページ (/playground/sokuto)。
- * 手元の FP32 のモデルで、あらかじめ推論した結果を再生する。ブラウザは推論せず、何も送信しない。
+ * 既定では、手元の FP32 のモデルであらかじめ推論した結果を再生する。ブラウザは推論せず、何も送信しない。
+ * 「ライブ推論」に切り替えると、入力した文を Worker 経由で Cloud Run へ送る (Turnstile を使うため、このパスの CSP には Turnstile の配信元が加わる)。
  * このパスにも、Wasm 用の CSP と COOP / COEP / CORP を Worker が付ける。
  */
 import Container from '../../components/common/Container.astro';

@@ -10,6 +10,7 @@ import { samples } from '../../data/sokuto/samples';
 import {
   draftFromSample,
   draftToSample,
+  nextQuestionId,
   parseCriteriaLines,
   type Draft,
 } from './draft';
@@ -410,5 +411,25 @@ describe('Worker の検査との整合と、境界', () => {
     for (const message of errors) {
       assert.ok(!message.includes('秘密'), message);
     }
+  });
+});
+
+describe('nextQuestionId', () => {
+  test('空のとき、q1 を返す。', () => {
+    assert.equal(nextQuestionId([]), 'q1');
+  });
+
+  test('連番が詰まっているとき、次の番号を返す。', () => {
+    assert.equal(nextQuestionId(['q1', 'q2']), 'q3');
+  });
+
+  test('途中の質問を削除した後も、既存の ID と重複しない。', () => {
+    assert.equal(nextQuestionId(['q2', 'q3']), 'q1');
+    assert.equal(nextQuestionId(['q1', 'q3']), 'q2');
+  });
+
+  test('手で付けた ID が連番と衝突しても、避ける。', () => {
+    assert.equal(nextQuestionId(['q1', 'q2', 'q3']), 'q4');
+    assert.equal(nextQuestionId(['x', 'q1']), 'q2');
   });
 });

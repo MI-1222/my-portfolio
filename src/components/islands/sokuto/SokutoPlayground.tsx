@@ -1,10 +1,13 @@
 import type { JSX } from 'preact';
+import { useState } from 'preact/hooks';
 import { precomputed } from '../../../data/sokuto/precomputedData';
 import { samples } from '../../../data/sokuto/samples';
 import type { SokutoEngine } from '../../../lib/sokuto/engine';
 import { createPrecomputedEngine } from '../../../lib/sokuto/precomputedEngine';
 import ConditionControls from './ConditionControls';
 import EnvironmentNotes from './EnvironmentNotes';
+import LivePlayground from './LivePlayground';
+import OptionGroup, { type Option } from './OptionGroup';
 import ResultsPanel from './ResultsPanel';
 import SampleDetail from './SampleDetail';
 import SamplePicker from './SamplePicker';
@@ -17,6 +20,25 @@ const precomputedEngine = createPrecomputedEngine(precomputed);
 const ENGINE_LABELS: Readonly<Record<string, string>> = {
   precomputed: '事前計算の結果を表示中。',
 };
+
+/** 結果の取得の方法。 */
+type PlaygroundMode = 'precomputed' | 'live';
+
+/** 結果の取得の方法の選択肢。 */
+const MODE_OPTIONS: readonly Option<PlaygroundMode>[] = [
+  {
+    value: 'precomputed',
+    label: '事前計算',
+    description:
+      'あらかじめ手元で推論した結果を再生する。入力欄は無く、何も送信しない。',
+  },
+  {
+    value: 'live',
+    label: 'ライブ推論',
+    description:
+      '入力した文を、Cloud Run 上の sokuto で判定する。Tier 1 だけ。文を送信する。',
+  },
+];
 
 interface SokutoPlaygroundProps {
   /** 判定のエンジン。省略すると、事前計算のエンジン。 */
@@ -34,35 +56,51 @@ export default function SokutoPlayground({
   engine = precomputedEngine,
 }: SokutoPlaygroundProps): JSX.Element {
   const playground = useSokutoPlayground(engine, samples);
+  const [mode, setMode] = useState<PlaygroundMode>('precomputed');
 
   return (
     <div class="space-y-6">
-      <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div class="min-w-0 space-y-6">
-          <SamplePicker
-            samples={samples}
-            selectedId={playground.sample.id}
-            onSelect={playground.selectSample}
-          />
-          <SampleDetail sample={playground.sample} />
-        </div>
-        <div class="min-w-0 space-y-6">
-          <ConditionControls
-            tier={playground.tier}
-            gatingMode={playground.gatingMode}
-            onTierChange={playground.selectTier}
-            onGatingModeChange={playground.selectGatingMode}
-          />
-          <ResultsPanel
-            request={playground.request}
-            outcome={playground.outcome}
-            engineLabel={ENGINE_LABELS[engine.id] ?? engine.id}
-          />
-        </div>
+      <div class="min-w-0 rounded-xl border border-border-subtle bg-surface/80 p-5">
+        <OptionGroup
+          legend="結果の取得の方法"
+          name="sokuto-mode"
+          options={MODE_OPTIONS}
+          value={mode}
+          onChange={setMode}
+        />
       </div>
-      <EnvironmentNotes
-        meta={engine.id === 'precomputed' ? precomputed.meta : undefined}
-      />
+      {mode === 'live' ? (
+        <LivePlayground />
+      ) : (
+        <>
+          <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            <div class="min-w-0 space-y-6">
+              <SamplePicker
+                samples={samples}
+                selectedId={playground.sample.id}
+                onSelect={playground.selectSample}
+              />
+              <SampleDetail sample={playground.sample} />
+            </div>
+            <div class="min-w-0 space-y-6">
+              <ConditionControls
+                tier={playground.tier}
+                gatingMode={playground.gatingMode}
+                onTierChange={playground.selectTier}
+                onGatingModeChange={playground.selectGatingMode}
+              />
+              <ResultsPanel
+                request={playground.request}
+                outcome={playground.outcome}
+                engineLabel={ENGINE_LABELS[engine.id] ?? engine.id}
+              />
+            </div>
+          </div>
+          <EnvironmentNotes
+            meta={engine.id === 'precomputed' ? precomputed.meta : undefined}
+          />
+        </>
+      )}
     </div>
   );
 }
