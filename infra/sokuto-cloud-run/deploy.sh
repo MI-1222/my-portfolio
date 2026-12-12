@@ -1,18 +1,17 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# sokuto-server を Cloud Run にデプロイする。
+# sokuto-server (FP32 のモデル) を Cloud Run にデプロイする。
 #
-# 1. モデルのディレクトリを用意する。fp32 は手元のファイル、int8 は Hugging Face Hub のリビジョンから取得する。
-# 2. linux/amd64 のイメージをビルドし、Artifact Registry に push する。
-# 3. Cloud Run のサービスを認証必須でデプロイする。
+# 1. linux/amd64 のイメージをビルドし、Artifact Registry に push する。モデルは手元のディレクトリから足す。
+# 2. Cloud Run のサービスを認証必須でデプロイする。
 #
 # 使い方は次のとおり。
 #   GCP_PROJECT=<プロジェクト ID> AR_REPOSITORY=<リポジトリ名> \
 #   SOKUTO_FP32_MODEL_DIR=<FP32 のモデルのディレクトリ> \
-#     ./deploy.sh --model fp32 [--memory 4Gi] [--no-mem-arena] [--dry-run]
+#     ./deploy.sh [--memory 2Gi] [--no-mem-arena] [--dry-run]
 #
 # プロジェクト ID は、リポジトリに置かず、環境変数で渡す。
-# 任意の環境変数: GCP_REGION (既定は asia-northeast1)、SERVICE_NAME (既定は sokuto)、
+# 任意の環境変数: GCP_REGION (既定は asia-northeast1)、SERVICE_NAME (既定は sokuto-fp32)、
 # RUNTIME_SERVICE_ACCOUNT (実行用のサービスアカウント。省略すると Compute Engine の既定のものになる)。
 # ==============================================================================
 
@@ -22,21 +21,16 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # sokuto の配布の版。Dockerfile の既定のイメージの版と合わせる。
 readonly SOKUTO_VERSION="0.4.0-beta.1"
-# INT8 のモデルを取得する Hugging Face Hub のリポジトリとリビジョン。
-readonly INT8_REPO="MI-1222/sokuto-ja-130m-int8"
-readonly INT8_REVISION="bd7b27daad8b561c24709b97c85408608079c3bf"
-readonly MODEL_FILES=(model.onnx tokenizer.json tokenizer_config.json config.json calibration.json)
 
 readonly REGION="${GCP_REGION:-asia-northeast1}"
-readonly SERVICE_NAME="${SERVICE_NAME:-sokuto}"
+readonly SERVICE_NAME="${SERVICE_NAME:-sokuto-fp32}"
 
-precision=""
-memory="4Gi"
+memory="2Gi"
 no_mem_arena="false"
 dry_run="false"
 
 usage() {
-  sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+  sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
   exit 2
 }
 
@@ -50,11 +44,6 @@ require_value() {
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --model)
-      require_value "$@"
-      precision="$2"
-      shift 2
-      ;;
     --memory)
       require_value "$@"
       memory="$2"
@@ -78,20 +67,16 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [[ "${precision}" != "fp32" && "${precision}" != "int8" ]]; then
-  echo "[ERROR] --model には fp32 か int8 を指定する。" >&2
-  usage
-fi
 if [[ -z "${GCP_PROJECT:-}" || -z "${AR_REPOSITORY:-}" ]]; then
   echo "[ERROR] 環境変数 GCP_PROJECT と AR_REPOSITORY が要る。" >&2
   usage
 fi
-if [[ "${precision}" == "fp32" && -z "${SOKUTO_FP32_MODEL_DIR:-}" ]]; then
-  echo "[ERROR] fp32 には環境変数 SOKUTO_FP32_MODEL_DIR (モデルのディレクトリ) が要る。" >&2
+if [[ -z "${SOKUTO_FP32_MODEL_DIR:-}" ]]; then
+  echo "[ERROR] 環境変数 SOKUTO_FP32_MODEL_DIR (FP32 のモデルのディレクトリ) が要る。" >&2
   usage
 fi
 
-readonly IMAGE="${REGION}-docker.pkg.dev/${GCP_PROJECT}/${AR_REPOSITORY}/sokuto:${SOKUTO_VERSION}-${precision}"
+readonly IMAGE="${REGION}-docker.pkg.dev/${GCP_PROJECT}/${AR_REPOSITORY}/sokuto:${SOKUTO_VERSION}-fp32"
 
 # 実行するコマンドを表示し、--dry-run でなければ実行する。
 run() {
@@ -103,32 +88,9 @@ run() {
   fi
 }
 
-# Hub の固定したリビジョンから INT8 のモデルを取得する。取得したファイルの検証は、Dockerfile の SHA256SUMS が行う。
-fetch_int8_model() {
-  local dest="$1"
-  local file
-  for file in "${MODEL_FILES[@]}"; do
-    run curl --fail --silent --show-error --location --retry 3 \
-      --output "${dest}/${file}" \
-      "https://huggingface.co/${INT8_REPO}/resolve/${INT8_REVISION}/${file}"
-  done
-}
-
-work_dir="$(mktemp -d)"
-trap 'rm -rf "${work_dir}"' EXIT
-
-if [[ "${precision}" == "fp32" ]]; then
-  model_dir="${SOKUTO_FP32_MODEL_DIR}"
-else
-  model_dir="${work_dir}/model"
-  mkdir -p "${model_dir}"
-  fetch_int8_model "${model_dir}"
-fi
-
 run docker buildx build \
   --platform linux/amd64 \
-  --build-context "model=${model_dir}" \
-  --build-arg "MODEL_PRECISION=${precision}" \
+  --build-context "model=${SOKUTO_FP32_MODEL_DIR}" \
   --tag "${IMAGE}" \
   --push \
   "${SCRIPT_DIR}"
