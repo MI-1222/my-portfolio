@@ -58,8 +58,14 @@ export interface WasmEngineOptions {
   readonly maxSequenceLength?: number;
 }
 
-/** 質問 1 つあたりの系列長 (トークン数) の既定の上限。 */
-export const DEFAULT_MAX_SEQUENCE_LENGTH = 512;
+/**
+ * 質問 1 つあたりの系列長 (トークン数) の既定の上限。
+ *
+ * Playground の入力規則 (`SOKUTO_INPUT_LIMITS`) の最大の入力 (State 1,000 文字、候補 16 個) で、
+ * 質問 1 つの系列長は 528 だった。それを収めたうえで、約 2 倍の余裕を持たせた値である。
+ * 実ブラウザでの forward は、系列長にほぼ比例し、1 トークンあたり約 0.9ms (4 スレッド) から約 3.4ms (1 スレッド) だった。
+ */
+export const DEFAULT_MAX_SEQUENCE_LENGTH = 1024;
 
 /** エンジンの失敗の種別。 */
 export type WasmEngineErrorKind =
