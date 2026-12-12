@@ -352,6 +352,9 @@ test.describe('sokuto の Playground', () => {
     await expect(panel.getByText('ゲーティングの経路').first()).toBeVisible();
     await expect(panel.getByText('サーバー内の時間')).toBeVisible();
     await expect(panel.getByText(/^HTTP \d/u)).toBeVisible();
+    await expect(panel.getByTestId('results-reading-note')).toContainText(
+      '正解かどうかは判定しません',
+    );
 
     const notes = page.getByRole('region', { name: '結果の読み方' });
     await expect(

@@ -99,6 +99,15 @@ export default function ResultsPanel({
             )}
           </dl>
 
+          <p
+            class="text-xs leading-relaxed text-text-secondary"
+            data-testid="results-reading-note"
+          >
+            強調した棒と「採択」は、確率が最も高い候補で、モデルが選んだ答えです。
+            この画面は正解のデータを持たないため、それが正解かどうかは判定しません。
+            判定をそのまま使えるかの目安は、ゲーティングの経路が示します。
+          </p>
+
           <div class="space-y-3">
             {Object.entries(request.questions).map(([id, question]) => {
               const answer = outcome.result.response.answers[id];
