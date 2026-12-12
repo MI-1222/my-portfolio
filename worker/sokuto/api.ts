@@ -8,6 +8,7 @@
  * 入口の検査は、パス、Origin、停止スイッチ、設定、の順に行う。回数と状態は Durable Object (`GuardClient`) が持つ。
  * Turnstile、Cloud Run、ID トークンは、`ApiDeps` で差し替えられる。
  */
+import { TURNSTILE_ACTION } from '../../src/lib/sokuto/turnstileAction';
 import { readBodyLimited } from './body';
 import { DEFAULT_LIMITS, type InstancePhase, type LimitScope } from './guard';
 import {
@@ -67,7 +68,7 @@ export interface WaitUntilContext {
 }
 
 /** Turnstile の `action`。画面と一致させる。 */
-export const WARMUP_ACTION = 'sokuto-warmup';
+export const WARMUP_ACTION = TURNSTILE_ACTION;
 
 /** `warmup` の本文の上限 (バイト)。Turnstile のトークンは最大 2,048 文字。 */
 const MAX_WARMUP_BODY_BYTES = 4096;

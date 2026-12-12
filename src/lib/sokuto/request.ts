@@ -205,13 +205,13 @@ export function checkInputLimits(
   }
 
   let total = stateLength;
-  for (const [id, question] of entries) {
+  for (const [index, [, question]] of entries.entries()) {
     total += countChars(question.instructions);
     if (question.type === 'choice') {
       const descriptions = Object.values(question.criteria);
       if (descriptions.length > limits.maxCandidates) {
         violations.push(
-          `質問 ${id} の候補が ${descriptions.length} 個で、上限の ${limits.maxCandidates} 個を超えています。`,
+          `質問 ${index + 1} の候補が ${descriptions.length} 個で、上限の ${limits.maxCandidates} 個を超えています。`,
         );
       }
       total += sumChars(descriptions);

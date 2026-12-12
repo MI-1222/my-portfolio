@@ -5,6 +5,12 @@
  * 受け取った値は検査の後に作り直し、知らない項目は捨てる。エラーの文に、利用者の入力は含めない。
  */
 import {
+  isValidCandidateKey,
+  MAX_BODY_BYTES,
+  QUESTION_ID_PATTERN,
+  SCORE_LEVELS,
+} from '../../src/lib/sokuto/inputRules';
+import {
   buildRequest,
   checkInputLimits,
   toWireBody,
@@ -15,24 +21,7 @@ import type {
   SokutoQuestions,
 } from '../../src/lib/sokuto/types';
 
-/** 判定の要求の本文の上限 (バイト)。 */
-export const MAX_BODY_BYTES = 16 * 1024;
-
-/** Score の段階の数の範囲 (sokuto の API の仕様)。 */
-const SCORE_LEVELS = { min: 2, max: 10 } as const;
-
-/** 質問の ID の形。 */
-const QUESTION_ID_PATTERN = /^[\p{L}\p{N}_.-]{1,32}$/u;
-
-/** 候補の識別子の最大の文字数。 */
-const MAX_CANDIDATE_KEY_CHARS = 64;
-
-/**
- * 制御文字 (C0、DEL、C1)。候補の識別子に含めない。
- * Rust の `trim()` は U+0085 を空白として除くが、JS の `trim()` は除かない。
- * この差で空・重複の識別子が検査をすり抜けないよう、C1 も拒否する。
- */
-const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f]/u;
+export { MAX_BODY_BYTES };
 
 /** 検査を通った要求。 */
 export interface ParsedJudgeRequest {
@@ -86,13 +75,7 @@ function parseQuestion(raw: unknown): SokutoQuestion {
         throw new InvalidBody();
       }
       for (const [key, description] of entries) {
-        if (
-          typeof description !== 'string' ||
-          key.trim() !== key ||
-          key.length === 0 ||
-          [...key].length > MAX_CANDIDATE_KEY_CHARS ||
-          CONTROL_CHARS.test(key)
-        ) {
+        if (typeof description !== 'string' || !isValidCandidateKey(key)) {
           throw new InvalidBody();
         }
       }
