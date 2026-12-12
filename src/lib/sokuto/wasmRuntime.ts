@@ -20,11 +20,15 @@ import {
   type WasmManifest,
 } from './wasmManifest';
 import {
+  hasCachedModelFile,
   loadModelFile,
   sha256Hex,
   type ModelCache,
   type ModelLoadProgress,
 } from './wasmModelStore';
+
+/** 取得するモデル関連のファイル名。小さいものから順に取得する。 */
+const MODEL_FILE_NAMES = ['tokenizer.json', 'calibration.json', 'model.onnx'];
 
 /** 配布物のマニフェストの URL。版を上げるときは、この定数と配布物を同時に更新する。 */
 export const WASM_MANIFEST_URL = '/demos/sokuto/0.4.0-beta.2/manifest.json';
@@ -155,6 +159,81 @@ async function requestPersistence(): Promise<void> {
 }
 
 /**
+ * マニフェストを取得して検証する。
+ *
+ * @param signal 中断の指定。
+ * @returns 検証済みのマニフェスト。
+ * @throws 取得の失敗、JSON の解析の失敗、{@link WasmManifestError}。
+ */
+async function fetchManifest(signal?: AbortSignal): Promise<WasmManifest> {
+  const manifestResponse = await fetch(WASM_MANIFEST_URL, { signal });
+  if (!manifestResponse.ok) {
+    throw new Error(
+      `マニフェストの取得が、HTTP ${manifestResponse.status} の応答が原因で失敗しました。`,
+    );
+  }
+  let manifestJson: unknown;
+  try {
+    manifestJson = await manifestResponse.json();
+  } catch {
+    throw new Error(
+      'マニフェストが JSON として解析できないことが原因で失敗しました。',
+    );
+  }
+  return parseWasmManifest(manifestJson);
+}
+
+/** ダウンロード前に見せる、配布物の情報。 */
+export interface WasmDistributionInspection {
+  /** モデルの取得元のリポジトリ。 */
+  readonly modelRepository: string;
+  /** モデル関連のファイルの合計 (バイト)。保存済みかどうかに依らない。 */
+  readonly totalBytes: number;
+  /** これから取得する量 (バイト)。保存先に無いファイルの合計で、全て保存済みなら 0。 */
+  readonly downloadBytes: number;
+  /** モデル関連のファイルが、すべて保存先にあるか。 */
+  readonly modelCached: boolean;
+}
+
+/**
+ * 配布物の情報を調べる。モデルは取得しない (マニフェストの取得と、保存先の確認だけ)。
+ * 保存済みかは、保存先にあるかどうかだけを見る。サイズと SHA-256 の検証は、準備のときに行う。
+ * 破損したものがあれば、準備のときに破棄して取得し直すため、ここで示す量より増えることがある。
+ *
+ * @param signal 中断の指定。
+ * @returns ダウンロードの量と、保存済みかどうか。
+ * @throws マニフェストの取得や検証の失敗、中断。
+ */
+export async function inspectWasmDistribution(
+  signal?: AbortSignal,
+): Promise<WasmDistributionInspection> {
+  const manifest = await fetchManifest(signal);
+  signal?.throwIfAborted();
+  const cache = await openModelCache();
+  const files = MODEL_FILE_NAMES.map((name) =>
+    findModelFileEntry(manifest.model.files, name),
+  );
+  const cachedFlags = await Promise.all(
+    files.map((file) => hasCachedModelFile(file, cache)),
+  );
+  signal?.throwIfAborted();
+  let totalBytes = 0;
+  let downloadBytes = 0;
+  files.forEach((file, index) => {
+    totalBytes += file.size;
+    if (!cachedFlags[index]) {
+      downloadBytes += file.size;
+    }
+  });
+  return {
+    modelRepository: manifest.model.repository,
+    totalBytes,
+    downloadBytes,
+    modelCached: cachedFlags.every(Boolean),
+  };
+}
+
+/**
  * 実行環境を組み立てる。ダウンロードを含むため、利用者の同意を得てから呼ぶ。
  *
  * 1. マニフェストを読み、検証する。
@@ -177,21 +256,7 @@ export async function createWasmRuntime(
   const signal = options.signal;
 
   report({ phase: 'manifest' });
-  const manifestResponse = await fetch(WASM_MANIFEST_URL, { signal });
-  if (!manifestResponse.ok) {
-    throw new Error(
-      `マニフェストの取得が、HTTP ${manifestResponse.status} の応答が原因で失敗しました。`,
-    );
-  }
-  let manifestJson: unknown;
-  try {
-    manifestJson = await manifestResponse.json();
-  } catch {
-    throw new Error(
-      'マニフェストが JSON として解析できないことが原因で失敗しました。',
-    );
-  }
-  const manifest: WasmManifest = parseWasmManifest(manifestJson);
+  const manifest = await fetchManifest(signal);
 
   signal?.throwIfAborted();
   report({ phase: 'libraries' });
@@ -224,8 +289,8 @@ export async function createWasmRuntime(
   const cache = await openModelCache();
   // Firefox は、許可の確認が済むまで `persist()` の結果を返さない。待たずに、頼むだけにする。
   void requestPersistence();
-  const modelFiles = ['tokenizer.json', 'calibration.json', 'model.onnx'].map(
-    (name) => findModelFileEntry(manifest.model.files, name),
+  const modelFiles = MODEL_FILE_NAMES.map((name) =>
+    findModelFileEntry(manifest.model.files, name),
   );
   const totalBytes = modelFiles.reduce((sum, file) => sum + file.size, 0);
   let completedBytes = 0;
