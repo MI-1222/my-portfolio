@@ -545,6 +545,23 @@ test.describe('sokuto の Playground の WASM モード', () => {
     expect(remaining).not.toContain('sokuto-wasm-model');
   });
 
+  test('候補と段階の入力欄が、内容に合わせて伸び、隠れる行が無い。', async ({
+    page,
+  }) => {
+    await pick(page, startsWith('WASM'));
+    for (const label of ['候補', '段階']) {
+      const hidden = await page
+        .getByLabel(label)
+        .evaluateAll((fields) =>
+          fields.map((field) => field.scrollHeight - field.clientHeight),
+        );
+      expect(hidden.length).toBeGreaterThan(0);
+      for (const overflow of hidden) {
+        expect(overflow).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+
   test.describe('スマートフォンの端末', () => {
     test.use({ userAgent: IPHONE_USER_AGENT });
 

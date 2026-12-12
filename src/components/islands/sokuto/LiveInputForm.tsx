@@ -32,6 +32,12 @@ const CRITERIA_HELP: Readonly<
 const FIELD_CLASS =
   'w-full rounded-lg border border-border-subtle bg-surface-subtle/30 px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring';
 
+/**
+ * 複数行の入力欄のクラス。内容に合わせて高さが伸びる (`field-sizing: content`)。
+ * 対応していないブラウザでは、`rows` の行数のままで、はみ出した分は欄の中をスクロールして読む。
+ */
+const TEXTAREA_CLASS = `${FIELD_CLASS} field-sizing-content max-h-96`;
+
 /** ボタンの共通のクラス。 */
 const BUTTON_CLASS =
   'inline-flex items-center rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-primary transition-colors enabled:hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-50';
@@ -139,7 +145,7 @@ export default function LiveInputForm({
         <textarea
           id="sokuto-live-state"
           rows={4}
-          class={FIELD_CLASS}
+          class={TEXTAREA_CLASS}
           value={draft.state}
           onInput={(event) => onStateChange(event.currentTarget.value)}
         />
@@ -212,7 +218,7 @@ export default function LiveInputForm({
               <textarea
                 id={`${prefix}-instructions`}
                 rows={2}
-                class={FIELD_CLASS}
+                class={TEXTAREA_CLASS}
                 value={question.instructions}
                 onInput={(event) =>
                   onQuestionChange(index, {
@@ -232,7 +238,7 @@ export default function LiveInputForm({
                 <textarea
                   id={`${prefix}-criteria`}
                   rows={4}
-                  class={`${FIELD_CLASS} font-mono`}
+                  class={`${TEXTAREA_CLASS} font-mono`}
                   placeholder={help.placeholder}
                   aria-describedby={`${prefix}-criteria-hint`}
                   value={question.criteriaText}
