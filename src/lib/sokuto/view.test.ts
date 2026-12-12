@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {
   formatPercent,
   formatTiming,
+  LIVE_STATE_INFO,
   probabilityRows,
   ROUTE_INFO,
   summarizeAnswer,
@@ -182,6 +183,31 @@ describe('ROUTE_INFO', () => {
     ] as const) {
       assert.ok(ROUTE_INFO[route].label.length > 0);
       assert.ok(ROUTE_INFO[route].description.length > 0);
+    }
+  });
+});
+
+describe('LIVE_STATE_INFO', () => {
+  test('6 つの状態に、画面に出す名前がある。', () => {
+    assert.deepEqual(
+      Object.entries(LIVE_STATE_INFO).map(([state, info]) => [
+        state,
+        info.label,
+      ]),
+      [
+        ['stopped', '停止中'],
+        ['starting', '起動中'],
+        ['ready', '準備完了'],
+        ['restarting', '再起動中'],
+        ['limit', '上限に達した'],
+        ['paused', '一時停止中'],
+      ],
+    );
+  });
+
+  test('説明は、句点で終わる。', () => {
+    for (const info of Object.values(LIVE_STATE_INFO)) {
+      assert.match(info.description, /。$/u);
     }
   });
 });

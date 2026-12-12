@@ -1,6 +1,7 @@
 /**
  * Playground の画面に出す値を、応答から作る関数群。DOM に触れない。
  */
+import type { LiveState } from './liveApi';
 import type {
   GatingRoute,
   ServerTiming,
@@ -142,3 +143,50 @@ export function formatTiming(timing: ServerTiming | null): string {
   }
   return `HTTP ${timing.httpMs.toFixed(1)} ms (うち推論 ${timing.inferenceMs.toFixed(1)} ms)`;
 }
+
+/** ライブ推論の状態の表示。`tone` は、色の系統を選ぶ。 */
+export const LIVE_STATE_INFO: Readonly<
+  Record<
+    LiveState,
+    {
+      readonly label: string;
+      readonly description: string;
+      readonly tone: 'neutral' | 'progress' | 'ok' | 'warn';
+    }
+  >
+> = {
+  stopped: {
+    label: '停止中',
+    description:
+      '判定のサーバーは停止しています。「実行の準備」を押すと起動します。',
+    tone: 'neutral',
+  },
+  starting: {
+    label: '起動中',
+    description: 'サーバーを起動しています。1 分ほどかかることがあります。',
+    tone: 'progress',
+  },
+  ready: {
+    label: '準備完了',
+    description: '判定を実行できます。',
+    tone: 'ok',
+  },
+  restarting: {
+    label: '再起動中',
+    description:
+      'サーバーが再起動しています。準備完了になるまで、判定は実行できません。',
+    tone: 'progress',
+  },
+  limit: {
+    label: '上限に達した',
+    description:
+      '判定の回数の上限に達しました。事前計算の結果は、引き続き見られます。',
+    tone: 'warn',
+  },
+  paused: {
+    label: '一時停止中',
+    description:
+      'ライブ推論は一時停止中です。事前計算の結果は、引き続き見られます。',
+    tone: 'warn',
+  },
+};

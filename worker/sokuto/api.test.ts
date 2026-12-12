@@ -970,7 +970,7 @@ describe('ログ (例外の文の取り扱い)', () => {
   async function judgeWith(
     deps: Parameters<typeof handleSokutoApi>[3],
     h: ReturnType<typeof makeHarness>,
-  ): Promise<Response | undefined> {
+  ): Promise<Response | null> {
     const cookie = await h.warm();
     h.store.instance = {
       ...h.store.instance,
