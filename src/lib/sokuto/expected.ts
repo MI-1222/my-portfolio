@@ -41,6 +41,7 @@ function view(
   text: string,
   verdict: Verdict,
   heldLabel = '想定内だが、判定は保留',
+  label?: string,
 ): ExpectationView {
   const labels: Record<Verdict, string | undefined> = {
     match: MATCH_LABEL,
@@ -48,12 +49,37 @@ function view(
     mismatch: MISMATCH_LABEL,
     unknown: undefined,
   };
-  return { text, verdict, verdictLabel: labels[verdict] };
+  return { text, verdict, verdictLabel: label ?? labels[verdict] };
+}
+
+/**
+ * 迷うべき入力への回答を、経路と答えで比べる。
+ * 高確信 (`auto_execute`) なら `mismatch`。保留 (`fallback`) なら、答えを問わず `match`。
+ * 確認 (`confirm_or_escalate`) なら、答えが妥当な候補のときだけ `match`。経路が無ければ `unknown`。
+ */
+function evaluateHedge(
+  expected: Extract<ExpectedAnswer, { kind: 'choice' }>,
+  answer: SokutoAnswer,
+): ExpectationView {
+  const text = `想定: 高確信にならないこと (迷うべき入力。妥当な候補: ${expected.acceptable.join(' または ')})`;
+  const route = answer.gating?.route;
+  if (answer.type !== 'choice' || route === undefined) {
+    return view(text, 'unknown');
+  }
+  if (route === 'auto_execute') {
+    return view(text, 'mismatch', undefined, '迷うべき入力に、高確信で答えた');
+  }
+  const accepted =
+    route === 'fallback' || expected.acceptable.includes(answer.choice);
+  return accepted
+    ? view(text, 'match', undefined, '想定どおり (高確信にならなかった)')
+    : view(text, 'mismatch');
 }
 
 /**
  * 想定の文を作り、回答と比べる。
  *
+ * - 迷うべき入力 (`hedge`): 経路が `auto_execute` なら `mismatch`、`fallback` なら `match`、`confirm_or_escalate` なら答えが妥当な候補のときだけ `match`。経路が無ければ `unknown`。
  * - Choice: 回答の候補が、妥当な候補のどれかなら、経路がフォールバック以外で `match`、フォールバックで `held`。そうでなければ `mismatch`。
  * - 当てはまる候補なし: 経路が `fallback` で OOD と判定されていれば `match`、OOD でなければ `held`、`fallback` 以外は `mismatch`。経路が無ければ `unknown`。
  * - Score: 期待値が、想定の範囲の両端から {@link SCORE_TOLERANCE} 以内なら、Choice と同じく経路で `match` か `held`。外れれば `mismatch`。
@@ -70,6 +96,9 @@ export function evaluateExpectation(
 ): ExpectationView {
   switch (expected.kind) {
     case 'choice': {
+      if (expected.hedge === true) {
+        return evaluateHedge(expected, answer);
+      }
       const others = expected.acceptable.filter((key) => key !== expected.best);
       const text =
         expected.best === undefined

@@ -139,6 +139,89 @@ describe('evaluateExpectation: Choice', () => {
   });
 });
 
+describe('evaluateExpectation: 迷うべき入力', () => {
+  const expected: ExpectedAnswer = {
+    kind: 'choice',
+    acceptable: ['billing', 'technical'],
+    hedge: true,
+  };
+
+  test('想定の文に、迷うべき入力であることを含めることを確認。', () => {
+    const view = evaluateExpectation(expected, choiceAnswer('technical'));
+    assert.equal(
+      view.text,
+      '想定: 高確信にならないこと (迷うべき入力。妥当な候補: billing または technical)',
+    );
+  });
+
+  test('高確信 (auto_execute) で答えたときは、答えが想定内でも不一致とすることを確認。', () => {
+    const view = evaluateExpectation(
+      expected,
+      choiceAnswer('technical', 'auto_execute'),
+    );
+    assert.equal(view.verdict, 'mismatch');
+    assert.equal(view.verdictLabel, '迷うべき入力に、高確信で答えた');
+  });
+
+  test('確認に回し、答えが想定内のときは、一致とすることを確認。', () => {
+    const view = evaluateExpectation(
+      expected,
+      choiceAnswer('technical', 'confirm_or_escalate'),
+    );
+    assert.equal(view.verdict, 'match');
+    assert.equal(view.verdictLabel, '想定どおり (高確信にならなかった)');
+  });
+
+  test('確認に回しても、答えが想定外のときは、不一致とすることを確認。', () => {
+    const view = evaluateExpectation(
+      expected,
+      choiceAnswer('sales', 'confirm_or_escalate'),
+    );
+    assert.equal(view.verdict, 'mismatch');
+    assert.equal(view.verdictLabel, '想定と異なる');
+  });
+
+  test('保留 (fallback) に回したときは、答えを問わず、一致とすることを確認。', () => {
+    for (const choice of ['technical', 'sales']) {
+      const view = evaluateExpectation(
+        expected,
+        choiceAnswer(choice, 'fallback'),
+      );
+      assert.equal(view.verdict, 'match', choice);
+      assert.equal(view.verdictLabel, '想定どおり (高確信にならなかった)');
+    }
+  });
+
+  test('最も妥当な候補が決まっている迷うべき入力でも、文は高確信にならないことを先に書くことを確認。', () => {
+    const view = evaluateExpectation(
+      {
+        kind: 'choice',
+        acceptable: ['tracking'],
+        best: 'tracking',
+        hedge: true,
+      },
+      choiceAnswer('tracking', 'confirm_or_escalate'),
+    );
+    assert.equal(
+      view.text,
+      '想定: 高確信にならないこと (迷うべき入力。妥当な候補: tracking)',
+    );
+  });
+
+  test('経路の情報が無いときに、判定しないことを確認。', () => {
+    const view = evaluateExpectation(expected, choiceAnswer('technical'));
+    assert.equal(view.verdict, 'unknown');
+    assert.equal(view.verdictLabel, undefined);
+  });
+
+  test('回答の種類が食い違うときに、判定しないことを確認。', () => {
+    assert.equal(
+      evaluateExpectation(expected, scoreAnswer(1, 'auto_execute')).verdict,
+      'unknown',
+    );
+  });
+});
+
 describe('evaluateExpectation: 当てはまる候補なし', () => {
   const expected: ExpectedAnswer = { kind: 'no-fit' };
 

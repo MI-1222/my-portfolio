@@ -175,11 +175,16 @@ export type SampleKind = 'in-scope' | 'boundary' | 'out-of-scope';
  * 想定の根拠は、例文の設計と、文と質問だけを見て独立に答えた複数の注釈の一致である。
  */
 export type ExpectedAnswer =
-  /** 候補のうち、妥当とみなすもの。`best` は最も妥当なもの。 */
+  /**
+   * 候補のうち、妥当とみなすもの。`best` は最も妥当なもの。
+   * `hedge` が真なら、迷うべき入力として、高確信 (経路が `auto_execute`) で答えないことを想定する。
+   * `hedge` は Choice 専用で、真のときは `best` を使わない (Score などは、従来の範囲の比較のまま)。
+   */
   | {
       readonly kind: 'choice';
       readonly acceptable: readonly string[];
       readonly best?: string;
+      readonly hedge?: boolean;
     }
   /** どの候補にも当てはまらない。モデルが候補を選ばず、経路が `fallback` になることを想定する。 */
   | { readonly kind: 'no-fit' }

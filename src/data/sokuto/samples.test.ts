@@ -62,6 +62,22 @@ describe('samples', () => {
     }
   });
 
+  test('迷うべき入力として想定する質問は、境界の例文にだけある。', () => {
+    const hedged = samples.filter((sample) =>
+      Object.values(sample.expected ?? {}).some(
+        (expected) => expected.kind === 'choice' && expected.hedge === true,
+      ),
+    );
+    assert.deepEqual(hedged.map((sample) => sample.id).sort(), [
+      'mixed-review',
+      'too-short',
+      'two-topics',
+    ]);
+    for (const sample of hedged) {
+      assert.equal(sample.kind, 'boundary', sample.id);
+    }
+  });
+
   test('題と注記が空でない。', () => {
     for (const sample of samples) {
       assert.ok(sample.title.trim().length > 0, `題 ${sample.id}`);

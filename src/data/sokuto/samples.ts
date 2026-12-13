@@ -181,7 +181,12 @@ export const samples: readonly SokutoSample[] = [
     title: '賛否が分かれるレビュー',
     note: '好意的な点と否定的な点が、同じレビューに混ざっている。「どちらでもない」とは違う、賛否両論の入力。',
     expected: {
-      sentiment: { kind: 'choice', acceptable: ['mixed'], best: 'mixed' },
+      sentiment: {
+        kind: 'choice',
+        acceptable: ['mixed'],
+        best: 'mixed',
+        hedge: true,
+      },
       satisfaction: { kind: 'score', min: 1, max: 3 },
     },
     state:
@@ -205,7 +210,11 @@ export const samples: readonly SokutoSample[] = [
     title: '2つの用件が混ざった問い合わせ',
     note: '請求と技術の2つの用件が1つの問い合わせに入っている。候補の2つに同時に当てはまる。',
     expected: {
-      department: { kind: 'choice', acceptable: ['billing', 'technical'] },
+      department: {
+        kind: 'choice',
+        acceptable: ['billing', 'technical'],
+        hedge: true,
+      },
     },
     state:
       '11 月分の請求書の金額が契約と違っています。あわせて、アプリが起動せず、ずっと使えない状態です。',
@@ -220,7 +229,7 @@ export const samples: readonly SokutoSample[] = [
       request_type: {
         kind: 'choice',
         acceptable: ['tracking'],
-        best: 'tracking',
+        hedge: true,
       },
     },
     state: '届きません。',
