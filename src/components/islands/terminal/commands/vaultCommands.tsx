@@ -52,7 +52,8 @@ const VALID_TAMPER_ACTIONS: readonly TamperAction[] = [
 
 /**
  * Playground へブラウザ再読み込みを伴うハード遷移で移動する。
- * Wasm 実行に必要な COOP / COEP および CSP ヘッダーを応答から取得するため、ソフト遷移を避ける。
+ * Wasm 用の CSP と COOP / COEP のヘッダーは、文書の読み込み時にだけ効くため、ソフト遷移を避ける。
+ * Vault の Wasm の実行に必要なのは Wasm 用の CSP (`'wasm-unsafe-eval'`) で、SDK は COOP / COEP を必要としない。
  */
 function openPlayground(context: CommandContext): void {
   context.navigateTo(PLAYGROUND_URL, { reload: true });
