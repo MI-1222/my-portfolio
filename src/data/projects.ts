@@ -212,13 +212,13 @@ export const projects: ProjectItem[] = [
   {
     id: 'beamer-canvas',
     title: 'LaTeX Beamer Visual Canvas Editor',
-    subtitle: 'CSTロスレス同期とGitネイティブなプレゼンエディタ',
+    subtitle: 'LaTeX Beamer の編集を目指す、CSTパーサーとエディタの試作',
     category: 'systems',
     categoryLabel: 'Systems & Foundations / AI',
-    tags: ['Rust', 'Tauri v2', 'LaTeX', 'CST Sync'],
+    tags: ['Rust', 'Tauri v2', 'LaTeX', 'CST'],
     summary:
-      'LaTeX Beamerスライドの視覚的編集とコード直接編集を両立。具象構文木(CST)の双方向同期により、コメントや手動フォーマットを壊さず編集可能。',
-    status: 'OSS',
+      'LaTeX Beamer のスライドを視覚的に編集するエディタを目指す、Tauri v2 とRustによる試作。Rustのクレートとして、コメント, 書式 を保つCST(具象構文木)のパーサー, 構造編集API, フレームとPDFページの対応表, TeXのコンパイル, PDFの画像化, Gitのコミット内容と差分の読み出し を実装し、パーサーは解析して再出力した結果が元の入力とバイト単位で一致することをテストしている。ただしこれらはまだアプリの画面に接続しておらず、キャンバス上での視覚編集, コードとの双方向同期 は未実装である。現状のアプリは、コードエディタ, テスト画像を表示する画面 までである。',
+    status: 'PLANNING',
     accent: 'purple',
     featured: false,
     githubUrl: 'https://github.com/MI-1222/beamer-canvas',
