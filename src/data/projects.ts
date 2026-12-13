@@ -282,12 +282,12 @@ export const projects: ProjectItem[] = [
   {
     id: 'hello-mojo',
     title: 'Mojo Language Benchmark & Demo',
-    subtitle: 'Mojo言語による並列計算とSIMD最適化の検証リポジトリ',
+    subtitle: 'Mojo言語の並列計算の検証と、言語機能のデモ',
     category: 'systems',
     categoryLabel: 'Systems & Foundations / AI',
     tags: ['Mojo', 'SIMD', 'Benchmark', 'High Performance'],
     summary:
-      'PythonライクなシンタックスとC++並みの性能を持つMojo言語の言語仕様・並列化性能を計測・検証。',
+      'Mojoの言語機能(comptime, ownership, struct, SIMD型)の小さなデモと、素数カウントでの Python, C, Mojo の速度比較(Apple M4 Pro, 各1回の計測)。単一スレッドではC(-O3)とほぼ同等で、parallelizeによる並列化で、単一スレッドの約5倍の速度になった。SIMD自体の性能計測はしていない。',
     status: 'RESEARCH',
     accent: 'purple',
     featured: false,
