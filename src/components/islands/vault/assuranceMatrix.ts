@@ -184,7 +184,7 @@ export const ASSURANCE_ROWS: readonly AssuranceRow[] = [
       wasmStatic: NONE,
       memoryScan: NONE,
     },
-    note: '保証の範囲の文書 (docs/assurance-scope.md) の表には載っていませんが、本文の「時刻つきのハンドル表」の節で扱われています。Wasm 単体では実時間やページ遷移を観測できないため、経過時間の測定・通知・自動施錠は SDK の JS が担い、Node.js のテストで確かめています (時計と通知の証明や Wasm 検査は対象外)。',
+    note: '保証の範囲の文書 (docs/assurance-scope.md) の表には載っていませんが、本文の「時刻つきのハンドル表」の節で扱われています。期限の判定, 再認証の要否の確認, 連続失敗での施錠 はWasmが行います。ただしWasm単体では 実時間, ページの出来事 を観測できないため、経過時間の測定, Wasmへの定期的な通知, ページの出来事を受けた施錠の指示 はSDKのJSが担います (pagehideでは常に施錠し、タブが隠れた場合はlockOnHiddenを指定したときだけ施錠します。このPlaygroundは指定していません)。JSの部分はRocqの証明の対象外で、Node.js, 実ブラウザ のテストで確かめています。',
   },
   {
     id: 'unlockTiming',
