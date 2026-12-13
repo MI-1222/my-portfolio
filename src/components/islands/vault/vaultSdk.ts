@@ -2,7 +2,7 @@
  * fidelogic-vault の SDK (`@fidelogic/vault`) を、配布物から読み込む層。
  *
  * 配布物は `public/demos/` に平置きしてあり、バンドルせずに、ページと同じオリジンから実行時に読み込む。
- * 型定義 (`.d.ts`) は配布物に置いていないため、この Playground が使う範囲だけを、ここに書き写している。
+ * 型定義 (`.d.ts`) は、Release の配布物にはあるが、サイトの `public/demos/` には置いていないため、この Playground が使う範囲だけを、ここに書き写している。
  * SDK の版を上げるときは、{@link VAULT_SDK_VERSION} と、ここの型を SDK の公開の型に合わせて直す。
  */
 
