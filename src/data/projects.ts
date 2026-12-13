@@ -228,12 +228,12 @@ export const projects: ProjectItem[] = [
   {
     id: 'my-lean',
     title: 'Theorem Proving & Formalization',
-    subtitle: 'Lean 4による数学各種定理・補題の形式化および証明基盤',
+    subtitle: 'Lean 4 による大学入試問題の形式化',
     category: 'systems',
     categoryLabel: 'Systems & Foundations / AI',
-    tags: ['Lean 4', 'Mathlib', 'Proof Search', 'Python'],
+    tags: ['Lean 4', 'Mathlib', 'Formalization', 'Exam Problems'],
     summary:
-      '数学の厳密な論理体系の探求を目的に各種定理をLean 4で形式化。形式的証明の体系的な蓄積を進める個人研究リポジトリ。',
+      '数学の定理の形式化を目標に、大学入試問題を Lean 4 で形式化する個人研究リポジトリ。問題によっては、定理を仮定に置く, 問題の条件を省いて計算の一部だけを確かめる にとどまり、問題文どおりの証明ではない。',
     status: 'RESEARCH',
     accent: 'purple',
     featured: false,
