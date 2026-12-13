@@ -408,12 +408,13 @@ export const projects: ProjectItem[] = [
   {
     id: 'auto-matrix-code',
     title: 'Student Matrix Code Auto-Fill Extension',
-    subtitle: 'OSキーチェーン連携により平文保存を完全排除した認証自動化拡張',
+    subtitle:
+      'macOSキーチェーンと Native Messaging の連携で、拡張側に認証情報を保存しない自動入力拡張',
     category: 'productivity',
     categoryLabel: 'Productivity & Security',
     tags: ['TypeScript', 'Chrome MV3', 'Native Messaging', 'macOS Keychain'],
     summary:
-      '学生証マトリクスコードの自動入力において、ブラウザへの認証情報平文保存リスクを排除。Chrome拡張のNative Messagingを介してmacOSキーチェーンとセキュアに連携。',
+      '学生証のログインとマトリクスコードの自動入力で、認証情報を拡張のストレージに保存しない。Chrome拡張(Manifest V3)が Native Messaging を介してmacOSキーチェーンから認証情報を取り出し、コンテントスクリプトには必要な値だけを渡して、ショートカットキー(⌘M)で入力して送信する。対応はmacOS版のChromeのみ。',
     status: 'OSS',
     accent: 'coral',
     featured: false,
