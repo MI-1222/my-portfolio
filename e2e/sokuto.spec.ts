@@ -382,6 +382,9 @@ test.describe('sokuto の Playground', () => {
 
     const notes = page.getByRole('region', { name: '結果の読み方' });
     await expect(
+      notes.getByText('当てはまる候補がある入力でも', { exact: false }),
+    ).toBeVisible();
+    await expect(
       notes.getByText('Apple M4 Pro', { exact: false }),
     ).toBeVisible();
     await expect(
