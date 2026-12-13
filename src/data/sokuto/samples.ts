@@ -90,7 +90,7 @@ export const samples: readonly SokutoSample[] = [
     id: 'support-desk',
     kind: 'in-scope',
     title: 'サポート窓口の振り分け',
-    note: '製品の不具合で、技術の窓口に当たる問い合わせ。担当部門の判定, 緊急度の4段階評価 を同時に行う。',
+    note: '製品の不具合で、技術の窓口が担当する問い合わせ。担当部門の判定, 緊急度の4段階評価 を同時に行う。',
     expected: {
       department: {
         kind: 'choice',

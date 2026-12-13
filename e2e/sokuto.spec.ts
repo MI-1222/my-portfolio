@@ -473,8 +473,8 @@ test.describe('sokuto の Playground の WASM モード', () => {
     await expect(page.getByRole('button', { name: '判定する' })).toBeDisabled();
     await expect(page.getByTestId('wasm-mobile-warning')).toHaveCount(0);
     await expect(
-      page.getByRole('region', { name: 'WASM モードの注意' }),
-    ).toContainText('スマートフォンとタブレットでは、推奨しません。');
+      page.getByRole('region', { name: 'WASMモードの注意' }),
+    ).toContainText('スマートフォン, タブレット では推奨しません。');
     expect(heavyRequests).toEqual([]);
     await pick(page, startsWith('事前計算'));
     await expect(page.getByText('事前計算の結果を表示中。')).toBeVisible();

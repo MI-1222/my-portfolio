@@ -18,7 +18,7 @@ const PHASE_INFO: Readonly<
   idle: {
     label: '準備前',
     description:
-      'モデルは、まだこのブラウザに読み込んでいません。下のボタンを押すと、取得と読み込みを始めます。',
+      'モデルはまだこのブラウザに読み込んでいません。下のボタンを押すと、取得と読み込みを始めます。',
     dot: 'bg-text-muted',
   },
   preparing: {
@@ -34,7 +34,7 @@ const PHASE_INFO: Readonly<
   },
   failed: {
     label: '準備に失敗',
-    description: '失敗の内容は、下に示します。',
+    description: '失敗の内容は下に示します。',
     dot: 'bg-accent-coral',
   },
 };
@@ -85,7 +85,7 @@ export default function WasmStatusPanel({
         id="sokuto-wasm-status-heading"
         class="font-mono text-sm font-semibold tracking-wide text-text-primary"
       >
-        WASM モードの状態
+        WASMモードの状態
       </h2>
       <div role="status" class="space-y-1">
         <p class="flex items-center gap-2 text-sm font-semibold text-text-primary">
@@ -110,7 +110,7 @@ export default function WasmStatusPanel({
               role="alert"
               class="rounded-lg border border-accent-coral/50 bg-accent-coral/10 px-3 py-2 text-sm text-text-primary"
             >
-              配布物の情報を取得できませんでした。通信を確かめて、もう一度確認してください。
+              配布物の情報を取得できませんでした。通信を確かめてから、やり直してください。
             </p>
           )}
           {inspection.status === 'error' && (
@@ -125,18 +125,19 @@ export default function WasmStatusPanel({
           {inspection.status === 'ready' &&
             (cached ? (
               <p data-testid="wasm-download-note">
-                モデルは、このブラウザに保存されています。新たな取得はありません。保存された内容は、準備のときに
-                SHA-256 で検証します。
+                モデルはこのブラウザに保存されています。
+                新たな取得はありません。
+                保存された内容は準備のときにSHA-256で検証します。
               </p>
             ) : (
               <p data-testid="wasm-download-note">
-                初回は、モデルなど{' '}
+                初回はモデルなど{' '}
                 <span class="font-mono text-text-primary">
                   {formatBytes(inspection.value.downloadBytes)}
                 </span>{' '}
-                を、Hugging Face ({inspection.value.modelRepository})
-                から取得します。取得したモデルは、このブラウザに保存し、2
-                回目からは取得しません。
+                を Hugging Face({inspection.value.modelRepository}
+                )から取得します。
+                取得したモデルはこのブラウザに保存し、2回目からは取得しません。
               </p>
             ))}
         </div>
@@ -148,9 +149,10 @@ export default function WasmStatusPanel({
           data-testid="wasm-mobile-warning"
         >
           <p>
-            スマートフォンまたはタブレットと判断しました。WASM
-            モードは、これらの端末では推奨しません。準備では、数 GB
-            のメモリを使うことがあり、端末が重くなる、またはタブが閉じられることがあります。通信量にも注意してください。
+            スマートフォンまたはタブレットと判断しました。
+            WASMモードはこれらの端末では推奨しません。
+            準備では数GBのメモリを使うことがあり、端末が重くなる、またはタブが閉じられることがあります。
+            通信量にも注意してください。
           </p>
           <label class="flex items-start gap-2">
             <input
@@ -256,9 +258,9 @@ export default function WasmStatusPanel({
               class={`${BUTTON_CLASS} border-accent-cyan bg-accent-cyan/10 enabled:hover:bg-accent-cyan/20`}
             >
               {cached
-                ? '準備する (保存済みのモデルを使う)'
+                ? '準備する(保存済みのモデルを使う)'
                 : inspection.status === 'ready'
-                  ? `同意して準備する (${formatBytes(inspection.value.downloadBytes)}を取得)`
+                  ? `同意して準備する(${formatBytes(inspection.value.downloadBytes)} を取得)`
                   : '準備する'}
             </button>
           )}
@@ -284,7 +286,7 @@ export default function WasmStatusPanel({
                   : ''}{' '}
                 を取得します。
                 {controller.phase === 'ready' &&
-                  '読み込み済みのモデルは、別のモードへ切り替えるか、このページを閉じるまで使えます。'}
+                  '読み込み済みのモデルは別のモードへ切り替えるか、このページを閉じるまで使えます。'}
               </p>
               <div class="flex flex-wrap gap-2">
                 <button

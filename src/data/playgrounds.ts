@@ -45,8 +45,8 @@ export const playgrounds: readonly PlaygroundItem[] = [
     projectId: 'sokuto',
     title: 'sokuto Playground',
     summary:
-      '想定内、境界、想定外の例文について、Tier 1 と Tier 2 の確率、ゲーティングの経路、OOD とエネルギー、サーバー内の時間を見比べられます。既定では、手元の FP32 のモデルであらかじめ推論した結果を再生し、ブラウザは推論せず、何も送信しません。ライブ推論に切り替えると、入力した文を Cloudflare Workers を経由して Cloud Run へ送り、Tier 1 を判定します。WASM に切り替えると、初回に約 512 MiB のモデルを取得し、入力した文を送信せずに、ブラウザの中で Tier 1 を判定します。',
-    releaseLabel: 'beta (事前計算、ライブ推論、WASM)',
+      '想定内, 境界, 想定外 の例文について、Tier 1, Tier 2 の確率, ゲーティングの経路, OODとエネルギー, サーバー内の時間 を見比べられます。既定では手元のFP32のモデルであらかじめ推論した結果を再生し、ブラウザは推論せず、何も送信しません。ライブ推論に切り替えると、入力した文を Cloudflare Workers を経由して Cloud Run へ送り、Tier 1 を判定します。WASMに切り替えると、初回に約 512 MiB のモデルを取得し、入力した文を送信せずに、ブラウザの中で Tier 1 を判定します。',
+    releaseLabel: 'beta (事前計算, ライブ推論, WASM)',
     tags: ['Rust', 'ONNX Runtime', 'OOD'],
     accent: 'purple',
   },

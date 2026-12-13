@@ -198,7 +198,7 @@ export function describeWasmProgress(
   switch (progress.phase) {
     case 'manifest':
       return {
-        label: '配布物の情報 (マニフェスト) を確認しています。',
+        label: '配布物の情報(マニフェスト)を確認しています。',
         ratio: undefined,
         detail: undefined,
       };
@@ -219,7 +219,7 @@ export function describeWasmProgress(
       const label =
         progress.phase === 'download'
           ? 'モデルを取得しています。'
-          : 'モデルの SHA-256 を検証しています。';
+          : 'モデルのSHA-256を検証しています。';
       const { loadedBytes, totalBytes } = progress;
       if (
         loadedBytes === undefined ||
@@ -288,13 +288,13 @@ export const LIVE_STATE_INFO: Readonly<
   limit: {
     label: '上限に達した',
     description:
-      '判定の回数の上限に達しました。事前計算の結果は、引き続き見られます。',
+      '判定の回数の上限に達しました。事前計算の結果は引き続き見られます。',
     tone: 'warn',
   },
   paused: {
     label: '一時停止中',
     description:
-      'ライブ推論は一時停止中です。事前計算の結果は、引き続き見られます。',
+      'ライブ推論は一時停止中です。事前計算の結果は引き続き見られます。',
     tone: 'warn',
   },
 };

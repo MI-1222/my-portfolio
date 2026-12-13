@@ -75,7 +75,7 @@ export default function WasmPlayground(): JSX.Element {
             <ResultsPanel
               request={wasm.lastRequest}
               outcome={outcome}
-              engineLabel="ブラウザ内の WASM 推論 (Tier 1) の結果を表示中。"
+              engineLabel="ブラウザ内のWASM推論(Tier 1)の結果を表示中。"
             />
           )}
         </div>

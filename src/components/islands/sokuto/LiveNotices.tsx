@@ -23,14 +23,14 @@ export default function LiveNotices(): JSX.Element {
       </h2>
       <ul class="list-disc space-y-2 pl-5 text-xs leading-relaxed text-text-secondary sm:text-sm">
         <li>
-          入力した文は、判定のために Cloudflare (Workers)を経由して Google Cloud
-          (Cloud Run)へ送られます。
+          入力した文は判定のためにCloudflare(Workers)を経由して Google
+          Cloud(Cloud Run)へ送られます。
           このWorkerは入力を保存せず、ログにも残しませんが、個人情報や機密を入力しないでください。
         </li>
         <li>
           「実行の準備」では、Cloudflare Turnstile
           で、人間による操作かを確かめます。
-          確認のために、Cloudflareへ、ブラウザの情報が送られます。 詳しくは、
+          確認のために、Cloudflareへ、ブラウザの情報が送られます。詳しくは、
           <a
             href="https://www.cloudflare.com/privacypolicy/"
             target="_blank"
@@ -39,7 +39,7 @@ export default function LiveNotices(): JSX.Element {
           >
             Cloudflareのプライバシーポリシー
           </a>
-          を確認してください。確認の仕組みは、このボタンを押すまで読み込みません。
+          を確認してください。確認の仕組みはこのボタンを押すまで読み込みません。
         </li>
         <li>
           セッションは約15分で切れ、1つのセッションで判定できるのは20回までです。
@@ -47,13 +47,13 @@ export default function LiveNotices(): JSX.Element {
         </li>
         <li>
           ライブ推論は Tier 1 だけに対応します。Tier 2
-          は、事前計算の結果で見られます。
+          は事前計算の結果で見られます。
         </li>
         <li>
           停止中のサーバーを起こすため、起動に1分ほどかかることがあります。
         </li>
         <li>
-          「昨日」などの相対日時は、UTCの日付で解決されます。
+          「昨日」などの相対日時はUTCの日付で解決されます。
           日本時間とずれうるため、絶対の日付で書くことを勧めます。
         </li>
       </ul>
