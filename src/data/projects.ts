@@ -335,12 +335,13 @@ export const projects: ProjectItem[] = [
   {
     id: 'tex-tikz-server',
     title: 'TikZ / LaTeX SVG Rendering API',
-    subtitle: 'GCP Cloud Run と Go で実現するミリ秒SVGレンダリング基盤',
+    subtitle:
+      'GCP Cloud Run 向けに設計した、Go製の TikZ / LaTeX SVGレンダリングAPI',
     category: 'cloud',
     categoryLabel: 'Cloud & Web Platforms',
-    tags: ['Go', 'GCP Cloud Run', 'Docker', 'Zero-copy Stream'],
+    tags: ['Go', 'GCP Cloud Run', 'Docker', 'LRU Cache'],
     summary:
-      'モバイル端末やWeb環境で重厚なTeXエンジンを直接動かせない制約に対し、GoとCloud Runで最小構成コンテナとエッジキャッシュを統合したミリ秒レイテンシのSVG変換基盤。',
+      'モバイル端末, TeX未導入の環境 から使えるように、TeX Live を同梱したGo製のAPIサーバーが、TikZコードをSVGに変換する。同一の コード, プリアンブル の再描画は、同じインスタンスのSHA-256をキーにしたインメモリのLRUキャッシュに残っている間は、TeXを実行せずに返す。Cloud Run へのデプロイ手順は用意したが、Cloud Run 上では計測しておらず、描画時間の測定値は公開していない。',
     status: 'OSS',
     accent: 'cyan',
     featured: false,
