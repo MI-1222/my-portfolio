@@ -177,12 +177,12 @@ export const projects: ProjectItem[] = [
     id: 'lean4-skills',
     title: 'lean4-skills',
     subtitle:
-      'Mathlib探索・定理証明・エラー診断を自律化するAIエージェント向け形式証明スキル群',
+      'Mathlib探索, 定理証明, エラー診断 を支援するAIエージェント向けの形式的証明スキル群',
     category: 'productivity',
     categoryLabel: 'Productivity & DX',
     tags: ['Lean 4', 'Mathlib', 'AI Agent', 'LSP'],
     summary:
-      'AIコーディングエージェントに数学の形式的証明を自律実行させる専用ツールキット。lean --server との対話ゴール取得、7編のエラー処方箋、Loogle型探索を統合し、Python標準ライブラリのみで動作する依存ゼロ設計。',
+      'AIコーディングエージェントが数学の形式的証明を自律的に進めるためのスキル群。lean --server との対話ゴール取得, 9編のエラー処方箋, Loogle型探索 を統合する。同梱のPythonスクリプトは標準ライブラリのみで動作し、追加パッケージは不要である。別途必要なのは Python 3.10 以上(library_dag.pyは3.11以上), Lean, Mathlib である。検索(Loogle, LeanSearch)は公開APIを利用する(Loogleはローカル実行も選べる)。',
     status: 'OSS',
     accent: 'green',
     featured: true,
@@ -190,12 +190,12 @@ export const projects: ProjectItem[] = [
     githubUrl: 'https://github.com/MI-1222/lean4-skills',
     isPublic: true,
     metrics: [
-      { label: 'Verified Lean', value: 'v4.35.0' },
+      { label: 'Tested Lean', value: 'v4.35.0' },
       { label: 'Bundled Skills', value: '7 skills' },
-      { label: 'External Deps', value: '0 (Python stdlib)' },
+      { label: 'Extra Python Deps', value: '0 (stdlib only)' },
     ],
     architectureHighlight:
-      'LSP Tactic State対話ループと7編のエラー処方箋による形式検証自律化。',
+      'LSP Tactic State の対話ループ, 9編のエラー処方箋 による形式的証明の支援。',
     searchKeywords: [
       'lean4-skills',
       'Lean 4',
