@@ -5,7 +5,7 @@ import type {
   SokutoAnswer,
   SokutoQuestion,
 } from '../../../lib/sokuto/types';
-import type { ExpectationView } from '../../../lib/sokuto/expected';
+import type { ExpectationView, Verdict } from '../../../lib/sokuto/expected';
 import {
   formatPercent,
   probabilityRows,
@@ -26,6 +26,13 @@ const ROUTE_ORDER: readonly GatingRoute[] = [
   'confirm_or_escalate',
   'fallback',
 ];
+
+/** 想定との比較の結果の表示の色。色だけで伝えず、必ず文と記号も添える。 */
+const VERDICT_CLASSES: Readonly<Record<Verdict, string>> = {
+  unknown: 'border-border-strong text-text-primary',
+  match: 'border-accent-green/40 bg-accent-green/10 text-accent-green',
+  mismatch: 'border-accent-coral/40 bg-accent-coral/10 text-accent-coral',
+};
 
 /** 質問の種類の表示名。 */
 const TYPE_LABELS: Readonly<Record<SokutoQuestion['type'], string>> = {
@@ -194,7 +201,7 @@ export default function QuestionResult({
             <span>{expectation.text}</span>
             {expectation.verdictLabel !== undefined && (
               <span
-                class="rounded-full border border-border-strong px-2 py-0.5 font-semibold text-text-primary"
+                class={`rounded-full border px-2 py-0.5 font-semibold ${VERDICT_CLASSES[expectation.verdict]}`}
                 data-verdict={expectation.verdict}
               >
                 {expectation.verdict === 'match' ? '○ ' : '△ '}
