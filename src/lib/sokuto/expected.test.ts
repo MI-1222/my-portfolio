@@ -185,13 +185,22 @@ describe('evaluateExpectation: Score', () => {
   test('範囲の文の整形に成功。', () => {
     assert.equal(
       evaluateExpectation(expected, scoreAnswer(1.5)).text,
-      '想定: 段階 1〜2 (期待値 0.5〜2.5 まで許容)',
+      '想定: 段階 1〜2 (前後 0.5 まで許容)',
     );
     assert.equal(
       evaluateExpectation({ kind: 'score', min: 2, max: 2 }, scoreAnswer(2))
         .text,
-      '想定: 段階 2 (期待値 1.5〜2.5 まで許容)',
+      '想定: 段階 2 (前後 0.5 まで許容)',
     );
+  });
+
+  test('尺度の端の想定でも、尺度の外の値を許容の範囲として書かないことを確認。', () => {
+    const text = evaluateExpectation(
+      { kind: 'score', min: 0, max: 1 },
+      scoreAnswer(0.5),
+    ).text;
+    assert.equal(text, '想定: 段階 0〜1 (前後 0.5 まで許容)');
+    assert.doesNotMatch(text, /-0\.5/u);
   });
 
   test('範囲に入っていても、経路がフォールバックなら、保留として示すことを確認。', () => {

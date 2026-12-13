@@ -110,7 +110,7 @@ export function evaluateExpectation(
         expected.min === expected.max
           ? `${expected.min}`
           : `${expected.min}〜${expected.max}`;
-      const text = `想定: 段階 ${range} (期待値 ${expected.min - SCORE_TOLERANCE}〜${expected.max + SCORE_TOLERANCE} まで許容)`;
+      const text = `想定: 段階 ${range} (前後 ${SCORE_TOLERANCE} まで許容)`;
       if (answer.type !== 'score') {
         return view(text, 'unknown');
       }
