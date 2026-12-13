@@ -360,12 +360,12 @@ export const projects: ProjectItem[] = [
   {
     id: 'latex-template',
     title: 'Portable TeX Environment (latex_template)',
-    subtitle: '再現性と可搬性を担保したDockerコンテナLaTeXコンパイル環境',
+    subtitle: '再現性, 可搬性 を高めたDockerコンテナLaTeXコンパイル環境',
     category: 'cloud',
     categoryLabel: 'Cloud & Web Platforms',
     tags: ['Docker', 'TeX', 'LaTeX', 'Makefile'],
     summary:
-      'OS環境差分による組版崩れを排除するため、最小構成のTeX環境を封入した再現性の高いコンテナ開発環境テンプレート。',
+      'OS環境の差によるコンパイル結果の違いを避けるため、日本語LaTeXの実行環境をDockerコンテナに封入し、makeで ビルド, 整形 ができるテンプレート。',
     status: 'OSS',
     accent: 'cyan',
     featured: false,
