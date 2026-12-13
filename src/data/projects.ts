@@ -388,8 +388,8 @@ export const projects: ProjectItem[] = [
       'Interactive UI',
     ],
     summary:
-      '自らの技術的バックボーンや多岐にわたる制作物を、視覚的かつインタラクティブに体験できるポートフォリオサイト。サイバーミニマルな世界観のもと、動的テーマ切り替えや軽快なインタラクションを備える。',
-    status: 'PLANNING',
+      '自らの技術的バックボーン, 多岐にわたる制作物 を、視覚的かつインタラクティブに体験できるポートフォリオサイト。サイバーミニマルな世界観のもと、ダーク / ライトのテーマ切り替え, コマンドパレット, 疑似ターミナル, ... といったインタラクションを備える。',
+    status: 'OSS',
     accent: 'cyan',
     featured: false,
     githubUrl: 'https://github.com/MI-1222/my-portfolio',
