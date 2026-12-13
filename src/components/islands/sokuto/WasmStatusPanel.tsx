@@ -137,7 +137,7 @@ export default function WasmStatusPanel({
                 </span>{' '}
                 を Hugging Face({inspection.value.modelRepository}
                 )から取得します。
-                取得したモデルはこのブラウザに保存し、2回目からは取得しません。
+                取得したモデルはこのブラウザに保存します。保存できた場合は、2回目から取得しません。
               </p>
             ))}
         </div>
