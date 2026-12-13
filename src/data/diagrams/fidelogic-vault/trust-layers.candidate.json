@@ -563,7 +563,7 @@
       "icon": "security",
       "label": "Wasm C ABI & dlmalloc",
       "sublabel": "境界検証 / 世代付き u32 ハンドル表",
-      "tag": "138.5 KiB (53.2 KiB br)",
+      "tag": "138.5 KiB (53.3 KiB br)",
       "pos": [700, 60],
       "size": [215, 78]
     },
