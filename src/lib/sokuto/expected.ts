@@ -16,8 +16,10 @@ import type {
  * 想定との比較の結果。
  *
  * - `match`: 答えが想定に合い、判定を採用できる経路 (フォールバック以外) だった。
+ *   迷うべき入力では、高確信 (自動実行) でなく、答えが妥当な候補だった。
  * - `held`: 答えは想定に合うが、経路がフォールバックで、判定は採用されない。
- * - `mismatch`: 答えが想定に合わない。
+ *   迷うべき入力では、高確信ではないが、答えが想定外の候補だった。
+ * - `mismatch`: 答えが想定に合わない。迷うべき入力では、高確信で答えた。
  * - `unknown`: 比べられない (想定が決まらない、回答の情報が足りない)。
  */
 export type Verdict = 'match' | 'held' | 'mismatch' | 'unknown';
@@ -54,8 +56,9 @@ function view(
 
 /**
  * 迷うべき入力への回答を、経路と答えで比べる。
- * 高確信 (`auto_execute`) なら `mismatch`。保留 (`fallback`) なら、答えを問わず `match`。
- * 確認 (`confirm_or_escalate`) なら、答えが妥当な候補のときだけ `match`。経路が無ければ `unknown`。
+ * 高確信 (`auto_execute`) なら、答えを問わず `mismatch`。
+ * 高確信でなく、答えが妥当な候補なら `match`、想定外の候補なら `held` (高確信ではないが、候補は想定外)。
+ * 経路が無ければ `unknown`。
  */
 function evaluateHedge(
   expected: Extract<ExpectedAnswer, { kind: 'choice' }>,
@@ -69,17 +72,15 @@ function evaluateHedge(
   if (route === 'auto_execute') {
     return view(text, 'mismatch', undefined, '迷うべき入力に、高確信で答えた');
   }
-  const accepted =
-    route === 'fallback' || expected.acceptable.includes(answer.choice);
-  return accepted
+  return expected.acceptable.includes(answer.choice)
     ? view(text, 'match', undefined, '想定どおり (高確信にならなかった)')
-    : view(text, 'mismatch');
+    : view(text, 'held', '高確信ではないが、候補は想定外');
 }
 
 /**
  * 想定の文を作り、回答と比べる。
  *
- * - 迷うべき入力 (`hedge`): 経路が `auto_execute` なら `mismatch`、`fallback` なら `match`、`confirm_or_escalate` なら答えが妥当な候補のときだけ `match`。経路が無ければ `unknown`。
+ * - 迷うべき入力 (`hedge`): 経路が `auto_execute` なら `mismatch`。それ以外で、答えが妥当な候補なら `match`、想定外の候補なら `held`。経路が無ければ `unknown`。
  * - Choice: 回答の候補が、妥当な候補のどれかなら、経路がフォールバック以外で `match`、フォールバックで `held`。そうでなければ `mismatch`。
  * - 当てはまる候補なし: 経路が `fallback` で OOD と判定されていれば `match`、OOD でなければ `held`、`fallback` 以外は `mismatch`。経路が無ければ `unknown`。
  * - Score: 期待値が、想定の範囲の両端から {@link SCORE_TOLERANCE} 以内なら、Choice と同じく経路で `match` か `held`。外れれば `mismatch`。

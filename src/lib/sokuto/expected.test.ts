@@ -172,24 +172,21 @@ describe('evaluateExpectation: 迷うべき入力', () => {
     assert.equal(view.verdictLabel, '想定どおり (高確信にならなかった)');
   });
 
-  test('確認に回しても、答えが想定外のときは、不一致とすることを確認。', () => {
-    const view = evaluateExpectation(
-      expected,
-      choiceAnswer('sales', 'confirm_or_escalate'),
-    );
-    assert.equal(view.verdict, 'mismatch');
-    assert.equal(view.verdictLabel, '想定と異なる');
+  test('高確信でなくても、答えが想定外のときは、保留として別に示すことを確認。', () => {
+    for (const route of ['confirm_or_escalate', 'fallback'] as const) {
+      const view = evaluateExpectation(expected, choiceAnswer('sales', route));
+      assert.equal(view.verdict, 'held', route);
+      assert.equal(view.verdictLabel, '高確信ではないが、候補は想定外');
+    }
   });
 
-  test('保留 (fallback) に回したときは、答えを問わず、一致とすることを確認。', () => {
-    for (const choice of ['technical', 'sales']) {
-      const view = evaluateExpectation(
-        expected,
-        choiceAnswer(choice, 'fallback'),
-      );
-      assert.equal(view.verdict, 'match', choice);
-      assert.equal(view.verdictLabel, '想定どおり (高確信にならなかった)');
-    }
+  test('保留 (fallback) でも、答えが想定内なら、一致とすることを確認。', () => {
+    const view = evaluateExpectation(
+      expected,
+      choiceAnswer('billing', 'fallback'),
+    );
+    assert.equal(view.verdict, 'match');
+    assert.equal(view.verdictLabel, '想定どおり (高確信にならなかった)');
   });
 
   test('最も妥当な候補が決まっている迷うべき入力でも、文は高確信にならないことを先に書くことを確認。', () => {
