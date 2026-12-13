@@ -96,7 +96,8 @@ export const projects: ProjectItem[] = [
   {
     id: 'sokuto',
     title: 'sokuto: 非自己回帰型判断推論エンジンの設計と数理仕様',
-    subtitle: '文章生成ゼロ・型付き確率決定をミリ秒で返す非自己回帰型推論基盤',
+    subtitle:
+      '文章生成ゼロで、短い入力なら型付き確率決定をミリ秒で返す非自己回帰型推論基盤',
     category: 'systems',
     categoryLabel: 'Systems & Foundations / AI',
     tags: [
@@ -107,7 +108,7 @@ export const projects: ProjectItem[] = [
       'Low-Latency',
     ],
     summary:
-      '文章生成を排し、ModernBERT-jaの単一フォワードパスでChoice / Score / Noulの型付き確率決定を返す純Rust推論エンジン。短い入力のChoice (K=3) はCPUで12.88 / 23.47 ms (T1 / T2, p50)、Banking77-ja (K=8) でTier 2正解率85.7%を記録する一方、Adaptive ECE 27.2〜32.1%の較正課題や順序変動などの限界も併せて検証した。',
+      '文章生成を排し、ModernBERT-jaの単一フォワードパス(標準の経路)で Choice, Score, Noul の型付き確率決定を返す、Rustと ONNX Runtime による推論エンジン。短い入力のChoice(K=3)の1問の推論は、Apple M4 Pro のCPUで12.88 / 23.47 ms(Tier 1 / Tier 2, p50, HTTPを含まない)である。Banking77-ja(自作の日本語発話154件, 770問, K=8, 説明文あり)の正解率は Tier 1 が58.3%, Tier 2 が85.7% で、Adaptive ECE は27.2% / 32.1%(Tier 1 / Tier 2)と較正に課題が残る。精度と較正の数値も Apple M4 Pro のmacOSでの測定である。入力の順序による結果の変動といった限界も併せて検証した。',
     status: 'OSS',
     accent: 'purple',
     featured: true,
@@ -115,13 +116,13 @@ export const projects: ProjectItem[] = [
     githubUrl: 'https://github.com/MI-1222/sokuto',
     isPublic: true,
     metrics: [
-      { label: 'Choice p50 (K=3)', value: '12.88 / 23.47 ms' },
-      { label: 'Choice Acc (K=8)', value: '58.3% / 85.7%' },
-      { label: 'Adaptive ECE (K=8)', value: '27.2% / 32.1%' },
+      { label: 'Choice p50 (K=3, T1/T2)', value: '12.88 / 23.47 ms' },
+      { label: 'Choice Acc (K=8, T1/T2)', value: '58.3% / 85.7%' },
+      { label: 'Adaptive ECE (K=8, T1/T2)', value: '27.2% / 32.1%' },
       { label: 'INT8 Model (T1/T2)', value: '278.4 / 537.5 MiB' },
     ],
     architectureHighlight:
-      'Python学習とRust/Wasm前後処理の境界分離、単一フォワードパス推論、自由エネルギーOOD安全弁とインプロセスDAGによる非自己回帰型判断基盤。',
+      'Python学習とRust推論の境界分離(sokuto-wasmクレートは前後処理のみ), 標準の経路では1問につき単一のフォワードパス, Choiceの自由エネルギーによるOOD棄却(ID入力の誤棄却が多いのは課題), インプロセスDAG を備えた非自己回帰型判断基盤。',
     searchKeywords: [
       'sokuto',
       'rust',
