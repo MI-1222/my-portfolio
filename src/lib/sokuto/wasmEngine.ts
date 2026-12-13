@@ -171,13 +171,13 @@ function assertSupported(request: JudgeRequest): void {
   if (request.tier !== 'tier1') {
     throw new WasmEngineError(
       'unsupported-tier',
-      'WASM モードは Tier 1 だけに対応します。',
+      'WASMモードは Tier 1 だけに対応します。',
     );
   }
   if (request.gating !== undefined) {
     throw new WasmEngineError(
       'unsupported-gating',
-      'WASM モードは、ゲーティングの指定に対応しません。',
+      'WASMモードは、ゲーティングの指定に対応しません。',
     );
   }
 }

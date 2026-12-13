@@ -110,7 +110,7 @@ export function wasmErrorMessage(
       case 'size':
         return 'ダウンロードしたモデルのサイズが、想定と異なります。もう一度試してください。';
       case 'integrity':
-        return 'ダウンロードしたモデルの SHA-256 が、想定と一致しません。使わずに破棄しました。もう一度試してください。';
+        return 'ダウンロードしたモデルのSHA-256が、想定と一致しません。使わずに破棄しました。もう一度試してください。';
     }
   }
   if (error instanceof WasmEngineError) {
@@ -121,13 +121,13 @@ export function wasmErrorMessage(
         return `入力を判定できませんでした。${error.message}`;
       case 'unsupported-tier':
       case 'unsupported-gating':
-        return 'この設定は、WASM モードでは使えません。';
+        return 'この設定は、WASMモードでは使えません。';
       case 'invalid-output':
         return '判定に失敗しました。モデルの出力が想定の形ではありませんでした。';
     }
   }
   return context === 'prepare'
-    ? 'WASM モードの準備に失敗しました。ページを読み込み直して、もう一度試してください。'
+    ? 'WASMモードの準備に失敗しました。ページを読み込み直して、もう一度試してください。'
     : '判定に失敗しました。もう一度試してください。';
 }
 

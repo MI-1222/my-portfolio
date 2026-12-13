@@ -256,7 +256,7 @@ export async function loadModelFile(
   if (digest !== entry.sha256) {
     throw new ModelLoadError(
       'integrity',
-      `${entry.name} の SHA-256 が、マニフェストと一致しないことが原因で失敗しました。`,
+      `${entry.name} のSHA-256が、マニフェストと一致しないことが原因で失敗しました。`,
     );
   }
 
