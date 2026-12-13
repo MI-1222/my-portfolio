@@ -28,11 +28,11 @@ function entriesOf(tier: Tier, mode: GatingMode): PrecomputedEntry[] {
   );
 }
 
-/** Tier 1 の既定値の、エネルギーの閾値 (sokuto の `GatingThresholds` の既定値)。 */
-const TIER1_DEFAULT_ENERGY_THRESHOLD = -1.0;
-
-/** 配布の Tier 2 の、エネルギーの閾値 (配布物の `calibration.json`)。 */
-const TIER2_ENERGY_THRESHOLD = 1.0;
+/**
+ * 既定値の、エネルギーの閾値 (sokuto の `GatingThresholds` の既定値)。
+ * 事前計算に使った FP32 の Tier 1 と Tier 2 は、どちらも `calibration.json` に OOD の閾値を持たないため、この値で動く。
+ */
+const DEFAULT_ENERGY_THRESHOLD = -1.0;
 
 describe('precomputed.json', () => {
   test('例文との対応に、違反が無い。', () => {
@@ -91,9 +91,10 @@ describe('precomputed.json', () => {
     }
   });
 
-  /** 階層、設定、閾値、(Tier 1 のように) 閾値だけで OOD が決まるか。 */
+  /** 階層、設定、閾値。閾値だけで OOD が決まるかを検査する。 */
   const thresholdCases = [
-    ['tier1', 'default', TIER1_DEFAULT_ENERGY_THRESHOLD],
+    ['tier1', 'default', DEFAULT_ENERGY_THRESHOLD],
+    ['tier2', 'default', DEFAULT_ENERGY_THRESHOLD],
     ['tier1', 'tuned', TUNED_ENERGY_THRESHOLD],
   ] as const;
   for (const [tier, mode, threshold] of thresholdCases) {
@@ -115,21 +116,4 @@ describe('precomputed.json', () => {
       assert.ok(checked > 0, 'エネルギーを持つ Choice が 1 件も無い');
     });
   }
-
-  test('tier2 の既定値: エネルギーが閾値 1.0 を超える Choice は、OOD になる。', () => {
-    // 配布の Tier 2 は、エネルギーに加えて確信度と差を使う複合の判定を持つ。閾値の超過は十分条件である。
-    let checked = 0;
-    for (const entry of entriesOf('tier2', 'default')) {
-      for (const [id, answer] of Object.entries(entry.response.answers)) {
-        if (answer.type !== 'choice' || answer.gating?.energy === undefined) {
-          continue;
-        }
-        if (answer.gating.energy > TIER2_ENERGY_THRESHOLD) {
-          assert.equal(answer.gating.is_ood, true, `${entry.sampleId} / ${id}`);
-          checked += 1;
-        }
-      }
-    }
-    assert.ok(checked > 0, '閾値を超えた Choice が 1 件も無い');
-  });
 });
