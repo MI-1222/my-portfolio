@@ -26,7 +26,7 @@ const DEFAULT_DESCRIPTIONS: Readonly<Record<Tier, string>> = {
   tier1:
     'サーバーの既定値のまま。Tier 1 の配布物はOODの閾値を持たず、エネルギーの閾値が−1.0になる。',
   tier2:
-    'サーバーの既定値のまま。この画面の Tier 2 (FP32) のcalibration.jsonはOODの閾値を持たず、エネルギーの閾値が−1.0になる。',
+    'サーバーの既定値のまま。この画面の Tier 2(FP32)のcalibration.jsonはOODの閾値を持たず、エネルギーの閾値が−1.0になる。',
 };
 
 interface ConditionControlsProps {

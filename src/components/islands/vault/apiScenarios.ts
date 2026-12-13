@@ -181,7 +181,7 @@ export const FAILURE_PROBES: readonly FailureProbe[] = [
   },
   {
     id: 'wrongRecoveryCode',
-    label: '形式が正しくないリカバリーコード (鍵導出の前に拒否される形)',
+    label: '形式が正しくないリカバリーコード(鍵導出の前に拒否される形)',
     run: (session) =>
       session.unlockWithRecoveryCode(
         secret('AAAAA-AAAAA-AAAAA-AAAAA-AAAAA-AAAAA'),

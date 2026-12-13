@@ -3,9 +3,9 @@ title: 'sokuto: 非自己回帰型判断推論エンジンの設計と数理仕�
 subtitle: '文章生成ゼロで、短い入力なら型付き確率決定をミリ秒で返す非自己回帰型推論基盤'
 publishedAt: '2026-10-31'
 updatedAt: '2026-12-13'
-summary: '文章生成を排し、ModernBERT-jaの単一フォワードパス(標準の経路)でChoice / Score / Noulの型付き確率決定を返す、Rustと ONNX Runtime による推論エンジン。短い入力のChoice (K=3) の1問の推論は、Apple M4 Pro のCPUで12.88 / 23.47 ms (T1 / T2, p50, HTTPを含まない)。Banking77-ja (自作の日本語発話, K=8, 説明文あり) の正解率はTier 1が58.3%, Tier 2が85.7%で(いずれもApple M4 Pro のmacOSでの測定)、Adaptive ECE 27.2〜32.1%の較正課題や順序変動などの限界も併せて検証した。'
+summary: '文章生成を排し、ModernBERT-jaの単一フォワードパス(標準の経路)でChoice / Score / Noulの型付き確率決定を返す、Rustと ONNX Runtime による推論エンジン。短い入力のChoice(K=3)の1問の推論は、Apple M4 Pro のCPUで12.88 / 23.47 ms(T1 / T2, p50, HTTPを含まない)。Banking77-ja(自作の日本語発話, K=8, 説明文あり)の正解率はTier 1が58.3%, Tier 2が85.7%で(いずれもApple M4 Pro のmacOSでの測定)、Adaptive ECE 27.2〜32.1%の較正課題や順序変動などの限界も併せて検証した。'
 verifiedVersions:
-  - 'v0.4.0-beta.2 / Rust 1.93.0 (要1.88+, Ed. 2024)'
+  - 'v0.4.0-beta.2 / Rust 1.93.0(要1.88+, Ed. 2024)'
   - 'ort 2.0.0-rc.13 (ONNX Runtime 1.28.0) / Python ORT 1.30.0'
   - 'macOS aarch64 (Apple M4 Pro) / Linux・x86_64性能は未検証'
 cliCommand: 'projects sokuto'
@@ -121,7 +121,7 @@ import ArchifyDiagram from '../../components/projects/ArchifyDiagram.astro';
 
 ### 2.1 全体構造と `sokuto-wasm` への切り出し
 
-`sokuto`は、学習とONNX出力を担うPython側(`train/`), 配布バンドル(`models/`), Rust推論側(`crates/`) の3層に分かれている。
+`sokuto`は、学習とONNX出力を担うPython側(`train/`), 配布バンドル(`models/`), Rust推論側(`crates/`)の3層に分かれている。
 推論時の型定義はJevの設計に倣っており、入力に対し`Choice`(K肢選択), `Score`(0〜段階数-1の順序尺度), `Noul`(二値真偽) のいずれかで確率を返す(ただし`box`や`assets`は未対応で、`gating`など独自フィールドを足している)。
 
 Rustクレート間の依存は `sokuto-core` → `sokuto-pipeline` → `sokuto-runtime` → `sokuto-server` → `sokuto-cli` の一方向だ。
@@ -183,7 +183,7 @@ macOS側でKleidiAIカーネルを無効にするとコンテナと同じ値に�
 さらに `156.9 dec/s` は27文字・2候補の別シナリオを測った値であり、通常Q=8(3候補)とは比較できない数字だった。
 実際、Tier 2 ではScratchpadシナリオ(`72.0 dec/s`)の方が通常Q=8(`72.8 dec/s`)よりわずかに低い。(...あまり強い値を遣うと未熟に見えますね。)
 
-そんな反省を踏まえて、Apple M4 Pro (macOS CPU)の実測値だけを以下に並べる。Singleの各行は5回測定の中央値のE2E、Batchピークは1回の測定、サーバー経由は3周のp50の中央値である。
+そんな反省を踏まえて、Apple M4 Pro(macOS CPU)の実測値だけを以下に並べる。Singleの各行は5回測定の中央値のE2E、Batchピークは1回の測定、サーバー経由は3周のp50の中央値である。
 Linuxや`x86_64`の速度はまだ測れていない。
 
 | 測定シナリオ             |    Tier 1 (130M-INT8)     |    Tier 2 (310M-INT8)     | 測定条件・現実の補足                               |
