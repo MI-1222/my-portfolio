@@ -114,7 +114,7 @@ export default function LiveStatusPanel({
             onPrepare(challengeRef.current);
           }
         }}
-        class="inline-flex items-center rounded-lg border border-accent-cyan bg-accent-cyan/10 px-4 py-2 text-sm font-semibold text-text-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring enabled:hover:bg-accent-cyan/20 disabled:cursor-not-allowed disabled:opacity-50"
+        class="inline-flex items-center rounded-lg border border-accent-cyan bg-accent-cyan/10 px-4 py-2 text-sm font-semibold text-text-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring enabled:cursor-pointer enabled:hover:bg-accent-cyan/20 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {preparing ? '確認しています…' : '実行の準備'}
       </button>

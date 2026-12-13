@@ -40,7 +40,7 @@ const PHASE_INFO: Readonly<
 };
 
 const BUTTON_CLASS =
-  'inline-flex items-center rounded-lg border px-4 py-2 text-sm font-semibold text-text-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex items-center rounded-lg border px-4 py-2 text-sm font-semibold text-text-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-50';
 
 /** 準備の所要時間 (ミリ秒) を、秒の表示にする。 */
 function seconds(milliseconds: number): string {
@@ -154,10 +154,10 @@ export default function WasmStatusPanel({
             準備では数GBのメモリを使うことがあり、端末が重くなる、またはタブが閉じられることがあります。
             通信量にも注意してください。
           </p>
-          <label class="flex items-start gap-2">
+          <label class="flex cursor-pointer items-start gap-2">
             <input
               type="checkbox"
-              class="mt-0.5"
+              class="mt-0.5 cursor-pointer"
               checked={wasm.mobileAcknowledged}
               onChange={(event) =>
                 wasm.setMobileAcknowledged(event.currentTarget.checked)

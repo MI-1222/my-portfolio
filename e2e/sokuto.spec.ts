@@ -471,6 +471,13 @@ test.describe('sokuto の Playground の WASM モード', () => {
       page.getByRole('button', { name: /^同意して準備する/u }),
     ).toBeEnabled();
     await expect(page.getByRole('button', { name: '判定する' })).toBeDisabled();
+    await expect(
+      page.getByRole('button', { name: /^同意して準備する/u }),
+    ).toHaveCSS('cursor', 'pointer');
+    await expect(page.getByRole('button', { name: '判定する' })).toHaveCSS(
+      'cursor',
+      'not-allowed',
+    );
     await expect(page.getByTestId('wasm-mobile-warning')).toHaveCount(0);
     await expect(
       page.getByRole('region', { name: 'WASMモードの注意' }),

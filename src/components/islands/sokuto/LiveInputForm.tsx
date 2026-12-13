@@ -40,7 +40,7 @@ const TEXTAREA_CLASS = `${FIELD_CLASS} field-sizing-content max-h-96`;
 
 /** ボタンの共通のクラス。 */
 const BUTTON_CLASS =
-  'inline-flex items-center rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-primary transition-colors enabled:hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex items-center rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-primary transition-colors enabled:hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-50';
 
 /** 文字数 (コードポイント)。 */
 function countChars(text: string): number {
@@ -108,7 +108,7 @@ export default function LiveInputForm({
         </label>
         <select
           id="sokuto-live-sample"
-          class={FIELD_CLASS}
+          class={`${FIELD_CLASS} cursor-pointer`}
           value=""
           onChange={(event) => {
             const sample = samples.find(
@@ -192,7 +192,7 @@ export default function LiveInputForm({
                 </label>
                 <select
                   id={`${prefix}-type`}
-                  class={FIELD_CLASS}
+                  class={`${FIELD_CLASS} cursor-pointer`}
                   value={question.type}
                   onChange={(event) =>
                     onQuestionChange(index, {
@@ -301,7 +301,7 @@ export default function LiveInputForm({
         type="button"
         disabled={!canJudge}
         onClick={onJudge}
-        class="inline-flex items-center rounded-lg border border-accent-green bg-accent-green/10 px-4 py-2 text-sm font-semibold text-text-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring enabled:hover:bg-accent-green/20 disabled:cursor-not-allowed disabled:opacity-50"
+        class="inline-flex items-center rounded-lg border border-accent-green bg-accent-green/10 px-4 py-2 text-sm font-semibold text-text-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring enabled:cursor-pointer enabled:hover:bg-accent-green/20 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {judging ? '判定しています…' : '判定する'}
       </button>
