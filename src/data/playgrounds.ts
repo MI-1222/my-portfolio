@@ -37,7 +37,7 @@ export const playgrounds: readonly PlaygroundItem[] = [
     summary:
       'Release で配布している SDK と Wasm をブラウザの中だけで動かし、Vault の作成、解錠、保存、施錠と、ファイルのバイト列を確かめられます。攻撃者のパネルでは、ファイルを持ち出した者 (L1) と API を呼べる者 (L2) の攻撃を試せます。メモリを覗ける者 (L3) の走査の記録と、ページの中・ハードウェア (L4) の脅威の一覧も載せています。',
     releaseLabel: 'beta (Pre-release)',
-    tags: ['WebAssembly', 'Rust', 'Zero-Knowledge'],
+    tags: ['WebAssembly', 'Rust', 'Client-side Encryption'],
     accent: 'cyan',
   },
   {

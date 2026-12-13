@@ -145,7 +145,7 @@ export const projects: ProjectItem[] = [
       'Rocq',
       'Rust',
       'WebAssembly',
-      'Zero-Knowledge',
+      'Client-side Encryption',
       'Formal Verification',
     ],
     summary:
@@ -170,7 +170,7 @@ export const projects: ProjectItem[] = [
       'coq',
       'rust',
       'wasm',
-      'zero-knowledge',
+      'client-side-encryption',
     ],
   },
   {
@@ -303,12 +303,12 @@ export const projects: ProjectItem[] = [
     id: 'patto-md',
     title: 'patto-md',
     subtitle:
-      'ローカルのMarkdownと添付画像をD&Dで即座にWeb公開するサーバーレス共有基盤',
+      'ローカルのMarkdownと添付画像をD&DでWeb公開するサーバーレス共有基盤',
     category: 'cloud',
     categoryLabel: 'Cloud & Web Platforms',
     tags: ['Cloudflare Workers', 'Astro', 'Cloudflare R2', 'TypeScript'],
     summary:
-      '複雑なCMSを排し、登録なしで、手元の Markdown文書, 画像 をブラウザへD&Dして公開ボタンを押すと、共有URLを発行して即時Web共有できる。登録なしの公開は 1, 7, 30日 のいずれかの期限付きで、無期限にするにはログインが必要。署名はWorkersが発行し、ブラウザは署名付き PUT URL でR2へ直接アップロードする。Cloudflareの無料利用枠での運用を目指して設計している。',
+      '複雑なCMSを排し、登録なしで、手元の Markdown文書, 画像 をブラウザへD&Dして公開ボタンを押すと、共有URLを発行してWeb共有できる。登録なしの公開は 1, 7, 30日 のいずれかの期限付きで、無期限にするにはログインが必要。署名はWorkersが発行し、ブラウザは署名付き PUT URL でR2へ直接アップロードする。Cloudflareの無料利用枠での運用を目指して設計している。',
     status: 'OSS',
     accent: 'cyan',
     featured: false,
