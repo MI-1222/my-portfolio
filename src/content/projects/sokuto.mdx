@@ -1,11 +1,11 @@
 ---
 title: 'sokuto: 非自己回帰型判断推論エンジンの設計と数理仕様'
-subtitle: '文章生成ゼロ・型付き確率決定をミリ秒で返す非自己回帰型推論基盤'
+subtitle: '文章生成ゼロで、短い入力なら型付き確率決定をミリ秒で返す非自己回帰型推論基盤'
 publishedAt: '2026-10-31'
-updatedAt: '2026-12-11'
-summary: '文章生成を排し、ModernBERT-jaの単一フォワードパスでChoice / Score / Noulの型付き確率決定を返す純Rust推論エンジン。短い入力のChoice (K=3) はCPUで12.88 / 23.47 ms (T1 / T2, p50)、Banking77-ja (K=8) でTier 2正解率85.7%を記録する一方、Adaptive ECE 27.2〜32.1%の較正課題や順序変動などの限界も併せて検証した。'
+updatedAt: '2026-12-13'
+summary: '文章生成を排し、ModernBERT-jaの単一フォワードパス(標準の経路)でChoice / Score / Noulの型付き確率決定を返す、Rustと ONNX Runtime による推論エンジン。短い入力のChoice (K=3) の1問の推論は、Apple M4 Pro のCPUで12.88 / 23.47 ms (T1 / T2, p50, HTTPを含まない)。Banking77-ja (自作の日本語発話, K=8, 説明文あり) の正解率はTier 1が58.3%, Tier 2が85.7%で(いずれもApple M4 Pro のmacOSでの測定)、Adaptive ECE 27.2〜32.1%の較正課題や順序変動などの限界も併せて検証した。'
 verifiedVersions:
-  - 'HEAD (v0.4.0-beta.2予定) / Rust 1.93.0 (要1.88+, Ed. 2024)'
+  - 'v0.4.0-beta.2 / Rust 1.93.0 (要1.88+, Ed. 2024)'
   - 'ort 2.0.0-rc.13 (ONNX Runtime 1.28.0) / Python ORT 1.30.0'
   - 'macOS aarch64 (Apple M4 Pro) / Linux・x86_64性能は未検証'
 cliCommand: 'projects sokuto'
@@ -17,9 +17,9 @@ import InteractiveTabs from '../../components/projects/InteractiveTabs.astro';
 import Callout from '../../components/projects/Callout.astro';
 import ArchifyDiagram from '../../components/projects/ArchifyDiagram.astro';
 
-`sokuto`(即答)は、文章生成を省き`ModernBERT-ja`の単一フォワードパスで `Choice`, `Score`, `Noul` の型付き確率決定を返す、純Rustと ONNX Runtime の非自己回帰型推論基盤だ。
+`sokuto`(即答)は、文章生成を省き`ModernBERT-ja`の単一フォワードパスで `Choice`, `Score`, `Noul` の型付き確率決定を返す、Rustと ONNX Runtime による非自己回帰型推論基盤だ。
 看板の数値だけを並べると、やけに頼もしく見える。
-短い入力のChoice(`K=3`)ならCPU単体でp50 12.88 ms(Tier 1) / 23.47 ms(Tier 2)、Banking77-ja(`K=8`, 説明文あり)でTier 2正解率85.7%を記録し、さらに`sokuto-wasm`で前後処理をブラウザ側へ持ち出すことまでできる。
+短い入力のChoice(`K=3`)ならApple M4 Pro のCPU単体でp50 12.88 ms(Tier 1) / 23.47 ms(Tier 2, HTTPを含まない)、Banking77-ja(自作の日本語発話, `K=8`, 説明文あり)でTier 2正解率85.7%(Tier 1は58.3%)を記録し、さらに`sokuto-wasm`で前後処理をブラウザ側へ持ち出すことまでできる。
 
 ...と景気のよい数字を並べた直後で恐縮だが、先に白状しておく。
 **今の配布モデルは、大型LLMを今すぐ置き換えるような夢のエンジンではない(ここ重要)**。
@@ -68,9 +68,10 @@ import ArchifyDiagram from '../../components/projects/ArchifyDiagram.astro';
     </div>
     <ul class="list-disc space-y-1 pl-4 leading-relaxed text-text-secondary">
       <li>
-        <strong>低遅延の単一推論:</strong> 短い入力のChoice(K=3)はCPUで12.88
-        ms(Tier 1) / 23.47 ms(Tier 2,
-        p50)。サーバー経由のK=8(約160トークン)でも約25〜30 ms / 約50〜60 ms。
+        <strong>低遅延の単一推論:</strong> 短い入力のChoice(K=3)はApple M4 Pro
+        のCPUで12.88 ms(Tier 1) / 23.47 ms(Tier 2, p50,
+        HTTPを含まない)。サーバー経由のK=8(約160トークン)でも約25〜30 ms /
+        約50〜60 ms。
       </li>
       <li>
         <strong>スキーマ制約の出力:</strong> Choice, Score, Noul
@@ -120,7 +121,7 @@ import ArchifyDiagram from '../../components/projects/ArchifyDiagram.astro';
 
 ### 2.1 全体構造と `sokuto-wasm` への切り出し
 
-`sokuto`は、学習とONNX出力を担うPython側(`train/`), 配布バンドル(`models/`), 純Rust推論側(`crates/`) の3層に分かれている。
+`sokuto`は、学習とONNX出力を担うPython側(`train/`), 配布バンドル(`models/`), Rust推論側(`crates/`) の3層に分かれている。
 推論時の型定義はJevの設計に倣っており、入力に対し`Choice`(K肢選択), `Score`(0〜段階数-1の順序尺度), `Noul`(二値真偽) のいずれかで確率を返す(ただし`box`や`assets`は未対応で、`gating`など独自フィールドを足している)。
 
 Rustクレート間の依存は `sokuto-core` → `sokuto-pipeline` → `sokuto-runtime` → `sokuto-server` → `sokuto-cli` の一方向だ。
@@ -150,7 +151,7 @@ Rustクレート間の依存は `sokuto-core` → `sokuto-pipeline` → `sokuto-
 ここで注意したいのは、**最新の学習コードと現在配布しているモデルには世代のズレがある**点だ。
 今の学習コード(`train/`)には「これは`Choice`, `Score`, `Noul` のどの質問か」という型情報(`question_type`)を受け取って出力層の振る舞いを切り替える仕組み(`FiLMTypedDecisionHead`)まで入っている(以前の`CORAL`, `NLI`ヘッドは廃止済み)。
 ところが、配布中のモデルはまだその前の世代(型の入力を持たない契約v1)のままである。
-新しい設計でのモデル学習をなかなか前に進められず、`v0.4.0-alpha`, `v0.4.0-beta.1`, 次は`beta.2` とプレリリースを刻み続けており、肝心の`v0.4.0`をずっと出せずにいる(いつになったら正式版になるのか)。
+新しい設計でのモデル学習をなかなか前に進められず、`v0.4.0-alpha`, `v0.4.0-beta.1`, `beta.2` とプレリリースを刻み続けており、肝心の`v0.4.0`をずっと出せずにいる(いつになったら正式版になるのか)。
 実際の配布物は、Tier 1 が全タイプ共通の単純な出力層(MLP1系統)だけ、Tier 2 も順序入れ替え対策(次章の`SAB`)と`Choice`用の出力層を積んでいるものの、`Score`や`Noul`まで同じ`Choice`用出力層で計算している状態だ(この出力層周りから較正の沼が始まるのは次章の話)。
 
 軽量化にはバックボーンの重みだけを動的INT8化し、判定ヘッドの行列積(MatMul)はFP32のまま残すハイブリッド方式を採った。
@@ -182,7 +183,7 @@ macOS側でKleidiAIカーネルを無効にするとコンテナと同じ値に�
 さらに `156.9 dec/s` は27文字・2候補の別シナリオを測った値であり、通常Q=8(3候補)とは比較できない数字だった。
 実際、Tier 2 ではScratchpadシナリオ(`72.0 dec/s`)の方が通常Q=8(`72.8 dec/s`)よりわずかに低い。(...あまり強い値を遣うと未熟に見えますね。)
 
-そんな反省を踏まえて、Apple M4 Pro (macOS CPU, 5回測定の中央値)の素のE2E実測値だけを以下に並べる。
+そんな反省を踏まえて、Apple M4 Pro (macOS CPU)の実測値だけを以下に並べる。Singleの各行は5回測定の中央値のE2E、Batchピークは1回の測定、サーバー経由は3周のp50の中央値である。
 Linuxや`x86_64`の速度はまだ測れていない。
 
 | 測定シナリオ             |    Tier 1 (130M-INT8)     |    Tier 2 (310M-INT8)     | 測定条件・現実の補足                               |
