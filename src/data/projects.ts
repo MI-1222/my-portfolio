@@ -27,9 +27,9 @@ export type ProjectAccent = 'cyan' | 'green' | 'coral' | 'purple';
  * 定量的なインパクトを提示する工学的指標の型定義。
  */
 export interface EngineeringMetric {
-  /** 指標の項目名(例: 'Latency (p50)', 'Running Cost')。 */
+  /** 指標の項目名(例: 'Latency (p50)', 'Wasm Size')。 */
   label: string;
-  /** 指標の値(例: '12.61 ms', '$0 / mo')。 */
+  /** 指標の値(例: '12.61 ms', '138.5 KiB')。 */
   value: string;
 }
 
@@ -308,7 +308,7 @@ export const projects: ProjectItem[] = [
     categoryLabel: 'Cloud & Web Platforms',
     tags: ['Cloudflare Workers', 'Astro', 'Cloudflare R2', 'TypeScript'],
     summary:
-      '複雑なCMSやログインの壁を排し、手元のMarkdown文書と画像をブラウザへD&Dするだけでパーマリンク発行と即時Web共有を実現。Workers・D1・R2 Presigned PUTの連携により、完全ゼロコスト運用と高速エッジ配信を両立。',
+      '複雑なCMSを排し、登録なしで、手元の Markdown文書, 画像 をブラウザへD&Dして公開ボタンを押すと、共有URLを発行して即時Web共有できる。登録なしの公開は 1, 7, 30日 のいずれかの期限付きで、無期限にするにはログインが必要。署名はWorkersが発行し、ブラウザは署名付き PUT URL でR2へ直接アップロードする。Cloudflareの無料利用枠での運用を目指して設計している。',
     status: 'OSS',
     accent: 'cyan',
     featured: false,
@@ -316,12 +316,12 @@ export const projects: ProjectItem[] = [
     githubUrl: 'https://github.com/MI-1222/patto-md',
     isPublic: true,
     metrics: [
-      { label: 'Running Cost', value: '$0 / mo' },
+      { label: 'Cost Design', value: 'Free tier (design goal)' },
       { label: 'Upload Path', value: 'Direct R2 PUT' },
       { label: 'Architecture', value: 'Edge Native' },
     ],
     architectureHighlight:
-      'Workers + D1 + R2 Presigned URLによる完全サーバーレス・ゼロコピー共有。',
+      'Workers, D1, R2 で組んだサーバーレスの共有基盤。本文, 画像 は署名付き PUT URL でR2へ直接送る。',
     searchKeywords: [
       'patto-md',
       'Cloudflare Workers',
