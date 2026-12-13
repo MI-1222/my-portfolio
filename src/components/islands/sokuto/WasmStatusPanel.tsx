@@ -284,7 +284,7 @@ export default function WasmStatusPanel({
                   : ''}{' '}
                 を取得します。
                 {controller.phase === 'ready' &&
-                  '読み込み済みのモデルは、このページを閉じるまで使えます。'}
+                  '読み込み済みのモデルは、別のモードへ切り替えるか、このページを閉じるまで使えます。'}
               </p>
               <div class="flex flex-wrap gap-2">
                 <button

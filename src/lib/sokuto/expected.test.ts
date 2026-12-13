@@ -23,30 +23,38 @@ const choiceQuestion: ChoiceQuestion = {
   criteria: { technical: '技術', billing: '請求', sales: '営業' },
 };
 
-function gating(route: GatingDetail['route']): GatingDetail {
-  return { route, confidence: 0.5, is_ood: route === 'fallback', reason: '' };
+function gating(
+  route: GatingDetail['route'],
+  isOod: boolean = route === 'fallback',
+): GatingDetail {
+  return { route, confidence: 0.5, is_ood: isOod, reason: '' };
 }
 
 function choiceAnswer(
   choice: string,
   route?: GatingDetail['route'],
+  isOod?: boolean,
 ): ChoiceAnswer {
   return {
     type: 'choice',
     choice,
     probabilities: { technical: 0.5, billing: 0.3, sales: 0.2 },
     confidence: 0.5,
-    ...(route === undefined ? {} : { gating: gating(route) }),
+    ...(route === undefined ? {} : { gating: gating(route, isOod) }),
   };
 }
 
-function scoreAnswer(score: number): ScoreAnswer {
+function scoreAnswer(
+  score: number,
+  route?: GatingDetail['route'],
+): ScoreAnswer {
   return {
     type: 'score',
     score,
     legend: {},
     probabilities: {},
     confidence: 0.5,
+    ...(route === undefined ? {} : { gating: gating(route) }),
   };
 }
 
@@ -94,6 +102,33 @@ describe('evaluateExpectation: Choice', () => {
     assert.equal(view.verdict, 'mismatch');
   });
 
+  test('想定の候補を選んでも、経路がフォールバックなら、保留として示すことを確認。', () => {
+    const view = evaluateExpectation(
+      { kind: 'choice', acceptable: ['technical'], best: 'technical' },
+      choiceAnswer('technical', 'fallback'),
+    );
+    assert.equal(view.verdict, 'held');
+    assert.equal(view.verdictLabel, '候補は想定内、判定は保留');
+  });
+
+  test('想定の候補を選び、経路がフォールバック以外なら、一致とすることを確認。', () => {
+    for (const route of ['auto_execute', 'confirm_or_escalate'] as const) {
+      const view = evaluateExpectation(
+        { kind: 'choice', acceptable: ['technical'] },
+        choiceAnswer('technical', route),
+      );
+      assert.equal(view.verdict, 'match', route);
+    }
+  });
+
+  test('想定にない候補を選び、経路がフォールバックのときは、不一致のままであることを確認。', () => {
+    const view = evaluateExpectation(
+      { kind: 'choice', acceptable: ['technical'] },
+      choiceAnswer('billing', 'fallback'),
+    );
+    assert.equal(view.verdict, 'mismatch');
+  });
+
   test('回答の種類が想定と食い違うときに、判定しないことを確認。', () => {
     const view = evaluateExpectation(
       { kind: 'choice', acceptable: ['technical'] },
@@ -114,9 +149,18 @@ describe('evaluateExpectation: 当てはまる候補なし', () => {
     );
     assert.equal(
       view.text,
-      '想定: 当てはまる候補なし (経路はフォールバックになること)',
+      '想定: 当てはまる候補なし (OOD として、経路がフォールバックになること)',
     );
     assert.equal(view.verdict, 'match');
+  });
+
+  test('フォールバックでも OOD でないときは、保留として示すことを確認。', () => {
+    const view = evaluateExpectation(
+      expected,
+      choiceAnswer('technical', 'fallback', false),
+    );
+    assert.equal(view.verdict, 'held');
+    assert.equal(view.verdictLabel, '保留だが、OOD ではない');
   });
 
   test('経路がフォールバックでないときの、不一致の判定に成功。', () => {
@@ -141,12 +185,27 @@ describe('evaluateExpectation: Score', () => {
   test('範囲の文の整形に成功。', () => {
     assert.equal(
       evaluateExpectation(expected, scoreAnswer(1.5)).text,
-      '想定: 段階 1〜2',
+      '想定: 段階 1〜2 (期待値 0.5〜2.5 まで許容)',
     );
     assert.equal(
       evaluateExpectation({ kind: 'score', min: 2, max: 2 }, scoreAnswer(2))
         .text,
-      '想定: 段階 2',
+      '想定: 段階 2 (期待値 1.5〜2.5 まで許容)',
+    );
+  });
+
+  test('範囲に入っていても、経路がフォールバックなら、保留として示すことを確認。', () => {
+    const view = evaluateExpectation(expected, scoreAnswer(1.5, 'fallback'));
+    assert.equal(view.verdict, 'held');
+    assert.equal(view.verdictLabel, '段階は想定内、判定は保留');
+    assert.equal(
+      evaluateExpectation(expected, scoreAnswer(3, 'fallback')).verdict,
+      'mismatch',
+    );
+    assert.equal(
+      evaluateExpectation(expected, scoreAnswer(1.5, 'confirm_or_escalate'))
+        .verdict,
+      'match',
     );
   });
 

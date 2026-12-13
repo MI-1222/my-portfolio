@@ -12,8 +12,15 @@ import type {
   SokutoSample,
 } from './types';
 
-/** 想定との比較の結果。`unknown` は、比べられない場合 (想定が決まらない、回答の情報が足りない)。 */
-export type Verdict = 'match' | 'mismatch' | 'unknown';
+/**
+ * 想定との比較の結果。
+ *
+ * - `match`: 答えが想定に合い、判定を採用できる経路 (フォールバック以外) だった。
+ * - `held`: 答えは想定に合うが、経路がフォールバックで、判定は採用されない。
+ * - `mismatch`: 答えが想定に合わない。
+ * - `unknown`: 比べられない (想定が決まらない、回答の情報が足りない)。
+ */
+export type Verdict = 'match' | 'held' | 'mismatch' | 'unknown';
 
 /** 画面に出す、想定と比較の結果。 */
 export interface ExpectationView {
@@ -25,27 +32,31 @@ export interface ExpectationView {
 }
 
 /** Score の期待値が、想定の範囲の両端から外れてよい幅 (段階の半分)。 */
-const SCORE_TOLERANCE = 0.5;
+export const SCORE_TOLERANCE = 0.5;
 
-const VERDICT_LABELS: Readonly<Record<'match' | 'mismatch', string>> = {
-  match: '想定どおり',
-  mismatch: '想定と異なる',
-};
+const MATCH_LABEL = '想定どおり';
+const MISMATCH_LABEL = '想定と異なる';
 
-function view(text: string, verdict: Verdict): ExpectationView {
-  return {
-    text,
-    verdict,
-    verdictLabel: verdict === 'unknown' ? undefined : VERDICT_LABELS[verdict],
+function view(
+  text: string,
+  verdict: Verdict,
+  heldLabel = '想定内だが、判定は保留',
+): ExpectationView {
+  const labels: Record<Verdict, string | undefined> = {
+    match: MATCH_LABEL,
+    held: heldLabel,
+    mismatch: MISMATCH_LABEL,
+    unknown: undefined,
   };
+  return { text, verdict, verdictLabel: labels[verdict] };
 }
 
 /**
  * 想定の文を作り、回答と比べる。
  *
- * - Choice: 回答の候補が、妥当な候補のどれかなら `match`。
- * - 当てはまる候補なし: 回答の経路が `fallback` なら `match`、そうでなければ `mismatch`。経路が無ければ `unknown`。
- * - Score: 期待値が、想定の範囲の両端から {@link SCORE_TOLERANCE} 以内なら `match`。
+ * - Choice: 回答の候補が、妥当な候補のどれかなら、経路がフォールバック以外で `match`、フォールバックで `held`。そうでなければ `mismatch`。
+ * - 当てはまる候補なし: 経路が `fallback` で OOD と判定されていれば `match`、OOD でなければ `held`、`fallback` 以外は `mismatch`。経路が無ければ `unknown`。
+ * - Score: 期待値が、想定の範囲の両端から {@link SCORE_TOLERANCE} 以内なら、Choice と同じく経路で `match` か `held`。外れれば `mismatch`。
  * - 決められない: 常に `unknown`。
  * - 回答の種類が想定の種類と食い違う場合は、`unknown`。
  *
@@ -69,32 +80,51 @@ export function evaluateExpectation(
       if (answer.type !== 'choice') {
         return view(text, 'unknown');
       }
+      if (!expected.acceptable.includes(answer.choice)) {
+        return view(text, 'mismatch');
+      }
       return view(
         text,
-        expected.acceptable.includes(answer.choice) ? 'match' : 'mismatch',
+        answer.gating?.route === 'fallback' ? 'held' : 'match',
+        '候補は想定内、判定は保留',
       );
     }
     case 'no-fit': {
-      const text = '想定: 当てはまる候補なし (経路はフォールバックになること)';
-      const route = answer.gating?.route;
-      if (route === undefined) {
+      const text =
+        '想定: 当てはまる候補なし (OOD として、経路がフォールバックになること)';
+      const gating = answer.gating;
+      if (gating === undefined) {
         return view(text, 'unknown');
       }
-      return view(text, route === 'fallback' ? 'match' : 'mismatch');
+      if (gating.route !== 'fallback') {
+        return view(text, 'mismatch');
+      }
+      return view(
+        text,
+        gating.is_ood ? 'match' : 'held',
+        '保留だが、OOD ではない',
+      );
     }
     case 'score': {
       const range =
         expected.min === expected.max
           ? `${expected.min}`
           : `${expected.min}〜${expected.max}`;
-      const text = `想定: 段階 ${range}`;
+      const text = `想定: 段階 ${range} (期待値 ${expected.min - SCORE_TOLERANCE}〜${expected.max + SCORE_TOLERANCE} まで許容)`;
       if (answer.type !== 'score') {
         return view(text, 'unknown');
       }
       const inRange =
         answer.score >= expected.min - SCORE_TOLERANCE &&
         answer.score <= expected.max + SCORE_TOLERANCE;
-      return view(text, inRange ? 'match' : 'mismatch');
+      if (!inRange) {
+        return view(text, 'mismatch');
+      }
+      return view(
+        text,
+        answer.gating?.route === 'fallback' ? 'held' : 'match',
+        '段階は想定内、判定は保留',
+      );
     }
     case 'undetermined':
       return view(`想定: 決められない (${expected.reason})`, 'unknown');

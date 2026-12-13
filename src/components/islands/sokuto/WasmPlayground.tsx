@@ -81,7 +81,7 @@ export default function WasmPlayground(): JSX.Element {
         </div>
       </div>
       <WasmNotices />
-      <EnvironmentNotes />
+      <EnvironmentNotes resolvesRelativeDates={false} />
     </div>
   );
 }

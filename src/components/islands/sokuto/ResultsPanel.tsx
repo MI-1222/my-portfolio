@@ -1,6 +1,7 @@
 import type { JSX } from 'preact';
 import { samples } from '../../../data/sokuto/samples';
 import {
+  SCORE_TOLERANCE,
   evaluateExpectation,
   findExpectations,
 } from '../../../lib/sokuto/expected';
@@ -122,6 +123,9 @@ export default function ResultsPanel({
               つの注釈 (言語モデルによる)
               の一致から決めた目安で、正解のデータではありません。
               注釈が割れた項目は「決められない」とし、比べません。
+              答えが想定に合っても、経路がフォールバックのときは、判定は採用されないため「保留」として別に示します。
+              Score は、期待値が想定の範囲から段階の半分 ({SCORE_TOLERANCE})
+              までなら合うとします。
               結果が想定と異なっても、モデルの誤りとは限りません。
             </p>
           )}

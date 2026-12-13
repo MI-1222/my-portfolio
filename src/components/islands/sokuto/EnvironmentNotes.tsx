@@ -39,6 +39,8 @@ interface EnvironmentNotesProps {
    * 渡すと、再生であることの注記と、サーバー内の時間の注記、実行環境の表を足す。
    */
   readonly meta?: PrecomputedMeta;
+  /** 相対日時を解決しない実行環境 (WASM モード) のとき `false`。省略すると、サーバーと同じく解決する。 */
+  readonly resolvesRelativeDates?: boolean;
 }
 
 /**
@@ -49,6 +51,7 @@ interface EnvironmentNotesProps {
  */
 export default function EnvironmentNotes({
   meta,
+  resolvesRelativeDates = true,
 }: EnvironmentNotesProps): JSX.Element {
   return (
     <section
@@ -97,8 +100,9 @@ export default function EnvironmentNotes({
           26件は少なく、他の入力で同じように働くとは言えません。
         </li>
         <li>
-          「昨日」などの相対日時は、基準時刻のUTCの日付で解決されます。
-          日本時間の日付とずれうるため、例文は相対日時を使わずに書いています。
+          {resolvesRelativeDates
+            ? '「昨日」などの相対日時は、基準時刻のUTCの日付で解決されます。日本時間の日付とずれうるため、例文は相対日時を使わずに書いています。'
+            : 'このモードは、「昨日」などの相対日時を解決せず、基準時刻も追記しません。例文は相対日時を使わずに書いています。'}
         </li>
         {meta !== undefined && (
           <li>

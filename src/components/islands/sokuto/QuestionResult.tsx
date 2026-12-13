@@ -31,7 +31,16 @@ const ROUTE_ORDER: readonly GatingRoute[] = [
 const VERDICT_CLASSES: Readonly<Record<Verdict, string>> = {
   unknown: 'border-border-strong text-text-primary',
   match: 'border-accent-green/40 bg-accent-green/10 text-accent-green',
+  held: 'border-accent-purple/40 bg-accent-purple/10 text-accent-purple',
   mismatch: 'border-accent-coral/40 bg-accent-coral/10 text-accent-coral',
+};
+
+/** 想定との比較の結果の記号。色を見分けにくい場合の手がかりにする。 */
+const VERDICT_MARKS: Readonly<Record<Verdict, string>> = {
+  match: '○ ',
+  held: '◇ ',
+  mismatch: '× ',
+  unknown: '',
 };
 
 /** 質問の種類の表示名。 */
@@ -204,7 +213,7 @@ export default function QuestionResult({
                 class={`rounded-full border px-2 py-0.5 font-semibold ${VERDICT_CLASSES[expectation.verdict]}`}
                 data-verdict={expectation.verdict}
               >
-                {expectation.verdict === 'match' ? '○ ' : '△ '}
+                {VERDICT_MARKS[expectation.verdict]}
                 {expectation.verdictLabel}
               </span>
             )}
