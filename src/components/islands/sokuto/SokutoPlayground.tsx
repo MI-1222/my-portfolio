@@ -12,6 +12,7 @@ import ResultsPanel from './ResultsPanel';
 import SampleDetail from './SampleDetail';
 import SamplePicker from './SamplePicker';
 import { useSokutoPlayground } from './useSokutoPlayground';
+import WasmPlayground from './WasmPlayground';
 
 /** 既定のエンジン。事前計算の結果を引く。 */
 const precomputedEngine = createPrecomputedEngine(precomputed);
@@ -22,7 +23,7 @@ const ENGINE_LABELS: Readonly<Record<string, string>> = {
 };
 
 /** 結果の取得の方法。 */
-type PlaygroundMode = 'precomputed' | 'live';
+type PlaygroundMode = 'precomputed' | 'live' | 'wasm';
 
 /** 結果の取得の方法の選択肢。 */
 const MODE_OPTIONS: readonly Option<PlaygroundMode>[] = [
@@ -36,7 +37,13 @@ const MODE_OPTIONS: readonly Option<PlaygroundMode>[] = [
     value: 'live',
     label: 'ライブ推論',
     description:
-      '入力した文を、Cloud Run 上の sokutoで判定する。Tier 1 だけ。文を送信する。',
+      '入力した文を、Cloud Run 上のsokutoで判定する。Tier 1 だけ。文を送信する。',
+  },
+  {
+    value: 'wasm',
+    label: 'WASM (ブラウザ内)',
+    description:
+      '入力した文を、このブラウザの中で判定する。Tier 1 だけ。文は送信しないが、初回にモデルを取得する。スマートフォンとタブレットでは非推奨。',
   },
 ];
 
@@ -71,6 +78,8 @@ export default function SokutoPlayground({
       </div>
       {mode === 'live' ? (
         <LivePlayground />
+      ) : mode === 'wasm' ? (
+        <WasmPlayground />
       ) : (
         <>
           <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">

@@ -1,6 +1,16 @@
 import type { JSX } from 'preact';
+import { samples } from '../../../data/sokuto/samples';
+import {
+  SCORE_TOLERANCE,
+  evaluateExpectation,
+  findExpectations,
+} from '../../../lib/sokuto/expected';
 import type { JudgeRequest } from '../../../lib/sokuto/types';
-import { ROUTE_INFO, formatTiming } from '../../../lib/sokuto/view';
+import {
+  ROUTE_INFO,
+  formatPhaseTiming,
+  formatTiming,
+} from '../../../lib/sokuto/view';
 import QuestionResult from './QuestionResult';
 import type { JudgeOutcome } from './useSokutoPlayground';
 
@@ -12,7 +22,7 @@ interface ResultsPanelProps {
 }
 
 /**
- * 判定の結果。質問ごとの結果と、全体の集計、サーバー内の時間を示す。
+ * 判定の結果。質問ごとの結果と、全体の集計、サーバー内の時間 (WASM の結果では、ブラウザ内の段階ごとの時間) を示す。
  *
  * @returns 結果の JSX 要素。
  */
@@ -21,6 +31,7 @@ export default function ResultsPanel({
   outcome,
   engineLabel,
 }: ResultsPanelProps): JSX.Element {
+  const expectations = findExpectations(request, samples);
   return (
     <section
       class="min-w-0 space-y-4 rounded-xl border border-border-subtle bg-surface/80 p-5"
@@ -78,23 +89,77 @@ export default function ResultsPanel({
                 {outcome.result.response.usage.input_tokens}
               </dd>
             </div>
-            <div>
-              <dt class="text-text-secondary">サーバー内の時間</dt>
-              <dd class="font-mono text-text-primary">
-                {formatTiming(outcome.result.timing)}
-              </dd>
-            </div>
+            {outcome.result.phases === undefined ? (
+              <div>
+                <dt class="text-text-secondary">サーバー内の時間</dt>
+                <dd class="font-mono text-text-primary">
+                  {formatTiming(outcome.result.timing)}
+                </dd>
+              </div>
+            ) : (
+              <div>
+                <dt class="text-text-secondary">ブラウザ内の時間</dt>
+                <dd class="font-mono text-text-primary">
+                  {formatPhaseTiming(outcome.result.phases)}
+                </dd>
+              </div>
+            )}
           </dl>
+
+          <p
+            class="text-xs leading-relaxed text-text-secondary"
+            data-testid="results-reading-note"
+          >
+            強調した棒と「採択」は、確率が最も高い候補で、モデルが選んだ答えです。
+            この画面は正解のデータを持たないため、それが正解かどうかは判定しません。
+            判定をそのまま使えるかの目安は、ゲーティングの経路が示します。
+          </p>
+          {expectations !== undefined && (
+            <div
+              class="space-y-1.5 text-xs leading-relaxed text-text-secondary"
+              data-testid="expectation-note"
+            >
+              <p>
+                「想定」は例文ごとの目安で、正解のデータではありません。
+                例文の設計と、文と質問だけを見て独立に答えた3つの注釈(言語モデルによる)の一致から決めました。
+                注釈が割れた項目は「決められない」とし、比べません。
+                結果が想定と異なっても、モデルの誤りとは限りません。
+              </p>
+              <ul class="list-disc space-y-0.5 pl-5">
+                <li>
+                  答えが想定に合い、経路がフォールバック以外なら「想定どおり」とします。
+                  経路がフォールバックなら、判定は採用されないため「保留」とします。
+                </li>
+                <li>
+                  Scoreは、期待値が想定の範囲の前後{SCORE_TOLERANCE}
+                  までなら合うとします。
+                </li>
+                <li>
+                  迷うべき入力のChoice(賛否が分かれるレビュー,
+                  手がかりが少ない問い合わせ,
+                  用件が混ざる問い合わせ)は、高確信(経路が自動実行)なら「想定と異なる」とします。
+                  高確信でなければ、答えが妥当な候補のとき「想定どおり」、想定外の候補のとき「保留」とします。
+                  どれを迷うべき入力とするかは、例文の設計で決めたもので、注釈とは別です。
+                </li>
+              </ul>
+            </div>
+          )}
 
           <div class="space-y-3">
             {Object.entries(request.questions).map(([id, question]) => {
               const answer = outcome.result.response.answers[id];
+              const expected = expectations?.[id];
               return answer === undefined ? null : (
                 <QuestionResult
                   key={id}
                   id={id}
                   question={question}
                   answer={answer}
+                  expectation={
+                    expected === undefined
+                      ? undefined
+                      : evaluateExpectation(expected, answer)
+                  }
                 />
               );
             })}

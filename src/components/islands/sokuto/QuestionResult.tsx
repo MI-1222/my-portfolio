@@ -5,6 +5,7 @@ import type {
   SokutoAnswer,
   SokutoQuestion,
 } from '../../../lib/sokuto/types';
+import type { ExpectationView, Verdict } from '../../../lib/sokuto/expected';
 import {
   formatPercent,
   probabilityRows,
@@ -25,6 +26,22 @@ const ROUTE_ORDER: readonly GatingRoute[] = [
   'confirm_or_escalate',
   'fallback',
 ];
+
+/** 想定との比較の結果の表示の色。色だけで伝えず、必ず文と記号も添える。 */
+const VERDICT_CLASSES: Readonly<Record<Verdict, string>> = {
+  unknown: 'border-border-strong text-text-primary',
+  match: 'border-accent-green/40 bg-accent-green/10 text-accent-green',
+  held: 'border-accent-purple/40 bg-accent-purple/10 text-accent-purple',
+  mismatch: 'border-accent-coral/40 bg-accent-coral/10 text-accent-coral',
+};
+
+/** 想定との比較の結果の記号。色を見分けにくい場合の手がかりにする。 */
+const VERDICT_MARKS: Readonly<Record<Verdict, string>> = {
+  match: '○ ',
+  held: '◇ ',
+  mismatch: '× ',
+  unknown: '',
+};
 
 /** 質問の種類の表示名。 */
 const TYPE_LABELS: Readonly<Record<SokutoQuestion['type'], string>> = {
@@ -148,10 +165,12 @@ interface QuestionResultProps {
   readonly id: string;
   readonly question: SokutoQuestion;
   readonly answer: SokutoAnswer;
+  /** 例文に決めた想定と、回答との比較。例文以外の入力では省略する。 */
+  readonly expectation?: ExpectationView;
 }
 
 /**
- * 質問 1 つ分の結果。要点、確率の棒グラフ、ゲーティングの経路を示す。
+ * 質問 1 つ分の結果。要点、想定との比較、確率の棒グラフ、ゲーティングの経路を示す。
  *
  * @returns 結果の JSX 要素。
  */
@@ -159,6 +178,7 @@ export default function QuestionResult({
   id,
   question,
   answer,
+  expectation,
 }: QuestionResultProps): JSX.Element {
   const rows = probabilityRows(question, answer);
   const headingId = `sokuto-result-${id}`;
@@ -182,6 +202,23 @@ export default function QuestionResult({
         <p class="text-base font-bold text-text-primary">
           {summarizeAnswer(question, answer)}
         </p>
+        {expectation !== undefined && (
+          <p
+            class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-secondary"
+            data-testid="expectation"
+          >
+            <span>{expectation.text}</span>
+            {expectation.verdictLabel !== undefined && (
+              <span
+                class={`rounded-full border px-2 py-0.5 font-semibold ${VERDICT_CLASSES[expectation.verdict]}`}
+                data-verdict={expectation.verdict}
+              >
+                {VERDICT_MARKS[expectation.verdict]}
+                {expectation.verdictLabel}
+              </span>
+            )}
+          </p>
+        )}
       </header>
 
       {rows.length > 0 && (

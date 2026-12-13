@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "sokutoVersion": "0.4.0-beta.2",
+  "pipeline": {
+    "files": [
+      {
+        "path": "/demos/sokuto/0.4.0-beta.2/sokuto_wasm.js",
+        "size": 15439,
+        "sha256": "78df36b1c74472df0ad86418e3b29e67e7d4edf48694c6dd602ea769f37ec86d"
+      },
+      {
+        "path": "/demos/sokuto/0.4.0-beta.2/sokuto_wasm_bg.wasm",
+        "size": 2558879,
+        "sha256": "8113033824c6dfb4a03d5cb2de0889f75142bb8d14076667e4ebafc1bad1c912"
+      },
+      {
+        "path": "/demos/sokuto/0.4.0-beta.2/LICENSE",
+        "size": 1064,
+        "sha256": "8846b97d00f627c40e814ca4cad338ec91f99f3ce714ea8a2440c86d42bda36d"
+      },
+      {
+        "path": "/demos/sokuto/0.4.0-beta.2/THIRD-PARTY-LICENSES.txt",
+        "size": 78515,
+        "sha256": "a8dfd4104d858a1053fe7258eccfb7f957bcc580843284134011a19a11b15d8f"
+      }
+    ]
+  },
+  "onnxruntimeWeb": {
+    "version": "1.31.1",
+    "files": [
+      {
+        "path": "/demos/sokuto/onnxruntime-web/1.31.1/ort.wasm.min.mjs",
+        "size": 53725,
+        "sha256": "c21d9c326d453a4a61398270c804d5979e118540597cb0c07f7b3d64e6098234"
+      },
+      {
+        "path": "/demos/sokuto/onnxruntime-web/1.31.1/ort-wasm-simd-threaded.mjs",
+        "size": 24738,
+        "sha256": "30ed0b5cd1182ede931fea448afb567d4dc705ec957af09f108a2be5f770dac3"
+      },
+      {
+        "path": "/demos/sokuto/onnxruntime-web/1.31.1/ort-wasm-simd-threaded.wasm",
+        "size": 14848852,
+        "sha256": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d"
+      },
+      {
+        "path": "/demos/sokuto/onnxruntime-web/1.31.1/LICENSE",
+        "size": 1073,
+        "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
+      },
+      {
+        "path": "/demos/sokuto/onnxruntime-web/1.31.1/THIRD_PARTY_NOTICES.txt",
+        "size": 338088,
+        "sha256": "143764b952fdb1a7c69ce653bfba74a7744d6a8a573bfb73e235fba356c83de3"
+      }
+    ]
+  },
+  "model": {
+    "repository": "MI-1222/sokuto-ja-130m-fp32",
+    "revision": "518d427e508e3808ec9b7c3a7968c5703801131f",
+    "precision": "fp32",
+    "files": [
+      {
+        "name": "model.onnx",
+        "url": "https://huggingface.co/MI-1222/sokuto-ja-130m-fp32/resolve/518d427e508e3808ec9b7c3a7968c5703801131f/model.onnx",
+        "size": 530308141,
+        "sha256": "60c6c95d374275b5d7f240ad277bdb0f9a54229efdeb7c819aed885f1f2b4911"
+      },
+      {
+        "name": "tokenizer.json",
+        "url": "https://huggingface.co/MI-1222/sokuto-ja-130m-fp32/resolve/518d427e508e3808ec9b7c3a7968c5703801131f/tokenizer.json",
+        "size": 6718676,
+        "sha256": "44c7450ac973e47c53c60d4d1e1d7cd61d4d9b61829b2b8bf67803fcc8c12a79"
+      },
+      {
+        "name": "calibration.json",
+        "url": "https://huggingface.co/MI-1222/sokuto-ja-130m-fp32/resolve/518d427e508e3808ec9b7c3a7968c5703801131f/calibration.json",
+        "size": 260,
+        "sha256": "1a6b08b1f6968b4a7ad9a0cb6ed092d5ae76e2a644b808862a85307a99a3e997"
+      }
+    ]
+  }
+}

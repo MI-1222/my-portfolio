@@ -4,7 +4,10 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  describeWasmProgress,
+  formatBytes,
   formatPercent,
+  formatPhaseTiming,
   formatTiming,
   LIVE_STATE_INFO,
   probabilityRows,
@@ -171,6 +174,126 @@ describe('formatTiming', () => {
 
   test('測っていなければ、未計測。', () => {
     assert.equal(formatTiming(null), '未計測');
+  });
+});
+
+describe('formatBytes', () => {
+  const cases: readonly [number, string][] = [
+    [0, '0 B'],
+    [999, '999 B'],
+    [1024, '1.0 KiB'],
+    [1536, '1.5 KiB'],
+    [1024 * 1024 - 1, '1.0 MiB'],
+    [1024 * 1024 - 52, '1023.9 KiB'],
+    [1024 * 1024, '1.0 MiB'],
+    [537_027_077, '512.1 MiB'],
+    [1024 ** 3 - 1, '1.00 GiB'],
+    [1024 ** 3, '1.00 GiB'],
+  ];
+  for (const [bytes, expected] of cases) {
+    test(`${bytes} B が、${expected} に変換されることを確認。`, () => {
+      assert.equal(formatBytes(bytes), expected);
+    });
+  }
+});
+
+describe('describeWasmProgress', () => {
+  test('通知が無いときの、準備を始める文の取得に成功。', () => {
+    const view = describeWasmProgress(undefined);
+    assert.match(view.label, /準備/);
+    assert.equal(view.ratio, undefined);
+    assert.equal(view.detail, undefined);
+  });
+
+  test('ダウンロードの割合と、受け取った量の取得に成功。', () => {
+    const view = describeWasmProgress({
+      phase: 'download',
+      fileName: 'model.onnx',
+      loadedBytes: 1024 * 1024,
+      totalBytes: 4 * 1024 * 1024,
+    });
+    assert.match(view.label, /取得/);
+    assert.equal(view.ratio, 0.25);
+    assert.equal(view.detail, '1.0 MiB / 4.0 MiB');
+  });
+
+  test('検証の割合の取得に成功。', () => {
+    const view = describeWasmProgress({
+      phase: 'verify',
+      loadedBytes: 50,
+      totalBytes: 100,
+    });
+    assert.match(view.label, /検証/);
+    assert.equal(view.ratio, 0.5);
+  });
+
+  test('割合が 0 から 1 に収まることを確認。', () => {
+    const over = describeWasmProgress({
+      phase: 'download',
+      loadedBytes: 200,
+      totalBytes: 100,
+    });
+    assert.equal(over.ratio, 1);
+    const zeroTotal = describeWasmProgress({
+      phase: 'download',
+      loadedBytes: 0,
+      totalBytes: 0,
+    });
+    assert.equal(zeroTotal.ratio, undefined);
+  });
+
+  test('バイト数が欠けた、負の、または有限でない通知で、割合を持たないことを確認。', () => {
+    const inputs = [
+      { phase: 'download' as const },
+      { phase: 'download' as const, loadedBytes: 5 },
+      { phase: 'download' as const, totalBytes: 5 },
+      { phase: 'download' as const, loadedBytes: Number.NaN, totalBytes: 5 },
+      {
+        phase: 'download' as const,
+        loadedBytes: 1,
+        totalBytes: Number.POSITIVE_INFINITY,
+      },
+    ];
+    for (const input of inputs) {
+      const view = describeWasmProgress(input);
+      assert.equal(view.ratio, undefined);
+      assert.equal(view.detail, undefined);
+    }
+  });
+
+  test('負の受信量が、割合 0 に収まることを確認。', () => {
+    const view = describeWasmProgress({
+      phase: 'download',
+      loadedBytes: -5,
+      totalBytes: 100,
+    });
+    assert.equal(view.ratio, 0);
+  });
+
+  const stages: readonly ['manifest' | 'libraries' | 'session', RegExp][] = [
+    ['manifest', /マニフェスト/],
+    ['libraries', /ライブラリ/],
+    ['session', /セッション/],
+  ];
+  for (const [phase, pattern] of stages) {
+    test(`${phase} の段階の文の取得に成功。割合は持たない。`, () => {
+      const view = describeWasmProgress({ phase });
+      assert.match(view.label, pattern);
+      assert.equal(view.ratio, undefined);
+    });
+  }
+});
+
+describe('formatPhaseTiming', () => {
+  test('3 つの段階の時間の整形に成功。', () => {
+    assert.equal(
+      formatPhaseTiming({ prepareMs: 12.34, forwardMs: 456.78, finishMs: 1.2 }),
+      '前処理 12.3 ms / 推論 456.8 ms / 後処理 1.2 ms',
+    );
+  });
+
+  test('測っていなければ、未計測になることを確認。', () => {
+    assert.equal(formatPhaseTiming(undefined), '未計測');
   });
 });
 

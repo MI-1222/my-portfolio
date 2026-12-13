@@ -23,7 +23,7 @@ function environmentRows(
     ['機械', `${machine.chip} / ${machine.os} (${machine.arch})`],
     [
       'モデル',
-      `${models.tier1.name}, ${models.tier2.name} (ONNX Runtime の CPUで実行)`,
+      `${models.tier1.name}, ${models.tier2.name} (ONNX Runtime のCPUで実行)`,
     ],
     [
       'サーバーの設定',
@@ -39,6 +39,8 @@ interface EnvironmentNotesProps {
    * 渡すと、再生であることの注記と、サーバー内の時間の注記、実行環境の表を足す。
    */
   readonly meta?: PrecomputedMeta;
+  /** 相対日時を解決しない実行環境 (WASM モード) のとき `false`。省略すると、サーバーと同じく解決する。 */
+  readonly resolvesRelativeDates?: boolean;
 }
 
 /**
@@ -49,6 +51,7 @@ interface EnvironmentNotesProps {
  */
 export default function EnvironmentNotes({
   meta,
+  resolvesRelativeDates = true,
 }: EnvironmentNotesProps): JSX.Element {
   return (
     <section
@@ -65,12 +68,13 @@ export default function EnvironmentNotes({
       <ul class="list-disc space-y-2 pl-5 text-xs leading-relaxed text-text-secondary sm:text-sm">
         {meta !== undefined && (
           <li>
-            この画面の結果は、あらかじめ手元で推論して保存した値の再生です。ブラウザは推論しておらず、入力欄も無く、サーバーへ何も送りません。
+            この画面の結果はあらかじめ手元で推論して保存した値の再生です。
+            ブラウザは推論しておらず、入力欄も無く、サーバーへ何も送りません。
           </li>
         )}
         <li>
           確率の較正は不十分です。
-          表示している確率を、そのまま「当たる確率」として読まないでください。
+          表示している確率をそのまま「当たる確率」として読まないでください。
           測定の条件と値は、sokutoの
           <a
             href={`${DOCS_BASE}/benchmarks/accuracy-calibration.md`}
@@ -92,17 +96,22 @@ export default function EnvironmentNotes({
           にあります。
         </li>
         <li>
-          「調整後」のエネルギーの閾値は、sokutoの手作りの26件で調整した値です。
-          ここの例文は、その26件とは別に書いたもので、閾値の選択には使っていません。
+          既定の設定では、当てはまる候補がある入力でも、Choiceの判定がフォールバックになることが多くあります。
+          フォールバックは判定を採用せず、別の手段に回す経路で、選んだ候補が誤りという意味ではありません。
+        </li>
+        <li>
+          「調整後」のエネルギーの閾値はsokutoの手作りの26件で調整した値です。
+          ここの例文はその26件とは別に書いたもので、閾値の選択には使っていません。
           26件は少なく、他の入力で同じように働くとは言えません。
         </li>
         <li>
-          「昨日」などの相対日時は、基準時刻のUTCの日付で解決されます。
-          日本時間の日付とずれうるため、例文は相対日時を使わずに書いています。
+          {resolvesRelativeDates
+            ? '「昨日」などの相対日時は基準時刻のUTCの日付で解決されます。日本時間の日付とずれうるため、例文は相対日時を使わずに書いています。'
+            : 'このモードは「昨日」などの相対日時を解決せず、基準時刻も追記しません。例文は相対日時を使わずに書いています。'}
         </li>
         {meta !== undefined && (
           <li>
-            サーバー内の時間は、1回の呼び出しの前後で
+            サーバー内の時間は1回の呼び出しの前後で
             <code class="font-mono text-text-primary">/metrics</code>
             を読んだ差を、温めた後の複数回の中央値にしたものです。手元の機械での値で、Cloud
             Run, ブラウザ の値ではありません。

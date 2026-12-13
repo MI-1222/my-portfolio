@@ -148,15 +148,50 @@ export interface ServerTiming {
   readonly runs: number;
 }
 
+/** ブラウザの WASM で推論したときの、段階ごとの時間 (ミリ秒)。 */
+export interface PhaseTiming {
+  /** 前処理 (トークナイズと入力の組み立て)。 */
+  readonly prepareMs: number;
+  /** モデルの forward。質問の数だけ繰り返した合計。 */
+  readonly forwardMs: number;
+  /** 後処理 (確率の算出とゲーティング)。 */
+  readonly finishMs: number;
+}
+
 /** エンジンが返す判定の結果。 */
 export interface JudgeResult {
   readonly response: SystemOneResponse;
   /** サーバーの中の時間。測っていないエンジンでは `null`。 */
   readonly timing: ServerTiming | null;
+  /** 段階ごとの時間。ブラウザの WASM のエンジンだけが付ける。 */
+  readonly phases?: PhaseTiming;
 }
 
 /** 例文の分類。想定内、境界、想定外。 */
 export type SampleKind = 'in-scope' | 'boundary' | 'out-of-scope';
+
+/**
+ * 例文の質問 1 つ分の、想定する答え。正解データではなく、結果を読むための目安である。
+ * 想定の根拠は、例文の設計と、文と質問だけを見て独立に答えた複数の注釈の一致である。
+ */
+export type ExpectedAnswer =
+  /**
+   * 候補のうち、妥当とみなすもの。`best` は最も妥当なもの。
+   * `hedge` が真なら、迷うべき入力として、高確信 (経路が `auto_execute`) で答えないことを想定する。
+   * `hedge` は Choice 専用で、真のときは `best` を使わない (Score などは、従来の範囲の比較のまま)。
+   */
+  | {
+      readonly kind: 'choice';
+      readonly acceptable: readonly string[];
+      readonly best?: string;
+      readonly hedge?: boolean;
+    }
+  /** どの候補にも当てはまらない。モデルが候補を選ばず、経路が `fallback` になることを想定する。 */
+  | { readonly kind: 'no-fit' }
+  /** 妥当とみなす段階の範囲 (添字、両端を含む)。 */
+  | { readonly kind: 'score'; readonly min: number; readonly max: number }
+  /** State の記述から決められない。注釈が割れた場合や、State に根拠が無い場合。 */
+  | { readonly kind: 'undetermined'; readonly reason: string };
 
 /** 判定を試す例文。`state` と `questions` が、そのまま要求の本文になる。 */
 export interface SokutoSample {
@@ -169,6 +204,8 @@ export interface SokutoSample {
   readonly note: string;
   readonly state: string;
   readonly questions: SokutoQuestions;
+  /** 質問の ID ごとの、想定する答え。想定を載せない質問は省く。 */
+  readonly expected?: Readonly<Record<string, ExpectedAnswer>>;
 }
 
 /** 事前計算を行った環境の記録。 */

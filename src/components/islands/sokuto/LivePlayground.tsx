@@ -97,7 +97,7 @@ export default function LivePlayground(): JSX.Element {
             <ResultsPanel
               request={live.lastRequest}
               outcome={outcome}
-              engineLabel="ライブ推論 (Cloud Run, Tier 1) の結果を表示中。"
+              engineLabel="ライブ推論(Cloud Run, Tier 1)の結果を表示中。"
             />
           )}
         </div>

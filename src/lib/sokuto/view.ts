@@ -2,8 +2,10 @@
  * Playground の画面に出す値を、応答から作る関数群。DOM に触れない。
  */
 import type { LiveState } from './liveApi';
+import type { WasmRuntimeProgress } from './wasmRuntime';
 import type {
   GatingRoute,
+  PhaseTiming,
   ServerTiming,
   SokutoAnswer,
   SokutoQuestion,
@@ -144,6 +146,112 @@ export function formatTiming(timing: ServerTiming | null): string {
   return `HTTP ${timing.httpMs.toFixed(1)} ms (うち推論${timing.inferenceMs.toFixed(1)} ms)`;
 }
 
+/**
+ * バイト数を、2 進接頭辞 (KiB、MiB、GiB) の表示用の文にする。
+ *
+ * @param bytes バイト数 (0 以上)。
+ * @returns `512.1 MiB` の形。1 KiB 未満は `999 B`、1 GiB 以上は小数 2 桁。
+ */
+export function formatBytes(bytes: number): string {
+  const KIB = 1024;
+  if (bytes < KIB) {
+    return `${bytes} B`;
+  }
+  // 丸めた結果が 1024 に届く値は、次の単位で示す (`1024.0 KiB` と書かない)。
+  const kib = bytes / KIB;
+  if (Number(kib.toFixed(1)) < KIB) {
+    return `${kib.toFixed(1)} KiB`;
+  }
+  const mib = kib / KIB;
+  if (Number(mib.toFixed(1)) < KIB) {
+    return `${mib.toFixed(1)} MiB`;
+  }
+  return `${(mib / KIB).toFixed(2)} GiB`;
+}
+
+/** WASM モードの準備の進捗の表示。 */
+export interface WasmProgressView {
+  /** いま行っていることを示す文。 */
+  readonly label: string;
+  /** 進み具合 (0 以上 1 以下)。割合で示せない段階では `undefined`。 */
+  readonly ratio: number | undefined;
+  /** 受け取った量の文。示せない段階では `undefined`。 */
+  readonly detail: string | undefined;
+}
+
+/**
+ * WASM モードの準備の進捗を、表示用の値にする。
+ *
+ * @param progress 準備の最新の進捗。通知がまだ無ければ `undefined`。
+ * @returns 文と、進み具合。割合は、ダウンロードと検証のときだけ持つ。
+ */
+export function describeWasmProgress(
+  progress: WasmRuntimeProgress | undefined,
+): WasmProgressView {
+  if (progress === undefined) {
+    return {
+      label: '準備を始めています。',
+      ratio: undefined,
+      detail: undefined,
+    };
+  }
+  switch (progress.phase) {
+    case 'manifest':
+      return {
+        label: '配布物の情報(マニフェスト)を確認しています。',
+        ratio: undefined,
+        detail: undefined,
+      };
+    case 'libraries':
+      return {
+        label: '推論のライブラリを読み込んでいます。',
+        ratio: undefined,
+        detail: undefined,
+      };
+    case 'session':
+      return {
+        label: '推論のセッションを作っています。',
+        ratio: undefined,
+        detail: undefined,
+      };
+    case 'download':
+    case 'verify': {
+      const label =
+        progress.phase === 'download'
+          ? 'モデルを取得しています。'
+          : 'モデルのSHA-256を検証しています。';
+      const { loadedBytes, totalBytes } = progress;
+      if (
+        loadedBytes === undefined ||
+        totalBytes === undefined ||
+        !Number.isFinite(loadedBytes) ||
+        !Number.isFinite(totalBytes) ||
+        totalBytes <= 0
+      ) {
+        return { label, ratio: undefined, detail: undefined };
+      }
+      return {
+        label,
+        ratio: Math.min(1, Math.max(0, loadedBytes / totalBytes)),
+        detail: `${formatBytes(Math.max(0, loadedBytes))} / ${formatBytes(totalBytes)}`,
+      };
+    }
+  }
+}
+
+/**
+ * ブラウザの WASM で推論したときの、段階ごとの時間を表示用の文にする。
+ *
+ * @param phases 段階ごとの時間。測っていなければ `undefined`。
+ * @returns `前処理 12.3 ms / 推論 456.8 ms / 後処理 1.2 ms` の形。`undefined` なら `未計測`。
+ */
+export function formatPhaseTiming(phases: PhaseTiming | undefined): string {
+  if (phases === undefined) {
+    return '未計測';
+  }
+  return `前処理 ${phases.prepareMs.toFixed(1)} ms / 推論 ${phases.forwardMs.toFixed(1)} ms / 後処理 ${phases.finishMs.toFixed(1)} ms`;
+}
+
 /** ライブ推論の状態の表示。`tone` は、色の系統を選ぶ。 */
 export const LIVE_STATE_INFO: Readonly<
   Record<
@@ -180,13 +288,13 @@ export const LIVE_STATE_INFO: Readonly<
   limit: {
     label: '上限に達した',
     description:
-      '判定の回数の上限に達しました。事前計算の結果は、引き続き見られます。',
+      '判定の回数の上限に達しました。事前計算の結果は引き続き見られます。',
     tone: 'warn',
   },
   paused: {
     label: '一時停止中',
     description:
-      'ライブ推論は一時停止中です。事前計算の結果は、引き続き見られます。',
+      'ライブ推論は一時停止中です。事前計算の結果は引き続き見られます。',
     tone: 'warn',
   },
 };

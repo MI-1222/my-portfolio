@@ -59,7 +59,7 @@ export default function ConditionControls({
       label: '調整後',
       description: available.includes('tuned')
         ? `エネルギーの閾値を${TUNED_ENERGY_THRESHOLD}に置き換える。`
-        : 'Tier 2 には用意していない。配布物の設定が、OODの閾値を既に持つため。',
+        : 'Tier 2 には用意していない。配布物の設定がOODの閾値を既に持つため。',
       disabled: !available.includes('tuned'),
     },
   ];

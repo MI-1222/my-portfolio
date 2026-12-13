@@ -56,6 +56,28 @@ describe('samples', () => {
     }
   });
 
+  test('すべての例文に、想定する答えがある。', () => {
+    for (const sample of samples) {
+      assert.ok(sample.expected, `例文 ${sample.id}`);
+    }
+  });
+
+  test('迷うべき入力として想定する質問は、境界の例文にだけある。', () => {
+    const hedged = samples.filter((sample) =>
+      Object.values(sample.expected ?? {}).some(
+        (expected) => expected.kind === 'choice' && expected.hedge === true,
+      ),
+    );
+    assert.deepEqual(hedged.map((sample) => sample.id).sort(), [
+      'mixed-review',
+      'too-short',
+      'two-topics',
+    ]);
+    for (const sample of hedged) {
+      assert.equal(sample.kind, 'boundary', sample.id);
+    }
+  });
+
   test('題と注記が空でない。', () => {
     for (const sample of samples) {
       assert.ok(sample.title.trim().length > 0, `題 ${sample.id}`);
@@ -106,6 +128,63 @@ describe('samples', () => {
             assert.ok(level.trim().length > 0);
           }
         }
+      });
+
+      test('想定する答えが、質問の ID と種類、候補、段階の範囲に合っている。', () => {
+        for (const [id, expected] of Object.entries(sample.expected ?? {})) {
+          const question = sample.questions[id];
+          assert.ok(question, `質問 ${id} が無い`);
+          switch (expected.kind) {
+            case 'choice': {
+              assert.equal(question.type, 'choice', `質問 ${id} の種類`);
+              if (question.type !== 'choice') {
+                break;
+              }
+              assert.ok(expected.acceptable.length > 0, `質問 ${id} の候補`);
+              for (const key of expected.acceptable) {
+                assert.ok(key in question.criteria, `質問 ${id} の候補 ${key}`);
+              }
+              if (expected.best !== undefined) {
+                assert.ok(
+                  expected.acceptable.includes(expected.best),
+                  `質問 ${id} の最有力 ${expected.best} が妥当な候補に無い`,
+                );
+              }
+              break;
+            }
+            case 'no-fit':
+              assert.equal(question.type, 'choice', `質問 ${id} の種類`);
+              break;
+            case 'score': {
+              assert.equal(question.type, 'score', `質問 ${id} の種類`);
+              if (question.type !== 'score') {
+                break;
+              }
+              assert.ok(
+                Number.isInteger(expected.min) &&
+                  Number.isInteger(expected.max) &&
+                  expected.min >= 0 &&
+                  expected.min <= expected.max &&
+                  expected.max < question.criteria.length,
+                `質問 ${id} の段階の範囲`,
+              );
+              break;
+            }
+            case 'undetermined':
+              assert.ok(expected.reason.trim().length > 0, `質問 ${id} の理由`);
+              break;
+          }
+        }
+      });
+
+      test('想定する答えを持つ例文は、すべての質問に想定がある。', () => {
+        if (sample.expected === undefined) {
+          return;
+        }
+        assert.deepEqual(
+          Object.keys(sample.expected).sort(),
+          Object.keys(sample.questions).sort(),
+        );
       });
 
       test('指示文と候補の説明が空でない。', () => {
