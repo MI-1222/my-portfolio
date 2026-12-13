@@ -287,7 +287,7 @@ function UniformityCard({ attacker }: CardProps): JSX.Element {
             <Verdict
               tone="notBlocked"
               label="失敗までの時間に差がある (止まらない)"
-              basis={`実行時間は保証の対象外です。中央値は、最も速い「${timing.fastest.label}」が ${formatFineMs(timing.fastest.medianMs)}、最も遅い「${timing.slowest.label}」が ${formatFineMs(timing.slowest.medianMs)} で、${formatRatio(timing.ratio ?? 0)}でした。「誤ったパスワード」の解錠だけがArgon2idを実行します。制御文字を含むパスワードと形式が正しくないリカバリーコードは鍵導出の前に失敗し、PRFでの解錠はSlot 1が無いためダミーのHKDFを実行します。差はこの違いによると見られますが、この実測では原因まで確かめていません。この差は、攻撃者が選んだ入力の種類ごとの差で、Vault の秘密に依存するかどうかは、この実測では分かりません。`}
+              basis={`実行時間は保証の対象外です。中央値は、最も速い「${timing.fastest.label}」が ${formatFineMs(timing.fastest.medianMs)}、最も遅い「${timing.slowest.label}」が ${formatFineMs(timing.slowest.medianMs)} で、${formatRatio(timing.ratio ?? 0)}でした。「誤ったパスワード」の解錠だけがArgon2idを実行します。制御文字を含むパスワードと形式が正しくないリカバリーコードは鍵導出の前に失敗し、PRFでの解錠は Slot 1 が無いためダミーのHKDFを実行します。差はこの違いによると見られますが、この実測では原因まで確かめていません。この差は、攻撃者が選んだ入力の種類ごとの差で、Vault の秘密に依存するかどうかは、この実測では分かりません。`}
             />
           ) : (
             <Verdict
