@@ -224,7 +224,7 @@ export default function MemoryScanReplay({
     <AttackCard
       title="線形メモリの走査 (記録の再生)"
       access="メモリ"
-      description="Wasmの線形メモリを覗ける攻撃者を想定し、Vaultの作成の後, 解錠中の各操作の後, 施錠と破棄の後 に、秘密や鍵の断片が残っていないかを確かめるテストです (解錠中のDEKは線形メモリにあるため、解錠中の走査ではDEKを除きます)。fidelogic-vaultのCIテストでは、決められた操作列を本番ビルドで実行した後に線形メモリの全体を走査します。"
+      description="Wasmの線形メモリを覗ける攻撃者を想定し、Vaultの作成の後, 操作列の各操作(解錠の失敗を含む)の後, 施錠と破棄の後 に、秘密や鍵の断片が残っていないかを確かめるテストです(作成の後と、施錠と破棄の後の走査はDEKを含み、各操作の後の走査はDEKを除きます。解錠中のDEKは線形メモリにあるためです)。fidelogic-vaultのCIテストでは、決められた操作列を本番ビルドで実行した後に線形メモリの全体を走査します。"
       class="md:col-span-2"
     >
       <p
@@ -299,7 +299,7 @@ export default function MemoryScanReplay({
             tone={absenceTone}
             label={ABSENCE_LABELS[judgement]}
             layer={judgement === 'sound' ? 'Wasm (消去)' : undefined}
-            basis="施錠と破棄の後は DEK を含めて、解錠中の各操作の後は DEK 以外の、探した値と形は見つかりませんでした。解錠中に未知の要求で故障させた Worker の線形メモリは、停止の直前に全体がゼロでした。根拠は Rust のテストと、線形メモリの走査 (決めた操作の列と、探す値と形の範囲) で、Rocq の定理はありません。記録は再生で、ブラウザでの実行の結果でも、Release の配布物の走査でもありません。"
+            basis="決めた操作の列のどの走査でも、探した値と形は見つかりませんでした。ただし、作成の後と、施錠と破棄の後の走査はDEKを含み、各操作(解錠の失敗を含む)の後の走査はDEKを除きます。解錠中に未知の要求で故障させた Worker の線形メモリは、停止の直前に全体がゼロでした。根拠は Rust のテストと、線形メモリの走査 (決めた操作の列と、探す値と形の範囲) で、Rocq の定理はありません。記録は再生で、ブラウザでの実行の結果でも、Release の配布物の走査でもありません。"
           />
           <Verdict
             tone="notBlocked"
