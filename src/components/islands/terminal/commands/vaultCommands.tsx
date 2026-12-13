@@ -29,6 +29,18 @@ export function resetVaultSession(): void {
 /** Playground ページの URL。 */
 const PLAYGROUND_URL = '/playground/fidelogic-vault/';
 
+/** `fv` の概要に出す、Vault 基盤の説明。日本語の途中で JSX が空白を挟まないよう、文字列で持つ。 */
+const VAULT_OVERVIEW_TEXT =
+  'Rocqの形式モデル, Rustのテスト, WATの逆アセンブル検査, Node.js上の線形メモリ走査 の4層で確かめる、クライアント側で暗号化と復号を完結するVault基盤。';
+
+/** `fv scope` の Layer 2 の説明。 */
+const LAYER2_TEST_TEXT =
+  '1,051件(ゴールデンベクタ, proptest を含む。CLIを含むワークスペース全体のテスト)';
+
+/** `fv scope` の Layer 4 の説明。 */
+const LAYER4_SCAN_TEXT =
+  'Node.js上で、決めた操作列の後に決めた値と形が残っていないかを実測(CPUレジスタ, JIT内部 は対象外)';
+
 /** 有効な `tamper` アクション一覧。 */
 const VALID_TAMPER_ACTIONS: readonly TamperAction[] = [
   'record',
@@ -90,9 +102,7 @@ function renderVaultOverview(context: CommandContext): void {
         </div>
 
         <div class="leading-relaxed text-text-secondary">
-          Rocq 形式モデル・no_std Rust コア・WAT
-          逆アセンブル検査・線形メモリ走査の 4 層で構成されるゼロ知識暗号化
-          Vault 基盤。
+          {VAULT_OVERVIEW_TEXT}
         </div>
 
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -253,7 +263,7 @@ async function runAuditReplay(context: CommandContext): Promise<void> {
     });
     context.addLine({
       type: 'output',
-      text: '  profile-vault (production): Raw 141,865 B (< 225,280 B) PASS | Wire 54,432 B (< 71,680 B) PASS',
+      text: '  profile-vault (production): Raw 141,867 B (< 225,280 B) PASS | Wire 54,555 B (< 71,680 B) PASS',
     });
     context.addLine({
       type: 'output',
@@ -316,7 +326,7 @@ async function runAuditReplay(context: CommandContext): Promise<void> {
                 Vault Wasm Size
               </span>
               <span class="font-bold text-accent-cyan">
-                138.5 KiB (53.2 KiB br)
+                138.5 KiB (53.3 KiB br)
               </span>
             </div>
             <div>
@@ -368,11 +378,9 @@ function renderAssuranceScope(context: CommandContext): void {
           </div>
           <div>
             <span class="font-bold text-accent-green">
-              [Layer 2] Rust (no_std):
+              [Layer 2] Rustのテスト:
             </span>{' '}
-            <span class="text-text-secondary">
-              1,051 テスト + ゴールデンベクタ + proptest でモデルと実装を橋渡し
-            </span>
+            <span class="text-text-secondary">{LAYER2_TEST_TEXT}</span>
           </div>
           <div>
             <span class="font-bold text-accent-green">
@@ -386,10 +394,7 @@ function renderAssuranceScope(context: CommandContext): void {
             <span class="font-bold text-accent-green">
               [Layer 4] 線形メモリ走査:
             </span>{' '}
-            <span class="text-text-secondary">
-              決めた操作列の後に秘密残片が無いことを実測 (CPU レジスタ・JIT
-              内部は対象外)
-            </span>
+            <span class="text-text-secondary">{LAYER4_SCAN_TEXT}</span>
           </div>
         </div>
 

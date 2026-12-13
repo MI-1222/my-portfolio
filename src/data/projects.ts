@@ -149,7 +149,7 @@ export const projects: ProjectItem[] = [
       'Formal Verification',
     ],
     summary:
-      'Wasmへの全入力に対する安全性証明を目指して始まったゼロ知識暗号化Vault基盤。空虚な証明, メモリ残留, 最適化とのいたちごっこを経て、4層の信頼境界と「保証しないこと」の地図を描くまでの設計判断と敗北の記録。',
+      'Wasmへの全入力に対する安全性証明を目指して始まった、クライアント側で暗号化と復号を完結するVault基盤。空虚な証明, メモリ残留, 最適化とのいたちごっこを経て、4層の信頼境界と「保証しないこと」の地図を描くまでの設計判断と敗北の記録。',
     status: 'OSS',
     accent: 'cyan',
     featured: true,
@@ -157,13 +157,13 @@ export const projects: ProjectItem[] = [
     link: '/projects/fidelogic-vault',
     githubUrl: 'https://github.com/MI-1222/fidelogic-vault',
     metrics: [
-      { label: 'Vault Wasm Size', value: '138.5 KiB (53.2 KiB br)' },
+      { label: 'Vault Wasm Size', value: '138.5 KiB (53.3 KiB br)' },
       { label: 'Audited Theorems', value: '354' },
       { label: 'Rust / SDK Tests', value: '1,051 / 1,751' },
       { label: 'Verified Target', value: 'v0.2.0-beta.1' },
     ],
     architectureHighlight:
-      '定理証明器Rocqによるモデル検証、no_std Rustコア、WAT静的逆アセンブル検査、実ブラウザ線形メモリ走査の4層構成。',
+      '定理証明器Rocqによるモデルの証明, Rustのテスト, WAT静的逆アセンブル検査, Node.js上の線形メモリ走査 の4層で確かめる構成。',
     searchKeywords: [
       'fidelogic-vault',
       'rocq',
