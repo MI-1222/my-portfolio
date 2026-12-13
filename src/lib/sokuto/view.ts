@@ -271,7 +271,7 @@ export const LIVE_STATE_INFO: Readonly<
   },
   starting: {
     label: '起動中',
-    description: 'サーバーを起動しています。1分ほどかかることがあります。',
+    description: 'サーバーを起動しています。起動を待つ上限は2分です。',
     tone: 'progress',
   },
   ready: {

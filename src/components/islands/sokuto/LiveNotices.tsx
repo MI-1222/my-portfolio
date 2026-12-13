@@ -4,6 +4,10 @@ import type { JSX } from 'preact';
 const LINK_CLASS =
   'text-accent-cyan underline underline-offset-2 hover:text-text-primary';
 
+/** 起動時間の注記。JSX の折り返しで、半角英数字の前後の空白が乱れるため、文字列で持つ。 */
+const COLD_START_NOTE =
+  '停止中のサーバーを起こすため、起動に時間がかかります。現在の構成とは別の設定で、手元の機械から Cloud Run へ直接測った1回の値は約10秒でした。画面を通した計測ではありません。起動を待つ上限は2分です。';
+
 /**
  * ライブ推論の注意書き。入力の扱いと送信先、確認の仕組み、Tier の範囲を示す。
  *
@@ -49,9 +53,7 @@ export default function LiveNotices(): JSX.Element {
           ライブ推論は Tier 1 だけに対応します。Tier 2
           は事前計算の結果で見られます。
         </li>
-        <li>
-          停止中のサーバーを起こすため、起動に1分ほどかかることがあります。
-        </li>
+        <li>{COLD_START_NOTE}</li>
         <li>
           「昨日」などの相対日時はUTCの日付で解決されます。
           日本時間とずれうるため、絶対の日付で書くことを勧めます。

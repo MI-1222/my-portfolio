@@ -60,7 +60,7 @@ export default function ConditionControls({
       label: '調整後',
       description: available.includes('tuned')
         ? `エネルギーの閾値を${TUNED_ENERGY_THRESHOLD}に置き換える。`
-        : 'Tier 2 には用意していない。調整後の閾値は Tier 1 の評価で選んだ値で、Tier 2 (FP32) では選んでいないため。',
+        : 'Tier 2 には用意していない。調整後の閾値は Tier 1 の INT8 の評価で選んだ値で、Tier 2 では選んでいないため。',
       disabled: !available.includes('tuned'),
     },
   ];
