@@ -111,7 +111,7 @@ function notReadyResponse(phase: 'cold' | 'warming'): Response {
     phase === 'warming' ? 'instance_warming' : 'instance_cold',
     phase === 'warming'
       ? '判定のサーバーを起動しています。準備ができるまで待ってください。'
-      : '判定のサーバーが停止しています。「実行準備」を押してください。',
+      : '判定のサーバーが停止しています。「実行の準備」を押してください。',
     { retryAfterSeconds: UPSTREAM_RETRY_AFTER_SECONDS },
   );
 }
@@ -393,7 +393,7 @@ async function handleJudge(context: Context): Promise<Response> {
     return errorResponse(
       401,
       'no_session',
-      'セッションがありません。「実行準備」を押してください。',
+      'セッションがありません。「実行の準備」を押してください。',
     );
   }
   const body = await readBodyLimited(context.request, MAX_BODY_BYTES);
@@ -425,7 +425,7 @@ async function handleJudge(context: Context): Promise<Response> {
       return errorResponse(
         401,
         'no_session',
-        'セッションが切れました。「実行準備」を押してください。',
+        'セッションが切れました。「実行の準備」を押してください。',
         {
           headers: { 'Set-Cookie': buildClearCookie(context.secure) },
         },

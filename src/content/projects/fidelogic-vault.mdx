@@ -3,7 +3,7 @@ title: 'fidelogic-vault: Wasm全入力の安全性を夢見て、4層の境界�
 subtitle: 'Rocq証明・Rust実装・WAT逆アセンブル検査と、手放した機能たちの記録'
 publishedAt: '2026-12-05'
 updatedAt: '2026-12-05'
-summary: 'Wasmへの全入力に対する安全性証明を目指して始まったゼロ知識暗号化Vault基盤。空虚な証明, メモリ残留, 最適化とのいたちごっこを経て、4層の信頼境界と「保証しないこと」の地図を描くまでの設計判断と敗北の記録。'
+summary: 'Wasmへの全入力に対する安全性証明を目指して始まった、クライアント側で暗号化と復号を完結するVault基盤。空虚な証明, メモリ残留, 最適化とのいたちごっこを経て、4層の信頼境界と「保証しないこと」の地図を描くまでの設計判断と敗北の記録。'
 demoUrl: '/playground/fidelogic-vault/'
 verifiedVersions:
   - 'v0.2.0-beta.1 / Rocq 9.3.0 / Rust (no_std)'
@@ -15,7 +15,7 @@ import InteractiveTabs from '../../components/projects/InteractiveTabs.astro';
 import Callout from '../../components/projects/Callout.astro';
 import ArchifyDiagram from '../../components/projects/ArchifyDiagram.astro';
 
-`fidelogic-vault`は、ブラウザ上だけで秘密メモや鍵を守るゼロ知識暗号化Vault基盤だ。
+`fidelogic-vault`は、ブラウザ上だけで秘密メモや鍵を守る、クライアント側で暗号化と復号を完結するVault基盤だ。
 設計の看板だけを並べるとやたら強い。
 定理証明器Rocqでの形式検証, `no_std`のRustコア, `wasm-opt -Oz` 通過後のWAT逆アセンブル検査, 実行後の線形メモリ全走査 の4段構えになっている。
 
@@ -55,7 +55,7 @@ import ArchifyDiagram from '../../components/projects/ArchifyDiagram.astro';
 ...流行っているから作ったのではありません！見当たらないから、作らざるを得なかったのです！
 
 宣伝はこの辺にして本題へ戻すと、どうせ挑むならWasmへ飛んでくるどんな入力に対しても安全性を保証できる基盤を作ってみたい。
-そして「そこまで厳密でないと困る題材」として思い浮かんだのが、パスワードのような機密情報を預かるゼロ知識暗号化Vaultだった。
+そして「そこまで厳密でないと困る題材」として思い浮かんだのが、パスワードのような機密情報を預かる暗号化Vaultだった。
 
 暗号, バイナリ形式, 状態遷移 のすべてが絡み、小さなバグが即アウトに直結する題材なら誤魔化しが効かない。
 そこでまずは`Charon`と`Aeneas`でRustのTLVパーサ(`tlv.rs`)をRocqへ抽出し、

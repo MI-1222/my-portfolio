@@ -27,9 +27,9 @@ export type ProjectAccent = 'cyan' | 'green' | 'coral' | 'purple';
  * 定量的なインパクトを提示する工学的指標の型定義。
  */
 export interface EngineeringMetric {
-  /** 指標の項目名(例: 'Latency (p50)', 'Running Cost')。 */
+  /** 指標の項目名(例: 'Latency (p50)', 'Wasm Size')。 */
   label: string;
-  /** 指標の値(例: '12.61 ms', '$0 / mo')。 */
+  /** 指標の値(例: '12.61 ms', '138.5 KiB')。 */
   value: string;
 }
 
@@ -96,7 +96,8 @@ export const projects: ProjectItem[] = [
   {
     id: 'sokuto',
     title: 'sokuto: 非自己回帰型判断推論エンジンの設計と数理仕様',
-    subtitle: '文章生成ゼロ・型付き確率決定をミリ秒で返す非自己回帰型推論基盤',
+    subtitle:
+      '文章生成ゼロで、短い入力なら型付き確率決定をミリ秒で返す非自己回帰型推論基盤',
     category: 'systems',
     categoryLabel: 'Systems & Foundations / AI',
     tags: [
@@ -107,7 +108,7 @@ export const projects: ProjectItem[] = [
       'Low-Latency',
     ],
     summary:
-      '文章生成を排し、ModernBERT-jaの単一フォワードパスでChoice / Score / Noulの型付き確率決定を返す純Rust推論エンジン。短い入力のChoice (K=3) はCPUで12.88 / 23.47 ms (T1 / T2, p50)、Banking77-ja (K=8) でTier 2正解率85.7%を記録する一方、Adaptive ECE 27.2〜32.1%の較正課題や順序変動などの限界も併せて検証した。',
+      '文章生成を排し、ModernBERT-jaの単一フォワードパス(標準の経路)で Choice, Score, Noul の型付き確率決定を返す、Rustと ONNX Runtime による推論エンジン。短い入力のChoice(K=3)の1問の推論は、Apple M4 Pro のCPUで12.88 / 23.47 ms(Tier 1 / Tier 2, p50, HTTPを含まない)である。Banking77-ja(自作の日本語発話154件, 770問, K=8, 説明文あり)の正解率は Tier 1 が58.3%, Tier 2 が85.7% で、Adaptive ECE は27.2% / 32.1%(Tier 1 / Tier 2)と較正に課題が残る。精度と較正の数値も Apple M4 Pro のmacOSでの測定である。入力の順序による結果の変動といった限界も併せて検証した。',
     status: 'OSS',
     accent: 'purple',
     featured: true,
@@ -115,13 +116,13 @@ export const projects: ProjectItem[] = [
     githubUrl: 'https://github.com/MI-1222/sokuto',
     isPublic: true,
     metrics: [
-      { label: 'Choice p50 (K=3)', value: '12.88 / 23.47 ms' },
-      { label: 'Choice Acc (K=8)', value: '58.3% / 85.7%' },
-      { label: 'Adaptive ECE (K=8)', value: '27.2% / 32.1%' },
+      { label: 'Choice p50 (K=3, T1/T2)', value: '12.88 / 23.47 ms' },
+      { label: 'Choice Acc (K=8, T1/T2)', value: '58.3% / 85.7%' },
+      { label: 'Adaptive ECE (K=8, T1/T2)', value: '27.2% / 32.1%' },
       { label: 'INT8 Model (T1/T2)', value: '278.4 / 537.5 MiB' },
     ],
     architectureHighlight:
-      'Python学習とRust/Wasm前後処理の境界分離、単一フォワードパス推論、自由エネルギーOOD安全弁とインプロセスDAGによる非自己回帰型判断基盤。',
+      'Python学習とRust推論の境界分離(sokuto-wasmクレートは前後処理のみ), 標準の経路では1問につき単一のフォワードパス, Choiceの自由エネルギーによるOOD棄却(ID入力の誤棄却が多いのは課題), インプロセスDAG を備えた非自己回帰型判断基盤。',
     searchKeywords: [
       'sokuto',
       'rust',
@@ -144,11 +145,11 @@ export const projects: ProjectItem[] = [
       'Rocq',
       'Rust',
       'WebAssembly',
-      'Zero-Knowledge',
+      'Client-side Encryption',
       'Formal Verification',
     ],
     summary:
-      'Wasmへの全入力に対する安全性証明を目指して始まったゼロ知識暗号化Vault基盤。空虚な証明, メモリ残留, 最適化とのいたちごっこを経て、4層の信頼境界と「保証しないこと」の地図を描くまでの設計判断と敗北の記録。',
+      'Wasmへの全入力に対する安全性証明を目指して始まった、クライアント側で暗号化と復号を完結するVault基盤。空虚な証明, メモリ残留, 最適化とのいたちごっこを経て、4層の信頼境界と「保証しないこと」の地図を描くまでの設計判断と敗北の記録。',
     status: 'OSS',
     accent: 'cyan',
     featured: true,
@@ -156,32 +157,32 @@ export const projects: ProjectItem[] = [
     link: '/projects/fidelogic-vault',
     githubUrl: 'https://github.com/MI-1222/fidelogic-vault',
     metrics: [
-      { label: 'Vault Wasm Size', value: '138.5 KiB (53.2 KiB br)' },
+      { label: 'Vault Wasm Size', value: '138.5 KiB (53.3 KiB br)' },
       { label: 'Audited Theorems', value: '354' },
       { label: 'Rust / SDK Tests', value: '1,051 / 1,751' },
       { label: 'Verified Target', value: 'v0.2.0-beta.1' },
     ],
     architectureHighlight:
-      '定理証明器Rocqによるモデル検証、no_std Rustコア、WAT静的逆アセンブル検査、実ブラウザ線形メモリ走査の4層構成。',
+      '定理証明器Rocqによるモデルの証明, Rustのテスト, WAT静的逆アセンブル検査, Node.js上の線形メモリ走査 の4層で確かめる構成。',
     searchKeywords: [
       'fidelogic-vault',
       'rocq',
       'coq',
       'rust',
       'wasm',
-      'zero-knowledge',
+      'client-side-encryption',
     ],
   },
   {
     id: 'lean4-skills',
     title: 'lean4-skills',
     subtitle:
-      'Mathlib探索・定理証明・エラー診断を自律化するAIエージェント向け形式証明スキル群',
+      'Mathlib探索, 定理証明, エラー診断 を支援するAIエージェント向けの形式的証明スキル群',
     category: 'productivity',
     categoryLabel: 'Productivity & DX',
     tags: ['Lean 4', 'Mathlib', 'AI Agent', 'LSP'],
     summary:
-      'AIコーディングエージェントに数学の形式的証明を自律実行させる専用ツールキット。lean --server との対話ゴール取得、7編のエラー処方箋、Loogle型探索を統合し、Python標準ライブラリのみで動作する依存ゼロ設計。',
+      'AIコーディングエージェントが数学の形式的証明を自律的に進めるためのスキル群。lean --server との対話ゴール取得, 9編のエラー処方箋, Loogle型探索 を統合する。同梱のPythonスクリプトは標準ライブラリのみで動作し、追加パッケージは不要である。別途必要なのは Python 3.10 以上(library_dag.pyは3.11以上), Lean, Mathlib である。検索(Loogle, LeanSearch)は公開APIを利用する(Loogleはローカル実行も選べる)。',
     status: 'OSS',
     accent: 'green',
     featured: true,
@@ -189,12 +190,12 @@ export const projects: ProjectItem[] = [
     githubUrl: 'https://github.com/MI-1222/lean4-skills',
     isPublic: true,
     metrics: [
-      { label: 'Verified Lean', value: 'v4.35.0' },
+      { label: 'Tested Lean', value: 'v4.35.0' },
       { label: 'Bundled Skills', value: '7 skills' },
-      { label: 'External Deps', value: '0 (Python stdlib)' },
+      { label: 'Extra Python Deps', value: '0 (stdlib only)' },
     ],
     architectureHighlight:
-      'LSP Tactic State対話ループと7編のエラー処方箋による形式検証自律化。',
+      'LSP Tactic State の対話ループ, 9編のエラー処方箋 による形式的証明の支援。',
     searchKeywords: [
       'lean4-skills',
       'Lean 4',
@@ -211,13 +212,13 @@ export const projects: ProjectItem[] = [
   {
     id: 'beamer-canvas',
     title: 'LaTeX Beamer Visual Canvas Editor',
-    subtitle: 'CSTロスレス同期とGitネイティブなプレゼンエディタ',
+    subtitle: 'LaTeX Beamer の編集を目指す、CSTパーサーとエディタの試作',
     category: 'systems',
     categoryLabel: 'Systems & Foundations / AI',
-    tags: ['Rust', 'Tauri v2', 'LaTeX', 'CST Sync'],
+    tags: ['Rust', 'Tauri v2', 'LaTeX', 'CST'],
     summary:
-      'LaTeX Beamerスライドの視覚的編集とコード直接編集を両立。具象構文木(CST)の双方向同期により、コメントや手動フォーマットを壊さず編集可能。',
-    status: 'OSS',
+      'LaTeX Beamer のスライドを視覚的に編集するエディタを目指す、Tauri v2 とRustによる試作。Rustのクレートとして、コメント, 書式 を保つCST(具象構文木)のパーサー, 構造編集API, フレームとPDFページの対応表, TeXのコンパイル, PDFの画像化, Gitのコミット内容と差分の読み出し を実装し、パーサーは解析して再出力した結果が元の入力とバイト単位で一致することをテストしている。ただしこれらはまだアプリの画面に接続しておらず、キャンバス上での視覚編集, コードとの双方向同期 は未実装である。現状のアプリは、コードエディタ, テスト画像を表示する画面 までである。',
+    status: 'PLANNING',
     accent: 'purple',
     featured: false,
     githubUrl: 'https://github.com/MI-1222/beamer-canvas',
@@ -227,12 +228,12 @@ export const projects: ProjectItem[] = [
   {
     id: 'my-lean',
     title: 'Theorem Proving & Formalization',
-    subtitle: 'Lean 4による数学各種定理・補題の形式化および証明基盤',
+    subtitle: 'Lean 4 による大学入試問題の形式化',
     category: 'systems',
     categoryLabel: 'Systems & Foundations / AI',
-    tags: ['Lean 4', 'Mathlib', 'Proof Search', 'Python'],
+    tags: ['Lean 4', 'Mathlib', 'Formalization', 'Exam Problems'],
     summary:
-      '数学の厳密な論理体系の探求を目的に各種定理をLean 4で形式化。形式的証明の体系的な蓄積を進める個人研究リポジトリ。',
+      '数学の定理の形式化を目標に、大学入試問題を Lean 4 で形式化する個人研究リポジトリ。問題によっては、定理を仮定に置く, 問題の条件を省いて計算の一部だけを確かめる にとどまり、問題文どおりの証明ではない。',
     status: 'RESEARCH',
     accent: 'purple',
     featured: false,
@@ -281,12 +282,12 @@ export const projects: ProjectItem[] = [
   {
     id: 'hello-mojo',
     title: 'Mojo Language Benchmark & Demo',
-    subtitle: 'Mojo言語による並列計算とSIMD最適化の検証リポジトリ',
+    subtitle: 'Mojo言語の並列計算の検証と、言語機能のデモ',
     category: 'systems',
     categoryLabel: 'Systems & Foundations / AI',
     tags: ['Mojo', 'SIMD', 'Benchmark', 'High Performance'],
     summary:
-      'PythonライクなシンタックスとC++並みの性能を持つMojo言語の言語仕様・並列化性能を計測・検証。',
+      'Mojoの言語機能(comptime, ownership, struct, SIMD型)の小さなデモと、素数カウントでの Python, C, Mojo の速度比較(Apple M4 Pro, 各1回の計測)。単一スレッドではC(-O3)とほぼ同等で、parallelizeによる並列化で、単一スレッドの約5倍の速度になった。SIMD自体の性能計測はしていない。',
     status: 'RESEARCH',
     accent: 'purple',
     featured: false,
@@ -302,12 +303,12 @@ export const projects: ProjectItem[] = [
     id: 'patto-md',
     title: 'patto-md',
     subtitle:
-      'ローカルのMarkdownと添付画像をD&Dで即座にWeb公開するサーバーレス共有基盤',
+      'ローカルのMarkdownと添付画像をD&DでWeb公開するサーバーレス共有基盤',
     category: 'cloud',
     categoryLabel: 'Cloud & Web Platforms',
     tags: ['Cloudflare Workers', 'Astro', 'Cloudflare R2', 'TypeScript'],
     summary:
-      '複雑なCMSやログインの壁を排し、手元のMarkdown文書と画像をブラウザへD&Dするだけでパーマリンク発行と即時Web共有を実現。Workers・D1・R2 Presigned PUTの連携により、完全ゼロコスト運用と高速エッジ配信を両立。',
+      '複雑なCMSを排し、登録なしで、手元の Markdown文書, 画像 をブラウザへD&Dして公開ボタンを押すと、共有URLを発行してWeb共有できる。登録なしの公開は 1, 7, 30日 のいずれかの期限付きで、無期限にするにはログインが必要。署名はWorkersが発行し、ブラウザは署名付き PUT URL でR2へ直接アップロードする。Cloudflareの無料利用枠での運用を目指して設計している。',
     status: 'OSS',
     accent: 'cyan',
     featured: false,
@@ -315,12 +316,12 @@ export const projects: ProjectItem[] = [
     githubUrl: 'https://github.com/MI-1222/patto-md',
     isPublic: true,
     metrics: [
-      { label: 'Running Cost', value: '$0 / mo' },
+      { label: 'Cost Design', value: 'Free tier (design goal)' },
       { label: 'Upload Path', value: 'Direct R2 PUT' },
       { label: 'Architecture', value: 'Edge Native' },
     ],
     architectureHighlight:
-      'Workers + D1 + R2 Presigned URLによる完全サーバーレス・ゼロコピー共有。',
+      'Workers, D1, R2 で組んだサーバーレスの共有基盤。本文, 画像 は署名付き PUT URL でR2へ直接送る。',
     searchKeywords: [
       'patto-md',
       'Cloudflare Workers',
@@ -334,12 +335,13 @@ export const projects: ProjectItem[] = [
   {
     id: 'tex-tikz-server',
     title: 'TikZ / LaTeX SVG Rendering API',
-    subtitle: 'GCP Cloud Run と Go で実現するミリ秒SVGレンダリング基盤',
+    subtitle:
+      'GCP Cloud Run 向けに設計した、Go製の TikZ / LaTeX SVGレンダリングAPI',
     category: 'cloud',
     categoryLabel: 'Cloud & Web Platforms',
-    tags: ['Go', 'GCP Cloud Run', 'Docker', 'Zero-copy Stream'],
+    tags: ['Go', 'GCP Cloud Run', 'Docker', 'LRU Cache'],
     summary:
-      'モバイル端末やWeb環境で重厚なTeXエンジンを直接動かせない制約に対し、GoとCloud Runで最小構成コンテナとエッジキャッシュを統合したミリ秒レイテンシのSVG変換基盤。',
+      'モバイル端末, TeX未導入の環境 から使えるように、TeX Live を同梱したGo製のAPIサーバーが、TikZコードをSVGに変換する。同一の コード, プリアンブル の再描画は、同じインスタンスのSHA-256をキーにしたインメモリのLRUキャッシュに残っている間は、TeXを実行せずに返す。Cloud Run へのデプロイ手順は用意したが、Cloud Run 上では計測しておらず、描画時間の測定値は公開していない。',
     status: 'OSS',
     accent: 'cyan',
     featured: false,
@@ -358,12 +360,12 @@ export const projects: ProjectItem[] = [
   {
     id: 'latex-template',
     title: 'Portable TeX Environment (latex_template)',
-    subtitle: '再現性と可搬性を担保したDockerコンテナLaTeXコンパイル環境',
+    subtitle: '再現性, 可搬性 を高めたDockerコンテナLaTeXコンパイル環境',
     category: 'cloud',
     categoryLabel: 'Cloud & Web Platforms',
     tags: ['Docker', 'TeX', 'LaTeX', 'Makefile'],
     summary:
-      'OS環境差分による組版崩れを排除するため、最小構成のTeX環境を封入した再現性の高いコンテナ開発環境テンプレート。',
+      'OS環境の差によるコンパイル結果の違いを避けるため、日本語LaTeXの実行環境をDockerコンテナに封入し、makeで ビルド, 整形 ができるテンプレート。',
     status: 'OSS',
     accent: 'cyan',
     featured: false,
@@ -386,8 +388,8 @@ export const projects: ProjectItem[] = [
       'Interactive UI',
     ],
     summary:
-      '自らの技術的バックボーンや多岐にわたる制作物を、視覚的かつインタラクティブに体験できるポートフォリオサイト。サイバーミニマルな世界観のもと、動的テーマ切り替えや軽快なインタラクションを備える。',
-    status: 'PLANNING',
+      '自らの技術的バックボーン, 多岐にわたる制作物 を、視覚的かつインタラクティブに体験できるポートフォリオサイト。サイバーミニマルな世界観のもと、ダーク / ライトのテーマ切り替え, コマンドパレット, 疑似ターミナル, ... といったインタラクションを備える。',
+    status: 'OSS',
     accent: 'cyan',
     featured: false,
     githubUrl: 'https://github.com/MI-1222/my-portfolio',
@@ -406,12 +408,13 @@ export const projects: ProjectItem[] = [
   {
     id: 'auto-matrix-code',
     title: 'Student Matrix Code Auto-Fill Extension',
-    subtitle: 'OSキーチェーン連携により平文保存を完全排除した認証自動化拡張',
+    subtitle:
+      'macOSキーチェーンと Native Messaging の連携で、拡張側に認証情報を保存しない自動入力拡張',
     category: 'productivity',
     categoryLabel: 'Productivity & Security',
     tags: ['TypeScript', 'Chrome MV3', 'Native Messaging', 'macOS Keychain'],
     summary:
-      '学生証マトリクスコードの自動入力において、ブラウザへの認証情報平文保存リスクを排除。Chrome拡張のNative Messagingを介してmacOSキーチェーンとセキュアに連携。',
+      '学生証のログインとマトリクスコードの自動入力で、認証情報を拡張のストレージに保存しない。Chrome拡張(Manifest V3)が Native Messaging を介してmacOSキーチェーンから認証情報を取り出し、コンテントスクリプトには必要な値だけを渡して、ショートカットキー(⌘M)で入力して送信する。対応はmacOS版のChromeのみ。',
     status: 'OSS',
     accent: 'coral',
     featured: false,
@@ -427,13 +430,13 @@ export const projects: ProjectItem[] = [
   },
   {
     id: 'obsidian-md2pdf',
-    title: 'Obsidian High-Fidelity PDF Exporter',
-    subtitle: 'TikZ・Mermaid・数式を忠実にベクターPDF化するObsidianプラグイン',
+    title: 'Obsidian PDF Exporter',
+    subtitle: 'TikZ, Mermaid, 数式 をベクターPDFで書き出すObsidianプラグイン',
     category: 'productivity',
     categoryLabel: 'Productivity & DX',
-    tags: ['TypeScript', 'Obsidian Plugin', 'Markdown', 'PDF Engine'],
+    tags: ['TypeScript', 'Obsidian Plugin', 'Markdown', 'PDF Export'],
     summary:
-      '標準PDF出力におけるベクター図や数式のレイアウト崩れを解決。Markdown AST解析と外部SVGレンダラー連携により、モバイル(iOS/Android)でも完全再現する組版プラグイン。',
+      'Markdownをmarkdown-itでHTMLに変換し、数式(MathJax), Mermaid はプロセス内でSVGに描画してPDFに書き出す。TikZは、デスクトップではローカルのTeXで、モバイルでは設定したURLの自作tex-tikz-serverで描画する(デスクトップでもTeXが失敗すると、設定があればこのサーバーを使う)。動作を確認したのは デスクトップ(macOS), iOSの実機 だが、iOSでのTikZの描画は公開版では確かめていない。モバイルのPDF出力には Obsidian 1.15.0 以上が必要で、Androidは未確認。',
     status: 'OSS',
     accent: 'green',
     featured: false,
@@ -443,7 +446,7 @@ export const projects: ProjectItem[] = [
       'obsidian-md2pdf',
       'Obsidian Plugin',
       'TypeScript',
-      'AST',
+      'markdown-it',
       'PDF',
       'TikZ',
     ],

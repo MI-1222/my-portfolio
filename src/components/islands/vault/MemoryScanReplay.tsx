@@ -24,6 +24,9 @@ const UNCHECKED_SCOPE: readonly string[] = [
   '探す値と形の外にある中間値',
   '線形メモリの外の値 (レジスタ、エンジンのスタック、JIT の生成物) と、ブラウザでの実行',
   '処理が使うスタックの深さ。消去する範囲は固定の 64 KiB',
+  'Wasmのトラップによる故障の後の上書き。本番ビルドでは確かめない',
+  'AES-256-GCM-SIVのVault。走査のテストが作るVaultはXChaCha20-Poly1305のみ',
+  '応答しないWorkerと、スレッドが終了したWorkerの線形メモリ。上書きされず、ブラウザかプロセスが解放するまで残る',
 ];
 
 /** テストの役割ごとの、行の横に出す印の文言。準備の確認には出さない。 */
@@ -42,7 +45,7 @@ const ROLE_CLASSES: Readonly<Record<TestRole, string>> = {
 
 /** 再生であることを伝える注記。JSX の折り返しで、半角英数字の前後の空白が落ちるため、文字列で持つ。 */
 const REPLAY_NOTICE =
-  'これはテスト記録の再生です。CI と同じテストを事前に実行して記録した出力を、加工せずに再生しています (ブラウザ上では走査していません)。記録に使った Wasm は Release とは別にビルドしたバイナリであり、この Playground の配布物とは一致しません (条件の詳細は下部の「この記録の取得条件」を参照)。';
+  'これはテスト記録の再生です。CIと同じテストをNode.jsで事前に実行して記録した出力を、加工せずに再生しています(ブラウザ上では走査していません)。記録に使った Wasm は Release とは別にビルドしたバイナリであり、この Playground の配布物とは一致しません(条件の詳細は下部の「この記録の取得条件」を参照)。';
 
 /** 記録の判定ごとの、バッジの種類。 */
 const ABSENCE_TONES: Readonly<Record<RecordJudgement, VerdictTone>> = {
@@ -221,7 +224,7 @@ export default function MemoryScanReplay({
     <AttackCard
       title="線形メモリの走査 (記録の再生)"
       access="メモリ"
-      description="Wasm の線形メモリを覗ける攻撃者が、解錠の後や施錠の後にメモリを調べたら何が見えるかを確かめたテストです。fidelogic-vault の CI テストでは、決められた操作列を本番ビルドで実行した後に線形メモリの全体を走査します。"
+      description="Wasmの線形メモリを覗ける攻撃者を想定し、Vaultの作成の後, 操作列の各操作(解錠の失敗を含む)の後, 施錠と破棄の後 に、秘密や鍵の断片が残っていないかを確かめるテストです(作成の後と、施錠と破棄の後の走査はDEKを含み、各操作の後の走査はDEKを除きます。解錠中のDEKは線形メモリにあるためです)。fidelogic-vaultのCIテストでは、決められた操作列を本番ビルドで実行した後に線形メモリの全体を走査します。"
       class="md:col-span-2"
     >
       <p
@@ -296,7 +299,7 @@ export default function MemoryScanReplay({
             tone={absenceTone}
             label={ABSENCE_LABELS[judgement]}
             layer={judgement === 'sound' ? 'Wasm (消去)' : undefined}
-            basis="施錠と破棄の後は DEK も、解錠中の各操作の後は DEK 以外の値も、故障した Worker は停止の直前に全体がゼロでした。根拠は Rust のテストと、線形メモリの走査 (決めた操作の列と、探す値と形の範囲) で、Rocq の定理はありません。記録は再生で、ブラウザでの実行の結果でも、Release の配布物の走査でもありません。"
+            basis="決めた操作の列のどの走査でも、探した値と形は見つかりませんでした。ただし、作成の後と、施錠と破棄の後の走査はDEKを含み、各操作(解錠の失敗を含む)の後の走査はDEKを除きます。解錠中に未知の要求で故障させた Worker の線形メモリは、停止の直前に全体がゼロでした。根拠は Rust のテストと、線形メモリの走査(決めた操作の列と、探す値と形の範囲)で、Rocq の定理はありません。記録は再生で、ブラウザでの実行の結果でも、Release の配布物の走査でもありません。"
           />
           <Verdict
             tone="notBlocked"
