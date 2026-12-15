@@ -43,6 +43,38 @@ test.describe('幅 320px', () => {
     ).toBeVisible();
     expect(await findOverflowingElements(page)).toEqual([]);
   });
+
+  test('記事の末尾の「NEXT DOSSIER」で、長いタイトルがカードの内側に収まり、省略される。', async ({
+    page,
+    browserIssues,
+  }) => {
+    await openPage(
+      page,
+      pageCaseOf('/projects/fidelogic-vault'),
+      browserIssues,
+    );
+
+    const card = page.getByRole('link', { name: /NEXT DOSSIER/ });
+    const title = card.locator('span.truncate');
+    await expect(title).toBeVisible();
+    const cardBox = await card.boundingBox();
+    const titleBox = await title.boundingBox();
+    if (cardBox === null || titleBox === null) {
+      throw new Error('次の記事のカードかタイトルが描画されていない。');
+    }
+
+    expect(titleBox.x).toBeGreaterThanOrEqual(cardBox.x);
+    expect(titleBox.x + titleBox.width).toBeLessThanOrEqual(
+      cardBox.x + cardBox.width,
+    );
+    // 幅 320px では全文が入りきらず、省略されている。
+    expect(
+      await title.evaluate(
+        (element) => element.scrollWidth > element.clientWidth,
+      ),
+    ).toBe(true);
+    expect(await findOverflowingElements(page)).toEqual([]);
+  });
 });
 
 test.describe('幅 390px で、ルートの文字を 125% に拡大', () => {
