@@ -124,6 +124,8 @@ const config = TYPE_CONFIG[type] ?? TYPE_CONFIG.note;
     background-color: var(--color-surface-subtle);
     color: var(--color-accent-cyan);
     border: 1px solid var(--color-border-subtle);
+    /** パスや識別子は語の区切りが無く、文字の拡大で幅を超える。どこでも折り返す。 */
+    overflow-wrap: anywhere;
   }
   /** 強調テキスト。 */
   .callout-body :global(strong) {

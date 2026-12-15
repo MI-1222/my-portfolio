@@ -15,67 +15,93 @@ const isPlaygroundActive = currentPath.startsWith('/playground');
 const isPlaygroundIndex =
   currentPath === PLAYGROUND_INDEX_PATH ||
   currentPath === PLAYGROUND_INDEX_PATH.slice(0, -1);
+
+/** 現在のページのリンクの見た目。 */
+const ACTIVE_LINK_CLASS =
+  'border border-border-subtle bg-surface font-semibold text-accent-cyan';
+/** 現在のページ以外のリンクの見た目。 */
+const IDLE_LINK_CLASS =
+  'text-text-secondary hover:bg-surface hover:text-text-primary';
+
+/**
+ * ナビゲーションの項目。
+ * 幅 640px 以上ではヘッダーに並べ、それ未満では `Menu` の中にまとめる。同じ項目から両方を描く。
+ */
+const navItems = [
+  {
+    label: 'Works',
+    href: '/#works',
+    active: false,
+    current: undefined,
+    reload: false,
+  },
+  {
+    label: 'History',
+    href: '/history',
+    active: isHistoryActive,
+    current: isHistoryActive ? 'page' : undefined,
+    reload: false,
+  },
+  {
+    label: 'Playground',
+    href: PLAYGROUND_INDEX_PATH,
+    active: isPlaygroundActive,
+    current: isPlaygroundIndex
+      ? 'page'
+      : isPlaygroundActive
+        ? 'true'
+        : undefined,
+    reload: true,
+  },
+] as const;
 ---
 
-<header class="sticky top-0 z-40 w-full border-b border-border-subtle bg-canvas/80 backdrop-blur-md transition-colors">
-  <Container size="default" class="flex h-16 items-center justify-between">
+<header class="sticky top-0 z-40 w-full border-b border-border-subtle bg-canvas/95 backdrop-blur-md sm:bg-canvas/80 transition-colors">
+  <Container
+    size="default"
+    class="flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1"
+  >
     {/* 左側: ブランドロゴ。 */}
-    <div class="flex items-center gap-3">
+    <div class="flex shrink-0 items-center gap-3">
       <a
         href="/"
-        class="group inline-flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-text-primary transition-colors hover:text-accent-cyan"
+        class="group inline-flex min-h-11 items-center gap-2 font-mono text-sm font-semibold tracking-tight text-text-primary transition-colors hover:text-accent-cyan sm:min-h-0"
       >
         <span class="rounded bg-surface px-1.5 py-0.5 text-xs text-accent-cyan transition-shadow group-hover:shadow-[0_0_8px_rgba(86,212,221,0.4)]">
           &gt;_
         </span>
-        <span class="tracking-wider">MI-1222</span>
+        <span class="tracking-wider whitespace-nowrap">MI-1222</span>
       </a>
     </div>
 
     {/* 右側: ナビゲーションリンク, アクションボタン。 */}
-    <nav class="flex items-center gap-1 sm:gap-3">
-      <a
-        href="/#works"
-        class="rounded-md p-1.5 font-mono text-xs text-text-secondary transition-colors hover:bg-surface hover:text-text-primary sm:px-2.5 sm:text-sm"
-      >
-        Works
-      </a>
-      <a
-        href="/history"
-        aria-current={isHistoryActive ? 'page' : undefined}
-        class:list={[
-          'rounded-md p-1.5 font-mono text-xs transition-colors sm:px-2.5 sm:text-sm',
-          isHistoryActive
-            ? 'border border-border-subtle bg-surface font-semibold text-accent-cyan'
-            : 'text-text-secondary hover:bg-surface hover:text-text-primary',
-        ]}
-      >
-        History
-      </a>
-      <a
-        href={PLAYGROUND_INDEX_PATH}
-        aria-current={
-          isPlaygroundIndex ? 'page' : isPlaygroundActive ? 'true' : undefined
-        }
-        data-astro-reload
-        class:list={[
-          'rounded-md p-1.5 font-mono text-xs transition-colors sm:px-2.5 sm:text-sm',
-          isPlaygroundActive
-            ? 'border border-border-subtle bg-surface font-semibold text-accent-cyan'
-            : 'text-text-secondary hover:bg-surface hover:text-text-primary',
-        ]}
-      >
-        Playground
-      </a>
+    <nav class="ml-auto flex flex-wrap items-center justify-end gap-1 sm:gap-3">
+      {/* 幅 640px 以上のナビゲーションのリンク。幅の狭い画面では Menu にまとめる。 */}
+      {navItems.map((item) => (
+        <a
+          href={item.href}
+          aria-current={item.current}
+          data-astro-reload={item.reload ? '' : undefined}
+          class:list={[
+            'hidden rounded-md px-2.5 py-1.5 font-mono text-sm transition-colors sm:block',
+            item.active ? ACTIVE_LINK_CLASS : IDLE_LINK_CLASS,
+          ]}
+        >
+          {item.label}
+        </a>
+      ))}
 
       {/* 境界仕切り線。 */}
-      <div class="h-4 w-px bg-border-subtle" aria-hidden="true"></div>
+      <div
+        class="hidden h-4 w-px bg-border-subtle sm:block"
+        aria-hidden="true"
+      ></div>
 
       {/* ターミナルトグルボタン。 */}
       <button
         type="button"
         id="btn-terminal-trigger"
-        class="relative inline-flex h-9 items-center gap-1 rounded-md border border-border-subtle bg-surface px-2 font-mono text-xs text-text-secondary transition-colors hover:border-accent-green/50 hover:text-accent-green sm:px-2.5"
+        class="relative inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-md border border-border-subtle bg-surface px-2 font-mono text-xs text-text-secondary transition-colors hover:border-accent-green/50 hover:text-accent-green sm:h-9 sm:min-w-0 sm:px-2.5"
         title="Interactive Terminal (Ctrl+` / Ctrl+@ / Option+T)"
       >
         {/* 名前は見える文字 (Term) と、見えない補足から作る (WCAG 2.5.3)。Term は幅の狭い画面では見た目だけ隠す。 */}
@@ -89,6 +115,7 @@ const isPlaygroundIndex =
       <button
         type="button"
         id="btn-cmdk-trigger"
+        data-open-cmdk
         class="relative hidden h-9 items-center gap-1 rounded-md border border-border-subtle bg-surface px-2 font-mono text-xs text-text-muted transition-colors hover:border-border-strong hover:text-text-primary sm:inline-flex"
         title="Quick Search (⌘K / Ctrl+K)"
       >
@@ -99,24 +126,149 @@ const isPlaygroundIndex =
 
       {/* テーマ切り替えトグル。 */}
       <ThemeToggle />
+
+      {/* 幅 640px 未満のメニュー。ナビゲーションのリンクをまとめる。 */}
+      <details data-mobile-menu class="group relative sm:hidden">
+        <summary class="flex h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-md border border-border-subtle bg-surface px-2.5 font-mono text-xs text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary group-open:border-border-strong group-open:text-text-primary [&::-webkit-details-marker]:hidden">
+          Menu
+        </summary>
+        <ul class="absolute right-0 top-full mt-2 w-56 max-w-[calc(100vw-2rem)] space-y-1 rounded-lg border border-border-subtle bg-canvas p-1.5 shadow-lg">
+          {navItems.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                aria-current={item.current}
+                data-astro-reload={item.reload ? '' : undefined}
+                class:list={[
+                  'flex min-h-11 items-center rounded-md px-3 font-mono text-sm transition-colors',
+                  item.active ? ACTIVE_LINK_CLASS : IDLE_LINK_CLASS,
+                ]}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))}
+          <li class="border-t border-border-subtle pt-1">
+            {/* 幅の狭い画面のパレットの導線。物理キーが無い端末でも開けるようにする。名前は見える文字 (Search) を含める (WCAG 2.5.3)。 */}
+            <button
+              type="button"
+              data-open-cmdk
+              class="flex min-h-11 w-full items-center rounded-md px-3 text-left font-mono text-sm text-text-secondary transition-colors hover:bg-surface hover:text-text-primary"
+            >
+              Search
+              <span class="sr-only">(コマンドパレットを開く)</span>
+            </button>
+          </li>
+        </ul>
+      </details>
     </nav>
   </Container>
 </header>
 
 <script>
+  /** 幅の狭い画面のメニュー (`<details>`)。 */
+  const MENU_SELECTOR = 'details[data-mobile-menu]';
+
   /** ヘッダーのアクションボタン(ターミナル・コマンドパレット等)のイベントリスナーを設定する。 */
   function setupFeatureTriggers(): void {
     const termBtn = document.getElementById('btn-terminal-trigger');
-    const cmdkBtn = document.getElementById('btn-cmdk-trigger');
 
     termBtn?.addEventListener('click', () => {
       window.dispatchEvent(new CustomEvent('open-terminal'));
     });
 
-    cmdkBtn?.addEventListener('click', () => {
-      window.dispatchEvent(new CustomEvent('open-cmdk'));
-    });
+    for (const cmdkBtn of document.querySelectorAll('[data-open-cmdk]')) {
+      cmdkBtn.addEventListener('click', () => {
+        // メニューの中のボタンから開くときは、先にメニューを閉じ、開閉ボタンへフォーカスを移す。
+        // パレットを閉じたときに、隠れたボタンではなく開閉ボタンへフォーカスが戻る。
+        const menu = cmdkBtn.closest<HTMLDetailsElement>(MENU_SELECTOR);
+        if (menu) {
+          menu.open = false;
+          menu.querySelector('summary')?.focus();
+        }
+        window.dispatchEvent(new CustomEvent('open-cmdk'));
+      });
+    }
   }
 
   document.addEventListener('astro:page-load', setupFeatureTriggers);
+
+  /**
+   * 開いているメニューのうち、条件に合うものを閉じる。
+   *
+   * @param shouldClose メニューを受け取り、閉じるなら `true` を返す。
+   */
+  function closeMenusWhere(shouldClose: (menu: HTMLDetailsElement) => boolean) {
+    for (const menu of document.querySelectorAll<HTMLDetailsElement>(
+      MENU_SELECTOR,
+    )) {
+      if (menu.open && shouldClose(menu)) {
+        menu.open = false;
+      }
+    }
+  }
+
+  // 以降の購読は、モジュールの評価の 1 回だけ登録する。ページ遷移でヘッダーの要素が入れ替わっても、イベントの発生時にメニューを探し直すため効く。
+
+  /**
+   * ポインタがメニューの中で押されているか。
+   * Safari は、押した要素にフォーカスを移さず、フォーカスのある要素を外す。その `focusout` でメニューを閉じると、
+   * 押したリンクが消えて反応しなくなる。押している間は、フォーカスの移動で閉じない。
+   */
+  let pointerInsideMenu = false;
+
+  document.addEventListener(
+    'pointerdown',
+    (event) => {
+      pointerInsideMenu =
+        event.target instanceof Element &&
+        event.target.closest(MENU_SELECTOR) !== null;
+    },
+    true,
+  );
+  document.addEventListener('pointercancel', () => {
+    pointerInsideMenu = false;
+  });
+
+  // メニューの外か、メニューの中のリンクとボタンを押したときに閉じる。同じページの `#works` へのリンクは、遷移でヘッダーが入れ替わらないため、ここで閉じる。
+  document.addEventListener('click', (event) => {
+    pointerInsideMenu = false;
+    const target = event.target instanceof Element ? event.target : null;
+    closeMenusWhere((menu) => {
+      const insideMenu = target !== null && menu.contains(target);
+      return !insideMenu || target.closest('a, button') !== null;
+    });
+  });
+
+  // Esc は、メニューの中か、どこにもフォーカスが無い (`body`) ときに閉じ、開閉ボタンへフォーカスを戻す。
+  // Safari はクリックで開閉ボタンにフォーカスを移さないため、`body` も対象にする。
+  // オーバーレイ (パレットとターミナル) の Esc は、中にフォーカスがあり、`window` で処理される。その Esc を横取りしない。
+  document.addEventListener('keydown', (event) => {
+    pointerInsideMenu = false;
+    if (event.key !== 'Escape' || !(event.target instanceof Element)) {
+      return;
+    }
+    const target = event.target;
+    closeMenusWhere((menu) => {
+      if (target !== document.body && !menu.contains(target)) {
+        return false;
+      }
+      menu.querySelector('summary')?.focus();
+      return true;
+    });
+  });
+
+  // フォーカスがメニューの外へ移ったときに閉じる。Tab での移動と、パレットやターミナルを開いたときが当たる。
+  // オーバーレイは外側を `inert` にするため、そのときの `relatedTarget` は `null` になる。ウィンドウごとフォーカスを失った場合 (別のタブへの切り替えなど) は閉じない。
+  document.addEventListener('focusout', (event) => {
+    if (pointerInsideMenu) {
+      return;
+    }
+    const next =
+      event.relatedTarget instanceof Element ? event.relatedTarget : null;
+    if (next === null && !document.hasFocus()) {
+      return;
+    }
+    closeMenusWhere((menu) => next === null || !menu.contains(next));
+  });
 </script>

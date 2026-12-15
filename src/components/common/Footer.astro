@@ -34,7 +34,7 @@ import { profile } from '../../data/profile';
           href={profile.githubUrl}
           target="_blank"
           rel="noopener noreferrer"
-          class="group inline-flex items-center gap-1.5 text-text-secondary transition-colors hover:text-text-primary"
+          class="group inline-flex min-h-11 items-center gap-1.5 text-text-secondary transition-colors hover:text-text-primary sm:min-h-0"
         >
           <GitHubIcon class="size-4 opacity-80 transition-opacity group-hover:opacity-100" />
           <span>GitHub</span>
@@ -42,13 +42,13 @@ import { profile } from '../../data/profile';
         </a>
         <a
           href="/history"
-          class="text-text-secondary transition-colors hover:text-text-primary"
+          class="inline-flex min-h-11 items-center text-text-secondary transition-colors hover:text-text-primary sm:min-h-0"
         >
           History / Log
         </a>
         <a
           href="#top"
-          class="text-accent-cyan transition-colors hover:underline"
+          class="inline-flex min-h-11 items-center text-accent-cyan transition-colors hover:underline sm:min-h-0"
         >
           [^ TOP]
         </a>

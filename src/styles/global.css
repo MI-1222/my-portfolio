@@ -328,6 +328,14 @@
   border: 1px solid var(--color-border-subtle);
 }
 
+/*
+ * パスや識別子は語の区切りが無く、文字の拡大で幅の狭い画面を超える。どこでも折り返す。
+ * 表のセルの中は、表の横スクロールに任せる。折り返すと、表の列が縮み、識別子が語の途中で切れる。
+ */
+.prose :not(pre) > code:not(:where(.not-prose, .not-prose *, td *, th *)) {
+  overflow-wrap: anywhere;
+}
+
 .prose pre:not(:where(.not-prose, .not-prose *)) {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border-subtle);
