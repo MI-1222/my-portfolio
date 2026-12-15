@@ -196,20 +196,20 @@ export default function LifecyclePanel({
             <li
               key={`${transition.event}-${transition.from ?? 'none'}`}
               data-taken={taken ? 'true' : 'false'}
-              class={`grid grid-cols-[9rem_1fr] items-baseline gap-x-3 px-3 py-1.5 ${
+              class={`flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-1.5 ${
                 taken
                   ? 'bg-surface-subtle text-text-primary'
                   : 'text-text-secondary'
               }`}
             >
-              <span>
+              <span class="w-36 max-w-full shrink-0">
                 {transition.from ? LABELS[transition.from] : '(なし)'}
                 <span aria-hidden="true"> → </span>
                 <span class="sr-only"> から </span>
                 {LABELS[transition.to]}
                 <span class="sr-only">へ。</span>
               </span>
-              <span>
+              <span class="min-w-0 flex-1 basis-28">
                 {transition.trigger}
                 {taken && <span class="sr-only">(直近の遷移)</span>}
               </span>

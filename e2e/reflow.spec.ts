@@ -8,6 +8,9 @@ import { expect, test } from './fixtures';
 import { MISSING_PATH, PAGES, openPage, type PageCase } from './pageCases';
 import { findOverflowingElements, setRootFontScale } from './reflow';
 
+/** 状態の遷移の表で、きっかけの文言の列に必要な最小の幅。これより狭いと、文言が極端に細い列に潰れているとみなす。 */
+const MIN_TRIGGER_WIDTH = 100;
+
 /** リフローの基準となる、最も狭い画面の幅。 */
 const REFLOW_WIDTH = 320;
 
@@ -131,4 +134,28 @@ test.describe('幅 390px で、ルートの文字を 150% に拡大', () => {
       expect(await findOverflowingElements(page)).toEqual([]);
     });
   }
+
+  test('/playground/fidelogic-vault/ で、状態の遷移の表が折り返され、はみ出さない。', async ({
+    page,
+    browserIssues,
+  }) => {
+    await openPage(
+      page,
+      pageCaseOf('/playground/fidelogic-vault/'),
+      browserIssues,
+    );
+    await setRootFontScale(page, 150);
+
+    const transitions = page.getByLabel('状態の遷移').locator('li');
+    await expect(transitions.first()).toBeVisible();
+    // 2 列目が 1 文字ずつ改行されるほど潰れていない。
+    const triggerWidths = await transitions.evaluateAll((items) =>
+      items.map((item) => item.children[1]?.getBoundingClientRect().width ?? 0),
+    );
+    expect(triggerWidths.length).toBeGreaterThan(0);
+    for (const width of triggerWidths) {
+      expect(width).toBeGreaterThanOrEqual(MIN_TRIGGER_WIDTH);
+    }
+    expect(await findOverflowingElements(page)).toEqual([]);
+  });
 });
