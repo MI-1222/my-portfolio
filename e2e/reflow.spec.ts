@@ -109,3 +109,26 @@ test.describe('幅 390px で、ルートの文字を 200% に拡大', () => {
     expect(await findOverflowingElements(page)).toEqual([]);
   });
 });
+
+test.describe('幅 390px で、ルートの文字を 150% に拡大', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  for (const path of ['/projects/sokuto', '/projects/fidelogic-vault']) {
+    test(`${path} で、長いインラインコードが折り返され、はみ出さない。`, async ({
+      page,
+      browserIssues,
+    }) => {
+      await openPage(page, pageCaseOf(path), browserIssues);
+      await setRootFontScale(page, 150);
+
+      // 検査の対象になる、表の外の長い識別子があることを確かめる。
+      await expect(
+        page
+          .locator('article :not(pre, td, th) > code')
+          .filter({ hasText: /^\S{20,}$/ })
+          .first(),
+      ).toBeVisible();
+      expect(await findOverflowingElements(page)).toEqual([]);
+    });
+  }
+});
