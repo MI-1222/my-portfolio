@@ -22,6 +22,12 @@ interface Props {
   minHeight?: string;
   /** 下部に表示するキャプション・操作説明(省略可能)。 */
   caption?: string;
+  /**
+   * 幅の狭い画面 (`sm` 未満) にだけ、図の下に出す注記。
+   * 図は PC での操作を前提にしており、スマートフォンでは操作しにくく、文字も小さくなるため、閲覧環境を案内する。
+   * 空文字を渡すと出さない。
+   */
+  mobileNotice?: string;
   /** 右上に表示するステータスバッジ文言(デフォルト: 'ARCHIFY // INTERACTIVE')。 */
   badge?: string;
   /** 全画面展開ボタンを表示するかどうか(デフォルト: true)。 */
@@ -37,6 +43,7 @@ const {
   height = '680px',
   minHeight = '480px',
   caption = '※ 図内のドラッグによるパン移動、ホイールによる拡大縮小、ノード詳細のホバー、右下のトレース再生に対応しています。',
+  mobileNotice = 'スマートフォンでは操作しにくく、文字も小さくなります。PCでの閲覧を推奨します。',
   badge = 'ARCHIFY // INTERACTIVE',
   allowFullscreen = true,
   openInNewTab = true,
@@ -128,11 +135,18 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
   </div>
 
   {/* フッター・キャプション */}
-  {caption && (
+  {(caption || mobileNotice) && (
     <div class="border-t border-border-subtle/60 bg-surface/40 px-4 py-1">
-      <p class="font-mono text-[11px] text-text-muted leading-relaxed my-0.5">
-        {caption}
-      </p>
+      {mobileNotice && (
+        <p class="archify-mobile-notice font-mono text-[11px] text-text-secondary leading-relaxed my-0.5 sm:hidden">
+          {mobileNotice}
+        </p>
+      )}
+      {caption && (
+        <p class="font-mono text-[11px] text-text-muted leading-relaxed my-0.5">
+          {caption}
+        </p>
+      )}
     </div>
   )}
 </div>

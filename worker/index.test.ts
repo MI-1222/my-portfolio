@@ -183,6 +183,36 @@ describe('通常のパスの応答', () => {
   }
 });
 
+/** Archify の図に当たるべきパス。 */
+const DIAGRAM_PATHS: readonly string[] = [
+  '/diagrams/sokuto/architecture-wasm-boundary',
+  '/diagrams/sokuto/architecture-wasm-boundary.html',
+  '/diagrams/fidelogic-vault/trust-layers.html',
+];
+
+/** Archify の図の CSP。サイト全体の CSP に、`blob:` の画像の許可を足したもの。 */
+const EXPECTED_DIAGRAM_CSP: Readonly<Record<string, string>> = {
+  ...EXPECTED_BASE_CSP,
+  'img-src': "'self' data: blob: https:",
+};
+
+describe('Archify の図の応答', () => {
+  for (const path of DIAGRAM_PATHS) {
+    test(`${path} の CSP は img-src に blob: を足し、ほかはサイト全体と同じ。`, async () => {
+      const response = await fetchPath(path);
+      assertCommonHeaders(response);
+      const csp = parseCsp(response.headers.get('Content-Security-Policy'));
+      assert.deepEqual(Object.fromEntries(csp), EXPECTED_DIAGRAM_CSP);
+    });
+  }
+
+  test('/diagrams-old/ など接頭辞だけが一致するパスには、blob: を許可しない。', async () => {
+    const response = await fetchPath('/diagrams-old/a.html');
+    const csp = parseCsp(response.headers.get('Content-Security-Policy'));
+    assert.deepEqual(Object.fromEntries(csp), EXPECTED_BASE_CSP);
+  });
+});
+
 describe('Wasm を実行するパスの応答', () => {
   for (const path of WASM_PATHS) {
     test(`${path} に共通のセキュリティヘッダーが付く。`, async () => {
