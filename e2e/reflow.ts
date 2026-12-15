@@ -33,12 +33,12 @@ export interface OverflowSearchOptions {
  * - 数式の代替表現 (`math`、`.katex-mathml`)。視覚的には隠れている
  * - 横にスクロールできる枠 (`overflow-x: auto | scroll`) の内側の要素。枠の内側で見られる
  *
- * `overflow-x: hidden | clip` の枠の内側の要素は、枠の右端を超えたものを対象にする。
+ * `overflow-x: hidden | clip` の枠の内側の要素は、枠の左右の端を超えたものを対象にする。
  * 枠に切り取られて、読めなくなるためである。
  *
  * @param page 対象のページ。
  * @param options 検査する範囲と、サイト共通のヘッダーとフッターの扱い。
- * @returns はみ出した要素の説明 (タグ、クラス、左右の端、先頭の文字)。はみ出しが無ければ空配列。
+ * @returns はみ出した要素の説明 (タグ、左右の端、検査に使った枠の範囲、先頭の文字)。はみ出しが無ければ空配列。
  * @throws `within` に一致する要素が無い場合。何も検査せずに成功するのを防ぐ。
  */
 export async function findOverflowingElements(
@@ -70,6 +70,7 @@ export async function findOverflowingElements(
 
         let inScroller = false;
         let limit = viewportWidth;
+        let leftLimit = 0;
         for (
           let ancestor = element.parentElement;
           ancestor !== null && ancestor !== document.body;
@@ -81,17 +82,19 @@ export async function findOverflowingElements(
             break;
           }
           if (overflowX === 'hidden' || overflowX === 'clip') {
-            limit = Math.min(limit, ancestor.getBoundingClientRect().right);
+            const ancestorBox = ancestor.getBoundingClientRect();
+            limit = Math.min(limit, ancestorBox.right);
+            leftLimit = Math.max(leftLimit, ancestorBox.left);
           }
         }
         if (inScroller) {
           continue;
         }
 
-        if (box.right > limit + TOLERANCE || box.left < -TOLERANCE) {
+        if (box.right > limit + TOLERANCE || box.left < leftLimit - TOLERANCE) {
           const text = (element.textContent ?? '').trim().slice(0, 30);
           overflowing.push(
-            `<${element.tagName.toLowerCase()}> left=${Math.round(box.left)} right=${Math.round(box.right)} (表示領域 ${viewportWidth}, 枠 ${Math.round(limit)}) "${text}"`,
+            `<${element.tagName.toLowerCase()}> left=${Math.round(box.left)} right=${Math.round(box.right)} (表示領域 ${viewportWidth}, 枠 ${Math.round(leftLimit)}〜${Math.round(limit)}) "${text}"`,
           );
         }
       }

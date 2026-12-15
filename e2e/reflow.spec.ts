@@ -5,6 +5,7 @@
  * 本文の検査は、サイト共通のヘッダーとフッターを `findOverflowingElements` の対象から外している。
  * ヘッダーは、ページ全体の横スクロールの検査と、文字を大きく拡大したときの専用の検査で確かめる。
  */
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MISSING_PATH, PAGES, openPage, type PageCase } from './pageCases';
 import { findOverflowingElements, setRootFontScale } from './reflow';
@@ -249,5 +250,157 @@ test.describe('幅 390px で、ルートの文字を 200% に拡大したヘッ�
       page.getByRole('banner').getByRole('link', { name: 'Works' }),
     ).toBeVisible();
     expect(await findOverflowingElements(page, HEADER_SCOPE)).toEqual([]);
+  });
+});
+
+/**
+ * `findOverflowingElements` の検出力の確認。
+ * 表示領域の左右の端と、枠 (`overflow-x: hidden | clip`) の左右の端の超過を検出し、
+ * 横にスクロールできる枠の内側の要素は検出しないことを確かめる。
+ * 座標は、幅 400px の表示領域で、枠を左端 100px、幅 200px に置いた値である。
+ */
+test.describe('はみ出しを検出する補助関数', () => {
+  test.use({ viewport: { width: 400, height: 600 } });
+
+  /**
+   * 幅 200px の枠を左端 100px に置き、その中に 1 つの要素を置いたページを描く。
+   *
+   * @param page 対象のページ。
+   * @param frameOverflow 枠の `overflow-x` の値。
+   * @param childStyle 枠の中の要素に付ける `style` の値。
+   */
+  async function renderFrame(
+    page: Page,
+    frameOverflow: string,
+    childStyle: string,
+  ): Promise<void> {
+    await page.setContent(
+      `<!doctype html><body style="margin:0"><div style="margin-left:100px;width:200px;overflow-x:${frameOverflow}"><span style="display:inline-block;${childStyle}">内側の要素</span></div></body>`,
+    );
+  }
+
+  test('枠の右端を超えて切り取られる要素を検出する。', async ({ page }) => {
+    await renderFrame(page, 'hidden', 'margin-left:150px;width:100px');
+    expect(await findOverflowingElements(page)).toEqual([
+      expect.stringContaining('<span>'),
+    ]);
+  });
+
+  test('枠の左端を超えて切り取られる要素を、表示領域の内側でも検出する。', async ({
+    page,
+  }) => {
+    await renderFrame(page, 'hidden', 'margin-left:-50px;width:100px');
+    expect(await findOverflowingElements(page)).toEqual([
+      expect.stringContaining('<span>'),
+    ]);
+  });
+
+  test('`overflow-x: clip` の枠から切り取られる要素も検出する。', async ({
+    page,
+  }) => {
+    await renderFrame(page, 'clip', 'margin-left:150px;width:100px');
+    expect(await findOverflowingElements(page)).toEqual([
+      expect.stringContaining('<span>'),
+    ]);
+  });
+
+  test('枠の内側に収まる要素は検出しない。', async ({ page }) => {
+    await renderFrame(page, 'hidden', 'margin-left:20px;width:100px');
+    expect(await findOverflowingElements(page)).toEqual([]);
+  });
+
+  test('枠が無くても、表示領域の右端を超えた要素を検出する。', async ({
+    page,
+  }) => {
+    await renderFrame(page, 'visible', 'margin-left:350px;width:100px');
+    expect(await findOverflowingElements(page)).toEqual([
+      expect.stringContaining('<span>'),
+    ]);
+  });
+
+  test('枠が無くても、表示領域の左端を超えた要素を検出する。', async ({
+    page,
+  }) => {
+    await renderFrame(page, 'visible', 'margin-left:-150px;width:100px');
+    expect(await findOverflowingElements(page)).toEqual([
+      expect.stringContaining('<span>'),
+    ]);
+  });
+
+  test('入れ子の枠では、内側の枠の右端を超えた要素を検出する。', async ({
+    page,
+  }) => {
+    await page.setContent(
+      '<!doctype html><body style="margin:0"><div style="margin-left:100px;width:200px;overflow-x:hidden"><div style="width:100px;overflow-x:hidden"><span style="display:inline-block;margin-left:120px;width:50px">内側の要素</span></div></div></body>',
+    );
+    expect(await findOverflowingElements(page)).toEqual([
+      expect.stringContaining('<span>'),
+    ]);
+  });
+
+  test('入れ子の枠では、内側の枠の左端を超えた要素を検出する。', async ({
+    page,
+  }) => {
+    await page.setContent(
+      '<!doctype html><body style="margin:0"><div style="margin-left:100px;width:200px;overflow-x:hidden"><div style="margin-left:50px;width:100px;overflow-x:hidden"><span style="display:inline-block;margin-left:-30px;width:20px">内側の要素</span></div></div></body>',
+    );
+    expect(await findOverflowingElements(page)).toEqual([
+      expect.stringContaining('<span>'),
+    ]);
+  });
+
+  test('入れ子の枠では、外側の枠のほうが狭い場合は、外側の枠の右端を超えた要素を検出する。', async ({
+    page,
+  }) => {
+    await page.setContent(
+      '<!doctype html><body style="margin:0"><div style="margin-left:100px;width:100px;overflow-x:hidden"><div style="width:200px;overflow-x:hidden"><span style="display:inline-block;margin-left:120px;width:50px">内側の要素</span></div></div></body>',
+    );
+    expect(await findOverflowingElements(page)).toContainEqual(
+      expect.stringContaining('<span>'),
+    );
+  });
+
+  test('入れ子の枠では、外側の枠のほうが狭い場合は、外側の枠の左端を超えた要素を検出する。', async ({
+    page,
+  }) => {
+    await page.setContent(
+      '<!doctype html><body style="margin:0"><div style="margin-left:150px;width:200px;overflow-x:hidden"><div style="margin-left:-50px;width:200px;overflow-x:hidden"><span style="display:inline-block;width:50px">内側の要素</span></div></div></body>',
+    );
+    expect(await findOverflowingElements(page)).toContainEqual(
+      expect.stringContaining('<span>'),
+    );
+  });
+
+  test('枠の端にちょうど接する要素は検出せず、1px 超えると検出する。', async ({
+    page,
+  }) => {
+    await renderFrame(page, 'hidden', 'margin-left:0;width:200px');
+    expect(await findOverflowingElements(page)).toEqual([]);
+
+    await renderFrame(page, 'hidden', 'margin-left:0;width:201px');
+    expect(await findOverflowingElements(page)).toEqual([
+      expect.stringContaining('<span>'),
+    ]);
+
+    await renderFrame(page, 'hidden', 'margin-left:-1px;width:200px');
+    expect(await findOverflowingElements(page)).toEqual([
+      expect.stringContaining('<span>'),
+    ]);
+  });
+
+  test('横にスクロールできる枠の内側の要素は検出しない。', async ({ page }) => {
+    for (const overflow of ['auto', 'scroll']) {
+      await renderFrame(page, overflow, 'margin-left:350px;width:100px');
+      expect(await findOverflowingElements(page)).toEqual([]);
+    }
+  });
+
+  test('一致する要素が無い範囲を指定すると、例外で失敗する。', async ({
+    page,
+  }) => {
+    await renderFrame(page, 'hidden', 'width:100px');
+    await expect(
+      findOverflowingElements(page, { within: '#missing' }),
+    ).rejects.toThrow('一致する要素が無い');
   });
 });
