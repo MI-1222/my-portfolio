@@ -159,3 +159,36 @@ test.describe('幅 390px で、ルートの文字を 150% に拡大', () => {
     expect(await findOverflowingElements(page)).toEqual([]);
   });
 });
+
+/**
+ * ページ全体が、横にスクロールできないことを確かめる条件。
+ * 幅 320px は WCAG のリフローの基準で、幅 390px の 125% は、文字を拡大して使う利用者の想定である。
+ */
+const PAGE_WIDE_CONDITIONS = [
+  { width: REFLOW_WIDTH, percent: 100 },
+  { width: 390, percent: 125 },
+] as const;
+
+for (const { width, percent } of PAGE_WIDE_CONDITIONS) {
+  test.describe(`ページ全体: 幅 ${width}px、ルートの文字 ${percent}%`, () => {
+    test.use({ viewport: { width, height: 844 } });
+
+    for (const pageCase of PAGES) {
+      test(`${pageCase.path} が横にスクロールできない。`, async ({
+        page,
+        browserIssues,
+      }) => {
+        await openPage(page, pageCase, browserIssues);
+        await setRootFontScale(page, percent);
+
+        // 縦のスクロールバーの幅を含まない、表示領域の幅と比べる。
+        const overflow = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        );
+        expect(overflow).toBeLessThanOrEqual(0);
+      });
+    }
+  });
+}

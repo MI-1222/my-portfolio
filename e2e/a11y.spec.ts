@@ -146,3 +146,28 @@ test('記事の図の iframe が、すべて名前を持つ。', async ({
   }
   expect(frameCount).toBeGreaterThan(0);
 });
+
+for (const theme of THEMES) {
+  test(`${theme} テーマで、メニューを開いたヘッダーに、WCAG の違反が無い。`, async ({
+    page,
+    context,
+    browserIssues,
+  }) => {
+    await useStoredTheme(context, theme);
+    browserIssues.ignore(/Couldn't load preload assets/);
+    browserIssues.ignore(
+      /Connecting to 'https:\/\/fonts\.googleapis\.com\/.*connect-src 'self'/,
+    );
+    browserIssues.ignore(
+      /^csp: connect-src が https:\/\/fonts\.googleapis\.com\//,
+    );
+    await page.setViewportSize(MOBILE_VIEWPORT);
+    await page.goto('/');
+    await page.getByRole('banner').locator('summary').click();
+    await expect(
+      page.getByRole('banner').getByRole('link', { name: 'Works' }),
+    ).toBeVisible();
+
+    expect(await findViolations(page)).toEqual([]);
+  });
+}
