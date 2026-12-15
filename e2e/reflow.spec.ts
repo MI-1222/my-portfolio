@@ -1,0 +1,63 @@
+/**
+ * 幅の狭い画面と文字の拡大での、リフローの E2E テスト。
+ *
+ * 幅 320px (WCAG のリフローの基準) と、ルートの文字の拡大で、本文の要素が表示領域からはみ出さないことを検査する。
+ * サイト共通のヘッダーとフッターは、`findOverflowingElements` の対象から外している。
+ */
+import { expect, test } from './fixtures';
+import { PAGES, openPage, type PageCase } from './pageCases';
+import { findOverflowingElements, setRootFontScale } from './reflow';
+
+/** リフローの基準となる、最も狭い画面の幅。 */
+const REFLOW_WIDTH = 320;
+
+/** 経歴の本文にある、長い URL のリンク。折り返しの検査の対象である。 */
+const LONG_URL_LINK_PATTERN = /^https?:\/\/\S{30,}$/;
+
+/**
+ * 検査するページの定義を、パスから取り出す。
+ *
+ * @param path ページのパス。
+ * @returns 一覧にあるページの定義。
+ * @throws 一覧にパスが無い場合。
+ */
+function pageCaseOf(path: string): PageCase {
+  const pageCase = PAGES.find((candidate) => candidate.path === path);
+  if (pageCase === undefined) {
+    throw new Error(`${path} が検査するページの一覧に無い。`);
+  }
+  return pageCase;
+}
+
+test.describe('幅 320px', () => {
+  test.use({ viewport: { width: REFLOW_WIDTH, height: 844 } });
+
+  test('/history で、長い URL のリンクが折り返され、はみ出さない。', async ({
+    page,
+    browserIssues,
+  }) => {
+    await openPage(page, pageCaseOf('/history'), browserIssues);
+
+    await expect(
+      page.getByRole('link', { name: LONG_URL_LINK_PATTERN }).first(),
+    ).toBeVisible();
+    expect(await findOverflowingElements(page)).toEqual([]);
+  });
+});
+
+test.describe('幅 390px で、ルートの文字を 125% に拡大', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('/history で、長い URL のリンクが折り返され、はみ出さない。', async ({
+    page,
+    browserIssues,
+  }) => {
+    await openPage(page, pageCaseOf('/history'), browserIssues);
+    await setRootFontScale(page, 125);
+
+    await expect(
+      page.getByRole('link', { name: LONG_URL_LINK_PATTERN }).first(),
+    ).toBeVisible();
+    expect(await findOverflowingElements(page)).toEqual([]);
+  });
+});
