@@ -5,7 +5,7 @@
  * サイト共通のヘッダーとフッターは、`findOverflowingElements` の対象から外している。
  */
 import { expect, test } from './fixtures';
-import { PAGES, openPage, type PageCase } from './pageCases';
+import { MISSING_PATH, PAGES, openPage, type PageCase } from './pageCases';
 import { findOverflowingElements, setRootFontScale } from './reflow';
 
 /** リフローの基準となる、最も狭い画面の幅。 */
@@ -58,6 +58,22 @@ test.describe('幅 390px で、ルートの文字を 125% に拡大', () => {
     await expect(
       page.getByRole('link', { name: LONG_URL_LINK_PATTERN }).first(),
     ).toBeVisible();
+    expect(await findOverflowingElements(page)).toEqual([]);
+  });
+});
+
+test.describe('幅 390px で、ルートの文字を 200% に拡大', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('404 で、`[FILE_NOT_FOUND]` がカードに切り取られず、はみ出さない。', async ({
+    page,
+    browserIssues,
+  }) => {
+    await openPage(page, pageCaseOf(MISSING_PATH), browserIssues);
+    await setRootFontScale(page, 200);
+
+    await expect(page.getByText('[FILE_NOT_FOUND]')).toBeVisible();
+
     expect(await findOverflowingElements(page)).toEqual([]);
   });
 });
