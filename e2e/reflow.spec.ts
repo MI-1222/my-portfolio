@@ -3,7 +3,7 @@
  *
  * 幅 320px (WCAG のリフローの基準) と、ルートの文字の拡大で、本文の要素が表示領域からはみ出さないことを検査する。
  * 本文の検査は、サイト共通のヘッダーとフッターを `findOverflowingElements` の対象から外している。
- * ヘッダーは、ページ全体の横スクロールの検査と、文字を大きく拡大したときの専用の検査で確かめる。
+ * ヘッダーは、ページ全体の横スクロールの検査と、文字を大きく拡大したときの専用の検査、Menu を開いた状態の検査で確かめる。
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -163,7 +163,7 @@ test.describe('幅 390px で、ルートの文字を 150% に拡大', () => {
 });
 
 /**
- * ページ全体が、横にスクロールできないことを確かめる条件。
+ * ページ全体が、横にスクロールできないことを確かめる条件。Menu を開いた状態の検査にも使う。
  * 幅 320px は WCAG のリフローの基準で、幅 390px の 125% と 150% は、文字を拡大して使う利用者の想定である。
  * 200% は、ヘッダーだけを別に検査する。本文には、収まらない部品が残っている。
  */
@@ -252,6 +252,34 @@ test.describe('幅 390px で、ルートの文字を 200% に拡大したヘッ�
     expect(await findOverflowingElements(page, HEADER_SCOPE)).toEqual([]);
   });
 });
+
+for (const { width, percent } of PAGE_WIDE_CONDITIONS) {
+  test.describe(`Menu を開いた状態の全ページ: 幅 ${width}px、ルートの文字 ${percent}%`, () => {
+    test.use({ viewport: { width, height: 844 } });
+
+    for (const pageCase of PAGES) {
+      test(`${pageCase.path} で、Menu が表示領域に収まり、横にスクロールできない。`, async ({
+        page,
+        browserIssues,
+      }) => {
+        await openPage(page, pageCase, browserIssues);
+        await setRootFontScale(page, percent);
+
+        const banner = page.getByRole('banner');
+        await banner.locator('summary').click();
+        await expect(banner.getByRole('link', { name: 'Works' })).toBeVisible();
+
+        expect(await findOverflowingElements(page, HEADER_SCOPE)).toEqual([]);
+        const overflow = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        );
+        expect(overflow).toBeLessThanOrEqual(0);
+      });
+    }
+  });
+}
 
 /**
  * `findOverflowingElements` の検出力の確認。
