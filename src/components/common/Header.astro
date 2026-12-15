@@ -56,7 +56,7 @@ const navItems = [
 ] as const;
 ---
 
-<header class="sticky top-0 z-40 w-full border-b border-border-subtle bg-canvas/80 backdrop-blur-md transition-colors">
+<header class="sticky top-0 z-40 w-full border-b border-border-subtle bg-canvas/95 backdrop-blur-md sm:bg-canvas/80 transition-colors">
   <Container
     size="default"
     class="flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1"
@@ -65,7 +65,7 @@ const navItems = [
     <div class="flex shrink-0 items-center gap-3">
       <a
         href="/"
-        class="group inline-flex items-center gap-2 font-mono text-sm font-semibold tracking-tight text-text-primary transition-colors hover:text-accent-cyan"
+        class="group inline-flex min-h-11 items-center gap-2 font-mono text-sm font-semibold tracking-tight text-text-primary transition-colors hover:text-accent-cyan sm:min-h-0"
       >
         <span class="rounded bg-surface px-1.5 py-0.5 text-xs text-accent-cyan transition-shadow group-hover:shadow-[0_0_8px_rgba(86,212,221,0.4)]">
           &gt;_
@@ -101,7 +101,7 @@ const navItems = [
       <button
         type="button"
         id="btn-terminal-trigger"
-        class="relative inline-flex h-9 items-center gap-1 rounded-md border border-border-subtle bg-surface px-2 font-mono text-xs text-text-secondary transition-colors hover:border-accent-green/50 hover:text-accent-green sm:px-2.5"
+        class="relative inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-md border border-border-subtle bg-surface px-2 font-mono text-xs text-text-secondary transition-colors hover:border-accent-green/50 hover:text-accent-green sm:h-9 sm:min-w-0 sm:px-2.5"
         title="Interactive Terminal (Ctrl+` / Ctrl+@ / Option+T)"
       >
         {/* 名前は見える文字 (Term) と、見えない補足から作る (WCAG 2.5.3)。Term は幅の狭い画面では見た目だけ隠す。 */}
@@ -129,7 +129,7 @@ const navItems = [
 
       {/* 幅 640px 未満のメニュー。ナビゲーションのリンクをまとめる。 */}
       <details data-mobile-menu class="group relative sm:hidden">
-        <summary class="flex h-9 cursor-pointer list-none items-center rounded-md border border-border-subtle bg-surface px-2.5 font-mono text-xs text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary group-open:border-border-strong group-open:text-text-primary [&::-webkit-details-marker]:hidden">
+        <summary class="flex h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-md border border-border-subtle bg-surface px-2.5 font-mono text-xs text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary group-open:border-border-strong group-open:text-text-primary [&::-webkit-details-marker]:hidden">
           Menu
         </summary>
         <ul class="absolute right-0 top-full mt-2 w-56 max-w-[calc(100vw-2rem)] space-y-1 rounded-lg border border-border-subtle bg-canvas p-1.5 shadow-lg">
