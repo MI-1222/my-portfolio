@@ -150,6 +150,29 @@ test.describe('幅の狭い画面のヘッダー', () => {
     ).toBeHidden();
   });
 
+  test('メニューの Search から、コマンドパレットを開ける。閉じると、フォーカスは Menu に戻る。', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, '/');
+    await menuSummary(page).click();
+
+    await header(page)
+      .getByRole('button', { name: /Search/ })
+      .click();
+
+    const palette = page.getByRole('dialog', { name: 'コマンドパレット' });
+    await expect(palette).toBeVisible();
+    await expect(palette.getByRole('combobox')).toBeFocused();
+    await expect(
+      header(page).getByRole('link', { name: 'Works', exact: true }),
+    ).toBeHidden();
+
+    await page.keyboard.press('Escape');
+
+    await expect(palette).toBeHidden();
+    await expect(menuSummary(page)).toBeFocused();
+  });
+
   test('メニューの余白を押しても、閉じない。', async ({ page }) => {
     await page.goto('/');
     await menuSummary(page).click();
@@ -166,8 +189,9 @@ test.describe('幅の狭い画面のヘッダー', () => {
   test('Tab でメニューの外へフォーカスが移ると、閉じる。', async ({ page }) => {
     await page.goto('/');
     await menuSummary(page).click();
+    // メニューの最後の要素 (Search) から Tab を押す。
     await header(page)
-      .getByRole('link', { name: 'Playground', exact: true })
+      .getByRole('button', { name: /Search/ })
       .focus();
 
     await page.keyboard.press('Tab');

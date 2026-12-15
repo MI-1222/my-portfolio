@@ -112,6 +112,7 @@ const navItems = [
       <button
         type="button"
         id="btn-cmdk-trigger"
+        data-open-cmdk
         class="relative hidden h-9 items-center gap-1 rounded-md border border-border-subtle bg-surface px-2 font-mono text-xs text-text-muted transition-colors hover:border-border-strong hover:text-text-primary sm:inline-flex"
         title="Quick Search (⌘K / Ctrl+K)"
       >
@@ -144,6 +145,17 @@ const navItems = [
               </a>
             </li>
           ))}
+          <li class="border-t border-border-subtle pt-1">
+            {/* 幅の狭い画面のパレットの導線。物理キーが無い端末でも開けるようにする。名前は見える文字 (Search) を含める (WCAG 2.5.3)。 */}
+            <button
+              type="button"
+              data-open-cmdk
+              class="flex min-h-11 w-full items-center rounded-md px-3 text-left font-mono text-sm text-text-secondary transition-colors hover:bg-surface hover:text-text-primary"
+            >
+              Search
+              <span class="sr-only">(コマンドパレットを開く)</span>
+            </button>
+          </li>
         </ul>
       </details>
     </nav>
@@ -151,24 +163,32 @@ const navItems = [
 </header>
 
 <script>
+  /** 幅の狭い画面のメニュー (`<details>`)。 */
+  const MENU_SELECTOR = 'details[data-mobile-menu]';
+
   /** ヘッダーのアクションボタン(ターミナル・コマンドパレット等)のイベントリスナーを設定する。 */
   function setupFeatureTriggers(): void {
     const termBtn = document.getElementById('btn-terminal-trigger');
-    const cmdkBtn = document.getElementById('btn-cmdk-trigger');
 
     termBtn?.addEventListener('click', () => {
       window.dispatchEvent(new CustomEvent('open-terminal'));
     });
 
-    cmdkBtn?.addEventListener('click', () => {
-      window.dispatchEvent(new CustomEvent('open-cmdk'));
-    });
+    for (const cmdkBtn of document.querySelectorAll('[data-open-cmdk]')) {
+      cmdkBtn.addEventListener('click', () => {
+        // メニューの中のボタンから開くときは、先にメニューを閉じ、開閉ボタンへフォーカスを移す。
+        // パレットを閉じたときに、隠れたボタンではなく開閉ボタンへフォーカスが戻る。
+        const menu = cmdkBtn.closest<HTMLDetailsElement>(MENU_SELECTOR);
+        if (menu) {
+          menu.open = false;
+          menu.querySelector('summary')?.focus();
+        }
+        window.dispatchEvent(new CustomEvent('open-cmdk'));
+      });
+    }
   }
 
   document.addEventListener('astro:page-load', setupFeatureTriggers);
-
-  /** 幅の狭い画面のメニュー (`<details>`)。 */
-  const MENU_SELECTOR = 'details[data-mobile-menu]';
 
   /**
    * 開いているメニューのうち、条件に合うものを閉じる。
@@ -207,13 +227,13 @@ const navItems = [
     pointerInsideMenu = false;
   });
 
-  // メニューの外か、メニューの中のリンクを押したときに閉じる。同じページの `#works` へのリンクは、遷移でヘッダーが入れ替わらないため、ここで閉じる。
+  // メニューの外か、メニューの中のリンクとボタンを押したときに閉じる。同じページの `#works` へのリンクは、遷移でヘッダーが入れ替わらないため、ここで閉じる。
   document.addEventListener('click', (event) => {
     pointerInsideMenu = false;
     const target = event.target instanceof Element ? event.target : null;
     closeMenusWhere((menu) => {
       const insideMenu = target !== null && menu.contains(target);
-      return !insideMenu || target.closest('a') !== null;
+      return !insideMenu || target.closest('a, button') !== null;
     });
   });
 
