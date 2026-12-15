@@ -2,7 +2,8 @@
  * 幅の狭い画面と文字の拡大での、リフローの E2E テスト。
  *
  * 幅 320px (WCAG のリフローの基準) と、ルートの文字の拡大で、本文の要素が表示領域からはみ出さないことを検査する。
- * サイト共通のヘッダーとフッターは、`findOverflowingElements` の対象から外している。
+ * 本文の検査は、サイト共通のヘッダーとフッターを `findOverflowingElements` の対象から外している。
+ * ヘッダーは、ページ全体の横スクロールの検査と、文字を大きく拡大したときの専用の検査で確かめる。
  */
 import { expect, test } from './fixtures';
 import { MISSING_PATH, PAGES, openPage, type PageCase } from './pageCases';
@@ -162,11 +163,13 @@ test.describe('幅 390px で、ルートの文字を 150% に拡大', () => {
 
 /**
  * ページ全体が、横にスクロールできないことを確かめる条件。
- * 幅 320px は WCAG のリフローの基準で、幅 390px の 125% は、文字を拡大して使う利用者の想定である。
+ * 幅 320px は WCAG のリフローの基準で、幅 390px の 125% と 150% は、文字を拡大して使う利用者の想定である。
+ * 200% は、ヘッダーだけを別に検査する。本文には、収まらない部品が残っている。
  */
 const PAGE_WIDE_CONDITIONS = [
   { width: REFLOW_WIDTH, percent: 100 },
   { width: 390, percent: 125 },
+  { width: 390, percent: 150 },
 ] as const;
 
 for (const { width, percent } of PAGE_WIDE_CONDITIONS) {
@@ -192,3 +195,59 @@ for (const { width, percent } of PAGE_WIDE_CONDITIONS) {
     }
   });
 }
+
+/** ヘッダーを検査する範囲。サイト共通のヘッダーを、除外せずに含める。 */
+const HEADER_SCOPE = { within: 'body > header', excludeSiteChrome: false };
+
+/** ヘッダーを文字の拡大で検査する、画面の幅。幅 390px はメニューの配置、幅 768px は、広い画面の並びを折り返す配置を確かめる。 */
+const HEADER_WIDTHS = [390, 768];
+
+for (const width of HEADER_WIDTHS) {
+  test.describe(`幅 ${width}px で、ルートの文字を 200% に拡大したヘッダー`, () => {
+    test.use({ viewport: { width, height: 844 } });
+
+    test('ブランドの下の段に折り返され、枠から出ず、表示領域に収まる。', async ({
+      page,
+      browserIssues,
+    }) => {
+      await openPage(page, pageCaseOf('/'), browserIssues);
+      await setRootFontScale(page, 200);
+      const header = page.getByRole('banner');
+
+      const brand = await header
+        .getByRole('link', { name: /MI-1222/ })
+        .boundingBox();
+      const nav = await header.locator('nav').boundingBox();
+      if (brand === null || nav === null) {
+        throw new Error('ブランドかナビゲーションが描画されていない。');
+      }
+      // ナビゲーションが、ブランドの下の段にある。
+      expect(nav.y).toBeGreaterThanOrEqual(brand.y + brand.height - 1);
+      // 折り返した中身が、ヘッダーの枠から出ていない。
+      expect(
+        await header.evaluate(
+          (element) => element.scrollHeight - element.clientHeight,
+        ),
+      ).toBeLessThanOrEqual(0);
+      expect(await findOverflowingElements(page, HEADER_SCOPE)).toEqual([]);
+    });
+  });
+}
+
+test.describe('幅 390px で、ルートの文字を 200% に拡大したヘッダーのメニュー', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('Menu を開いても、表示領域に収まる。', async ({
+    page,
+    browserIssues,
+  }) => {
+    await openPage(page, pageCaseOf('/'), browserIssues);
+    await setRootFontScale(page, 200);
+
+    await page.getByRole('banner').locator('summary').click();
+    await expect(
+      page.getByRole('banner').getByRole('link', { name: 'Works' }),
+    ).toBeVisible();
+    expect(await findOverflowingElements(page, HEADER_SCOPE)).toEqual([]);
+  });
+});

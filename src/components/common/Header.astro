@@ -57,7 +57,10 @@ const navItems = [
 ---
 
 <header class="sticky top-0 z-40 w-full border-b border-border-subtle bg-canvas/80 backdrop-blur-md transition-colors">
-  <Container size="default" class="flex h-16 items-center justify-between">
+  <Container
+    size="default"
+    class="flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1"
+  >
     {/* 左側: ブランドロゴ。 */}
     <div class="flex shrink-0 items-center gap-3">
       <a
@@ -72,7 +75,7 @@ const navItems = [
     </div>
 
     {/* 右側: ナビゲーションリンク, アクションボタン。 */}
-    <nav class="flex items-center gap-1 sm:gap-3">
+    <nav class="ml-auto flex flex-wrap items-center justify-end gap-1 sm:gap-3">
       {/* 幅 640px 以上のナビゲーションのリンク。幅の狭い画面では Menu にまとめる。 */}
       {navItems.map((item) => (
         <a
