@@ -55,6 +55,21 @@ const WASM_CSP_OVERRIDES: Record<string, string> = {
   'worker-src': "'self'",
 };
 
+/**
+ * Archify の図を配信するパスの接頭辞。`public/diagrams/` のディレクトリ名と一致させる。
+ * 図は、エクスポート (PNG / JPEG / WebP / WebM) で SVG を `blob:` の URL にして画像として読み込む。
+ */
+const DIAGRAM_PATH_PREFIX = '/diagrams/';
+
+/**
+ * Archify の図のパスで、共通の CSP に上書きするディレクティブ。
+ * `img-src` に `blob:` を足す。無いと、ラスター形式のエクスポートの画像の読み込みが拒否される。
+ * `blob:` は、そのページ自身が作った Blob だけを指す。サイト全体には広げない。
+ */
+const DIAGRAM_CSP_OVERRIDES: Record<string, string> = {
+  'img-src': "'self' data: blob: https:",
+};
+
 /** Turnstile の配信元。ウィジェットのスクリプト、iframe、検証用の通信がここへ向かう。 */
 const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com';
 
@@ -139,6 +154,12 @@ const TURNSTILE_CSP = serializeCsp({
   ...TURNSTILE_CSP_OVERRIDES,
 });
 
+/** Archify の図のパスに付ける CSP。共通の CSP に、`blob:` の画像の許可を足したもの。 */
+const DIAGRAM_CSP = serializeCsp({
+  ...BASE_CSP_DIRECTIVES,
+  ...DIAGRAM_CSP_OVERRIDES,
+});
+
 export default {
   /**
    * 受信したHTTPリクエストを処理し、セキュリティヘッダーを付与したレスポンスを返却する。
@@ -175,6 +196,11 @@ export default {
       if (isTurnstilePath(url.pathname)) {
         newHeaders.set('Content-Security-Policy', TURNSTILE_CSP);
       }
+    }
+
+    // Archify の図には、エクスポートに要る `blob:` の画像の許可を足した CSP を付与。
+    if (url.pathname.startsWith(DIAGRAM_PATH_PREFIX)) {
+      newHeaders.set('Content-Security-Policy', DIAGRAM_CSP);
     }
 
     // 検索結果に載せない応答 (正とするホスト以外、埋め込み用の図、配布物) への指示。
