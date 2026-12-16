@@ -4,6 +4,7 @@ import EnvironmentNotes from './EnvironmentNotes';
 import LiveInputForm from './LiveInputForm';
 import ResultsPanel from './ResultsPanel';
 import type { DraftEditor } from './useDraftEditor';
+import { useRevealResults } from './useRevealResults';
 import { useWasmPlayground } from './useWasmPlayground';
 import WasmNotices from './WasmNotices';
 import WasmStatusPanel from './WasmStatusPanel';
@@ -26,6 +27,7 @@ export default function WasmPlayground({
   const wasm = useWasmPlayground(editor);
   const { controller } = wasm;
   const outcome = controller.outcome;
+  const resultsRef = useRevealResults(outcome.status);
 
   return (
     <div class="space-y-6">
@@ -76,7 +78,7 @@ export default function WasmPlayground({
               </p>
             </section>
           </div>
-          <div class="order-4 min-w-0">
+          <div ref={resultsRef} class="order-4 min-w-0 scroll-mt-20">
             {outcome.status === 'idle' || wasm.lastRequest === undefined ? (
               <section
                 class="min-w-0 space-y-2 rounded-xl border border-border-subtle bg-surface/80 p-5"

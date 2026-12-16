@@ -11,6 +11,7 @@ import OptionGroup, { type Option } from './OptionGroup';
 import ResultsPanel from './ResultsPanel';
 import type { DraftEditor } from './useDraftEditor';
 import { useLivePlayground } from './useLivePlayground';
+import { useRevealResults } from './useRevealResults';
 
 /** ライブ推論のゲーティングの選択肢。Tier 1 だけを扱う。 */
 const GATING_OPTIONS: readonly Option<GatingMode>[] = [
@@ -49,6 +50,7 @@ export default function LivePlayground({
   const live = useLivePlayground(editor);
   const { controller } = live;
   const outcome = controller.outcome;
+  const resultsRef = useRevealResults(outcome.status);
   // 判定の後にゲーティングの設定を変えると、結果は前の設定のものになる。結果が出ているときだけ示す。
   const judgedMode =
     live.lastRequest === undefined ? undefined : gatingModeOf(live.lastRequest);
@@ -115,7 +117,7 @@ export default function LivePlayground({
               />
             </section>
           </div>
-          <div class="order-4 min-w-0">
+          <div ref={resultsRef} class="order-4 min-w-0 scroll-mt-20">
             {outcome.status === 'idle' || live.lastRequest === undefined ? (
               <section
                 class="min-w-0 space-y-2 rounded-xl border border-border-subtle bg-surface/80 p-5"
