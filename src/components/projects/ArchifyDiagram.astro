@@ -169,6 +169,11 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
    * フルスクリーン時のスタイル定義。
    * z-index は、sticky のヘッダー (z-40) より上で、後から重ねるパレット・ターミナル・Mermaid の拡大 (z-50) と同じ値にする。
    * 同じ値のため、DOM で後にあるそれらのオーバーレイが上に描かれる。
+   *
+   * 高さは、画面の高さを縦の flex で分ける。タイトルバーとキャプションは中身の高さのまま、図の枠が残りを取る。
+   * タイトルバーは幅が狭いと折り返し、キャプションの行数も幅で変わるため、それらの高さを固定値で引かない。
+   * `100vh` は iOS Safari などでアドレスバーを含む高さのため、下端が画面の外に出る。`100dvh` を使う。
+   * `dvh` に対応しないブラウザでは `height` が無効になり、`inset: 0` で画面いっぱいになる。
    */
   :global(.archify-diagram-container.is-fullscreen) {
     position: fixed !important;
@@ -176,17 +181,25 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
     z-index: 50 !important;
     margin: 0 !important;
     border-radius: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
     width: 100vw !important;
-    height: 100vh !important;
+    height: 100dvh !important;
     max-width: none !important;
     background: #0a0d14 !important;
     left: 0 !important;
     right: 0 !important;
   }
 
+  :global(.archify-diagram-container.is-fullscreen > *) {
+    flex: none;
+  }
+
   :global(.archify-diagram-container.is-fullscreen .archify-frame-wrapper) {
-    height: calc(100vh - 85px) !important;
-    min-height: calc(100vh - 85px) !important;
+    flex: 1 1 0;
+    height: auto !important;
+    min-height: 0 !important;
   }
 </style>
 

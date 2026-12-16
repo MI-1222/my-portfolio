@@ -76,3 +76,97 @@ test.describe('Archify の図', () => {
     await expect(notices.first()).toBeHidden();
   });
 });
+
+/** 全画面表示を検査する画面の大きさ。向きや幅で、タイトルバーとキャプションの折り返しが変わる。 */
+const FULLSCREEN_VIEWPORTS: readonly { width: number; height: number }[] = [
+  { width: 320, height: 568 },
+  { width: 390, height: 844 },
+  { width: 430, height: 932 },
+  { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
+  // 横向き。
+  { width: 844, height: 390 },
+  { width: 667, height: 375 },
+  { width: 568, height: 320 },
+  { width: 1280, height: 720 },
+];
+
+test.describe('記事に埋め込んだ Archify の図の全画面表示', () => {
+  for (const { width, height } of FULLSCREEN_VIEWPORTS) {
+    test(`${width}x${height}: 下端まで画面の内に収まり、図の枠が残りの高さを占める。`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(ARTICLE_PATH);
+      const container = page.locator('.archify-diagram-container').first();
+      await container.locator('.archify-fullscreen-btn').click();
+      await expect(container).toHaveClass(/is-fullscreen/);
+      // コンテナの `transition-all` による余白などの変化が終わってから測る。
+      await expect
+        .poll(() =>
+          container.evaluate((element) => element.getAnimations().length),
+        )
+        .toBe(0);
+
+      const layout = await container.evaluate((element) => {
+        const frame = element.querySelector('.archify-frame-wrapper');
+        const iframe = element.querySelector('iframe');
+        if (frame === null || iframe === null) {
+          throw new Error('図の枠か iframe が見つからない。');
+        }
+        const rect = (target: Element) => {
+          const {
+            top,
+            bottom,
+            height: boxHeight,
+          } = target.getBoundingClientRect();
+          return { top, bottom, height: boxHeight };
+        };
+        return {
+          viewportHeight: window.innerHeight,
+          border: element.clientTop,
+          container: rect(element),
+          children: Array.from(element.children).map(rect),
+          frame: rect(frame),
+          iframe: rect(iframe),
+        };
+      });
+
+      // コンテナは、画面の上端から下端までを占める。
+      expect(layout.container.top).toBe(0);
+      expect(layout.container.bottom).toBe(layout.viewportHeight);
+      // タイトルバー、図の枠、キャプションのすべてが画面の内にあり、隙間も重なりも無く積まれる。
+      // コンテナは罫線を持つため、先頭の上端と末尾の下端は、その幅の分だけ内側になる。
+      expect(layout.children).toHaveLength(3);
+      for (let index = 1; index < layout.children.length; index += 1) {
+        expect(layout.children[index].top).toBeCloseTo(
+          layout.children[index - 1].bottom,
+          1,
+        );
+      }
+      expect(layout.children[0].top).toBeGreaterThanOrEqual(0);
+      expect(layout.children[0].top).toBeLessThanOrEqual(layout.border);
+      const lastBottom = layout.children[layout.children.length - 1].bottom;
+      expect(lastBottom).toBeLessThanOrEqual(layout.viewportHeight);
+      expect(lastBottom).toBeGreaterThanOrEqual(
+        layout.viewportHeight - layout.border,
+      );
+      // 図が見られる高さが残り、iframe は枠いっぱいに広がる。
+      expect(layout.frame.height).toBeGreaterThanOrEqual(150);
+      expect(layout.iframe.height).toBeCloseTo(layout.frame.height, 0);
+    });
+  }
+
+  test('幅の狭い画面では、全画面でも PC での閲覧を推奨する注記が画面の内に見える。', async ({
+    page,
+  }) => {
+    await page.setViewportSize(MOBILE_VIEWPORT);
+    await page.goto(ARTICLE_PATH);
+    const container = page.locator('.archify-diagram-container').first();
+    await container.locator('.archify-fullscreen-btn').click();
+    await expect(container).toHaveClass(/is-fullscreen/);
+
+    const notice = container.locator('.archify-mobile-notice');
+    await expect(notice).toBeInViewport({ ratio: 1 });
+  });
+});
