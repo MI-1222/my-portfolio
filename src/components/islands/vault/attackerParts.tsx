@@ -2,6 +2,8 @@
  * 攻撃者のパネルの各段階 (ファイルを持ち出した者、API を呼べる者、メモリを覗ける者) で共通に使う、判定のバッジとカードの部品。
  */
 import type { ComponentChildren, JSX } from 'preact';
+import type { AttackId } from './assuranceMatrix';
+import { RelatedProperties } from './RelatedProperties';
 
 /** 判定の種類。 */
 export type VerdictTone = 'blocked' | 'notBlocked' | 'pending';
@@ -103,6 +105,8 @@ interface AttackCardProps {
   readonly access: AttackAccess;
   /** 攻撃の説明。 */
   readonly description: string;
+  /** カードが扱う攻撃のうち、結果が表示されているもの。関係する保証の行を、カードの末尾に出す。 */
+  readonly ranAttacks: readonly AttackId[];
   /** 追加のクラス。 */
   readonly class?: string;
   readonly children: ComponentChildren;
@@ -117,6 +121,7 @@ export function AttackCard({
   title,
   access,
   description,
+  ranAttacks,
   class: extraClass = '',
   children,
 }: AttackCardProps): JSX.Element {
@@ -134,6 +139,7 @@ export function AttackCard({
       </div>
       <p class="text-sm leading-relaxed text-text-secondary">{description}</p>
       {children}
+      <RelatedProperties cardTitle={title} attacks={ranAttacks} />
     </article>
   );
 }

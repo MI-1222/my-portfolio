@@ -120,6 +120,7 @@ function SearchCard({ attacker }: CardProps): JSX.Element {
   return (
     <AttackCard
       title="平文の探索"
+      ranAttacks={search ? ['search'] : []}
       access="読む"
       description="ファイルのバイト列から、文字列の UTF-8 のバイト列を探します。追加したエントリのタイトルやユーザー名を探してみてください。"
     >
@@ -197,6 +198,7 @@ function MetadataCard({ playground, attacker }: CardProps): JSX.Element {
   return (
     <AttackCard
       title="メタデータの読み取り"
+      ranAttacks={metadata ? ['metadata'] : []}
       access="読む"
       description="SDK の readVaultMetadata と、ファイルの構造から、復号せずに読める値を集めます。"
     >
@@ -374,6 +376,7 @@ function TamperCard({ playground, attacker }: CardProps): JSX.Element {
   return (
     <AttackCard
       title="1 バイトの改ざん"
+      ranAttacks={attacker.overwrite?.kind === 'tamper' ? ['tamper'] : []}
       access="書く"
       description="選んだ位置の 1 バイトの最下位ビットを反転して、保管先に書き戻します。利用者のパネルで解錠すると、結果が分かります。"
     >
@@ -480,6 +483,7 @@ function RollbackCard({ playground, attacker }: CardProps): JSX.Element {
   return (
     <AttackCard
       title="巻き戻し"
+      ranAttacks={attacker.overwrite?.kind === 'rollback' ? ['rollback'] : []}
       access="書く"
       description="攻撃者は、作成と保存のたびにファイルを持ち出していたとします。保管先を、持ち出した古い世代のファイルで置き換えます。"
     >
@@ -582,6 +586,7 @@ function DictionaryCard({ playground, attacker }: CardProps): JSX.Element {
   return (
     <AttackCard
       title="辞書攻撃"
+      ranAttacks={dictionary ? ['dictionary'] : []}
       access="読む"
       class="md:col-span-2"
       description="保管先のファイルの複製を SDK で開き、候補のパスワードを 1 件ずつ解錠に使います。解錠の失敗に回数の制限は無く、1 つのセッションで続けて試せます。"

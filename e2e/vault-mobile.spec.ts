@@ -5,7 +5,14 @@
  */
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
-import { ASSURANCE_ROWS } from '../src/components/islands/vault/assuranceMatrix';
+import {
+  ASSURANCE_LAYERS,
+  ASSURANCE_ROWS,
+  ATTACK_TARGETS,
+  highlightedCells,
+  parseCellMark,
+  type AttackId,
+} from '../src/components/islands/vault/assuranceMatrix';
 import { STICKY_HEADER_HEIGHT } from '../src/components/islands/vault/hexReveal';
 import { expect, test } from './fixtures';
 import {
@@ -13,6 +20,7 @@ import {
   controls,
   expectTargetSizes,
   openAndCreateVault,
+  PASSWORD,
   unlockVault,
   userPanel,
   userStatus,
@@ -737,6 +745,302 @@ test.describe('横にスクロールする枠', () => {
       await expect(
         matrix.locator('xpath=..').getByText(SCROLL_HINT),
       ).toBeHidden();
+    });
+  });
+});
+
+test.describe('攻撃のカードの、関係する保証', () => {
+  /** 関係する保証の表示。 */
+  const related = (card: Locator): Locator =>
+    card.locator('[data-related-properties]');
+
+  /**
+   * カードに出ている、強調したセルの鍵 (行と層) を、昇順で集める。
+   *
+   * @param card 対象の攻撃のカード。
+   * @returns `cellKey` と同じ形式の鍵。
+   */
+  const highlightedKeys = async (card: Locator): Promise<string[]> => {
+    const keys = await related(card)
+      .locator('[data-row]')
+      .evaluateAll((rows) =>
+        rows.flatMap((row) =>
+          Array.from(row.querySelectorAll('dd[data-highlighted="true"]')).map(
+            (cell) =>
+              `${row.getAttribute('data-row')}:${cell.getAttribute('data-layer')}`,
+          ),
+        ),
+      );
+    return keys.sort();
+  };
+
+  /** カードに出ている行の `id` を、並び順のまま集める。 */
+  const rowIds = (card: Locator): Promise<string[]> =>
+    related(card)
+      .locator('[data-row]')
+      .evaluateAll((rows) =>
+        rows.map((row) => row.getAttribute('data-row') ?? ''),
+      );
+
+  /** 攻撃が関わる行の `id` (マトリクスの定義から求めた期待値) を、表の行の順で返す。 */
+  const expectedRowIds = (...attacks: AttackId[]): string[] => {
+    const wanted = new Set(
+      attacks.flatMap((attack) =>
+        ATTACK_TARGETS[attack].map((target) => target.rowId),
+      ),
+    );
+    return ASSURANCE_ROWS.filter((row) => wanted.has(row.id)).map(
+      (row) => row.id,
+    );
+  };
+
+  /** 攻撃に対応するセルの鍵 (マトリクスの定義から求めた期待値) を、昇順で返す。 */
+  const expectedKeys = (...attacks: AttackId[]): string[] =>
+    [...highlightedCells(attacks).keys()].sort();
+
+  test.describe('幅 390px', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test('実行したカードにだけ、その攻撃に関わる行と層だけが強調して出る。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+
+      const cases: ReadonlyArray<{
+        readonly title: string;
+        readonly attack: AttackId;
+        readonly run: (card: Locator) => Promise<void>;
+      }> = [
+        {
+          title: '平文の探索',
+          attack: 'search',
+          run: async (card) => {
+            await card.getByLabel('探す文字列').fill('abc');
+            await card.getByLabel('探す文字列').press('Enter');
+          },
+        },
+        {
+          title: 'メタデータの読み取り',
+          attack: 'metadata',
+          run: (card) => card.getByRole('button', { name: '読み取る' }).click(),
+        },
+        {
+          title: '1 バイトの改ざん',
+          attack: 'tamper',
+          run: (card) =>
+            card.getByRole('button', { name: '改ざんする' }).click(),
+        },
+        {
+          title: '辞書攻撃',
+          attack: 'dictionary',
+          run: (card) => card.getByRole('button', { name: /件を試す/ }).click(),
+        },
+        {
+          title: '認証の失敗の一様性と所要時間',
+          attack: 'uniformity',
+          run: (card) =>
+            card.getByRole('button', { name: /失敗を流す/ }).click(),
+        },
+        {
+          title: '施錠中と破棄したセッションの呼び出し',
+          attack: 'handles',
+          run: (card) => card.getByRole('button', { name: '呼び出す' }).click(),
+        },
+        {
+          title: '再認証の無い特権操作',
+          attack: 'privileged',
+          run: (card) =>
+            card.getByRole('button', { name: '特権操作を呼ぶ' }).click(),
+        },
+        {
+          title: '線形メモリの走査 (記録の再生)',
+          attack: 'memoryScan',
+          run: (card) =>
+            card.getByRole('button', { name: '全行を表示' }).click(),
+        },
+      ];
+
+      for (const { title, attack, run } of cases) {
+        const card = attackCard(page, title);
+        await expect(related(card), `${title}の実行前`).toHaveCount(0);
+        await run(card);
+        await expect(related(card), `${title}の実行後`).toBeVisible({
+          timeout: 20_000,
+        });
+        expect(await rowIds(card), `${title}の行`).toEqual(
+          expectedRowIds(attack),
+        );
+        expect(await highlightedKeys(card), `${title}の強調`).toEqual(
+          expectedKeys(attack),
+        );
+        // セルの文言は、マトリクスの定義と同じである。
+        for (const rowId of expectedRowIds(attack)) {
+          const row = ASSURANCE_ROWS.find(
+            (candidate) => candidate.id === rowId,
+          );
+          for (const layer of ASSURANCE_LAYERS) {
+            const detail = parseCellMark(row?.cells[layer.id] ?? '').detail;
+            if (detail === undefined) {
+              continue;
+            }
+            await expect(
+              related(card).locator(
+                `[data-row="${rowId}"] dd[data-layer="${layer.id}"]`,
+              ),
+              `${title}の${rowId}の${layer.id}`,
+            ).toContainText(detail);
+          }
+        }
+      }
+    });
+
+    test('巻き戻しのカードも、関係する行を出す。', async ({ page }) => {
+      await openAndCreateVault(page);
+      await unlockVault(page);
+      const panel = userPanel(page);
+      await panel.getByLabel('タイトル').fill('e2e-rollback-entry');
+      await panel.getByRole('button', { name: '追加' }).click();
+      await panel.getByRole('button', { name: '保存' }).click();
+      await expect(userStatus(page)).toContainText('保存に成功。世代は 2');
+      await panel.getByRole('button', { name: '施錠' }).click();
+
+      const card = attackCard(page, '巻き戻し');
+      await expect(related(card)).toHaveCount(0);
+      await card.getByRole('button', { name: '置き換える' }).click();
+
+      await expect(related(card)).toBeVisible();
+      expect(await rowIds(card)).toEqual(expectedRowIds('rollback'));
+      expect(await highlightedKeys(card)).toEqual(expectedKeys('rollback'));
+    });
+
+    test('2 つの攻撃を持つカードは、実行した攻撃を行ごとに示す。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+      const card = attackCard(page, '連続失敗と無操作の期限');
+
+      await card.getByRole('button', { name: '誤った再認証を続ける' }).click();
+      await expect(related(card)).toBeVisible({ timeout: 20_000 });
+      expect(await highlightedKeys(card), '1 つ目の後').toEqual(
+        expectedKeys('failureLimit'),
+      );
+      await expect(related(card).getByText('実行:')).toHaveCount(0);
+
+      await card.getByRole('button', { name: '操作せずに待つ' }).click();
+      await expect(
+        related(card).getByText('実行: 連続失敗の上限、無操作の期限'),
+      ).toBeVisible({ timeout: 20_000 });
+      expect(await highlightedKeys(card), '2 つ目の後').toEqual(
+        expectedKeys('failureLimit', 'idleLimit'),
+      );
+    });
+
+    test('Vault を捨てて作り直すと、結果が消えたカードには出ない。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+      const card = attackCard(page, 'メタデータの読み取り');
+      await card.getByRole('button', { name: '読み取る' }).click();
+      await expect(related(card)).toBeVisible();
+
+      const panel = userPanel(page);
+      await panel
+        .getByRole('button', { name: 'Vault を捨てて作り直す' })
+        .click();
+      await panel.getByRole('button', { name: '捨てる' }).click();
+      await panel.getByLabel('マスターパスワード').fill(PASSWORD);
+      await panel.getByRole('button', { name: '作成' }).click();
+      await panel.getByRole('button', { name: '控えた' }).click();
+      await expect(userStatus(page)).toContainText('Vault の作成に成功。');
+
+      await expect(related(card)).toHaveCount(0);
+    });
+
+    test('文字は 12px 以上で、長い文言も枠からあふれない。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+      const card = attackCard(page, '再認証の無い特権操作');
+      await card.getByRole('button', { name: '特権操作を呼ぶ' }).click();
+
+      const section = related(card);
+      await expect(section).toBeVisible();
+      const sizes = await section
+        .locator('h5, p, dt, dd, dd span')
+        .evaluateAll((elements) =>
+          elements.map((element) =>
+            parseFloat(getComputedStyle(element).fontSize),
+          ),
+        );
+      expect(sizes.length).toBeGreaterThan(0);
+      for (const size of sizes) {
+        expect(size, '文字の大きさ').toBeGreaterThanOrEqual(12);
+      }
+      const overflows = await section
+        .locator('dd, section')
+        .evaluateAll(
+          (elements) =>
+            elements.filter(
+              (element) => element.scrollWidth > element.clientWidth,
+            ).length,
+        );
+      expect(overflows, '内容が幅からあふれた要素の数').toBe(0);
+      expect(
+        await section.evaluate(
+          (element) => element.scrollWidth - element.clientWidth,
+        ),
+        '関係する保証の領域',
+      ).toBeLessThanOrEqual(0);
+    });
+
+    test('幅 320px でも、関係する行が枠からあふれない。', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await openAndCreateVault(page);
+      const card = attackCard(page, '再認証の無い特権操作');
+      await card.getByRole('button', { name: '特権操作を呼ぶ' }).click();
+
+      const section = related(card);
+      await expect(section).toBeVisible({ timeout: 20_000 });
+      const overflows = await section
+        .locator('dd, dt, p')
+        .evaluateAll(
+          (elements) =>
+            elements.filter(
+              (element) => element.scrollWidth > element.clientWidth,
+            ).length,
+        );
+      expect(overflows, '内容が幅からあふれた要素の数').toBe(0);
+      const sectionBox = await section.boundingBox();
+      expect(
+        (sectionBox?.x ?? 0) + (sectionBox?.width ?? 0),
+        '関係する保証の右端',
+      ).toBeLessThanOrEqual(320);
+    });
+
+    test('補足の行には、題材の文書の表にない旨を添える。', async ({ page }) => {
+      await openAndCreateVault(page);
+      const card = attackCard(page, '再認証の無い特権操作');
+      await card.getByRole('button', { name: '特権操作を呼ぶ' }).click();
+
+      await expect(
+        related(card).locator('[data-row="timedHandles"]'),
+      ).toContainText('補足の行 (題材の文書の表にはない関連項目)');
+    });
+  });
+
+  test.describe('保証のマトリクスが右に並ぶ幅との境界', () => {
+    test.use({ hasTouch: true });
+
+    test('幅 1279px では出し、1280px では出さない。', async ({ page }) => {
+      await page.setViewportSize({ width: 1279, height: 800 });
+      await openAndCreateVault(page);
+      const card = attackCard(page, '再認証の無い特権操作');
+      await card.getByRole('button', { name: '特権操作を呼ぶ' }).click();
+      await expect(related(card), '幅 1279px').toBeVisible();
+
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await expect(related(card), '幅 1280px (DOM には残る)').toHaveCount(1);
+      await expect(related(card), '幅 1280px').toBeHidden();
     });
   });
 });

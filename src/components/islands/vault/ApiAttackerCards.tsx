@@ -222,6 +222,7 @@ function UniformityCard({ attacker }: CardProps): JSX.Element {
   return (
     <AttackCard
       title="認証の失敗の一様性と所要時間"
+      ranAttacks={uniformity ? ['uniformity'] : []}
       access="API"
       class="md:col-span-2"
       description={`パスワードを知らない攻撃者として、施錠中のセッションに、失敗する解錠を 4 種類、${MEASURE_ROUNDS} 回ずつ流します。返る失敗の識別子と文が、失敗の原因によらず同じか、失敗までの時間に差があるかを調べます。`}
@@ -391,6 +392,7 @@ function HandlesCard({ attacker }: CardProps): JSX.Element {
   return (
     <AttackCard
       title="施錠中と破棄したセッションの呼び出し"
+      ranAttacks={attacker.handles ? ['handles'] : []}
       access="API"
       description="解錠していないセッションと、lock() で破棄したセッションに、エントリの一覧、追加、保存、再認証、パスワードの変更を呼びます。破棄したセッションを、再び使えるかを調べます。"
     >
@@ -427,6 +429,7 @@ function PrivilegedCard({ attacker }: CardProps): JSX.Element {
   return (
     <AttackCard
       title="再認証の無い特権操作"
+      ranAttacks={attacker.privileged ? ['privileged'] : []}
       access="API"
       description={`解錠済みのセッションを手にした攻撃者として、パスワードの変更と、Slot 1 の追加と削除を呼びます。再認証が無い場合、誤ったパスワードで再認証した場合、正しいパスワードで再認証した場合、有効期間 (この試験では ${limits.reauthWindowMs / 1000} 秒) の後の場合を試します。`}
     >
@@ -467,6 +470,10 @@ function LimitsCard({ attacker }: CardProps): JSX.Element {
   return (
     <AttackCard
       title="連続失敗と無操作の期限"
+      ranAttacks={[
+        ...(failureLimit ? (['failureLimit'] as const) : []),
+        ...(idleLimit ? (['idleLimit'] as const) : []),
+      ]}
       access="API"
       description={`解錠済みのセッションを、再認証の連続失敗 (上限 ${limits.maxReauthFailures} 回) と、無操作 (期限 ${limits.idleLimitMs / 1000} 秒) で、施錠させられるかを調べます。SDK の既定は、上限 5 回、期限 300 秒です。`}
       class="md:col-span-2"

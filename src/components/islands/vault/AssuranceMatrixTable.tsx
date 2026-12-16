@@ -1,5 +1,11 @@
 import { Fragment, type JSX } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
+import {
+  CellContent,
+  HIGHLIGHT_CLASS,
+  MATRIX_LEGEND,
+  PLAIN_CLASS,
+} from './matrixCell';
 import { ScrollRegion } from './ScrollRegion';
 import {
   ASSURANCE_LAYERS,
@@ -8,19 +14,13 @@ import {
   attacksForRow,
   cellKey,
   highlightedCells,
-  parseCellMark,
   type AssuranceRow,
-  type CellMarkKind,
   type AttackId,
 } from './assuranceMatrix';
 
 /** 題材の保証の範囲の文書 (タグの時点)。 */
 const SCOPE_DOCUMENT_URL =
   'https://github.com/MI-1222/fidelogic-vault/blob/v0.2.0-beta.1/docs/assurance-scope.md';
-
-/** 凡例。 */
-const MATRIX_LEGEND =
-  '✅ 確かめている / ❌ 確かめていない (保証しない) / 文言のみ: 範囲を限って確かめている';
 
 /** 末尾の補足。JSX の折り返しで、半角英数字の前後の空白が落ちるため、文字列で持つ。 */
 const MATRIX_NOTES =
@@ -29,13 +29,6 @@ const MATRIX_NOTES =
 /** 表の ❌ や限定表現が多い理由の補足。JSX の折り返しで空白が落ちないよう文字列で持つ。 */
 const SCOPE_LIMITATIONS_NOTE =
   '表に ❌, 限定 が多いのは、各層が確かめる範囲を限っているためです。Rocqは論理モデルのみを扱い、暗号, 最適化 に依存する処理(ゼロ消去, ...)は対象外です。Wasm検査, 走査 は命令の形, メモリの残留 を確かめる層のため、論理の行には使いません。実装の全経路の網羅, 実行環境側の挙動(JITの機械語, CPU, 実行時間, ...)は、fidelogic-vaultの文書が保証しない, どの層でも確かめないと明記している性質です。';
-
-/** 強調するセルの装飾。色だけに頼らないよう、太字と枠線で示す。 */
-const HIGHLIGHT_CLASS =
-  'bg-accent-coral/15 font-semibold text-text-primary ring-2 ring-accent-coral/70 ring-inset';
-
-/** 強調しないセルの装飾。 */
-const PLAIN_CLASS = 'text-text-secondary';
 
 interface RowsProps {
   readonly rows: readonly AssuranceRow[];
@@ -47,38 +40,6 @@ interface RowsProps {
 const ATTACK_LABELS = new Map(
   ATTACKS.map((attack) => [attack.id, attack.label]),
 );
-
-/** 記号の種類ごとの、表示する記号と読み上げの文言。`partial` は記号を付けず、文言をそのまま出す。 */
-const MARKS: Readonly<
-  Record<
-    CellMarkKind,
-    { readonly symbol: string; readonly label: string } | undefined
-  >
-> = {
-  yes: { symbol: '✅', label: 'あり' },
-  no: { symbol: '❌', label: 'なし' },
-  partial: undefined,
-};
-
-/** セルの中身。あり・なしは記号で示し、補足を添える。 */
-function CellContent({ text }: { readonly text: string }): JSX.Element {
-  const { kind, detail } = parseCellMark(text);
-  const mark = MARKS[kind];
-  return (
-    <>
-      {mark && (
-        <span role="img" aria-label={mark.label}>
-          {mark.symbol}
-        </span>
-      )}
-      {detail !== undefined && (
-        <span class={mark ? 'ml-1' : undefined}>
-          {mark ? `(${detail})` : detail}
-        </span>
-      )}
-    </>
-  );
-}
 
 /** 行の並び。 */
 function MatrixRows({ rows, executed }: RowsProps): JSX.Element {

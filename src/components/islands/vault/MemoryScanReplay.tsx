@@ -224,6 +224,7 @@ export default function MemoryScanReplay({
   return (
     <AttackCard
       title="線形メモリの走査 (記録の再生)"
+      ranAttacks={step > 0 ? ['memoryScan'] : []}
       access="メモリ"
       description="Wasmの線形メモリを覗ける攻撃者を想定し、Vaultの作成の後, 操作列の各操作(解錠の失敗を含む)の後, 施錠と破棄の後 に、秘密や鍵の断片が残っていないかを確かめるテストです(作成の後と、施錠と破棄の後の走査はDEKを含み、各操作の後の走査はDEKを除きます。解錠中のDEKは線形メモリにあるためです)。fidelogic-vaultのCIテストでは、決められた操作列を本番ビルドで実行した後に線形メモリの全体を走査します。"
       class="md:col-span-2"
