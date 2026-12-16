@@ -219,7 +219,7 @@ test.describe('Argon2id の負荷の注記', () => {
     await openAndCreateVault(page);
 
     for (const [title, button, notice] of [
-      ['辞書攻撃', /件を試す/, '候補 1 件ごとに'],
+      ['辞書攻撃', /件を試す/, '候補1件ごとに'],
       [
         '認証の失敗の一様性と所要時間',
         /失敗を流す/,
@@ -229,7 +229,7 @@ test.describe('Argon2id の負荷の注記', () => {
       const card = attackCard(page, title);
       const note = card.getByText(notice, { exact: false });
       await expect(note, `${title}の注記`).toContainText(
-        '約 46 MiB のメモリで Argon2id を計算します。端末によっては、時間がかかります。',
+        '約 46 MiB のメモリでArgon2idを計算します。端末によっては、時間がかかります。',
       );
       const noteBox = await note.boundingBox();
       const buttonBox = await card

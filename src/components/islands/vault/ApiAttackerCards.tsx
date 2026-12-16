@@ -223,8 +223,7 @@ function UniformityCard({ attacker }: CardProps): JSX.Element {
       description={`パスワードを知らない攻撃者として、施錠中のセッションに、失敗する解錠を 4 種類、${MEASURE_ROUNDS} 回ずつ流します。返る失敗の識別子と文が、失敗の原因によらず同じか、失敗までの時間に差があるかを調べます。`}
     >
       <LoadNotice>
-        誤ったパスワードの解錠は、1 回ごとに {ARGON2_MEMORY_LABEL} のメモリで
-        Argon2id を計算します。
+        {`誤ったパスワードの解錠は、1回ごとに${ARGON2_MEMORY_LABEL} のメモリでArgon2idを計算します。`}
       </LoadNotice>
       <div class="flex flex-wrap items-center gap-2">
         <RunButton attacker={attacker} attack="uniformity">

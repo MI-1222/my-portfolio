@@ -612,8 +612,7 @@ function DictionaryCard({ playground, attacker }: CardProps): JSX.Element {
         </label>
       </div>
       <LoadNotice>
-        候補 1 件ごとに、{ARGON2_MEMORY_LABEL} のメモリで Argon2id
-        を計算します。
+        {`候補1件ごとに、${ARGON2_MEMORY_LABEL} のメモリでArgon2idを計算します。`}
       </LoadNotice>
       <div class="flex flex-wrap items-center gap-2">
         <button
