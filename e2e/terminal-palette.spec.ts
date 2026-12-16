@@ -422,3 +422,102 @@ test.describe('モバイルのキーボードに関わる入力欄の属性', ()
     });
   });
 });
+
+test.describe('パレットを閉じる操作', () => {
+  /** パレットの閉じるボタン。 */
+  function closeButton(page: Page): Locator {
+    return palette(page).getByRole('button', { name: '閉じる' });
+  }
+
+  /**
+   * 要素の大きさを、表示の拡大 (開く動きの `scale`) の影響を除いて返す。
+   *
+   * @param target 測る要素。
+   * @returns 幅と高さ (px)。
+   */
+  async function layoutSize(
+    target: Locator,
+  ): Promise<{ width: number; height: number }> {
+    return target.evaluate((element: HTMLElement) => ({
+      width: element.offsetWidth,
+      height: element.offsetHeight,
+    }));
+  }
+
+  /** パレットを開く。 */
+  async function openPalette(page: Page): Promise<void> {
+    await gotoHydrated(page, '/');
+    await page.evaluate(() => window.dispatchEvent(new Event('open-cmdk')));
+    await expect(palette(page)).toBeVisible();
+  }
+
+  test('閉じるボタンを押すと、閉じる。キーの案内は、ホバーできる環境のフッターに出る。', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openPalette(page);
+
+    await expect(
+      palette(page).getByText('閉じる', { exact: false }),
+    ).toBeVisible();
+    await expect(
+      palette(page).locator('kbd', { hasText: 'ESC' }),
+    ).toBeVisible();
+    await closeButton(page).click();
+
+    await expect(palette(page)).toBeHidden();
+  });
+
+  test.describe('幅 390px のタッチ端末', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test('閉じるボタンが 44px 以上で、押すと閉じる。物理キーの案内は出ない。', async ({
+      page,
+    }) => {
+      await openPalette(page);
+
+      const box = await layoutSize(closeButton(page));
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      await expect(palette(page).locator('kbd:visible')).toHaveCount(0);
+      await expect(palette(page).getByText('COUNT:')).toBeVisible();
+
+      await closeButton(page).tap();
+
+      await expect(palette(page)).toBeHidden();
+    });
+  });
+
+  test.describe('幅 1024px のタッチ端末 (iPad の横向きなど)', () => {
+    test.use({ viewport: { width: 1024, height: 768 }, hasTouch: true });
+
+    test('幅が広くても、閉じるボタンは 44px 以上で、物理キーの案内は出ない。', async ({
+      page,
+    }) => {
+      await openPalette(page);
+
+      const box = await layoutSize(closeButton(page));
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      await expect(palette(page).locator('kbd:visible')).toHaveCount(0);
+    });
+  });
+
+  test.describe('幅 640px の境界 (マウス操作)', () => {
+    test('639px では 44px 以上、640px では従来の大きさに戻る。', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 639, height: 800 });
+      await openPalette(page);
+      const narrow = await layoutSize(closeButton(page));
+      expect(Math.min(narrow.width, narrow.height)).toBeGreaterThanOrEqual(44);
+
+      await page.setViewportSize({ width: 640, height: 800 });
+
+      expect(await layoutSize(closeButton(page))).toEqual({
+        width: 28,
+        height: 28,
+      });
+    });
+  });
+});

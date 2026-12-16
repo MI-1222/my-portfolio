@@ -209,7 +209,7 @@ export default function CommandPalette(): JSX.Element | null {
       />
 
       <div class="relative flex w-full max-w-4xl animate-modal-content flex-col overflow-hidden rounded-xl border border-border-strong bg-surface shadow-2xl">
-        <div class="flex items-center gap-2.5 border-b border-border-subtle px-4 py-3 sm:px-5">
+        <div class="flex items-center gap-2.5 border-b border-border-subtle px-3 py-2 sm:px-5">
           <span class="font-mono text-sm font-bold text-accent-cyan">
             &gt;_
           </span>
@@ -251,9 +251,19 @@ export default function CommandPalette(): JSX.Element | null {
               Clear
             </button>
           )}
-          <kbd class="rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[10px] text-text-muted">
-            ESC
-          </kbd>
+          {/*
+            閉じるボタン。タッチ端末では Esc キーを押せないため、押して閉じられるようにする。
+            タップ対象は、幅 640px 未満とタッチ端末で 44px にする。物理キーの案内 (Esc) は、フッターに出す。
+          */}
+          <button
+            type="button"
+            onClick={closePalette}
+            aria-label="閉じる"
+            title="閉じる (Esc)"
+            class="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded font-mono text-sm text-text-muted hover:bg-surface-subtle hover:text-text-primary max-sm:size-11 pointer-coarse:size-11"
+          >
+            <span aria-hidden="true">✕</span>
+          </button>
         </div>
 
         <div class="flex max-h-[60vh] min-h-80 flex-col overflow-hidden md:flex-row">
@@ -414,7 +424,8 @@ export default function CommandPalette(): JSX.Element | null {
         </div>
 
         <div class="flex items-center justify-between border-t border-border-subtle bg-surface/80 px-4 py-2 font-mono text-[11px] text-text-muted">
-          <div class="flex items-center gap-3">
+          {/* キーの案内は、物理キーボードを使える (ホバーできる) 環境だけに出す。タッチ端末では、閉じるボタンと候補のタップで操作する。 */}
+          <div class="hidden items-center gap-3 [@media(hover:hover)]:flex">
             <span>
               <kbd class="text-text-secondary">↑↓</kbd> 移動
             </span>
@@ -425,7 +436,7 @@ export default function CommandPalette(): JSX.Element | null {
               <kbd class="text-text-secondary">ESC</kbd> 閉じる
             </span>
           </div>
-          <div>
+          <div class="ml-auto">
             COUNT: <span class="text-text-primary">{filteredItems.length}</span>{' '}
             items
           </div>
