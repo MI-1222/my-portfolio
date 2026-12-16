@@ -841,6 +841,123 @@ test.describe('sokuto の Playground の事前計算モードの縦積み', () =
   });
 });
 
+test.describe('sokuto の Playground のライブ推論と WASM の縦積み', () => {
+  /** モードごとの、状態、判定の条件、結果の見出しの ID。入力の見出しは共通である。 */
+  const MODES = [
+    {
+      name: 'ライブ推論',
+      radio: 'ライブ推論',
+      status: '#sokuto-live-status-heading',
+      conditions: '#sokuto-live-conditions-heading',
+      results: '#sokuto-live-results-heading',
+    },
+    {
+      name: 'WASM',
+      radio: 'WASM',
+      status: '#sokuto-wasm-status-heading',
+      conditions: '#sokuto-wasm-conditions-heading',
+      results: '#sokuto-wasm-results-heading',
+    },
+  ] as const;
+
+  for (const mode of MODES) {
+    test.describe(`${mode.name}`, () => {
+      test.describe('スマートフォンの幅', () => {
+        test.use({ viewport: PHONE_VIEWPORT });
+
+        test('状態、判定の条件、入力、判定する、結果の順に並ぶ。', async ({
+          page,
+          browserIssues,
+        }) => {
+          browserIssues.ignore(/\/api\/sokuto\/status/u);
+          await gotoHydrated(page, SOKUTO_PATH);
+          await pick(page, startsWith(mode.radio));
+          const tops = [
+            await documentTop(page.locator(mode.status)),
+            await documentTop(page.locator(mode.conditions)),
+            await documentTop(page.locator('#sokuto-live-input-heading')),
+            await documentTop(page.getByRole('button', { name: /^判定/u })),
+            await documentTop(page.locator(mode.results)),
+          ];
+          expect(tops).toEqual([...tops].sort((a, b) => a - b));
+          expect(new Set(tops).size).toBe(5);
+        });
+      });
+
+      test('2 列になるのは、幅 1024px 以上である。', async ({
+        page,
+        browserIssues,
+      }) => {
+        browserIssues.ignore(/\/api\/sokuto\/status/u);
+        await page.setViewportSize({ width: 1023, height: 800 });
+        await gotoHydrated(page, SOKUTO_PATH);
+        await pick(page, startsWith(mode.radio));
+        const xOf = async (selector: string): Promise<number> =>
+          (await page.locator(selector).boundingBox())!.x;
+        expect(await xOf(mode.conditions)).toBeCloseTo(
+          await xOf(mode.status),
+          0,
+        );
+        await page.setViewportSize({ width: 1024, height: 800 });
+        expect(await xOf(mode.conditions)).toBeGreaterThan(
+          (await xOf(mode.status)) + 200,
+        );
+      });
+
+      test.describe('広い画面', () => {
+        test.use({ viewport: { width: 1280, height: 800 } });
+
+        test('左に状態と入力、右に判定の条件と結果が並ぶ。', async ({
+          page,
+          browserIssues,
+        }) => {
+          browserIssues.ignore(/\/api\/sokuto\/status/u);
+          await gotoHydrated(page, SOKUTO_PATH);
+          await pick(page, startsWith(mode.radio));
+          const status = (await page.locator(mode.status).boundingBox())!;
+          const input = (await page
+            .locator('#sokuto-live-input-heading')
+            .boundingBox())!;
+          const conditions = (await page
+            .locator(mode.conditions)
+            .boundingBox())!;
+          const results = (await page.locator(mode.results).boundingBox())!;
+          expect(conditions.x).toBeGreaterThan(status.x + 200);
+          expect(input.x).toBeCloseTo(status.x, 0);
+          expect(results.x).toBeCloseTo(conditions.x, 0);
+
+          // 各列の中は、枠の間隔 (24px) で続く。2 列を 1 つの格子に流すと、行の高さがそろい、余白が空く。
+          const GAP = 24;
+          const bottomOf = async (heading: string): Promise<number> =>
+            page
+              .locator(heading)
+              .locator('xpath=ancestor::section')
+              .evaluate(
+                (element) =>
+                  element.getBoundingClientRect().bottom + window.scrollY,
+              );
+          const topOf = async (heading: string): Promise<number> =>
+            page
+              .locator(heading)
+              .locator('xpath=ancestor::section')
+              .evaluate(
+                (element) =>
+                  element.getBoundingClientRect().top + window.scrollY,
+              );
+          expect(
+            await topOf('#sokuto-live-input-heading'),
+            '入力の枠は、状態の枠の 24px 下',
+          ).toBeCloseTo((await bottomOf(mode.status)) + GAP, 0);
+          expect(
+            await topOf(mode.results),
+            '結果の枠は、条件の枠の 24px 下',
+          ).toBeCloseTo((await bottomOf(mode.conditions)) + GAP, 0);
+        });
+      });
+    });
+  }
+});
+
 test.describe('sokuto の Playground の WASM モード', () => {
   test.beforeEach(async ({ page }) => {
     await gotoHydrated(page, SOKUTO_PATH);

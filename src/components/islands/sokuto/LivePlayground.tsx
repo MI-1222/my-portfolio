@@ -62,69 +62,84 @@ export default function LivePlayground({
   return (
     <div class="space-y-6">
       <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div class="min-w-0 space-y-6">
-          <LiveStatusPanel controller={controller} onPrepare={live.prepare} />
-          <LiveInputForm
-            draft={live.draft}
-            questionKeys={live.questionKeys}
-            samples={samples}
-            errors={live.draftErrors}
-            canAddQuestion={live.canAddQuestion}
-            canJudge={controller.live === 'ready' && controller.busy === 'none'}
-            judging={controller.busy === 'judging'}
-            onStateChange={live.setState}
-            onQuestionChange={live.updateQuestion}
-            onAddQuestion={live.addQuestion}
-            onRemoveQuestion={live.removeQuestion}
-            onLoadSample={live.loadSample}
-            onJudge={live.judge}
-          />
-        </div>
-        <div class="min-w-0 space-y-6">
-          <section
-            class="min-w-0 space-y-4 rounded-xl border border-border-subtle bg-surface/80 p-5"
-            aria-labelledby="sokuto-live-conditions-heading"
-          >
-            <h2
-              id="sokuto-live-conditions-heading"
-              class="font-mono text-sm font-semibold tracking-wide text-text-primary"
-            >
-              判定の条件
-            </h2>
-            <p class="text-xs text-text-secondary">
-              階層は Tier 1 に固定です。
-            </p>
-            <OptionGroup
-              legend="ゲーティングの設定"
-              name="sokuto-live-gating"
-              options={GATING_OPTIONS}
-              value={live.gatingMode}
-              onChange={live.setGatingMode}
+        {/*
+          幅 1024px (`lg`) 未満は、2 つの列を `contents` で外して 1 列に積み、
+          状態、判定の条件、入力 (末尾に「判定する」)、結果の順に並べる (条件を決めてから判定し、結果を判定の近くに出す)。
+          `lg` 以上は、左に状態と入力、右に条件と結果の 2 列にする。
+        */}
+        <div class="contents min-w-0 lg:block lg:space-y-6">
+          <div class="order-1 min-w-0">
+            <LiveStatusPanel controller={controller} onPrepare={live.prepare} />
+          </div>
+          <div class="order-3 min-w-0">
+            <LiveInputForm
+              draft={live.draft}
+              questionKeys={live.questionKeys}
+              samples={samples}
+              errors={live.draftErrors}
+              canAddQuestion={live.canAddQuestion}
+              canJudge={
+                controller.live === 'ready' && controller.busy === 'none'
+              }
+              judging={controller.busy === 'judging'}
+              onStateChange={live.setState}
+              onQuestionChange={live.updateQuestion}
+              onAddQuestion={live.addQuestion}
+              onRemoveQuestion={live.removeQuestion}
+              onLoadSample={live.loadSample}
+              onJudge={live.judge}
             />
-          </section>
-          {outcome.status === 'idle' || live.lastRequest === undefined ? (
+          </div>
+        </div>
+        <div class="contents min-w-0 lg:block lg:space-y-6">
+          <div class="order-2 min-w-0">
             <section
-              class="min-w-0 space-y-2 rounded-xl border border-border-subtle bg-surface/80 p-5"
-              aria-labelledby="sokuto-live-results-heading"
+              class="min-w-0 space-y-4 rounded-xl border border-border-subtle bg-surface/80 p-5"
+              aria-labelledby="sokuto-live-conditions-heading"
             >
               <h2
-                id="sokuto-live-results-heading"
+                id="sokuto-live-conditions-heading"
                 class="font-mono text-sm font-semibold tracking-wide text-text-primary"
               >
-                判定結果
+                判定の条件
               </h2>
-              <p class="text-sm text-text-secondary">
-                「判定する」を押すと、結果がここに出ます。
+              <p class="text-xs text-text-secondary">
+                階層は Tier 1 に固定です。
               </p>
+              <OptionGroup
+                legend="ゲーティングの設定"
+                name="sokuto-live-gating"
+                options={GATING_OPTIONS}
+                value={live.gatingMode}
+                onChange={live.setGatingMode}
+              />
             </section>
-          ) : (
-            <ResultsPanel
-              request={live.lastRequest}
-              outcome={outcome}
-              engineLabel="ライブ推論(Cloud Run, Tier 1)の結果を表示中。"
-              notice={staleNotice}
-            />
-          )}
+          </div>
+          <div class="order-4 min-w-0">
+            {outcome.status === 'idle' || live.lastRequest === undefined ? (
+              <section
+                class="min-w-0 space-y-2 rounded-xl border border-border-subtle bg-surface/80 p-5"
+                aria-labelledby="sokuto-live-results-heading"
+              >
+                <h2
+                  id="sokuto-live-results-heading"
+                  class="font-mono text-sm font-semibold tracking-wide text-text-primary"
+                >
+                  判定結果
+                </h2>
+                <p class="text-sm text-text-secondary">
+                  「判定する」を押すと、結果がここに出ます。
+                </p>
+              </section>
+            ) : (
+              <ResultsPanel
+                request={live.lastRequest}
+                outcome={outcome}
+                engineLabel="ライブ推論(Cloud Run, Tier 1)の結果を表示中。"
+                notice={staleNotice}
+              />
+            )}
+          </div>
         </div>
       </div>
       <LiveNotices />
