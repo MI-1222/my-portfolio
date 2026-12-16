@@ -1,4 +1,6 @@
 import type { JSX } from 'preact';
+import { useState } from 'preact/hooks';
+import { TOUCH_TARGET_CLASS } from './touchTarget';
 import {
   availableGatingModes,
   TUNED_ENERGY_THRESHOLD,
@@ -39,6 +41,8 @@ interface ConditionControlsProps {
 /**
  * 判定の条件 (階層とゲーティングの設定) の選択。
  * 階層に無いゲーティングの設定は、選べなくして理由を添える。
+ * 幅 1024px (`lg`) 未満では、縦に積まれて結果が遠くなるため、現在の条件だけを示して畳む。
+ * `lg` 以上では、常に開いている。
  *
  * @returns 条件の選択の JSX 要素。
  */
@@ -49,6 +53,7 @@ export default function ConditionControls({
   onGatingModeChange,
 }: ConditionControlsProps): JSX.Element {
   const available = availableGatingModes(tier);
+  const [open, setOpen] = useState(false);
   const gatingOptions: readonly Option<GatingMode>[] = [
     {
       value: 'default',
@@ -67,7 +72,7 @@ export default function ConditionControls({
 
   return (
     <section
-      class="min-w-0 space-y-4 rounded-xl border border-border-subtle bg-surface/80 p-5"
+      class="flex min-w-0 flex-col gap-4 rounded-xl border border-border-subtle bg-surface/80 p-5"
       aria-labelledby="sokuto-conditions-heading"
     >
       <h2
@@ -76,20 +81,47 @@ export default function ConditionControls({
       >
         判定の条件
       </h2>
-      <OptionGroup
-        legend="階層"
-        name="sokuto-tier"
-        options={TIER_OPTIONS}
-        value={tier}
-        onChange={onTierChange}
-      />
-      <OptionGroup
-        legend="ゲーティングの設定"
-        name="sokuto-gating"
-        options={gatingOptions}
-        value={gatingMode}
-        onChange={onGatingModeChange}
-      />
+      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 lg:hidden">
+        <p
+          class="font-mono text-xs text-text-secondary"
+          data-testid="conditions-summary"
+        >
+          現在: {TIER_LABELS[tier]} /{' '}
+          {gatingOptions.find((option) => option.value === gatingMode)?.label}
+        </p>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="sokuto-conditions-body"
+          onClick={() => setOpen((current) => !current)}
+          class={`${TOUCH_TARGET_CLASS} inline-flex cursor-pointer items-center rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-primary transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring`}
+        >
+          条件を変える
+          <span
+            aria-hidden="true"
+            class={`ml-2 size-2 border-r-2 border-b-2 border-text-secondary transition-transform motion-reduce:transition-none ${open ? '-translate-y-0.5 rotate-225' : '-translate-y-1 rotate-45'}`}
+          ></span>
+        </button>
+      </div>
+      <div
+        id="sokuto-conditions-body"
+        class={`space-y-4 ${open ? '' : 'max-lg:hidden'}`}
+      >
+        <OptionGroup
+          legend="階層"
+          name="sokuto-tier"
+          options={TIER_OPTIONS}
+          value={tier}
+          onChange={onTierChange}
+        />
+        <OptionGroup
+          legend="ゲーティングの設定"
+          name="sokuto-gating"
+          options={gatingOptions}
+          value={gatingMode}
+          onChange={onGatingModeChange}
+        />
+      </div>
     </section>
   );
 }

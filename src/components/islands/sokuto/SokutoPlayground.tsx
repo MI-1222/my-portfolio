@@ -92,26 +92,39 @@ export default function SokutoPlayground({
       ) : (
         <>
           <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <div class="min-w-0 space-y-6">
-              <SamplePicker
-                samples={samples}
-                selectedId={playground.sample.id}
-                onSelect={playground.selectSample}
-              />
-              <SampleDetail sample={playground.sample} />
+            {/*
+              幅 1024px (`lg`) 未満は、2 つの列を `contents` で外して 1 列に積み、
+              例文、判定の条件、判定結果、入力の順に並べる (結果を、例文の選択の近くに出す)。
+              `lg` 以上は、左に例文と入力、右に条件と結果の 2 列にする。
+            */}
+            <div class="contents min-w-0 lg:block lg:space-y-6">
+              <div class="order-1 min-w-0">
+                <SamplePicker
+                  samples={samples}
+                  selectedId={playground.sample.id}
+                  onSelect={playground.selectSample}
+                />
+              </div>
+              <div class="order-4 min-w-0">
+                <SampleDetail sample={playground.sample} />
+              </div>
             </div>
-            <div class="min-w-0 space-y-6">
-              <ConditionControls
-                tier={playground.tier}
-                gatingMode={playground.gatingMode}
-                onTierChange={playground.selectTier}
-                onGatingModeChange={playground.selectGatingMode}
-              />
-              <ResultsPanel
-                request={playground.request}
-                outcome={playground.outcome}
-                engineLabel={ENGINE_LABELS[engine.id] ?? engine.id}
-              />
+            <div class="contents min-w-0 lg:block lg:space-y-6">
+              <div class="order-2 min-w-0">
+                <ConditionControls
+                  tier={playground.tier}
+                  gatingMode={playground.gatingMode}
+                  onTierChange={playground.selectTier}
+                  onGatingModeChange={playground.selectGatingMode}
+                />
+              </div>
+              <div class="order-3 min-w-0">
+                <ResultsPanel
+                  request={playground.request}
+                  outcome={playground.outcome}
+                  engineLabel={ENGINE_LABELS[engine.id] ?? engine.id}
+                />
+              </div>
             </div>
           </div>
           <EnvironmentNotes

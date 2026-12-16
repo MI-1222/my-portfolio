@@ -83,6 +83,14 @@ async function choose(
   mode: GatingMode,
 ): Promise<void> {
   await pick(page, sample.title);
+  // 幅の狭い画面では、判定の条件が畳まれている。
+  const toggle = page.getByRole('button', { name: '条件を変える' });
+  if (
+    (await toggle.isVisible()) &&
+    (await toggle.getAttribute('aria-expanded')) === 'false'
+  ) {
+    await toggle.click();
+  }
   await pick(page, startsWith(TIER_LABELS[tier]));
   await pick(page, startsWith(MODE_LABELS[mode]));
 }
@@ -693,6 +701,145 @@ test.describe('sokuto の Playground', () => {
 /** スマートフォンの User-Agent (`classifyDevice` が `mobile` と判定する値)。 */
 const IPHONE_USER_AGENT =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+
+/** 縦積みの順序を確かめる、スマートフォンの画面。 */
+const PHONE_VIEWPORT = { width: 390, height: 664 };
+
+/**
+ * 要素の上端の、文書の上端からの位置を返す。
+ *
+ * @param target 測る要素。
+ * @returns 位置 (px)。
+ */
+async function documentTop(target: Locator): Promise<number> {
+  return target.evaluate(
+    (element) => element.getBoundingClientRect().top + window.scrollY,
+  );
+}
+
+test.describe('sokuto の Playground の事前計算モードの縦積み', () => {
+  test.describe('スマートフォンの幅', () => {
+    test.use({ viewport: PHONE_VIEWPORT });
+
+    test.beforeEach(async ({ page }) => {
+      await gotoHydrated(page, SOKUTO_PATH);
+      await expect(page.getByText('事前計算の結果を表示中。')).toBeVisible();
+    });
+
+    test('例文、判定の条件、判定結果、入力の順に並ぶ。', async ({ page }) => {
+      const tops = [
+        await documentTop(page.locator('#sokuto-samples-heading')),
+        await documentTop(page.locator('#sokuto-conditions-heading')),
+        await documentTop(page.locator('#sokuto-results-heading')),
+        await documentTop(page.locator('#sokuto-input-heading')),
+      ];
+      expect(tops).toEqual([...tops].sort((a, b) => a - b));
+      expect(new Set(tops).size).toBe(4);
+    });
+
+    test('判定の条件は畳まれていて、現在の条件が見え、開くと選べる。', async ({
+      page,
+    }) => {
+      const toggle = page.getByRole('button', { name: '条件を変える' });
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.getByTestId('conditions-summary')).toHaveText(
+        `現在: ${TIER_LABELS.tier1} / ${MODE_LABELS.default}`,
+      );
+      await expect(
+        page.getByRole('radio', { name: startsWith('調整後') }),
+      ).toBeHidden();
+
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await pick(page, startsWith('調整後'));
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.getByTestId('conditions-summary')).toHaveText(
+        `現在: ${TIER_LABELS.tier1} / ${MODE_LABELS.tuned}`,
+      );
+
+      // Tier 2 には「調整後」が無いため、いまの設定は「既定値」として示す。
+      await toggle.click();
+      await pick(page, startsWith(TIER_LABELS.tier2));
+      await expect(page.getByTestId('conditions-summary')).toHaveText(
+        `現在: ${TIER_LABELS.tier2} / ${MODE_LABELS.default}`,
+      );
+    });
+
+    test('どの例文からも、最初の質問の結果まで、画面の高さの 1.4 倍以内である。', async ({
+      page,
+    }) => {
+      for (const sample of samples) {
+        const label = page.locator('label').filter({
+          has: page.getByRole('radio', { name: sample.title, exact: true }),
+        });
+        await label.click();
+        // 結果の位置は、選んだ例文の結果の長さで変わるため、選ぶたびに測る。
+        const answerTop = await documentTop(
+          page
+            .getByRole('region', { name: '判定結果' })
+            .getByRole('article')
+            .first(),
+        );
+        const distance = answerTop - (await documentTop(label));
+        expect(distance, `${sample.title} から結果まで`).toBeLessThanOrEqual(
+          PHONE_VIEWPORT.height * 1.4,
+        );
+      }
+    });
+  });
+
+  test('判定の条件の開閉ボタンは、幅 1023px まで出て、1024px で消える。', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1023, height: 800 });
+    await gotoHydrated(page, SOKUTO_PATH);
+    await expect(page.getByText('事前計算の結果を表示中。')).toBeVisible();
+    const toggle = page.getByRole('button', { name: '条件を変える' });
+    await expect(toggle).toBeVisible();
+    // タップ対象は、幅 640px 未満で 44px 以上にする。
+    await page.setViewportSize({ width: 639, height: 800 });
+    expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await expect(toggle).toBeHidden();
+    await expect(
+      page.getByRole('radio', { name: startsWith('調整後') }),
+    ).toBeVisible();
+  });
+
+  test.describe('広い画面', () => {
+    test.use({ viewport: { width: 1280, height: 800 } });
+
+    test('左に例文と入力、右に判定の条件と結果が並び、条件は畳まれない。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, SOKUTO_PATH);
+      await expect(page.getByText('事前計算の結果を表示中。')).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: '条件を変える' }),
+      ).toBeHidden();
+      await expect(
+        page.getByRole('radio', { name: startsWith('調整後') }),
+      ).toBeVisible();
+      await pick(page, startsWith('調整後'));
+      const picker = page.locator('#sokuto-samples-heading');
+      const detail = page.locator('#sokuto-input-heading');
+      const conditions = page.locator('#sokuto-conditions-heading');
+      const resultsHeading = page.locator('#sokuto-results-heading');
+      const left = (await picker.boundingBox())!.x;
+      const right = (await conditions.boundingBox())!.x;
+      expect(right).toBeGreaterThan(left + 200);
+      expect((await detail.boundingBox())!.x).toBeCloseTo(left, 0);
+      expect((await resultsHeading.boundingBox())!.x).toBeCloseTo(right, 0);
+      expect(await documentTop(detail)).toBeGreaterThan(
+        await documentTop(picker),
+      );
+      expect(await documentTop(resultsHeading)).toBeGreaterThan(
+        await documentTop(conditions),
+      );
+    });
+  });
+});
 
 test.describe('sokuto の Playground の WASM モード', () => {
   test.beforeEach(async ({ page }) => {
