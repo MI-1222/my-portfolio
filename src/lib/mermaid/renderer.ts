@@ -7,7 +7,6 @@
  */
 
 import { closeOverlay, openOverlay } from '../../scripts/overlay';
-import { attachScrollFade } from '../../scripts/scrollFade';
 
 /** オーバーレイの共通モジュールに登録する、拡大モーダルの ID。 */
 const MODAL_OVERLAY_ID = 'mermaid-modal';
@@ -18,12 +17,6 @@ const MODAL_OVERLAY_ID = 'mermaid-modal';
  */
 const TOUCH_TARGET_CLASS =
   'inline-flex items-center justify-center max-sm:min-h-11 max-sm:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11';
-
-/**
- * 幅の狭い画面を表すメディアクエリ。Tailwind の `max-sm` と同じ境界である。
- * 拡大モーダルを原寸で開くかどうかの判断に使う。
- */
-const NARROW_VIEWPORT_QUERY = '(width < 40rem)';
 
 /** 拡大モーダルで、図を画面に収める (全体表示) ときに、図の包みへ付けるクラス。 */
 const FIT_CLASSES = [
@@ -135,7 +128,7 @@ async function copyToClipboard(
  *
  * 背景のスクロールのロック、外側の `inert`、Esc で閉じること、閉じたときに拡大ボタンへフォーカスを戻すことは、オーバーレイの共通モジュールが行う。
  * 開いたときは閉じるボタンへフォーカスを移す。
- * 図の大きさは、幅 640px 未満では原寸、それ以上では画面に収まる全体表示で開く。ボタンで切り替えられる。
+ * 図の大きさは、画面に収まる全体表示で開く。ボタンで原寸と切り替えられる。
  *
  * @param svgMarkup - モーダル内に表示するSVGマークアップ文字列。
  * @param title - モーダルヘッダーに表示するタイトル。
@@ -241,8 +234,8 @@ export function openMermaidModal(
     }
   };
 
-  // 幅の狭い画面では、全体に収めると記事の中と同じ縮尺になり、文字が読めない。原寸で開き、縦横にスクロールして読ませる。
-  let isActualSize = window.matchMedia(NARROW_VIEWPORT_QUERY).matches;
+  // 既定は、画面に収まる全体表示である。原寸にすると、幅の狭い画面では図が画面より大きくなる。
+  let isActualSize = false;
   applyDisplayMode(isActualSize);
   fitBtn?.addEventListener('click', () => {
     isActualSize = !isActualSize;
@@ -367,30 +360,10 @@ export async function renderMermaidElement(
   } else {
     /** 描画されたSVGを展開するコンテナ要素。 */
     const renderedArea = document.createElement('div');
-    renderedArea.className = 'mermaid-rendered scroll-fade-x';
+    renderedArea.className = 'mermaid-rendered';
     renderedArea.innerHTML = svg;
     renderedArea.style.display = 'flex';
-    // 幅の狭い画面で図を縮める下限 (`global.css`) の基準になる、原寸の幅を与える。
-    const naturalWidth =
-      renderedArea.querySelector<SVGSVGElement>(':scope > svg')?.viewBox.baseVal
-        ?.width ?? 0;
-    if (naturalWidth > 0) {
-      renderedArea.style.setProperty(
-        '--mermaid-natural-width',
-        `${Math.round(naturalWidth)}px`,
-      );
-    }
     container.appendChild(renderedArea);
-    // 枠の外に続きがあることを、端の薄れで示す。スクロールできるあいだは、キーボードでも届くようにする。
-    // 同じページに複数の図があるため、リージョンの名前に何番目の図かを入れる。
-    const position =
-      Array.from(document.querySelectorAll('.mermaid-block')).indexOf(
-        container,
-      ) + 1;
-    attachScrollFade(
-      renderedArea,
-      `Mermaid の図${position > 0 ? ` ${position}` : ''} (横にスクロールできます)`,
-    );
 
     /** トグル表示用の原本コードコンテナ要素。 */
     const codeArea = document.createElement('div');

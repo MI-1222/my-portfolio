@@ -563,40 +563,18 @@
   overflow: hidden;
 }
 
-/*
- * 図を描く枠。図が枠より広いときは、枠の中で横にスクロールする。
- * 図の中央寄せは、`justify-content: center` ではなく、図の左右の `margin: auto` で行う。
- * 前者は、枠より広い図が左側へはみ出して、スクロールしても左端に届かなくなる。後者は、余白が負にならず、はみ出すと 0 になる。
- */
 .mermaid-block .mermaid-rendered {
   padding: 1.25rem;
   overflow-x: auto;
-  overscroll-behavior-x: contain;
   display: flex;
+  justify-content: center;
   align-items: center;
   min-height: 4.5rem;
 }
 
-.mermaid-block .mermaid-rendered > svg {
-  margin-inline: auto;
-}
-
 /*
- * キーボードでスクロールできる枠にフォーカスしたときの表示。
- * 枠の中に描く輪郭線は、端の薄れ (`mask-image`) で、続きがある側が消える。外側に描くと、親の `overflow: hidden` に切り取られる。
- * そのため、枠の輪郭線を内側に描くほかに、薄れの掛からない図の外枠 (`.mermaid-block`) にも輪郭線を描く。
- */
-.mermaid-block .mermaid-rendered:focus-visible {
-  outline-offset: -2px;
-}
-
-.mermaid-block:has(.mermaid-rendered:focus-visible) {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
-
-/*
- * 経歴の図の枠も、記事の図と同じ理由で、フォーカスの輪郭線を内側と、薄れの掛からない外枠 (`data-mermaid-frame`) の二重に描く。
+ * 経歴の図の枠は、横にスクロールし、端が薄れる (`.scroll-fade-x`、`mask-image`) ため、フォーカスの輪郭線が枠の外へ出ると切り取られる。
+ * 輪郭線を内側と、薄れの掛からない外枠 (`data-mermaid-frame`) の二重に描く。
  */
 [data-mermaid-scroll]:focus-visible {
   outline-offset: -2px;
@@ -614,16 +592,4 @@
 .mermaid-block .mermaid-rendered svg {
   max-width: 100%;
   height: auto;
-}
-
-/*
- * 幅の狭い画面では、図を原寸の 0.75 倍より小さくしない。
- * `pele` の SVG は枠の幅まで縮むため、幅の広い図は文字が 4〜8px になる。縮める下限を置き、枠の中で横にスクロールさせる。
- * 原寸の幅 (`viewBox` の幅) は、描画時に `--mermaid-natural-width` として図の枠へ与え、SVG が継承で受け取る。
- * `min-width` は `max-width` に優先するため、上の `max-width: 100%` を超えて広がる。
- */
-@media (width < 40rem) {
-  .mermaid-block .mermaid-rendered > svg {
-    min-width: calc(var(--mermaid-natural-width, 0px) * 0.75);
-  }
 }
