@@ -612,3 +612,92 @@ test.describe('低い画面でのパレットの収まり', () => {
     expect(height).toBe(320);
   });
 });
+
+test.describe('幅 390px のターミナルの横ずれ', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  /**
+   * ターミナルのスクロール領域が、横にずれない (内容が幅に収まる) ことを確かめる。
+   *
+   * @param page 対象のページ。
+   */
+  async function expectNoHorizontalShift(page: Page): Promise<void> {
+    const overflow = await terminalLog(page).evaluate((log) => {
+      const area = log.parentElement!;
+      return {
+        // 検査する要素が、縦にスクロールするターミナルの領域である。
+        scrolls: getComputedStyle(area).overflowY === 'auto',
+        shift: area.scrollWidth - area.clientWidth,
+      };
+    });
+    expect(overflow.scrolls).toBe(true);
+    expect(overflow.shift).toBeLessThanOrEqual(0);
+  }
+
+  /**
+   * コマンドを実行し、処理が終わるまで待つ。
+   *
+   * @param page 対象のページ。
+   * @param command 実行するコマンド。
+   */
+  async function run(page: Page, command: string): Promise<void> {
+    await terminalInput(page).fill(command);
+    await terminalInput(page).press('Enter');
+    await expectOutputAfterLastCommand(page);
+    await waitForTerminalIdle(page);
+  }
+
+  test('長い 1 語の入力のエコーとエラーの行が、折り返されて横にずれない。', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, '/');
+    await terminalTrigger(page).click();
+
+    await run(page, 'a'.repeat(70));
+
+    await expectNoHorizontalShift(page);
+  });
+
+  test('長い 1 語の出力 (echo) が、折り返されて横にずれない。', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, '/');
+    await terminalTrigger(page).click();
+
+    await run(page, `echo ${'b'.repeat(70)}`);
+
+    await expectNoHorizontalShift(page);
+  });
+
+  test('node で出力するエラー (fv) の長い 1 語も、折り返されて横にずれない。', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, '/');
+    await terminalTrigger(page).click();
+
+    await run(page, `fv ${'c'.repeat(70)}`);
+
+    await expectNoHorizontalShift(page);
+  });
+
+  test('neofetch の出力は、枠の中で横にスクロールでき、ターミナル全体は横にずれない。', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, '/');
+    await terminalTrigger(page).click();
+
+    await run(page, 'neofetch');
+
+    await expectNoHorizontalShift(page);
+    // 枠の中で横にスクロールできる (内容が枠より広く、枠が横のスクロールを許す)。
+    const frame = terminalLog(page).getByText(
+      'OS: Static site on Cloudflare Workers',
+    );
+    const metrics = await frame.evaluate((element) => ({
+      overflowX: getComputedStyle(element).overflowX,
+      scrollable: element.scrollWidth - element.clientWidth,
+    }));
+    expect(metrics.overflowX).toBe('auto');
+    expect(metrics.scrollable).toBeGreaterThan(0);
+  });
+});

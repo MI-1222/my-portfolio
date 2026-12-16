@@ -93,7 +93,12 @@ export const easterEggCommands: CommandDefinition[] = [
       context.addLine({
         type: 'output',
         node: (
-          <div class="py-1 font-mono text-xs leading-snug whitespace-pre text-accent-cyan">
+          <div
+            role="region"
+            aria-label="neofetch の出力"
+            tabIndex={0}
+            class="overflow-x-auto py-1 font-mono text-xs leading-snug whitespace-pre text-accent-cyan"
+          >
             {output}
           </div>
         ),

@@ -137,13 +137,15 @@ export default function TerminalModal(): JSX.Element | null {
         >
           {/*
             出力のログ。ライブリージョンには出力だけを入れ、追加された行を読み上げる。
+            長い 1 語 (入力の誤りを含むエラー文など) が右端で切れて横にずれないよう、容器で折り返しを許す (子の要素に継承される)。
+            ただし、flex の行の子は、折り返しに加えて `min-w-0` が要る (入力のエコーの行が該当する)。入力を flex の行で出す表示を足すときは、同じ指定をする。
             入力のエコーは利用者自身が打った内容のため、aria-hidden で読み上げから外す。入力行はこの領域の外に置く。
             空のときに入力行との間隔を空けないよう、余白は行がある間だけ付ける。
           */}
           <div
             role="log"
             aria-live="polite"
-            class="space-y-1.5 not-empty:mb-1.5"
+            class="space-y-1.5 break-words not-empty:mb-1.5"
           >
             {lines.map((line) => {
               if (line.type === 'input') {
@@ -153,10 +155,10 @@ export default function TerminalModal(): JSX.Element | null {
                     class="flex items-start gap-2 pt-1"
                     aria-hidden="true"
                   >
-                    <span class="font-bold text-accent-green select-none">
+                    <span class="shrink-0 font-bold text-accent-green select-none">
                       guest@mi1222:~$
                     </span>
-                    <span class="font-medium text-text-primary">
+                    <span class="min-w-0 font-medium text-text-primary">
                       {line.text}
                     </span>
                   </div>
