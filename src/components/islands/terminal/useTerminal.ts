@@ -13,6 +13,7 @@ import {
   computeCompletion,
   executeCommand,
 } from './commands/registry';
+import { useViewportInsets } from './useViewportInsets';
 import { closeOverlay, openOverlay } from '../../../scripts/overlay';
 import {
   getScrollBehavior,
@@ -40,6 +41,12 @@ const MAX_LOG_LINES = 200;
 const OPEN_FOCUS_DELAY_MS = 50;
 
 /**
+ * 覆われる高さがこの値 (px) を超えて増えたときだけ、最下部へ追従する。
+ * 上下の余白は別々に丸めるため、同じ高さでも和が 1px 動き、読んでいる位置を引き戻すのを防ぐ。
+ */
+const COVERED_HEIGHT_FOLLOW_THRESHOLD_PX = 2;
+
+/**
  * ターミナル内部の入出力バッファおよびキー操作を管理するカスタムフック。
  */
 export function useTerminal() {
@@ -55,6 +62,8 @@ export function useTerminal() {
   const [historyCursor, setHistoryCursor] = useState<HistoryCursor>(
     INITIAL_HISTORY_CURSOR,
   );
+  /** 画面キーボードが覆っている、上下の余白。ダイアログをこの外へ出さないために使う。 */
+  const viewportInsets = useViewportInsets(isOpen);
   const inputRef = useRef<HTMLInputElement>(null);
   /** ダイアログの根の要素への参照。外側を `inert` にする基準である。 */
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -298,6 +307,23 @@ export function useTerminal() {
   }, [lines, isOpen]);
 
   /**
+   * 画面キーボードなどで、覆われる高さが増えたとき、最下部へ追従させる。
+   * ダイアログが縮み、入力行が隠れるのを防ぐ。iOS は画面を上へずらして下の余白が 0 のままになるため、上下の和で見る。
+   * 減るとき (キーボードを閉じる) と、丸めによる数 px の揺れでは、読んでいる位置を動かさない。
+   */
+  const coveredHeight = viewportInsets.top + viewportInsets.bottom;
+  const previousCoveredHeightRef = useRef(0);
+  useEffect(() => {
+    const increase = coveredHeight - previousCoveredHeightRef.current;
+    if (isOpen && increase > COVERED_HEIGHT_FOLLOW_THRESHOLD_PX) {
+      terminalEndRef.current?.scrollIntoView({
+        behavior: getScrollBehavior(),
+      });
+    }
+    previousCoveredHeightRef.current = coveredHeight;
+  }, [coveredHeight, isOpen]);
+
+  /**
    * 開いている間だけオーバーレイとして登録する。背景のスクロールのロック、外側の `inert`、Esc で閉じること、閉じたときのフォーカスの復帰を共通モジュールが行う。
    * `useEffect` は描画の後に走り、最初のフレームだけスクロールバーが残ってモーダルが横にずれるため、描画の前に走る `useLayoutEffect` を使う。
    */
@@ -403,6 +429,7 @@ export function useTerminal() {
     inputRef,
     dialogRef,
     terminalEndRef,
+    viewportInsets,
     openTerminal,
     closeTerminal,
     runCommand,

@@ -48,6 +48,7 @@ export default function TerminalModal(): JSX.Element | null {
     inputRef,
     dialogRef,
     terminalEndRef,
+    viewportInsets,
     closeTerminal,
     runCommand,
     completeInput,
@@ -94,17 +95,27 @@ export default function TerminalModal(): JSX.Element | null {
     return null;
   }
 
+  /*
+    画面キーボードが覆う分だけ、背景の上下を縮める。パネルは max-h-full で、縮んだ背景の中に収まる。
+    余白が無いときは、クラスの inset-0 に任せる。
+  */
+  const backdropStyle =
+    viewportInsets.top > 0 || viewportInsets.bottom > 0
+      ? { top: `${viewportInsets.top}px`, bottom: `${viewportInsets.bottom}px` }
+      : undefined;
+
   return (
     <div
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label="Interactive Terminal"
+      style={backdropStyle}
       class="fixed inset-0 z-50 flex animate-modal-backdrop items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-6"
       onClick={handleBackdropClick}
     >
       <div
-        class="relative flex h-[85dvh] w-full max-w-4xl animate-modal-content flex-col overflow-hidden rounded-lg border border-border-subtle bg-canvas/95 font-mono text-xs text-text-primary shadow-2xl backdrop-blur-md selection:bg-accent-green/20 selection:text-text-primary sm:text-sm"
+        class="relative flex h-[85dvh] max-h-full w-full max-w-4xl animate-modal-content flex-col overflow-hidden rounded-lg border border-border-subtle bg-canvas/95 font-mono text-xs text-text-primary shadow-2xl backdrop-blur-md selection:bg-accent-green/20 selection:text-text-primary sm:text-sm"
         onClick={(e) => e.stopPropagation()}
       >
         {/*
