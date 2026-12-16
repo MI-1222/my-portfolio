@@ -1,7 +1,9 @@
-import { useCallback } from 'preact/hooks';
+import { useCallback, useRef } from 'preact/hooks';
 import type { JSX, TargetedMouseEvent } from 'preact';
 import { useTerminal } from './useTerminal';
 import { TERMINAL_INPUT_ID } from './terminalKeys';
+import { useScrollEdges } from './useScrollEdges';
+import { isTouchPrimaryInput } from './touchInput';
 
 /** クイック実行用チップの定義。 */
 interface QuickChip {
@@ -9,12 +11,24 @@ interface QuickChip {
   command: string;
 }
 
+/**
+ * 幅 640px 未満とタッチ端末で、タップ対象を 44px 以上にするクラス。
+ * チップは見た目が小さく、隣り合うため、幅と高さの両方に最小の大きさを置く。
+ */
+const TOUCH_TARGET_CLASS =
+  'max-sm:min-h-11 max-sm:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11';
+
+/** Quick の帯のボタンに共通する、見た目のクラス。 */
+const CHIP_CLASS =
+  'shrink-0 cursor-pointer rounded border border-border-subtle bg-surface px-2 py-0.5 font-mono text-[11px] transition-colors hover:border-accent-green/40 hover:bg-surface-subtle hover:text-accent-green aria-disabled:opacity-50';
+
 const QUICK_CHIPS: QuickChip[] = [
   { label: 'help', command: 'help' },
   { label: 'whoami', command: 'whoami' },
   { label: 'projects', command: 'projects' },
   { label: 'history', command: 'history' },
   { label: 'skills', command: 'skills' },
+  { label: 'ls', command: 'ls' },
   { label: 'neofetch', command: 'neofetch' },
   { label: 'sokuto', command: 'sokuto benchmark' },
   { label: 'fv', command: 'fv' },
@@ -35,20 +49,51 @@ export default function TerminalModal(): JSX.Element | null {
     inputRef,
     dialogRef,
     terminalEndRef,
+    viewportInsets,
     closeTerminal,
     runCommand,
+    completeInput,
+    recallHistory,
     handleKeyDown,
   } = useTerminal();
 
-  /** ログエリアクリック時に入力プロンプトへフォーカスを復帰させる。 */
-  const handleContainerClick = useCallback(() => {
-    // ユーザーがテキストを選択している場合はフォーカスを強制移動しない。
-    const selection = window.getSelection();
-    if (selection && selection.toString().length > 0) {
-      return;
-    }
-    inputRef.current?.focus();
-  }, [inputRef]);
+  /** Quick の帯。幅に収まらないとき、続きがあることを端の薄れで示すために、スクロールの位置を追う。 */
+  const quickBarRef = useRef<HTMLDivElement>(null);
+  const quickEdges = useScrollEdges(quickBarRef, isOpen);
+
+  /**
+   * 画面のキー (Tab、↑、↓) を押しても、入力欄からフォーカスを奪わない。
+   * フォーカスが外れると、画面キーボードが閉じて、続けて入力できなくなる。
+   */
+  const keepInputFocus = useCallback(
+    (e: TargetedMouseEvent<HTMLButtonElement>) => {
+      e.preventDefault();
+    },
+    [],
+  );
+
+  /**
+   * ログエリアクリック時に入力プロンプトへフォーカスを復帰させる。
+   * タッチ端末では、出力の中のボタンやリンクのタップでは移さない (画面キーボードが、求めていないのに出るため)。
+   */
+  const handleContainerClick = useCallback(
+    (e: TargetedMouseEvent<HTMLDivElement>) => {
+      if (
+        isTouchPrimaryInput() &&
+        e.target instanceof Element &&
+        e.target.closest('a, button')
+      ) {
+        return;
+      }
+      // ユーザーがテキストを選択している場合はフォーカスを強制移動しない。
+      const selection = window.getSelection();
+      if (selection && selection.toString().length > 0) {
+        return;
+      }
+      inputRef.current?.focus();
+    },
+    [inputRef],
+  );
 
   /** モーダル背景クリックで閉じる。 */
   const handleBackdropClick = useCallback(
@@ -64,25 +109,42 @@ export default function TerminalModal(): JSX.Element | null {
     return null;
   }
 
+  /*
+    画面キーボードが覆う分だけ、背景の上下を縮める。パネルは max-h-full で、縮んだ背景の中に収まる。
+    余白が無いときは、クラスの inset-0 に任せる。
+  */
+  const backdropStyle =
+    viewportInsets.top > 0 || viewportInsets.bottom > 0
+      ? { top: `${viewportInsets.top}px`, bottom: `${viewportInsets.bottom}px` }
+      : undefined;
+
+  /*
+    背景は tabIndex={-1} で、タッチ端末の開いた直後のフォーカスの移し先にする (入力欄へ移すと画面キーボードが出るため)。
+    画面全体を覆う要素で、輪郭線は意味を持たないため、outline-none にしている。
+  */
   return (
     <div
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label="Interactive Terminal"
-      class="fixed inset-0 z-50 flex animate-modal-backdrop items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-6"
+      tabIndex={-1}
+      style={backdropStyle}
+      class="fixed inset-0 z-50 flex animate-modal-backdrop items-center justify-center bg-black/60 p-3 backdrop-blur-sm outline-none sm:p-6"
       onClick={handleBackdropClick}
     >
       <div
-        class="relative flex h-[85dvh] w-full max-w-4xl animate-modal-content flex-col overflow-hidden rounded-lg border border-border-subtle bg-canvas/95 font-mono text-xs text-text-primary shadow-2xl backdrop-blur-md selection:bg-accent-green/20 selection:text-text-primary sm:text-sm"
+        class="relative flex h-[85dvh] max-h-full w-full max-w-4xl animate-modal-content flex-col overflow-hidden rounded-lg border border-border-subtle bg-canvas/95 font-mono text-xs text-text-primary shadow-2xl backdrop-blur-md selection:bg-accent-green/20 selection:text-text-primary sm:text-sm"
         onClick={(e) => e.stopPropagation()}
       >
         {/*
           ウィンドウヘッダー (macOS風コントロールとセッション情報)。
           丸いボタンは見た目が 12px のため、::before で押せる範囲を 24px に広げる (WCAG 2.5.8)。範囲が重ならないよう、間隔を 12px にしている。
+          幅 640px 未満とタッチ端末では、丸いボタンを隠す。12px の丸は 44px の対象にすると隣と重なり、誤って画面を消去するため。
+          代わりに、閉じるのは右の ✕ ボタン (44px)、画面の消去は Quick の `clear` で行える。
         */}
-        <div class="flex items-center justify-between border-b border-border-subtle bg-surface/80 px-3 py-2.5 select-none sm:px-4">
-          <div class="flex items-center gap-3">
+        <div class="flex items-center justify-between border-b border-border-subtle bg-surface/80 px-3 py-2.5 select-none max-sm:py-1 sm:px-4 pointer-coarse:py-1">
+          <div class="flex items-center gap-3 max-sm:hidden pointer-coarse:hidden">
             <button
               type="button"
               onClick={closeTerminal}
@@ -122,7 +184,7 @@ export default function TerminalModal(): JSX.Element | null {
             <button
               type="button"
               onClick={closeTerminal}
-              class="p-1 text-text-muted hover:text-text-primary"
+              class="inline-flex items-center justify-center p-1 text-text-muted hover:text-text-primary max-sm:size-11 pointer-coarse:size-11"
               aria-label="閉じる"
             >
               ✕
@@ -137,13 +199,15 @@ export default function TerminalModal(): JSX.Element | null {
         >
           {/*
             出力のログ。ライブリージョンには出力だけを入れ、追加された行を読み上げる。
+            長い 1 語 (入力の誤りを含むエラー文など) が右端で切れて横にずれないよう、容器で折り返しを許す (子の要素に継承される)。
+            ただし、flex の行の子は、折り返しに加えて `min-w-0` が要る (入力のエコーの行が該当する)。入力を flex の行で出す表示を足すときは、同じ指定をする。
             入力のエコーは利用者自身が打った内容のため、aria-hidden で読み上げから外す。入力行はこの領域の外に置く。
             空のときに入力行との間隔を空けないよう、余白は行がある間だけ付ける。
           */}
           <div
             role="log"
             aria-live="polite"
-            class="space-y-1.5 not-empty:mb-1.5"
+            class="space-y-1.5 wrap-break-word not-empty:mb-1.5"
           >
             {lines.map((line) => {
               if (line.type === 'input') {
@@ -153,10 +217,10 @@ export default function TerminalModal(): JSX.Element | null {
                     class="flex items-start gap-2 pt-1"
                     aria-hidden="true"
                   >
-                    <span class="font-bold text-accent-green select-none">
+                    <span class="shrink-0 font-bold text-accent-green select-none">
                       guest@mi1222:~$
                     </span>
-                    <span class="font-medium text-text-primary">
+                    <span class="min-w-0 font-medium text-text-primary">
                       {line.text}
                     </span>
                   </div>
@@ -205,15 +269,19 @@ export default function TerminalModal(): JSX.Element | null {
             })}
           </div>
 
-          {/* 現在のプロンプト入力行。処理中は disabled ではなく readOnly にし、フォーカスをダイアログの中に保つ。 */}
-          <div class="flex items-center gap-2 pt-1">
+          {/*
+            現在のプロンプト入力行。処理中は disabled ではなく readOnly にし、フォーカスをダイアログの中に保つ。
+            タッチ端末では、入力欄が 16px 以上になる (global.css) ため、プロンプトの文字の大きさも合わせる。
+            文字を大きく拡大して、プロンプトと入力欄が 1 行に収まらないときは、入力欄を次の行へ折り返す。
+          */}
+          <div class="flex flex-wrap items-center gap-x-2 pt-1 pointer-coarse:text-[max(16px,1rem)]">
             <label
               htmlFor={TERMINAL_INPUT_ID}
               class="shrink-0 font-bold text-accent-green select-none"
             >
               guest@mi1222:~$
             </label>
-            <div class="relative flex flex-1 items-center">
+            <div class="relative flex min-w-32 flex-1 items-center">
               <input
                 id={TERMINAL_INPUT_ID}
                 ref={inputRef}
@@ -222,8 +290,10 @@ export default function TerminalModal(): JSX.Element | null {
                 onInput={(e) => setInput(e.currentTarget.value)}
                 onKeyDown={handleKeyDown}
                 readOnly={isBusy}
+                enterKeyHint="go"
                 autocomplete="off"
-                autocorrect="off"
+                // 小文字の `autocorrect` と書くと、Chromium では属性が 'on' になる (`literalFieldProps.ts` を参照)。
+                autoCorrect="off"
                 autocapitalize="off"
                 spellcheck={false}
                 class="w-full border-0 bg-transparent p-0 font-mono text-xs text-text-primary focus:ring-0 focus:outline-none sm:text-sm"
@@ -241,8 +311,62 @@ export default function TerminalModal(): JSX.Element | null {
           下部クイックチップバー (モバイルおよび初見ユーザー向け)。
           処理中は disabled ではなく aria-disabled にし、押したボタンがフォーカスを失わないようにする。
         */}
-        <div class="flex scrollbar-none items-center gap-1.5 overflow-x-auto border-t border-border-subtle bg-surface/50 px-3 py-2 select-none">
+        <div
+          ref={quickBarRef}
+          data-fade-start={quickEdges.hasStart}
+          data-fade-end={quickEdges.hasEnd}
+          class="scroll-fade-x flex scroll-px-6 scrollbar-none items-center gap-1.5 overflow-x-auto border-t border-border-subtle bg-surface/50 px-3 py-2 select-none max-sm:gap-2 pointer-coarse:gap-2"
+        >
           <span class="mr-1 shrink-0 text-[11px] text-text-muted">Quick:</span>
+          {/*
+            タッチ端末の画面キーボードには、Tab と矢印のキーが無い。補完と履歴の呼び出しを、ボタンで代える。
+            入力の主な方式がタッチでない (キーボードとマウスが主の) 環境では、キーで操作できるため表示しない。
+          */}
+          <button
+            type="button"
+            aria-label="Tab (入力の補完)"
+            aria-disabled={isBusy}
+            onMouseDown={keepInputFocus}
+            onClick={() => {
+              if (!isBusy) {
+                completeInput();
+                inputRef.current?.focus();
+              }
+            }}
+            class={`hidden pointer-coarse:block ${CHIP_CLASS} ${TOUCH_TARGET_CLASS}`}
+          >
+            Tab
+          </button>
+          <button
+            type="button"
+            aria-label="↑ (1 つ前のコマンド)"
+            aria-disabled={isBusy}
+            onMouseDown={keepInputFocus}
+            onClick={() => {
+              if (!isBusy) {
+                recallHistory('previous');
+                inputRef.current?.focus();
+              }
+            }}
+            class={`hidden pointer-coarse:block ${CHIP_CLASS} ${TOUCH_TARGET_CLASS}`}
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            aria-label="↓ (次のコマンド)"
+            aria-disabled={isBusy}
+            onMouseDown={keepInputFocus}
+            onClick={() => {
+              if (!isBusy) {
+                recallHistory('next');
+                inputRef.current?.focus();
+              }
+            }}
+            class={`hidden pointer-coarse:block ${CHIP_CLASS} ${TOUCH_TARGET_CLASS}`}
+          >
+            ↓
+          </button>
           {QUICK_CHIPS.map((chip) => (
             <button
               key={chip.label}
@@ -253,7 +377,7 @@ export default function TerminalModal(): JSX.Element | null {
                   void runCommand(chip.command);
                 }
               }}
-              class="shrink-0 cursor-pointer rounded border border-border-subtle bg-surface px-2 py-0.5 font-mono text-[11px] transition-colors hover:border-accent-green/40 hover:bg-surface-subtle hover:text-accent-green aria-disabled:opacity-50"
+              class={`${CHIP_CLASS} ${TOUCH_TARGET_CLASS}`}
             >
               {chip.label}
             </button>

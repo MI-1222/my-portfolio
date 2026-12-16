@@ -183,6 +183,55 @@
   }
 }
 
+/**
+ * タッチ端末では、文字を入力する欄の文字の大きさを 16px にする。
+ * iOS の Safari は、16px 未満の入力欄にフォーカスすると、ページを自動で拡大する。拡大の後は、固定配置のモーダルの見え方が崩れ、利用者が戻す操作を要する。
+ * ズームの禁止 (`maximum-scale`) は、拡大して読む利用者の操作を奪うため採らない。
+ * 部品ごとの `text-sm` などより優先させるため、レイヤーの外に置く。画面の幅ではなく入力の方式で分けるのは、iPad のように幅が広くてもタッチ操作の端末で、同じ拡大が起きるためである。
+ * 新しい入力欄も、この規則で自動的に 16px になる。部品の側で文字の大きさを指定し直さない。
+ * 値を `1rem` との大きい方にするのは、ブラウザの設定で文字を拡大した利用者の入力欄が、固定の 16px で縮むのを防ぐためである。
+ */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1rem);
+  }
+}
+
+/**
+ * 横にスクロールする帯の、続きがある端を薄れさせる (`data-fade-start` と `data-fade-end` が `true` の端)。
+ * スクロールバーを隠した帯 (`scrollbar-none`) で、続きがあることを示す。続きが無い端は薄れさせず、先頭と末尾の要素を欠かさない。
+ * 属性は `useScrollEdges` がスクロールの位置から更新する。
+ */
+.scroll-fade-x {
+  --scroll-fade-size: 1.5rem;
+  --scroll-fade-start: 0px;
+  --scroll-fade-end: 0px;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--scroll-fade-start),
+    #000 calc(100% - var(--scroll-fade-end)),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--scroll-fade-start),
+    #000 calc(100% - var(--scroll-fade-end)),
+    transparent 100%
+  );
+}
+
+.scroll-fade-x[data-fade-start='true'] {
+  --scroll-fade-start: var(--scroll-fade-size);
+}
+
+.scroll-fade-x[data-fade-end='true'] {
+  --scroll-fade-end: var(--scroll-fade-size);
+}
+
 /* -------------------------------------------------------------------------- */
 /* 5. サイバーミニマル マウス追従 Border Glow & 3D Tilt 基盤。                     */
 /* -------------------------------------------------------------------------- */

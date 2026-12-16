@@ -13,6 +13,8 @@ import {
   computeCompletion,
   executeCommand,
 } from './commands/registry';
+import { useViewportInsets } from './useViewportInsets';
+import { isTouchPrimaryInput } from './touchInput';
 import { closeOverlay, openOverlay } from '../../../scripts/overlay';
 import {
   getScrollBehavior,
@@ -40,6 +42,12 @@ const MAX_LOG_LINES = 200;
 const OPEN_FOCUS_DELAY_MS = 50;
 
 /**
+ * 覆われる高さがこの値 (px) を超えて増えたときだけ、最下部へ追従する。
+ * 上下の余白は別々に丸めるため、同じ高さでも和が 1px 動き、読んでいる位置を引き戻すのを防ぐ。
+ */
+const COVERED_HEIGHT_FOLLOW_THRESHOLD_PX = 2;
+
+/**
  * ターミナル内部の入出力バッファおよびキー操作を管理するカスタムフック。
  */
 export function useTerminal() {
@@ -55,6 +63,8 @@ export function useTerminal() {
   const [historyCursor, setHistoryCursor] = useState<HistoryCursor>(
     INITIAL_HISTORY_CURSOR,
   );
+  /** 画面キーボードが覆っている、上下の余白。ダイアログをこの外へ出さないために使う。 */
+  const viewportInsets = useViewportInsets(isOpen);
   const inputRef = useRef<HTMLInputElement>(null);
   /** ダイアログの根の要素への参照。外側を `inert` にする基準である。 */
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -195,16 +205,26 @@ export function useTerminal() {
     [addLine, addLines, clearLines, closeTerminal, navigateTo, scheduler],
   );
 
-  /** ターミナルを開く。 */
+  /**
+   * ターミナルを開く。
+   *
+   * @param commandToRun 開いた後に実行するコマンド。
+   * @param viaKeyboard ショートカットキーで開いたか。物理キーボードを使っているため、タッチ端末でも入力欄へフォーカスする。
+   */
   const openTerminal = useCallback(
-    (commandToRun?: string) => {
+    (commandToRun?: string, viaKeyboard = false) => {
       window.dispatchEvent(new CustomEvent('close-cmdk'));
       setIsOpen(true);
       printWelcome();
       clearOpenTimer();
       openTimerRef.current = setTimeout(() => {
         openTimerRef.current = null;
-        inputRef.current?.focus();
+        if (isTouchPrimaryInput() && !viaKeyboard) {
+          // 画面キーボードを勝手に出さない。ダイアログへ移し、スクリーンリーダーの読み上げの起点を保つ。
+          dialogRef.current?.focus({ preventScroll: true });
+        } else {
+          inputRef.current?.focus();
+        }
         if (commandToRun) {
           void runCommand(commandToRun);
         }
@@ -254,7 +274,7 @@ export function useTerminal() {
         if (isOpen) {
           closeTerminal();
         } else {
-          openTerminal();
+          openTerminal(undefined, true);
         }
       }
     };
@@ -280,9 +300,10 @@ export function useTerminal() {
   /**
    * 処理中が終わったとき、開いていれば入力欄へフォーカスを戻す。
    * クイックチップから実行した場合などに、フォーカスがボタンに残り、続けて入力できない状態を防ぐ。
+   * タッチ端末では戻さない。画面キーボードが、操作していないのに出てしまうため。
    */
   useEffect(() => {
-    if (wasBusyRef.current && !isBusy && isOpen) {
+    if (wasBusyRef.current && !isBusy && isOpen && !isTouchPrimaryInput()) {
       inputRef.current?.focus();
     }
     wasBusyRef.current = isBusy;
@@ -296,6 +317,23 @@ export function useTerminal() {
       });
     }
   }, [lines, isOpen]);
+
+  /**
+   * 画面キーボードなどで、覆われる高さが増えたとき、最下部へ追従させる。
+   * ダイアログが縮み、入力行が隠れるのを防ぐ。iOS は画面を上へずらして下の余白が 0 のままになるため、上下の和で見る。
+   * 減るとき (キーボードを閉じる) と、丸めによる数 px の揺れでは、読んでいる位置を動かさない。
+   */
+  const coveredHeight = viewportInsets.top + viewportInsets.bottom;
+  const previousCoveredHeightRef = useRef(0);
+  useEffect(() => {
+    const increase = coveredHeight - previousCoveredHeightRef.current;
+    if (isOpen && increase > COVERED_HEIGHT_FOLLOW_THRESHOLD_PX) {
+      terminalEndRef.current?.scrollIntoView({
+        behavior: getScrollBehavior(),
+      });
+    }
+    previousCoveredHeightRef.current = coveredHeight;
+  }, [coveredHeight, isOpen]);
 
   /**
    * 開いている間だけオーバーレイとして登録する。背景のスクロールのロック、外側の `inert`、Esc で閉じること、閉じたときのフォーカスの復帰を共通モジュールが行う。
@@ -313,6 +351,43 @@ export function useTerminal() {
   }, [isOpen, closeTerminal]);
 
   /**
+   * 入力の補完 (Tab キーの操作) を行う。
+   * 一意に定まれば入力欄を補完し、候補が複数あれば候補の一覧を出す。入力が空なら何もしない。
+   * タッチ端末の画面のボタンからも呼ぶ。
+   */
+  const completeInput = useCallback(() => {
+    if (!input.trim()) {
+      return;
+    }
+    const { completedInput, candidates } = computeCompletion(input);
+    if (completedInput) {
+      setInput(completedInput);
+    } else if (candidates.length > 1) {
+      addLine({
+        type: 'system',
+        text: `補完候補: ${candidates.join('  ')}`,
+      });
+    }
+  }, [input, addLine]);
+
+  /**
+   * 入力履歴を 1 つ前または次へ進めて、入力欄に呼び出す (↑ と ↓ キーの操作)。
+   * タッチ端末の画面のボタンからも呼ぶ。
+   *
+   * @param direction `previous` は古い方、`next` は新しい方へ進める。
+   */
+  const recallHistory = useCallback(
+    (direction: 'previous' | 'next') => {
+      const step = stepHistory(history, historyCursor, input, direction);
+      if (step) {
+        setHistoryCursor(step.cursor);
+        setInput(step.input);
+      }
+    },
+    [history, historyCursor, input],
+  );
+
+  /**
    * 入力欄のキー入力イベントハンドラ。行う操作の判定は `resolveInputKey` が行う。
    * 処理中は入力欄を readOnly にしてフォーカスを保ち、キーは受け付けない (Enter と Tab の既定の動作だけを止める)。
    */
@@ -327,35 +402,13 @@ export function useTerminal() {
         case 'submit':
           await runCommand(input);
           return;
-        case 'complete': {
-          if (!input.trim()) {
-            return;
-          }
-          const { completedInput, candidates } = computeCompletion(input);
-          if (completedInput) {
-            setInput(completedInput);
-          } else if (candidates.length > 1) {
-            addLine({
-              type: 'system',
-              text: `補完候補: ${candidates.join('  ')}`,
-            });
-          }
+        case 'complete':
+          completeInput();
           return;
-        }
         case 'historyPrevious':
-        case 'historyNext': {
-          const step = stepHistory(
-            history,
-            historyCursor,
-            input,
-            action === 'historyPrevious' ? 'previous' : 'next',
-          );
-          if (step) {
-            setHistoryCursor(step.cursor);
-            setInput(step.input);
-          }
+        case 'historyNext':
+          recallHistory(action === 'historyPrevious' ? 'previous' : 'next');
           return;
-        }
         case 'interrupt':
           addLine({ type: 'input', text: `${input}^C` });
           setInput('');
@@ -368,7 +421,15 @@ export function useTerminal() {
           return;
       }
     },
-    [input, isBusy, history, historyCursor, runCommand, addLine, clearLines],
+    [
+      isBusy,
+      input,
+      runCommand,
+      addLine,
+      clearLines,
+      completeInput,
+      recallHistory,
+    ],
   );
 
   return {
@@ -380,9 +441,12 @@ export function useTerminal() {
     inputRef,
     dialogRef,
     terminalEndRef,
+    viewportInsets,
     openTerminal,
     closeTerminal,
     runCommand,
+    completeInput,
+    recallHistory,
     handleKeyDown,
   };
 }

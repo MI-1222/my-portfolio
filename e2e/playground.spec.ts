@@ -207,6 +207,76 @@ test.describe('直接開いた場合', () => {
   });
 });
 
+test.describe('入力欄の属性', () => {
+  /**
+   * 入力した文字列を書き換えない属性 (自動の大文字化と修正の無効) と、パスワードマネージャへの指定が付いていることを確かめる。
+   *
+   * @param field 入力欄。
+   * @param autocomplete 期待する `autocomplete` の値。既定は無効の `off`。
+   */
+  async function expectLiteralField(
+    field: Locator,
+    autocomplete = 'off',
+  ): Promise<void> {
+    await expect(field).toHaveAttribute('autocomplete', autocomplete);
+    await expect(field).toHaveAttribute('autocapitalize', 'off');
+    await expect(field).toHaveAttribute('autocorrect', 'off');
+    await expect(field).toHaveAttribute('spellcheck', 'false');
+    await expect(field).toHaveAttribute('data-1p-ignore');
+    await expect(field).toHaveAttribute('data-lpignore', 'true');
+  }
+
+  test('パスワードは作成と解錠で用途の属性を付け、他の欄は文字列を書き換えない属性を付けている。', async ({
+    page,
+  }) => {
+    await page.goto(VAULT_PATH);
+    await waitForSdk(page);
+    const panel = userPanel(page);
+
+    await expectLiteralField(
+      panel.getByLabel('マスターパスワード'),
+      'new-password',
+    );
+
+    await createVault(page);
+    await expectLiteralField(
+      panel.getByLabel('マスターパスワード'),
+      'current-password',
+    );
+    await panel.getByRole('button', { name: 'リカバリーコード' }).click();
+    await expectLiteralField(panel.getByLabel('リカバリーコード'));
+    // 切り替えて戻しても、用途の属性が戻る (同じ入力欄が再利用されても、属性が古いまま残らない)。
+    await panel.getByRole('button', { name: 'パスワード' }).click();
+    await expectLiteralField(
+      panel.getByLabel('マスターパスワード'),
+      'current-password',
+    );
+
+    await unlock(page);
+    for (const label of ['タイトル', 'ユーザー名', 'パスワード', 'URL']) {
+      await expectLiteralField(panel.getByLabel(label, { exact: true }));
+    }
+    await expect(panel.getByLabel('URL', { exact: true })).toHaveAttribute(
+      'inputmode',
+      'url',
+    );
+  });
+
+  test('攻撃者のパネルの、探す文字列と追加の候補は、文字列を書き換えない属性を付けている。', async ({
+    page,
+  }) => {
+    await page.goto(VAULT_PATH);
+    await waitForSdk(page);
+    // 辞書攻撃のカードは、Vault があるときに表示される。
+    await createVault(page);
+
+    await expectLiteralField(
+      attackCard(page, '平文の探索').getByLabel('探す文字列'),
+    );
+    await expectLiteralField(page.getByLabel(/^追加の候補/u));
+  });
+});
+
 test.describe('攻撃者のパネル', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto(VAULT_PATH);

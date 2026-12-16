@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { JSX } from 'preact';
+import { VAULT_FIELD_PROPS } from './fieldProps';
 import {
   INPUT_CLASS,
   PRIMARY_BUTTON_CLASS,
@@ -46,13 +47,9 @@ function nonEmpty(value: Uint8Array): Uint8Array | undefined {
 
 /** 解錠の入力欄で、`password` と `text` の両方に共通して付ける属性。 */
 const UNLOCK_SECRET_INPUT_PROPS = {
+  ...VAULT_FIELD_PROPS,
   name: 'secret',
   required: true,
-  autocomplete: 'off',
-  autocapitalize: 'off',
-  spellcheck: false,
-  'data-1p-ignore': true,
-  'data-lpignore': 'true',
   class: INPUT_CLASS,
 } as const;
 
@@ -142,12 +139,11 @@ export default function UserPanel({ playground }: UserPanelProps): JSX.Element {
               マスターパスワード
             </span>
             <input
+              {...VAULT_FIELD_PROPS}
               name="password"
               type="password"
               required
-              autocomplete="off"
-              data-1p-ignore
-              data-lpignore="true"
+              autocomplete="new-password"
               class={INPUT_CLASS}
             />
           </label>
@@ -213,7 +209,11 @@ export default function UserPanel({ playground }: UserPanelProps): JSX.Element {
                   : 'リカバリーコード'}
               </span>
               {unlockMethod === 'password' ? (
-                <input {...UNLOCK_SECRET_INPUT_PROPS} type="password" />
+                <input
+                  {...UNLOCK_SECRET_INPUT_PROPS}
+                  type="password"
+                  autocomplete="current-password"
+                />
               ) : (
                 <input {...UNLOCK_SECRET_INPUT_PROPS} type="text" />
               )}
@@ -312,11 +312,10 @@ export default function UserPanel({ playground }: UserPanelProps): JSX.Element {
                   タイトル
                 </span>
                 <input
+                  {...VAULT_FIELD_PROPS}
                   name="title"
                   type="text"
                   required
-                  autocomplete="off"
-                  data-1p-ignore
                   class={INPUT_CLASS}
                 />
               </label>
@@ -325,10 +324,9 @@ export default function UserPanel({ playground }: UserPanelProps): JSX.Element {
                   ユーザー名
                 </span>
                 <input
+                  {...VAULT_FIELD_PROPS}
                   name="username"
                   type="text"
-                  autocomplete="off"
-                  data-1p-ignore
                   class={INPUT_CLASS}
                 />
               </label>
@@ -337,21 +335,19 @@ export default function UserPanel({ playground }: UserPanelProps): JSX.Element {
                   パスワード
                 </span>
                 <input
+                  {...VAULT_FIELD_PROPS}
                   name="password"
                   type="password"
-                  autocomplete="off"
-                  data-1p-ignore
-                  data-lpignore="true"
                   class={INPUT_CLASS}
                 />
               </label>
               <label class="block space-y-1.5">
                 <span class="font-mono text-xs text-text-secondary">URL</span>
                 <input
+                  {...VAULT_FIELD_PROPS}
                   name="url"
                   type="text"
-                  autocomplete="off"
-                  data-1p-ignore
+                  inputMode="url"
                   class={INPUT_CLASS}
                 />
               </label>
