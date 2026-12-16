@@ -199,6 +199,39 @@
   }
 }
 
+/**
+ * 横にスクロールする帯の、続きがある端を薄れさせる (`data-fade-start` と `data-fade-end` が `true` の端)。
+ * スクロールバーを隠した帯 (`scrollbar-none`) で、続きがあることを示す。続きが無い端は薄れさせず、先頭と末尾の要素を欠かさない。
+ * 属性は `useScrollEdges` がスクロールの位置から更新する。
+ */
+.scroll-fade-x {
+  --scroll-fade-size: 1.5rem;
+  --scroll-fade-start: 0px;
+  --scroll-fade-end: 0px;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--scroll-fade-start),
+    #000 calc(100% - var(--scroll-fade-end)),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--scroll-fade-start),
+    #000 calc(100% - var(--scroll-fade-end)),
+    transparent 100%
+  );
+}
+
+.scroll-fade-x[data-fade-start='true'] {
+  --scroll-fade-start: var(--scroll-fade-size);
+}
+
+.scroll-fade-x[data-fade-end='true'] {
+  --scroll-fade-end: var(--scroll-fade-size);
+}
+
 /* -------------------------------------------------------------------------- */
 /* 5. サイバーミニマル マウス追従 Border Glow & 3D Tilt 基盤。                     */
 /* -------------------------------------------------------------------------- */

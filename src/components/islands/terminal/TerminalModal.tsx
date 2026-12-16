@@ -1,7 +1,8 @@
-import { useCallback } from 'preact/hooks';
+import { useCallback, useRef } from 'preact/hooks';
 import type { JSX, TargetedMouseEvent } from 'preact';
 import { useTerminal } from './useTerminal';
 import { TERMINAL_INPUT_ID } from './terminalKeys';
+import { useScrollEdges } from './useScrollEdges';
 
 /** クイック実行用チップの定義。 */
 interface QuickChip {
@@ -46,6 +47,10 @@ export default function TerminalModal(): JSX.Element | null {
     runCommand,
     handleKeyDown,
   } = useTerminal();
+
+  /** Quick の帯。幅に収まらないとき、続きがあることを端の薄れで示すために、スクロールの位置を追う。 */
+  const quickBarRef = useRef<HTMLDivElement>(null);
+  const quickEdges = useScrollEdges(quickBarRef, isOpen);
 
   /** ログエリアクリック時に入力プロンプトへフォーカスを復帰させる。 */
   const handleContainerClick = useCallback(() => {
@@ -258,7 +263,12 @@ export default function TerminalModal(): JSX.Element | null {
           下部クイックチップバー (モバイルおよび初見ユーザー向け)。
           処理中は disabled ではなく aria-disabled にし、押したボタンがフォーカスを失わないようにする。
         */}
-        <div class="flex scrollbar-none items-center gap-1.5 overflow-x-auto border-t border-border-subtle bg-surface/50 px-3 py-2 select-none max-sm:gap-2 pointer-coarse:gap-2">
+        <div
+          ref={quickBarRef}
+          data-fade-start={quickEdges.hasStart}
+          data-fade-end={quickEdges.hasEnd}
+          class="scroll-fade-x flex scroll-px-6 scrollbar-none items-center gap-1.5 overflow-x-auto border-t border-border-subtle bg-surface/50 px-3 py-2 select-none max-sm:gap-2 pointer-coarse:gap-2"
+        >
           <span class="mr-1 shrink-0 text-[11px] text-text-muted">Quick:</span>
           {QUICK_CHIPS.map((chip) => (
             <button

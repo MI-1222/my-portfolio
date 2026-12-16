@@ -850,3 +850,87 @@ test.describe('ターミナルのタップ対象', () => {
     });
   });
 });
+
+test.describe('Quick の帯の、続きを示す薄れ', () => {
+  /**
+   * Quick の帯の、続きがあることを示す属性を読む。
+   *
+   * @param page 対象のページ。
+   * @returns 左右の端の、続きの有無。
+   */
+  async function quickEdges(
+    page: Page,
+  ): Promise<{ start: string | null; end: string | null }> {
+    const bar = terminal(page).getByText('Quick:').locator('xpath=..');
+    return {
+      start: await bar.getAttribute('data-fade-start'),
+      end: await bar.getAttribute('data-fade-end'),
+    };
+  }
+
+  /**
+   * Quick の帯に適用されている、端の薄れ (マスク) の計算後の値を返す。
+   *
+   * @param bar Quick の帯。
+   * @returns マスクの値。
+   */
+  async function maskOf(bar: Locator): Promise<string> {
+    return bar.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return style.maskImage || style.webkitMaskImage;
+    });
+  }
+
+  test('幅 390px のタッチ端末で、開いた直後は右に続きがあり、末尾までスクロールすると左にだけ続きがある。', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoHydrated(page, '/');
+    await terminalTrigger(page).click();
+    const bar = terminal(page).getByText('Quick:').locator('xpath=..');
+
+    await expect
+      .poll(() => quickEdges(page))
+      .toEqual({ start: 'false', end: 'true' });
+    // 右の端だけが薄れる (幅 24px)。
+    const initialMask = await maskOf(bar);
+    expect(initialMask).toContain('calc(100% - 24px)');
+
+    await bar.evaluate((element) => {
+      element.scrollLeft = element.scrollWidth;
+    });
+    await expect
+      .poll(() => quickEdges(page))
+      .toEqual({ start: 'true', end: 'false' });
+    // 左の端だけが薄れる。
+    const scrolledMask = await maskOf(bar);
+    expect(scrolledMask).not.toBe(initialMask);
+    expect(scrolledMask).not.toContain('calc(100% - 24px)');
+    expect(scrolledMask).toContain('24px');
+  });
+
+  test('帯が幅に収まるようになると、どちらの端も薄れさせない (幅の変化に追随する)。', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoHydrated(page, '/');
+    await terminalTrigger(page).click();
+    const bar = terminal(page).getByText('Quick:').locator('xpath=..');
+    await expect
+      .poll(() => quickEdges(page))
+      .toEqual({ start: 'false', end: 'true' });
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    await expect
+      .poll(() => quickEdges(page))
+      .toEqual({ start: 'false', end: 'false' });
+    // 帯が実際に幅に収まっていて、薄れも掛からない。
+    expect(
+      await bar.evaluate(
+        (element) => element.scrollWidth - element.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+    expect(await maskOf(bar)).not.toContain('24px');
+  });
+});
