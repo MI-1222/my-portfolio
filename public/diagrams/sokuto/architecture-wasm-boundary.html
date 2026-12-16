@@ -6932,6 +6932,26 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         }
       }
     </style>
+    <style id="portfolio-narrow-viewport">
+      @media (max-width: 480px) {
+        .toolbar {
+          justify-content: flex-start;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+        .toolbar::-webkit-scrollbar {
+          display: none;
+        }
+        .diagram-nav button {
+          white-space: nowrap;
+        }
+      }
+      @media (max-width: 720px), (pointer: coarse) {
+        .node-finder-input {
+          font-size: 16px;
+        }
+      }
+    </style>
   </head>
   <body>
     <!-- Toolbar: theme, live visual style, trace motion, presentation stage, and export.

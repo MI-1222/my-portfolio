@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { RefObject } from 'preact';
-import { resolveScrollEdges, type ScrollEdges } from './scrollEdges';
+import { resolveScrollEdges, type ScrollEdges } from '../../../lib/scrollEdges';
 
 /** 続きが無い状態。要素がまだ無いときの初期値にも使う。 */
 const NO_EDGES: ScrollEdges = { hasStart: false, hasEnd: false };

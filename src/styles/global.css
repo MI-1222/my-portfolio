@@ -201,8 +201,9 @@
 
 /**
  * 横にスクロールする帯の、続きがある端を薄れさせる (`data-fade-start` と `data-fade-end` が `true` の端)。
- * スクロールバーを隠した帯 (`scrollbar-none`) で、続きがあることを示す。続きが無い端は薄れさせず、先頭と末尾の要素を欠かさない。
- * 属性は `useScrollEdges` がスクロールの位置から更新する。
+ * 続きがあることを示す。続きが無い端は薄れさせず、先頭と末尾の要素を欠かさない。
+ * 属性は、Preact の部品では `useScrollEdges`、それ以外では `attachScrollFade` が、スクロールの位置から更新する。
+ * 薄れは `mask-image` で作るため、帯の外側に描くものは切り取られる。フォーカスの輪郭線は内側に描く。
  */
 .scroll-fade-x {
   --scroll-fade-size: 1.5rem;
@@ -569,6 +570,19 @@
   justify-content: center;
   align-items: center;
   min-height: 4.5rem;
+}
+
+/*
+ * 経歴の図の枠は、横にスクロールし、端が薄れる (`.scroll-fade-x`、`mask-image`) ため、フォーカスの輪郭線が枠の外へ出ると切り取られる。
+ * 輪郭線を内側と、薄れの掛からない外枠 (`data-mermaid-frame`) の二重に描く。
+ */
+[data-mermaid-scroll]:focus-visible {
+  outline-offset: -2px;
+}
+
+[data-mermaid-frame]:has([data-mermaid-scroll]:focus-visible) {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
 }
 
 .mermaid-block .mermaid-rendered.hidden {

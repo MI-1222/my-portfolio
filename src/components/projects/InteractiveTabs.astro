@@ -56,7 +56,7 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
             tabindex={isSelected ? 0 : -1}
             data-tab-target={tab.id}
             class:list={[
-              'tab-trigger group flex items-center gap-1.5 rounded-md px-3 py-1 font-mono text-xs transition-all duration-150',
+              'tab-trigger group flex items-center gap-1.5 rounded-md px-3 py-1 font-mono text-xs transition-all duration-150 max-sm:min-h-11 pointer-coarse:min-h-11',
               isSelected
                 ? 'bg-surface text-accent-cyan border border-border-strong font-semibold shadow-xs'
                 : 'text-text-muted hover:text-text-primary hover:bg-surface-subtle/70',

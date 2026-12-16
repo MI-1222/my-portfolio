@@ -11,6 +11,25 @@ import { closeOverlay, openOverlay } from '../../scripts/overlay';
 /** オーバーレイの共通モジュールに登録する、拡大モーダルの ID。 */
 const MODAL_OVERLAY_ID = 'mermaid-modal';
 
+/**
+ * 幅 640px 未満とタッチ端末で、操作ボタンの大きさを 44px 以上にするクラス。
+ * 図の枠の操作ボタンと、拡大モーダルのボタンに付ける。文字を中央に置くため、`inline-flex` と合わせる。
+ */
+const TOUCH_TARGET_CLASS =
+  'inline-flex items-center justify-center max-sm:min-h-11 max-sm:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11';
+
+/** 拡大モーダルで、図を画面に収める (全体表示) ときに、図の包みへ付けるクラス。 */
+const FIT_CLASSES = [
+  '[&>svg]:max-w-full',
+  '[&>svg]:max-h-[80vh]',
+  '[&>svg]:w-auto',
+  '[&>svg]:h-auto',
+  '[&>svg]:object-contain',
+] as const;
+
+/** 拡大モーダルで、図を原寸で見せるときに、図の包みへ付けるクラス。 */
+const ACTUAL_SIZE_CLASSES = ['[&>svg]:max-w-none', '[&>svg]:h-auto'] as const;
+
 /** 同一Mermaidコードの再パースを抑止するメモリ内SVGキャッシュ。 */
 const svgCache = new Map<string, string>();
 
@@ -109,6 +128,7 @@ async function copyToClipboard(
  *
  * 背景のスクロールのロック、外側の `inert`、Esc で閉じること、閉じたときに拡大ボタンへフォーカスを戻すことは、オーバーレイの共通モジュールが行う。
  * 開いたときは閉じるボタンへフォーカスを移す。
+ * 図の大きさは、画面に収まる全体表示で開く。ボタンで原寸と切り替えられる。
  *
  * @param svgMarkup - モーダル内に表示するSVGマークアップ文字列。
  * @param title - モーダルヘッダーに表示するタイトル。
@@ -141,14 +161,14 @@ export function openMermaidModal(
         <button
           type="button"
           id="mermaid-modal-fit-btn"
-          class="rounded px-2.5 py-1 text-xs text-text-secondary transition-colors hover:bg-surface-subtle hover:text-text-primary border border-border-subtle"
+          class="${TOUCH_TARGET_CLASS} rounded px-2.5 py-1 text-xs text-text-secondary transition-colors hover:bg-surface-subtle hover:text-text-primary border border-border-subtle"
         >
           原寸表示
         </button>
         <button
           type="button"
           id="mermaid-modal-close-btn"
-          class="rounded p-1.5 text-text-secondary transition-colors hover:bg-surface-subtle hover:text-text-primary"
+          class="${TOUCH_TARGET_CLASS} rounded p-1.5 text-text-secondary transition-colors hover:bg-surface-subtle hover:text-text-primary"
           aria-label="閉じる"
         >
           <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -195,30 +215,31 @@ export function openMermaidModal(
     ?.querySelector<SVGSVGElement>(':scope > svg')
     ?.style.removeProperty('max-width');
 
+  /**
+   * 図の大きさの表示方法を切り替え、ボタンの文言を合わせる。
+   *
+   * @param isActualSize `true` なら原寸、`false` なら画面に収まる全体表示。
+   */
+  const applyDisplayMode = (isActualSize: boolean): void => {
+    if (!svgWrapper) {
+      return;
+    }
+    // 2 つの一覧は `[&>svg]:h-auto` を共有するため、片方ずつ切り替えず、両方を外してから選んだ方を付ける。
+    svgWrapper.classList.remove(...FIT_CLASSES, ...ACTUAL_SIZE_CLASSES);
+    svgWrapper.classList.add(
+      ...(isActualSize ? ACTUAL_SIZE_CLASSES : FIT_CLASSES),
+    );
+    if (fitBtn) {
+      fitBtn.textContent = isActualSize ? '全体表示' : '原寸表示';
+    }
+  };
+
+  // 既定は、画面に収まる全体表示である。原寸にすると、幅の狭い画面では図が画面より大きくなる。
   let isActualSize = false;
+  applyDisplayMode(isActualSize);
   fitBtn?.addEventListener('click', () => {
     isActualSize = !isActualSize;
-    if (isActualSize) {
-      fitBtn.textContent = '全体表示';
-      svgWrapper?.classList.remove(
-        '[&>svg]:max-w-full',
-        '[&>svg]:max-h-[80vh]',
-        '[&>svg]:w-auto',
-        '[&>svg]:h-auto',
-        '[&>svg]:object-contain',
-      );
-      svgWrapper?.classList.add('[&>svg]:max-w-none', '[&>svg]:h-auto');
-    } else {
-      fitBtn.textContent = '原寸表示';
-      svgWrapper?.classList.remove('[&>svg]:max-w-none', '[&>svg]:h-auto');
-      svgWrapper?.classList.add(
-        '[&>svg]:max-w-full',
-        '[&>svg]:max-h-[80vh]',
-        '[&>svg]:w-auto',
-        '[&>svg]:h-auto',
-        '[&>svg]:object-contain',
-      );
-    }
+    applyDisplayMode(isActualSize);
   });
 
   modalOverlay.addEventListener('click', (e) => {
@@ -260,7 +281,7 @@ export async function renderMermaidElement(
   /** 上部操作ツールバー要素。 */
   const toolbar = document.createElement('div');
   toolbar.className =
-    'flex items-center justify-between border-b border-border-subtle bg-surface-subtle/60 px-4 py-2 text-xs text-text-secondary select-none';
+    'flex flex-wrap items-center justify-between gap-x-3 border-b border-border-subtle bg-surface-subtle/60 px-4 py-2 text-xs text-text-secondary select-none';
 
   /** 状態またはダイアグラム種別を示すバッジ領域。 */
   const leftBadge = document.createElement('div');
@@ -285,13 +306,12 @@ export async function renderMermaidElement(
 
   /** 操作ボタン群を保持するコンテナ要素。 */
   const rightActions = document.createElement('div');
-  rightActions.className = 'flex items-center gap-2';
+  rightActions.className = 'flex flex-wrap items-center gap-2';
 
   /** 原本コードをクリップボードにコピーするボタン要素。 */
   const copyBtn = document.createElement('button');
   copyBtn.type = 'button';
-  copyBtn.className =
-    'rounded px-2 py-1 text-[11px] text-text-secondary transition-colors hover:bg-surface hover:text-text-primary';
+  copyBtn.className = `${TOUCH_TARGET_CLASS} rounded px-2 py-1 text-[11px] text-text-secondary transition-colors hover:bg-surface hover:text-text-primary`;
   copyBtn.textContent = 'コピー';
   copyBtn.setAttribute('data-original-label', 'コピー');
   copyBtn.addEventListener('click', () => copyToClipboard(trimmed, copyBtn));
@@ -305,15 +325,13 @@ export async function renderMermaidElement(
   if (!error && svg) {
     toggleCodeBtn = document.createElement('button');
     toggleCodeBtn.type = 'button';
-    toggleCodeBtn.className =
-      'rounded px-2 py-1 text-[11px] text-text-secondary transition-colors hover:bg-surface hover:text-text-primary';
+    toggleCodeBtn.className = `${TOUCH_TARGET_CLASS} rounded px-2 py-1 text-[11px] text-text-secondary transition-colors hover:bg-surface hover:text-text-primary`;
     toggleCodeBtn.textContent = '図とコードを切り替える';
     rightActions.appendChild(toggleCodeBtn);
 
     zoomBtn = document.createElement('button');
     zoomBtn.type = 'button';
-    zoomBtn.className =
-      'rounded px-2 py-1 text-[11px] text-text-secondary transition-colors hover:bg-surface hover:text-text-primary';
+    zoomBtn.className = `${TOUCH_TARGET_CLASS} rounded px-2 py-1 text-[11px] text-text-secondary transition-colors hover:bg-surface hover:text-text-primary`;
     zoomBtn.textContent = '拡大';
     zoomBtn.addEventListener('click', () => openMermaidModal(svg));
     rightActions.appendChild(zoomBtn);

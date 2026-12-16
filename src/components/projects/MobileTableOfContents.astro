@@ -1,0 +1,93 @@
+---
+/**
+ * 記事詳細ページ用の、折りたたみ式の目次。
+ * 横に並べる目次 (`TableOfContents.astro`) を出せない `lg` 未満の画面で、本文の前に置く。
+ * `<details>` で開閉するため、スクリプトが無くても開ける。リンクを選んだら、閉じて本文を見せる。
+ */
+
+/** 見出し項目の型定義。 */
+interface HeadingItem {
+  /** 見出しの深さレベル(2: h2, 3: h3)。 */
+  depth: number;
+  /** 見出し要素のアンカー識別子。 */
+  slug: string;
+  /** 見出しの表示文字列。 */
+  text: string;
+}
+
+/** 目次コンポーネントのプロパティ定義。 */
+interface Props {
+  /** 記事から抽出された全見出し一覧。 */
+  headings: HeadingItem[];
+}
+
+const { headings } = Astro.props;
+
+/** 目次として表示する見出し要素 (`h2`, `h3`) を抽出した配列。 */
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+{tocHeadings.length > 0 && (
+  <details class="mobile-toc group rounded-lg border border-border-subtle bg-surface/50 lg:hidden">
+    <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 font-mono text-xs text-text-primary [&::-webkit-details-marker]:hidden">
+      <span class="flex items-center gap-1.5">
+        <span class="text-accent-green">§</span>
+        <span>CONTENTS</span>
+        <span class="text-text-muted">({tocHeadings.length})</span>
+      </span>
+      <span
+        class="text-text-muted transition-transform group-open:rotate-90"
+        aria-hidden="true"
+      >
+        ▸
+      </span>
+    </summary>
+    <nav
+      aria-label="記事の目次 (折りたたみ)"
+      class="border-t border-border-subtle/80 p-2"
+    >
+      <ul class="max-h-[60dvh] space-y-0.5 overflow-y-auto overscroll-contain font-mono text-xs">
+        {tocHeadings.map((heading) => (
+          <li class:list={[heading.depth === 3 && 'pl-4 text-[11px]']}>
+            <a
+              href={`#${heading.slug}`}
+              class="flex min-h-11 items-center rounded px-2 text-text-secondary transition-colors hover:text-text-primary"
+            >
+              {heading.text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </details>
+)}
+
+<script>
+  /** 目次のリンクを選んだら閉じ、移動した先の本文を見せる。別タブで開く操作 (修飾キー付きのクリック) では閉じない。 */
+  function setupMobileToc(): void {
+    document
+      .querySelectorAll<HTMLDetailsElement>('details.mobile-toc')
+      .forEach((details) => {
+        if (details.dataset.initialized === 'true') {
+          return;
+        }
+        details.dataset.initialized = 'true';
+        details.addEventListener('click', (event) => {
+          if (
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          ) {
+            return;
+          }
+          if ((event.target as Element).closest('a[href^="#"]')) {
+            details.open = false;
+          }
+        });
+      });
+  }
+
+  setupMobileToc();
+  document.addEventListener('astro:page-load', setupMobileToc);
+</script>
