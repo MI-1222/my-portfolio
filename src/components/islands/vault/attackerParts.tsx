@@ -27,6 +27,25 @@ export function formatMs(value: number): string {
   return `${Math.round(value).toLocaleString('ja-JP')} ms`;
 }
 
+interface LoadNoticeProps {
+  /** 注記の主語になる、負荷のかかる操作の説明。 */
+  readonly children: ComponentChildren;
+}
+
+/**
+ * 実行前に出す、Argon2id の負荷の注記。
+ * 所要時間は端末で大きく変わるため、数値は書かない。
+ *
+ * @returns 注記の JSX 要素。
+ */
+export function LoadNotice({ children }: LoadNoticeProps): JSX.Element {
+  return (
+    <p class="font-mono text-xs leading-relaxed text-text-muted">
+      {children}端末によっては、時間がかかります。
+    </p>
+  );
+}
+
 interface VerdictProps {
   readonly tone: VerdictTone;
   /** 判定の名前。 */

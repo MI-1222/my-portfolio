@@ -5,6 +5,7 @@
  */
 import { expect, test } from './fixtures';
 import {
+  attackCard,
   controls,
   expectTargetSizes,
   openAndCreateVault,
@@ -205,5 +206,39 @@ test.describe('Vault を捨てる操作', () => {
     await expect(userStatus(page)).toContainText(
       '保管していた Vault を捨てました。',
     );
+  });
+});
+
+test.describe('Argon2id の負荷の注記', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('辞書攻撃と失敗を流す操作の、実行のボタンより前に出ている。', async ({
+    page,
+  }) => {
+    await openAndCreateVault(page);
+
+    for (const [title, button, notice] of [
+      ['辞書攻撃', /件を試す/, '候補 1 件ごとに'],
+      [
+        '認証の失敗の一様性と所要時間',
+        /失敗を流す/,
+        '誤ったパスワードの解錠は',
+      ],
+    ] as const) {
+      const card = attackCard(page, title);
+      const note = card.getByText(notice, { exact: false });
+      await expect(note, `${title}の注記`).toContainText(
+        '約 46 MiB のメモリで Argon2id を計算します。端末によっては、時間がかかります。',
+      );
+      const noteBox = await note.boundingBox();
+      const buttonBox = await card
+        .getByRole('button', { name: button })
+        .boundingBox();
+      expect(noteBox, `${title}の注記の位置`).not.toBeNull();
+      expect(buttonBox, `${title}のボタンの位置`).not.toBeNull();
+      expect(noteBox?.y ?? 0, `${title}の注記は、ボタンより上`).toBeLessThan(
+        buttonBox?.y ?? 0,
+      );
+    }
   });
 });

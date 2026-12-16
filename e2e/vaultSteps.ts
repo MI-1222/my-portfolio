@@ -26,6 +26,18 @@ export function userStatus(page: Page): Locator {
   return userPanel(page).getByRole('status');
 }
 
+/**
+ * 攻撃者のパネルの、題名が一致するカード。
+ *
+ * @param page 対象のページ。
+ * @param title カードの見出し。
+ */
+export function attackCard(page: Page, title: string): Locator {
+  return page
+    .getByRole('article')
+    .filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+}
+
 /** SDK と Wasm の読み込みが終わるまで待つ。 */
 export async function waitForSdk(page: Page): Promise<void> {
   await expect(userStatus(page)).toContainText(

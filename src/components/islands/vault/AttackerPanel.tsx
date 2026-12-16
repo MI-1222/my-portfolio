@@ -2,7 +2,8 @@ import { useMemo, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import ApiAttackerCards from './ApiAttackerCards';
 import type { AttackId } from './assuranceMatrix';
-import { AttackCard, Verdict, formatMs } from './attackerParts';
+import { ARGON2_MEMORY_LABEL } from './argon2Load';
+import { AttackCard, LoadNotice, Verdict, formatMs } from './attackerParts';
 import { BUILT_IN_CANDIDATES, MAX_CUSTOM_CANDIDATES } from './dictionaryAttack';
 import { VAULT_FIELD_PROPS } from './fieldProps';
 import {
@@ -610,6 +611,10 @@ function DictionaryCard({ playground, attacker }: CardProps): JSX.Element {
           )}
         </label>
       </div>
+      <LoadNotice>
+        候補 1 件ごとに、{ARGON2_MEMORY_LABEL} のメモリで Argon2id
+        を計算します。
+      </LoadNotice>
       <div class="flex flex-wrap items-center gap-2">
         <button
           type="button"

@@ -9,8 +9,10 @@ import {
   type ProbeStep,
 } from './apiAttacks';
 import { SANDBOX_PASSWORD, type ProbeRun } from './apiScenarios';
+import { ARGON2_MEMORY_LABEL } from './argon2Load';
 import {
   AttackCard,
+  LoadNotice,
   Verdict,
   formatMs,
   type VerdictTone,
@@ -220,6 +222,10 @@ function UniformityCard({ attacker }: CardProps): JSX.Element {
       class="md:col-span-2"
       description={`パスワードを知らない攻撃者として、施錠中のセッションに、失敗する解錠を 4 種類、${MEASURE_ROUNDS} 回ずつ流します。返る失敗の識別子と文が、失敗の原因によらず同じか、失敗までの時間に差があるかを調べます。`}
     >
+      <LoadNotice>
+        誤ったパスワードの解錠は、1 回ごとに {ARGON2_MEMORY_LABEL} のメモリで
+        Argon2id を計算します。
+      </LoadNotice>
       <div class="flex flex-wrap items-center gap-2">
         <RunButton attacker={attacker} attack="uniformity">
           失敗を流す
