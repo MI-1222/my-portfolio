@@ -8,6 +8,7 @@ import type { CollectionEntry } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import Container from '../../components/common/Container.astro';
 import ProjectHeader from '../../components/projects/ProjectHeader.astro';
+import MobileTableOfContents from '../../components/projects/MobileTableOfContents.astro';
 import TableOfContents from '../../components/projects/TableOfContents.astro';
 import GitHubIcon from '../../components/svg/GitHubIcon.astro';
 import OpenInNewSvg from '../../components/svg/OpenInNew.astro';
@@ -197,7 +198,9 @@ if (props.kind === 'article') {
       {props.kind === 'article' && renderedArticle ? (
         <div class="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-12">
           <div class="min-w-0 lg:col-span-8">
-            <article class="prose max-w-none">
+            <MobileTableOfContents headings={renderedArticle.headings} />
+
+            <article class="prose mt-8 max-w-none lg:mt-0">
               <renderedArticle.Content />
             </article>
 
