@@ -19,6 +19,8 @@ interface ResultsPanelProps {
   readonly outcome: JudgeOutcome;
   /** どのエンジンの結果かを示す文。結果を表示している間だけ出す。 */
   readonly engineLabel: string;
+  /** 結果の見出しの下に出す注意。結果が、いまの設定のものでないときなどに使う。 */
+  readonly notice?: string;
 }
 
 /**
@@ -30,6 +32,7 @@ export default function ResultsPanel({
   request,
   outcome,
   engineLabel,
+  notice,
 }: ResultsPanelProps): JSX.Element {
   const expectations = findExpectations(request, samples);
   return (
@@ -50,6 +53,16 @@ export default function ResultsPanel({
           </span>
         )}
       </div>
+
+      {notice !== undefined && (
+        <p
+          role="status"
+          data-testid="stale-result-notice"
+          class="rounded-lg border border-accent-cyan/50 bg-accent-cyan/10 px-3 py-2 text-xs leading-relaxed text-text-primary"
+        >
+          {notice}
+        </p>
+      )}
 
       {outcome.status === 'loading' && (
         <p role="status" class="text-sm text-text-secondary">

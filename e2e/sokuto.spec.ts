@@ -393,6 +393,105 @@ test.describe('sokuto の Playground', () => {
     );
   });
 
+  test('ライブ推論で、判定の後にゲーティングの設定を変えると、結果が前の設定のものだと示し、判定し直すと消える。', async ({
+    page,
+  }) => {
+    const sample = samples[0]!;
+    const entry = precomputed.results.find(
+      (item) =>
+        item.sampleId === sample.id &&
+        item.request.tier === 'tier1' &&
+        item.gatingMode === 'default',
+    )!;
+    const sentModes: unknown[] = [];
+    let releaseJudge: (() => void) | undefined;
+    let hold = false;
+    await routeLiveReady(page);
+    await page.route('**/api/sokuto/judge', async (route) => {
+      const body = route.request().postDataJSON() as { gatingMode?: unknown };
+      sentModes.push(body.gatingMode);
+      if (hold) {
+        await new Promise<void>((resolve) => {
+          releaseJudge = resolve;
+        });
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(entry.response),
+      });
+    });
+    await pick(page, startsWith('ライブ推論'));
+    await expect(page.getByTestId('live-state')).toHaveText('準備完了');
+    await page.getByRole('button', { name: '判定する' }).click();
+    await expect(results(page).getByRole('article').first()).toBeVisible();
+    const notice = page.getByTestId('stale-result-notice');
+    await expect(notice).toHaveCount(0);
+
+    await pick(page, startsWith('調整後'));
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText(
+      'ゲーティングの設定が「既定値」のときのものです',
+    );
+    await expect(notice).toContainText('いまの「調整後」');
+
+    // 元の設定に戻せば、結果はいまの設定のものに戻る。
+    await pick(page, startsWith('既定値'));
+    await expect(notice).toHaveCount(0);
+
+    // 判定し直すと、いまの設定で判定され、注意は消える。
+    await pick(page, startsWith('調整後'));
+    await expect(notice).toBeVisible();
+    await page.getByRole('button', { name: '判定する' }).click();
+    await expect.poll(() => sentModes).toEqual(['default', 'tuned']);
+    await expect(results(page).getByRole('article').first()).toBeVisible();
+    await expect(notice).toHaveCount(0);
+
+    // 逆向きでも、判定したときの設定を示す。
+    await pick(page, startsWith('既定値'));
+    await expect(notice).toContainText(
+      'ゲーティングの設定が「調整後」のときのものです',
+    );
+    await expect(notice).toContainText('いまの「既定値」');
+
+    // 判定の途中では、結果が無いため示さない。応答が届くと、判定したときの設定と比べて示す。
+    hold = true;
+    await page.getByRole('button', { name: '判定する' }).click();
+    await expect(
+      results(page).getByText('結果を読み込んでいます。'),
+    ).toBeVisible();
+    await pick(page, startsWith('調整後'));
+    await expect(notice).toHaveCount(0);
+    await expect.poll(() => releaseJudge !== undefined).toBe(true);
+    releaseJudge!();
+    await expect(results(page).getByRole('article').first()).toBeVisible();
+    await expect(notice).toContainText('「既定値」のときのものです');
+  });
+
+  test('ライブ推論で、判定が失敗した後にゲーティングの設定を変えても、エラーの表示に結果の注意を重ねない。', async ({
+    page,
+    browserIssues,
+  }) => {
+    // 判定の失敗 (500) は、ブラウザがコンソールに出す。
+    browserIssues.ignore(/\/api\/sokuto\/judge/u);
+    await routeLiveReady(page);
+    await page.route('**/api/sokuto/judge', (route) =>
+      route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'internal' }),
+      }),
+    );
+    await pick(page, startsWith('ライブ推論'));
+    await expect(page.getByTestId('live-state')).toHaveText('準備完了');
+    await page.getByRole('button', { name: '判定する' }).click();
+    await expect(results(page).getByRole('alert')).toBeVisible();
+
+    await pick(page, startsWith('調整後'));
+    await expect(results(page).getByRole('alert')).toBeVisible();
+    await expect(page.getByTestId('stale-result-notice')).toHaveCount(0);
+  });
+
   test('例文は、分類ごとに並び、すべて選べる。', async ({ page }) => {
     for (const { label } of SAMPLE_KINDS) {
       await expect(

@@ -1,5 +1,6 @@
 import type { JSX } from 'preact';
 import { samples } from '../../../data/sokuto/samples';
+import { gatingModeOf } from '../../../lib/sokuto/liveApi';
 import { TUNED_ENERGY_THRESHOLD } from '../../../lib/sokuto/request';
 import type { GatingMode } from '../../../lib/sokuto/types';
 import EnvironmentNotes from './EnvironmentNotes';
@@ -31,6 +32,11 @@ interface LivePlaygroundProps {
   readonly editor: DraftEditor;
 }
 
+/** ゲーティングの設定の表示名。選択肢の表示名と同じ。 */
+function gatingLabel(mode: GatingMode): string {
+  return GATING_OPTIONS.find((option) => option.value === mode)?.label ?? mode;
+}
+
 /**
  * ライブ推論の画面。Cloud Run 上の sokuto-server に、入力した文を判定させる。
  * この部品を表示した時点で、API の状態を取得する。Turnstile は、「実行の準備」を押すまで読み込まない。
@@ -43,6 +49,15 @@ export default function LivePlayground({
   const live = useLivePlayground(editor);
   const { controller } = live;
   const outcome = controller.outcome;
+  // 判定の後にゲーティングの設定を変えると、結果は前の設定のものになる。結果が出ているときだけ示す。
+  const judgedMode =
+    live.lastRequest === undefined ? undefined : gatingModeOf(live.lastRequest);
+  const staleNotice =
+    outcome.status === 'ready' &&
+    judgedMode !== undefined &&
+    judgedMode !== live.gatingMode
+      ? `この結果は、ゲーティングの設定が「${gatingLabel(judgedMode)}」のときのものです。いまの「${gatingLabel(live.gatingMode)}」で調べるには、判定し直してください。`
+      : undefined;
 
   return (
     <div class="space-y-6">
@@ -107,6 +122,7 @@ export default function LivePlayground({
               request={live.lastRequest}
               outcome={outcome}
               engineLabel="ライブ推論(Cloud Run, Tier 1)の結果を表示中。"
+              notice={staleNotice}
             />
           )}
         </div>
