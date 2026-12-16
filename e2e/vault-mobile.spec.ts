@@ -1401,3 +1401,214 @@ test.describe('状態の帯', () => {
     });
   });
 });
+
+test.describe('攻撃のカードと利用者のパネルの行き来', () => {
+  /** 状態の帯。 */
+  const band = (page: Page): Locator => page.locator('[data-vault-state-band]');
+
+  /**
+   * 見出しの上端が、貼り付いた部品 (ヘッダーと、あれば状態の帯) の直下に来るまで待つ。
+   *
+   * @param page 対象のページ。
+   * @param heading 見出し。
+   * @param label 失敗時の説明に使う見出しの名前。
+   */
+  const expectBelowStickyParts = async (
+    page: Page,
+    heading: Locator,
+    label: string,
+  ): Promise<void> => {
+    /** 見出しの上端と、貼り付いた部品の下端の差 (px)。 */
+    const gap = async (): Promise<number> => {
+      const bandBox = (await band(page).isVisible())
+        ? await band(page).boundingBox()
+        : null;
+      const bottom = bandBox
+        ? bandBox.y + bandBox.height
+        : STICKY_HEADER_HEIGHT;
+      return ((await heading.boundingBox())?.y ?? -1000) - bottom;
+    };
+    // スムーズスクロールの途中の値を除くため、同じ値が 3 回続くまで待つ。
+    let previous = Number.NaN;
+    let steady = 0;
+    for (let attempt = 0; attempt < 100 && steady < 3; attempt += 1) {
+      const current = await gap();
+      steady = current === previous ? steady + 1 : 0;
+      previous = current;
+      await page.waitForTimeout(100);
+    }
+    expect(steady, `${label}の位置が止まる`).toBeGreaterThanOrEqual(3);
+    // 余白は 12px。上限と下限を、止まった位置に対して一度に確かめる。
+    expect(
+      previous,
+      `${label}の上端と、貼り付いた部品の下端の差`,
+    ).toBeGreaterThanOrEqual(8);
+    expect(previous, `${label}の上端と、貼り付いた部品の下端の差`).toBeLessThan(
+      20,
+    );
+    await expect(heading, `${label}にフォーカスがある`).toBeFocused();
+  };
+
+  test.describe('幅 390px', () => {
+    test.use({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      reducedMotion: 'reduce',
+    });
+
+    test('改ざんの後、利用者のパネルへ移り、解錠して、カードへ戻って結果を読める。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+      const card = attackCard(page, '1 バイトの改ざん');
+      const panel = userPanel(page);
+      const heading = panel.getByRole('heading', { name: '利用者のパネル' });
+      const cardHeading = card.getByRole('heading', {
+        name: '1 バイトの改ざん',
+      });
+      await expect(
+        panel.getByRole('button', { name: /カードへ戻る/ }),
+      ).toHaveCount(0);
+
+      await card.getByRole('button', { name: '改ざんする' }).click();
+      await card.getByRole('button', { name: '利用者のパネルへ ↑' }).click();
+
+      await expectBelowStickyParts(page, heading, '利用者のパネルの見出し');
+      const back = panel.getByRole('button', {
+        name: '← 「1 バイトの改ざん」のカードへ戻る',
+      });
+      await expect(back).toBeVisible();
+      await expectTargetSizes(back, '戻るリンク', 1);
+
+      await panel.getByLabel('マスターパスワード').fill(PASSWORD);
+      await panel.getByRole('button', { name: '解錠' }).click();
+      await expect(userStatus(page)).toContainText('解錠に失敗');
+
+      await back.click();
+      await expectBelowStickyParts(page, cardHeading, 'カードの見出し');
+      await expect(
+        card.getByText('利用者の解錠 (パスワード): 失敗'),
+        '戻った先で、結果が画面に見えている',
+      ).toBeInViewport();
+      await expect(back, '戻った後は、戻るリンクを消す').toHaveCount(0);
+    });
+
+    test('結果が出た後も、カードから利用者のパネルへ移れる。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+      const card = attackCard(page, '1 バイトの改ざん');
+      await card.getByRole('button', { name: '改ざんする' }).click();
+      const panel = userPanel(page);
+      await panel.getByLabel('マスターパスワード').fill(PASSWORD);
+      await panel.getByRole('button', { name: '解錠' }).click();
+      await expect(card).toContainText('利用者の解錠 (パスワード): 失敗');
+
+      await card.getByRole('button', { name: '利用者のパネルへ ↑' }).click();
+
+      await expectBelowStickyParts(
+        page,
+        panel.getByRole('heading', { name: '利用者のパネル' }),
+        '利用者のパネルの見出し',
+      );
+    });
+
+    test('Vault を捨てると、戻るリンクも消える。', async ({ page }) => {
+      await openAndCreateVault(page);
+      const card = attackCard(page, '1 バイトの改ざん');
+      const panel = userPanel(page);
+      await card.getByRole('button', { name: '改ざんする' }).click();
+      await card.getByRole('button', { name: '利用者のパネルへ ↑' }).click();
+      const back = panel.getByRole('button', { name: /カードへ戻る/ });
+      await expect(back).toBeVisible();
+
+      await panel
+        .getByRole('button', { name: 'Vault を捨てて作り直す' })
+        .click();
+      await panel.getByRole('button', { name: '捨てる' }).click();
+
+      await expect(back).toHaveCount(0);
+    });
+
+    test.describe('動きを減らす設定が無い場合', () => {
+      test.use({ reducedMotion: 'no-preference' });
+
+      test('スムーズスクロールでも、移った先は貼り付いた部品の直下に収まる。', async ({
+        page,
+      }) => {
+        await openAndCreateVault(page);
+        const card = attackCard(page, '1 バイトの改ざん');
+        const panel = userPanel(page);
+        await card.getByRole('button', { name: '改ざんする' }).click();
+        await card.getByRole('button', { name: '利用者のパネルへ ↑' }).click();
+        await expectBelowStickyParts(
+          page,
+          panel.getByRole('heading', { name: '利用者のパネル' }),
+          '利用者のパネルの見出し',
+        );
+
+        await panel
+          .getByRole('button', { name: '← 「1 バイトの改ざん」のカードへ戻る' })
+          .click();
+        await expectBelowStickyParts(
+          page,
+          card.getByRole('heading', { name: '1 バイトの改ざん' }),
+          'カードの見出し',
+        );
+      });
+    });
+
+    test('巻き戻しのカードからも、利用者のパネルへ移り、戻れる。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+      await unlockVault(page);
+      const panel = userPanel(page);
+      await panel.getByLabel('タイトル').fill('e2e-nav-entry');
+      await panel.getByRole('button', { name: '追加' }).click();
+      await panel.getByRole('button', { name: '保存' }).click();
+      await expect(userStatus(page)).toContainText('保存に成功。世代は 2');
+      await panel.getByRole('button', { name: '施錠' }).click();
+
+      const card = attackCard(page, '巻き戻し');
+      await card.getByRole('button', { name: '置き換える' }).click();
+      await card.getByRole('button', { name: '利用者のパネルへ ↑' }).click();
+
+      await expectBelowStickyParts(
+        page,
+        panel.getByRole('heading', { name: '利用者のパネル' }),
+        '利用者のパネルの見出し',
+      );
+      await panel
+        .getByRole('button', { name: '← 「巻き戻し」のカードへ戻る' })
+        .click();
+      await expectBelowStickyParts(
+        page,
+        card.getByRole('heading', { name: '巻き戻し' }),
+        'カードの見出し',
+      );
+    });
+  });
+
+  test.describe('デスクトップ (1280x800)', () => {
+    test.use({
+      viewport: { width: 1280, height: 800 },
+      reducedMotion: 'reduce',
+    });
+
+    test('状態の帯が無い幅でも、見出しは固定ヘッダーの直下に移る。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+      const card = attackCard(page, '1 バイトの改ざん');
+      await card.getByRole('button', { name: '改ざんする' }).click();
+      await card.getByRole('button', { name: '利用者のパネルへ ↑' }).click();
+
+      await expectBelowStickyParts(
+        page,
+        userPanel(page).getByRole('heading', { name: '利用者のパネル' }),
+        '利用者のパネルの見出し',
+      );
+    });
+  });
+});

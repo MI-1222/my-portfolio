@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { VAULT_FIELD_PROPS } from './fieldProps';
+import { USER_PANEL_HEADING_ID, type ReturnOrigin } from './panelNavigation';
 import {
   INPUT_CLASS,
   PRIMARY_BUTTON_CLASS,
@@ -144,6 +145,10 @@ function DiscardControl({ busy, onDiscard }: DiscardControlProps): JSX.Element {
 interface UserPanelProps {
   /** 利用者のパネルの状態と操作。 */
   readonly playground: VaultPlayground;
+  /** 攻撃のカードから移ってきたときの、戻る先。移っていなければ `undefined`。 */
+  readonly returnOrigin?: ReturnOrigin;
+  /** 戻るリンクを押したときの処理。 */
+  readonly onReturn?: () => void;
 }
 
 /**
@@ -155,7 +160,11 @@ interface UserPanelProps {
  *
  * @returns 操作のパネルの JSX 要素。
  */
-export default function UserPanel({ playground }: UserPanelProps): JSX.Element {
+export default function UserPanel({
+  playground,
+  returnOrigin,
+  onReturn,
+}: UserPanelProps): JSX.Element {
   const { phase, busy, status } = playground;
   // リカバリーコードの確認の待ちは、実行中の表示にしない。
   const showBusy = busy && phase !== 'confirmRecovery';
@@ -201,11 +210,12 @@ export default function UserPanel({ playground }: UserPanelProps): JSX.Element {
   return (
     <section
       class="space-y-5 rounded-xl border border-border-subtle bg-surface/80 p-5"
-      aria-labelledby="user-panel-heading"
+      aria-labelledby={USER_PANEL_HEADING_ID}
     >
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2
-          id="user-panel-heading"
+          id={USER_PANEL_HEADING_ID}
+          tabindex={-1}
           class="font-mono text-sm font-semibold tracking-wide text-text-primary"
         >
           利用者のパネル
@@ -214,6 +224,16 @@ export default function UserPanel({ playground }: UserPanelProps): JSX.Element {
           {PHASE_LABELS[phase]}
         </span>
       </div>
+
+      {returnOrigin && (
+        <button
+          type="button"
+          class={`${SECONDARY_BUTTON_CLASS} w-full text-left`}
+          onClick={onReturn}
+        >
+          {`← 「${returnOrigin.label}」のカードへ戻る`}
+        </button>
+      )}
 
       {phase === 'empty' && (
         <form class="space-y-3" onSubmit={handleCreate}>

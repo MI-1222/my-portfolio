@@ -107,6 +107,8 @@ interface AttackCardProps {
   readonly description: string;
   /** カードが扱う攻撃のうち、結果が表示されているもの。関係する保証の行を、カードの末尾に出す。 */
   readonly ranAttacks: readonly AttackId[];
+  /** 見出しの `id`。指定すると、見出しにフォーカスでき、他の場所からの移動の先になる。 */
+  readonly headingId?: string;
   /** 追加のクラス。 */
   readonly class?: string;
   readonly children: ComponentChildren;
@@ -122,6 +124,7 @@ export function AttackCard({
   access,
   description,
   ranAttacks,
+  headingId,
   class: extraClass = '',
   children,
 }: AttackCardProps): JSX.Element {
@@ -130,7 +133,11 @@ export function AttackCard({
       class={`min-w-0 space-y-3 rounded-lg border border-border-subtle bg-canvas/60 p-4 ${extraClass}`}
     >
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h4 class="font-mono text-sm font-semibold text-text-primary">
+        <h4
+          id={headingId}
+          tabindex={headingId === undefined ? undefined : -1}
+          class="font-mono text-sm font-semibold text-text-primary"
+        >
           {title}
         </h4>
         <span class="rounded-full border border-border-subtle px-2 py-0.5 font-mono text-[11px] text-text-secondary">

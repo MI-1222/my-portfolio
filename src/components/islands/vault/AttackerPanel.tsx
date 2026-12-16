@@ -18,6 +18,7 @@ import {
   SECONDARY_BUTTON_CLASS,
 } from './panelStyles';
 import MemoryScanReplay from './MemoryScanReplay';
+import type { ReturnOrigin } from './panelNavigation';
 import { ScrollRegion } from './ScrollRegion';
 import { useApiAttacker, type ApiAttacker } from './useApiAttacker';
 import { useFileAttacker, type FileAttacker } from './useFileAttacker';
@@ -102,6 +103,24 @@ function median(values: readonly number[]): number | undefined {
 interface CardProps {
   readonly playground: VaultPlayground;
   readonly attacker: FileAttacker;
+}
+
+/** 書き込みの攻撃のカードの題名。戻るリンクの文言にも使う。 */
+const WRITE_CARD_TITLES = {
+  tamper: '1 バイトの改ざん',
+  rollback: '巻き戻し',
+} as const;
+
+/** 書き込みの攻撃のカードの見出しの `id`。利用者のパネルから戻る先になる。 */
+const WRITE_CARD_HEADING_IDS = {
+  tamper: 'attack-tamper-heading',
+  rollback: 'attack-rollback-heading',
+} as const;
+
+/** 書き込みの攻撃のカードの引数。利用者のパネルへ移るための処理を加える。 */
+interface WriteCardProps extends CardProps {
+  /** 利用者のパネルへ移る。移る前の場所を渡して、戻るリンクに使う。 */
+  readonly onGoToUserPanel: (origin: ReturnOrigin) => void;
 }
 
 /** 平文の探索のカード。 */
@@ -287,23 +306,34 @@ function MetadataCard({ playground, attacker }: CardProps): JSX.Element {
 /** 書き換えの後の、利用者の解錠の結果の表示。 */
 function UnlockAfterOverwrite({
   outcome,
+  onGoToUserPanel,
 }: {
   readonly outcome: UnlockOutcome | undefined;
+  /** 利用者のパネルへ移るボタンの処理。結果が出た後も、解錠をやり直せるよう残す。 */
+  readonly onGoToUserPanel: () => void;
 }): JSX.Element {
-  if (!outcome) {
-    return (
-      <p class="font-mono text-xs text-text-secondary">
-        利用者のパネルで解錠すると、結果がここに出ます。
-      </p>
-    );
-  }
   return (
-    <p class="font-mono text-xs text-text-primary">
-      利用者の解錠 ({UNLOCK_METHOD_NAMES[outcome.method]}):{' '}
-      {outcome.succeeded
-        ? `成功 (世代 ${outcome.epoch}、エントリ ${outcome.entryCount} 件)`
-        : `失敗 (${outcome.code})`}
-    </p>
+    <div class="space-y-2">
+      {outcome ? (
+        <p class="font-mono text-xs text-text-primary">
+          利用者の解錠 ({UNLOCK_METHOD_NAMES[outcome.method]}):{' '}
+          {outcome.succeeded
+            ? `成功 (世代 ${outcome.epoch}、エントリ ${outcome.entryCount} 件)`
+            : `失敗 (${outcome.code})`}
+        </p>
+      ) : (
+        <p class="font-mono text-xs text-text-secondary">
+          利用者のパネルで解錠すると、結果がここに出ます。
+        </p>
+      )}
+      <button
+        type="button"
+        class={SECONDARY_BUTTON_CLASS}
+        onClick={onGoToUserPanel}
+      >
+        利用者のパネルへ ↑
+      </button>
+    </div>
   );
 }
 
@@ -312,7 +342,10 @@ function OverwriteStatus({
   playground,
   attacker,
   kind,
-}: CardProps & { readonly kind: 'tamper' | 'rollback' }): JSX.Element | null {
+  onGoToUserPanel,
+}: WriteCardProps & {
+  readonly kind: 'tamper' | 'rollback';
+}): JSX.Element | null {
   const { overwrite, overwriteInEffect } = attacker;
   if (!overwrite || overwrite.kind !== kind) {
     return null;
@@ -322,7 +355,15 @@ function OverwriteStatus({
       <p class="font-mono text-xs break-all text-text-primary">
         {overwrite.label}
       </p>
-      <UnlockAfterOverwrite outcome={overwrite.outcome} />
+      <UnlockAfterOverwrite
+        outcome={overwrite.outcome}
+        onGoToUserPanel={() =>
+          onGoToUserPanel({
+            headingId: WRITE_CARD_HEADING_IDS[kind],
+            label: WRITE_CARD_TITLES[kind],
+          })
+        }
+      />
       {overwriteInEffect ? (
         <button
           type="button"
@@ -356,7 +397,11 @@ function writeBlockedReason(
 }
 
 /** 1 バイトの改ざんのカード。 */
-function TamperCard({ playground, attacker }: CardProps): JSX.Element {
+function TamperCard({
+  playground,
+  attacker,
+  onGoToUserPanel,
+}: WriteCardProps): JSX.Element {
   const { storedVault } = playground;
   const targets = useMemo(
     () => (storedVault ? listTamperTargets(storedVault) : []),
@@ -375,7 +420,8 @@ function TamperCard({ playground, attacker }: CardProps): JSX.Element {
 
   return (
     <AttackCard
-      title="1 バイトの改ざん"
+      title={WRITE_CARD_TITLES.tamper}
+      headingId={WRITE_CARD_HEADING_IDS.tamper}
       ranAttacks={attacker.overwrite?.kind === 'tamper' ? ['tamper'] : []}
       access="書く"
       description="選んだ位置の 1 バイトの最下位ビットを反転して、保管先に書き戻します。利用者のパネルで解錠すると、結果が分かります。"
@@ -419,6 +465,7 @@ function TamperCard({ playground, attacker }: CardProps): JSX.Element {
         playground={playground}
         attacker={attacker}
         kind="tamper"
+        onGoToUserPanel={onGoToUserPanel}
       />
       {result &&
         (result.succeeded ? (
@@ -468,7 +515,11 @@ function rollbackCandidates(
 }
 
 /** 巻き戻しのカード。 */
-function RollbackCard({ playground, attacker }: CardProps): JSX.Element {
+function RollbackCard({
+  playground,
+  attacker,
+  onGoToUserPanel,
+}: WriteCardProps): JSX.Element {
   const comparable = rollbackCandidates(playground);
   const candidates = comparable ?? [];
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -482,7 +533,8 @@ function RollbackCard({ playground, attacker }: CardProps): JSX.Element {
 
   return (
     <AttackCard
-      title="巻き戻し"
+      title={WRITE_CARD_TITLES.rollback}
+      headingId={WRITE_CARD_HEADING_IDS.rollback}
       ranAttacks={attacker.overwrite?.kind === 'rollback' ? ['rollback'] : []}
       access="書く"
       description="攻撃者は、作成と保存のたびにファイルを持ち出していたとします。保管先を、持ち出した古い世代のファイルで置き換えます。"
@@ -531,6 +583,7 @@ function RollbackCard({ playground, attacker }: CardProps): JSX.Element {
         playground={playground}
         attacker={attacker}
         kind="rollback"
+        onGoToUserPanel={onGoToUserPanel}
       />
       {result &&
         (result.succeeded ? (
@@ -740,6 +793,8 @@ interface AttackerPanelProps {
   readonly playground: VaultPlayground;
   /** 攻撃を実行した直後に呼ぶ。保証のマトリクスの強調に使う。 */
   readonly onAttack: (_attack: AttackId) => void;
+  /** カードから利用者のパネルへ移る。移る前の場所を渡して、戻るリンクに使う。 */
+  readonly onGoToUserPanel: (origin: ReturnOrigin) => void;
 }
 
 /**
@@ -755,6 +810,7 @@ interface AttackerPanelProps {
 export default function AttackerPanel({
   playground,
   onAttack,
+  onGoToUserPanel,
 }: AttackerPanelProps): JSX.Element {
   const fileAttacker = useFileAttacker(playground);
   const baseApiAttacker = useApiAttacker(playground);
@@ -825,8 +881,16 @@ export default function AttackerPanel({
           <div class="grid gap-4 md:grid-cols-2">
             <SearchCard playground={playground} attacker={attacker} />
             <MetadataCard playground={playground} attacker={attacker} />
-            <TamperCard playground={playground} attacker={attacker} />
-            <RollbackCard playground={playground} attacker={attacker} />
+            <TamperCard
+              playground={playground}
+              attacker={attacker}
+              onGoToUserPanel={onGoToUserPanel}
+            />
+            <RollbackCard
+              playground={playground}
+              attacker={attacker}
+              onGoToUserPanel={onGoToUserPanel}
+            />
             <DictionaryCard playground={playground} attacker={attacker} />
           </div>
         )}
