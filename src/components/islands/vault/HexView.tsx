@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { getScrollBehavior } from '../../../scripts/reducedMotion';
 import { needsRevealExplanation } from './hexReveal';
+import { stickyTopInset } from './stickyInset';
 import { ScrollRegion } from './ScrollRegion';
 import {
   describeVaultLayout,
@@ -167,7 +168,10 @@ export default function HexView({ bytes }: HexViewProps): JSX.Element {
       return;
     }
     const { top, bottom } = explanation.getBoundingClientRect();
-    if (needsRevealExplanation(top, bottom, window.innerHeight)) {
+    const topInset = stickyTopInset();
+    if (needsRevealExplanation(top, bottom, window.innerHeight, topInset)) {
+      // 貼り付いた部品の下に、説明の上端が隠れないよう、移す位置の余白を合わせる。
+      explanation.style.scrollMarginTop = `${topInset + 16}px`;
       explanation.scrollIntoView({
         block: 'nearest',
         behavior: getScrollBehavior(),
@@ -318,7 +322,7 @@ export default function HexView({ bytes }: HexViewProps): JSX.Element {
 
       <div
         ref={explanationRef}
-        class="min-h-16 scroll-mt-20 scroll-mb-4 rounded-lg border border-border-subtle bg-surface-subtle/40 p-3 font-mono text-xs leading-relaxed text-text-secondary"
+        class="min-h-16 scroll-mb-4 rounded-lg border border-border-subtle bg-surface-subtle/40 p-3 font-mono text-xs leading-relaxed text-text-secondary"
         aria-live="polite"
       >
         {active ? (

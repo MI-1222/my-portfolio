@@ -24,7 +24,7 @@ const STATUS_CLASSES: Record<VaultPlayground['status']['tone'], string> = {
 };
 
 /** 段階ごとの、見出し横のラベル。 */
-const PHASE_LABELS: Record<PlaygroundPhase, string> = {
+export const PHASE_LABELS: Record<PlaygroundPhase, string> = {
   loading: '読み込み中',
   loadFailed: '読み込みに失敗',
   empty: 'Vault なし',

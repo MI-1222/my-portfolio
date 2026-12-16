@@ -6,6 +6,7 @@ import AttackerPanel from './AttackerPanel';
 import HexView from './HexView';
 import LifecyclePanel from './LifecyclePanel';
 import { MobileDisclosure } from './MobileDisclosure';
+import StateBand from './StateBand';
 import UserPanel from './UserPanel';
 import { useVaultPlayground } from './useVaultPlayground';
 
@@ -32,6 +33,7 @@ export default function VaultPlayground(): JSX.Element {
 
   return (
     <div class="space-y-6 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,32rem)] xl:items-start xl:gap-6 xl:space-y-0 2xl:grid-cols-[minmax(0,1fr)_minmax(0,40rem)]">
+      <StateBand playground={playground} />
       <div class="min-w-0 space-y-6">
         <div class="grid items-start gap-6 min-[1700px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:grid-cols-1">
           <div class="min-w-0 space-y-6">

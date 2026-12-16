@@ -118,14 +118,21 @@ const TRANSITIONS: readonly {
  *
  * @returns 段階のドットと名前の JSX 要素。セッションが無いときは、その旨。
  */
-function CurrentStageSummary({
+export function CurrentStageSummary({
   current,
+  scope,
 }: {
   readonly current: SessionLifecycle;
+  /** 置き場所。テストで、パネルの要約と状態の帯の要約を区別するために付ける。 */
+  readonly scope: 'panel' | 'band';
 }): JSX.Element {
   const node = NODES.find((candidate) => candidate.lifecycle === current);
   return (
-    <span class="inline-flex items-center gap-2" data-current-stage={current}>
+    <span
+      class="inline-flex items-center gap-2"
+      data-stage-summary={scope}
+      data-current-stage={current}
+    >
       <span
         aria-hidden="true"
         class={`inline-block size-2 shrink-0 rounded-full ${
@@ -176,7 +183,7 @@ export default function LifecyclePanel({
 
       <MobileDisclosure
         id="lifecycle-panel-body"
-        summary={<CurrentStageSummary current={current} />}
+        summary={<CurrentStageSummary current={current} scope="panel" />}
         label="状態の一覧"
       >
         <div class="space-y-4">

@@ -1068,7 +1068,7 @@ test.describe('状態機械と hex のパネルの畳み込み', () => {
         2,
       );
       await expect(
-        page.locator('[data-current-stage]'),
+        page.locator('[data-stage-summary="panel"]'),
         '状態機械の要約',
       ).toBeVisible();
       await expect(
@@ -1098,7 +1098,7 @@ test.describe('状態機械と hex のパネルの畳み込み', () => {
       page,
     }) => {
       await openAndCreateVault(page);
-      const summary = page.locator('[data-current-stage]');
+      const summary = page.locator('[data-stage-summary="panel"]');
       await expect(summary).toHaveText('セッションの段階: なし');
 
       await unlockVault(page);
@@ -1253,16 +1253,151 @@ test.describe('状態機械と hex のパネルの畳み込み', () => {
       await openAndCreateVault(page);
       await expect(lifecycleToggle(page)).toBeVisible();
       await expect(hexToggle(page)).toBeVisible();
-      await expect(page.locator('[data-current-stage]')).toBeVisible();
+      await expect(page.locator('[data-stage-summary="panel"]')).toBeVisible();
       await expect(stages(page).first()).toBeHidden();
       await expect(hexFrame(page)).toBeHidden();
 
       await page.setViewportSize({ width: 1024, height: 800 });
       await expect(lifecycleToggle(page)).toBeHidden();
       await expect(hexToggle(page)).toBeHidden();
-      await expect(page.locator('[data-current-stage]')).toBeHidden();
+      await expect(page.locator('[data-stage-summary="panel"]')).toBeHidden();
       await expect(stages(page).first()).toBeVisible();
       await expect(hexFrame(page)).toBeVisible();
+    });
+  });
+});
+
+test.describe('状態の帯', () => {
+  /** 状態の帯。 */
+  const band = (page: Page): Locator => page.locator('[data-vault-state-band]');
+
+  test.describe('幅 390px', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test('攻撃者のパネルまでスクロールしても、固定ヘッダーの直下に貼り付き、現在の状態を示す。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+      await unlockVault(page);
+      await attackCard(page, '辞書攻撃').scrollIntoViewIfNeeded();
+      await attackCard(page, '辞書攻撃').evaluate((element) => {
+        window.scrollTo({
+          top: element.getBoundingClientRect().top + window.scrollY - 300,
+          behavior: 'instant',
+        });
+      });
+
+      await expect(band(page)).toBeVisible();
+      const box = await band(page).boundingBox();
+      expect(box?.y, '帯の上端は、固定ヘッダーの直下').toBe(
+        STICKY_HEADER_HEIGHT,
+      );
+      await expect(band(page)).toContainText('解錠中');
+      await expect(band(page)).toContainText('変更なし');
+      await expect(band(page)).toContainText('セッションの段階: 解錠');
+      await expect(band(page)).toContainText('解錠に成功。');
+    });
+
+    test('操作の結果に合わせて、帯が更新される。', async ({ page }) => {
+      await openAndCreateVault(page);
+      await unlockVault(page);
+      const panel = userPanel(page);
+      await panel.getByLabel('タイトル').fill('e2e-band-entry');
+      await panel.getByRole('button', { name: '追加' }).click();
+
+      await expect(band(page)).toContainText('保存していない変更あり');
+      await panel.getByRole('button', { name: '保存' }).click();
+      await expect(band(page)).toContainText('変更なし');
+      await panel.getByRole('button', { name: '施錠' }).click();
+      await expect(band(page)).toContainText('施錠中');
+      await expect(band(page)).toContainText('セッションの段階: 破棄');
+    });
+
+    test('失敗の結果が帯に出て、長い文でも 2 行までに収まる。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+      const panel = userPanel(page);
+      await panel.getByLabel('マスターパスワード').fill('wrong-password');
+      await panel.getByRole('button', { name: '解錠' }).click();
+
+      await expect(userStatus(page)).toContainText('解錠に失敗');
+      await expect(band(page)).toContainText('解錠に失敗');
+      await expect(band(page).locator('p'), '結果の文は 2 行まで').toHaveCSS(
+        '-webkit-line-clamp',
+        '2',
+      );
+    });
+
+    test('長い結果の文でも、帯の文は 2 行までで、帯が画面の半分を占めない。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+      await unlockVault(page);
+      const panel = userPanel(page);
+      await panel.getByLabel('タイトル').fill('e2e-band-long-message');
+      await panel.getByRole('button', { name: '追加' }).click();
+      await expect(userStatus(page)).toContainText('保存するまで');
+
+      const message = band(page).locator('p');
+      await expect(message).toContainText('保存するまで');
+      const lines = await message.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return (
+          element.getBoundingClientRect().height / parseFloat(style.lineHeight)
+        );
+      });
+      expect(lines, '文の行数').toBeLessThanOrEqual(2.01);
+      expect((await band(page).boundingBox())?.height ?? 0).toBeLessThan(422);
+    });
+
+    test('支援技術には伝えず、フォーカスも受けない。', async ({ page }) => {
+      await openAndCreateVault(page);
+
+      await expect(band(page)).toHaveAttribute('aria-hidden', 'true');
+      expect(
+        await band(page)
+          .locator('a, button, input, select, textarea, summary, [tabindex]')
+          .count(),
+      ).toBe(0);
+    });
+  });
+
+  test.describe('画面の高さが低い横向き (750x400)', () => {
+    test.use({ viewport: { width: 750, height: 400 }, hasTouch: true });
+
+    test('場所を取らないよう、貼り付かない。', async ({ page }) => {
+      await openAndCreateVault(page);
+
+      await expect(band(page)).toBeVisible();
+      await expect(band(page)).toHaveCSS('position', 'static');
+    });
+  });
+
+  test.describe('画面の高さの境界 (幅 750px)', () => {
+    test.use({ hasTouch: true });
+
+    test('高さ 499px では貼り付かず、500px では貼り付く。', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 750, height: 499 });
+      await openAndCreateVault(page);
+      await expect(band(page), '高さ 499px').toHaveCSS('position', 'static');
+
+      await page.setViewportSize({ width: 750, height: 500 });
+      await expect(band(page), '高さ 500px').toHaveCSS('position', 'sticky');
+    });
+  });
+
+  test.describe('幅の境界', () => {
+    test('幅 1023px では出し、1024px では出さない。', async ({ page }) => {
+      await page.setViewportSize({ width: 1023, height: 800 });
+      await openAndCreateVault(page);
+      await expect(band(page), '幅 1023px').toBeVisible();
+      await expect(band(page)).toHaveCSS('position', 'sticky');
+
+      await page.setViewportSize({ width: 1024, height: 800 });
+      await expect(band(page), '幅 1024px').toBeHidden();
     });
   });
 });

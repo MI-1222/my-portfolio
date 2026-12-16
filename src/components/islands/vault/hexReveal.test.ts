@@ -37,4 +37,12 @@ describe('needsRevealExplanation', () => {
       true,
     );
   });
+
+  test('上端が状態の帯の直下なら、移さない。', () => {
+    assert.equal(needsRevealExplanation(115, 250, VIEWPORT, 115), false);
+  });
+
+  test('上端が状態の帯に 1px でも隠れていれば、移す。', () => {
+    assert.equal(needsRevealExplanation(114, 250, VIEWPORT, 115), true);
+  });
 });

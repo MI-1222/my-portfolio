@@ -12,12 +12,14 @@ export const STICKY_HEADER_HEIGHT = 65;
  * @param top 説明の欄の上端の、画面の上端からの位置 (px)。`getBoundingClientRect().top`。
  * @param bottom 説明の欄の下端の、画面の上端からの位置 (px)。`getBoundingClientRect().bottom`。
  * @param viewportHeight 画面の高さ (px)。
+ * @param topInset 画面の上端から、貼り付いた部品 (ヘッダー、状態の帯) の下端までの距離 (px)。既定はヘッダーの高さ。
  * @returns 固定ヘッダーに隠れているか、画面の下端を越えているときは `true`。
  */
 export function needsRevealExplanation(
   top: number,
   bottom: number,
   viewportHeight: number,
+  topInset: number = STICKY_HEADER_HEIGHT,
 ): boolean {
-  return top < STICKY_HEADER_HEIGHT || bottom > viewportHeight;
+  return top < topInset || bottom > viewportHeight;
 }

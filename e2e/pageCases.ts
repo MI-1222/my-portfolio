@@ -133,6 +133,9 @@ export async function openPage(
   }
 
   if (readyText !== undefined) {
-    await expect(page.getByText(readyText)).toBeVisible();
+    // 同じ文が複数の場所に出るページ (狭い画面の状態の帯など) があるため、表示されている最初の 1 つを見る。
+    await expect(
+      page.getByText(readyText).filter({ visible: true }).first(),
+    ).toBeVisible();
   }
 }
