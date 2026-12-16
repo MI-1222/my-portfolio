@@ -205,15 +205,19 @@ export default function TerminalModal(): JSX.Element | null {
             })}
           </div>
 
-          {/* 現在のプロンプト入力行。処理中は disabled ではなく readOnly にし、フォーカスをダイアログの中に保つ。 */}
-          <div class="flex items-center gap-2 pt-1">
+          {/*
+            現在のプロンプト入力行。処理中は disabled ではなく readOnly にし、フォーカスをダイアログの中に保つ。
+            タッチ端末では、入力欄が 16px 以上になる (global.css) ため、プロンプトの文字の大きさも合わせる。
+            文字を大きく拡大して、プロンプトと入力欄が 1 行に収まらないときは、入力欄を次の行へ折り返す。
+          */}
+          <div class="flex flex-wrap items-center gap-x-2 pt-1 pointer-coarse:text-[max(16px,1rem)]">
             <label
               htmlFor={TERMINAL_INPUT_ID}
               class="shrink-0 font-bold text-accent-green select-none"
             >
               guest@mi1222:~$
             </label>
-            <div class="relative flex flex-1 items-center">
+            <div class="relative flex min-w-32 flex-1 items-center">
               <input
                 id={TERMINAL_INPUT_ID}
                 ref={inputRef}
