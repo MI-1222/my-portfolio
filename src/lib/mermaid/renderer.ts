@@ -7,6 +7,7 @@
  */
 
 import { closeOverlay, openOverlay } from '../../scripts/overlay';
+import { attachScrollFade } from '../../scripts/scrollFade';
 
 /** オーバーレイの共通モジュールに登録する、拡大モーダルの ID。 */
 const MODAL_OVERLAY_ID = 'mermaid-modal';
@@ -346,10 +347,30 @@ export async function renderMermaidElement(
   } else {
     /** 描画されたSVGを展開するコンテナ要素。 */
     const renderedArea = document.createElement('div');
-    renderedArea.className = 'mermaid-rendered';
+    renderedArea.className = 'mermaid-rendered scroll-fade-x';
     renderedArea.innerHTML = svg;
     renderedArea.style.display = 'flex';
+    // 幅の狭い画面で図を縮める下限 (`global.css`) の基準になる、原寸の幅を与える。
+    const naturalWidth =
+      renderedArea.querySelector<SVGSVGElement>(':scope > svg')?.viewBox.baseVal
+        ?.width ?? 0;
+    if (naturalWidth > 0) {
+      renderedArea.style.setProperty(
+        '--mermaid-natural-width',
+        `${Math.round(naturalWidth)}px`,
+      );
+    }
     container.appendChild(renderedArea);
+    // 枠の外に続きがあることを、端の薄れで示す。スクロールできるあいだは、キーボードでも届くようにする。
+    // 同じページに複数の図があるため、リージョンの名前に何番目の図かを入れる。
+    const position =
+      Array.from(document.querySelectorAll('.mermaid-block')).indexOf(
+        container,
+      ) + 1;
+    attachScrollFade(
+      renderedArea,
+      `Mermaid の図${position > 0 ? ` ${position}` : ''} (横にスクロールできます)`,
+    );
 
     /** トグル表示用の原本コードコンテナ要素。 */
     const codeArea = document.createElement('div');
