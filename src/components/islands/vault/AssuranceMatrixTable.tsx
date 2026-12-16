@@ -99,7 +99,7 @@ function MatrixRows({ rows, executed }: RowsProps): JSX.Element {
               >
                 <span class="block text-text-primary">{row.label}</span>
                 {attacks.length > 0 && (
-                  <span class="mt-1 block text-[11px] text-accent-coral">
+                  <span class="mt-1 block text-xs text-accent-coral">
                     実行:{' '}
                     {attacks
                       .map((attack) => ATTACK_LABELS.get(attack) ?? attack)
@@ -123,11 +123,11 @@ function MatrixRows({ rows, executed }: RowsProps): JSX.Element {
             </tr>
             {row.note && (
               <tr data-note-for={row.id}>
-                <td
-                  colSpan={ASSURANCE_LAYERS.length + 1}
-                  class="px-3 pb-2 text-[11px] leading-relaxed text-text-secondary"
-                >
-                  {row.note}
+                <td colSpan={ASSURANCE_LAYERS.length + 1} class="p-0">
+                  {/* 表が枠より広くても、補足が横にずれないよう、左に貼り付け、幅を枠の幅 (100cqw) に収める。左右の余白は、枠の端の薄れの幅 (1.5rem) に合わせる。 */}
+                  <div class="sticky left-0 w-[100cqw] px-6 pb-2 text-xs leading-relaxed text-text-secondary">
+                    {row.note}
+                  </div>
                 </td>
               </tr>
             )}
@@ -213,10 +213,10 @@ export default function AssuranceMatrixTable({
       {/* 狭い幅では横にあふれてスクロールする。キーボードでも届くよう、常にフォーカスを受け取る領域にする。 */}
       <ScrollRegion
         label="保証のマトリクス (横にスクロールできる)"
-        class="relative rounded-md border border-border-subtle"
+        class="@container relative rounded-md border border-border-subtle"
         alwaysFocusable
       >
-        <table class="w-full min-w-136 text-left font-mono text-[11px] sm:text-xs xl:min-w-0">
+        <table class="w-full min-w-136 text-left font-mono text-xs xl:min-w-0">
           <caption class="sr-only">
             性質ごとの、確かめる層の対応。直近に実行した攻撃に対応するセルを強調する。
           </caption>
@@ -237,7 +237,7 @@ export default function AssuranceMatrixTable({
               <th
                 scope="rowgroup"
                 colSpan={ASSURANCE_LAYERS.length + 1}
-                class="px-3 py-1 text-left text-[11px] font-normal text-text-secondary"
+                class="px-3 py-1 text-left text-xs font-normal text-text-secondary"
               >
                 保証の範囲の一覧 (9 行)
               </th>
@@ -249,7 +249,7 @@ export default function AssuranceMatrixTable({
               <th
                 scope="rowgroup"
                 colSpan={ASSURANCE_LAYERS.length + 1}
-                class="px-3 py-1 text-left text-[11px] font-normal text-text-secondary"
+                class="px-3 py-1 text-left text-xs font-normal text-text-secondary"
               >
                 その他の関連項目 (補足)
               </th>

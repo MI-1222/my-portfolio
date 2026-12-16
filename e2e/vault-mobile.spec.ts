@@ -5,6 +5,7 @@
  */
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
+import { ASSURANCE_ROWS } from '../src/components/islands/vault/assuranceMatrix';
 import { STICKY_HEADER_HEIGHT } from '../src/components/islands/vault/hexReveal';
 import { expect, test } from './fixtures';
 import {
@@ -648,6 +649,74 @@ test.describe('横にスクロールする枠', () => {
       expect((await firstColumn.boundingBox())?.width ?? 0).toBeGreaterThan(
         100,
       );
+    });
+  });
+
+  test.describe('保証のマトリクスの補足', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test('表が枠より広くても、補足は枠の幅に収まり、横にスクロールしても動かず、12px 以上である。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+      const frame = page.getByRole('region', {
+        name: '保証のマトリクス (横にスクロールできる)',
+      });
+      const notes = frame.locator('[data-note-for] > td > div');
+      expect(await notes.count(), '補足の数').toBe(
+        ASSURANCE_ROWS.filter((row) => row.note !== undefined).length,
+      );
+      expect(
+        await frame.evaluate(
+          (element) => element.scrollWidth - element.clientWidth,
+        ),
+        '表が枠より広い',
+      ).toBeGreaterThan(0);
+
+      for (const left of [0, 100000]) {
+        await frame.evaluate((element, target) => {
+          element.scrollTo({ left: target, behavior: 'instant' });
+        }, left);
+        expect(
+          await frame.evaluate((element) => element.scrollLeft),
+          `枠のスクロール (${left})`,
+        ).toBe(
+          left === 0
+            ? 0
+            : await frame.evaluate(
+                (element) => element.scrollWidth - element.clientWidth,
+              ),
+        );
+        const frameBox = await frame.boundingBox();
+        for (const note of await notes.all()) {
+          const box = await note.boundingBox();
+          const name = (await note.textContent())?.slice(0, 12);
+          expect(
+            box?.x ?? 0,
+            `補足「${name}」の左端 (スクロール ${left})`,
+          ).toBeGreaterThanOrEqual((frameBox?.x ?? 0) - 1);
+          expect(
+            (box?.x ?? 0) + (box?.width ?? 0),
+            `補足「${name}」の右端 (スクロール ${left})`,
+          ).toBeLessThanOrEqual(
+            (frameBox?.x ?? 0) + (frameBox?.width ?? 0) + 1,
+          );
+        }
+      }
+
+      // 表の本体と、補足、見出しの文字が、すべて 12px 以上である。
+      const sizes = await frame
+        .locator('th, td, td span, td div')
+        .evaluateAll((elements) =>
+          elements.map((element) => ({
+            text: (element.textContent ?? '').trim().slice(0, 12),
+            size: parseFloat(getComputedStyle(element).fontSize),
+          })),
+        );
+      expect(sizes.length, '文字の大きさを調べた要素の数').toBeGreaterThan(0);
+      for (const { text, size } of sizes) {
+        expect(size, `「${text}」の文字の大きさ`).toBeGreaterThanOrEqual(12);
+      }
     });
   });
 
