@@ -1,11 +1,17 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
+import { getScrollBehavior } from '../../../scripts/reducedMotion';
+import { needsRevealExplanation } from './hexReveal';
 import {
   describeVaultLayout,
   type SegmentKind,
   type SegmentRole,
   type VaultSegment,
 } from './vaultLayout';
+
+/** 区間を選ぶ前の案内。JSX の折り返しは、行を空白でつなぐため、文字列で持つ。 */
+const HEX_HINT =
+  'バイトをタップ(またはカーソルを合わせる)と、その区間の説明が出ます。';
 
 /** 1 行に並べるバイト数。 */
 const BYTES_PER_ROW = 16;
@@ -127,11 +133,46 @@ interface Run {
  */
 export default function HexView({ bytes }: HexViewProps): JSX.Element {
   const [activeIndex, setActiveIndex] = useState<number | undefined>();
+  const explanationRef = useRef<HTMLDivElement>(null);
+  /** 直近に枠の中で押したポインタの種類。クリックの種類は、ブラウザによって取れないため、押した時点で記録する。 */
+  const lastPointerType = useRef('mouse');
+  /**
+   * タッチとペンのタップで区間を選んだ回数。カーソルを合わせただけの選択と、マウスのクリックでは増えない。
+   * タッチでは、タップの前にポインタの進入で同じ区間が選ばれているため、選んだ区間の変化では、タップを検出できない。
+   */
+  const [tapCount, setTapCount] = useState(0);
+
+  /**
+   * タップで区間を選んだ後に、説明が画面から外れていれば、説明へ画面を移す。
+   * マウスでは移さない。画面が動くと、カーソルの下のバイトが入れ替わり、選んだ区間が変わるため。
+   */
+  const selectByClick = (index: number): void => {
+    setActiveIndex(index);
+    if (lastPointerType.current !== 'mouse') {
+      setTapCount((count) => count + 1);
+    }
+  };
 
   // 別のファイルに切り替わったら、強調する区間を解除する。
   useEffect(() => {
     setActiveIndex(undefined);
   }, [bytes]);
+
+  // 説明の欄は枠の直下にあり、横向きなどの低い画面では、下にはみ出しやすい。
+  // 選んだ直後に、説明が全部見えていなければ、見える最小限の量だけ画面を移す。
+  useEffect(() => {
+    const explanation = explanationRef.current;
+    if (tapCount === 0 || explanation === null) {
+      return;
+    }
+    const { top, bottom } = explanation.getBoundingClientRect();
+    if (needsRevealExplanation(top, bottom, window.innerHeight)) {
+      explanation.scrollIntoView({
+        block: 'nearest',
+        behavior: getScrollBehavior(),
+      });
+    }
+  }, [tapCount]);
 
   const layout = useMemo(
     () => (bytes ? describeVaultLayout(bytes) : undefined),
@@ -207,43 +248,6 @@ export default function HexView({ bytes }: HexViewProps): JSX.Element {
 
   return (
     <div class="space-y-3">
-      <div
-        role="region"
-        aria-label="Vault ファイルの hex 表示"
-        tabindex={0}
-        class="max-h-96 overflow-auto rounded-lg border border-border-subtle bg-canvas p-3 font-mono text-xs leading-6 text-text-primary"
-        onPointerLeave={() => setActiveIndex(undefined)}
-      >
-        {rows.map((row) => (
-          <div key={row.offset} class="flex gap-4 whitespace-pre">
-            <span class="text-text-muted select-none">
-              {row.offset.toString(16).padStart(6, '0')}
-            </span>
-            <span class="inline-block w-[48ch]">
-              {row.runs.map((run) => (
-                <span
-                  key={run.start}
-                  class={classOf(run)}
-                  onPointerEnter={() => setActiveIndex(run.segmentIndex)}
-                  onClick={() => setActiveIndex(run.segmentIndex)}
-                >
-                  {`${Array.from(bytes.subarray(run.start, run.end), toHex).join(' ')} `}
-                </span>
-              ))}
-            </span>
-            <span
-              class="hidden text-text-secondary sm:inline"
-              aria-hidden="true"
-            >
-              {Array.from(
-                bytes.subarray(row.offset, row.offset + BYTES_PER_ROW),
-                toAscii,
-              ).join('')}
-            </span>
-          </div>
-        ))}
-      </div>
-
       <ul
         class="flex flex-wrap gap-x-4 gap-y-1.5 font-mono text-[11px] text-text-secondary"
         aria-label="色の凡例"
@@ -273,7 +277,48 @@ export default function HexView({ bytes }: HexViewProps): JSX.Element {
       </ul>
 
       <div
-        class="min-h-16 rounded-lg border border-border-subtle bg-surface-subtle/40 p-3 font-mono text-xs leading-relaxed text-text-secondary"
+        role="region"
+        aria-label="Vault ファイルの hex 表示"
+        tabindex={0}
+        class="max-h-[clamp(8rem,calc(100svh-13rem),24rem)] overflow-auto rounded-lg border border-border-subtle bg-canvas p-3 font-mono text-xs leading-6 text-text-primary"
+        onPointerDown={(event) => {
+          lastPointerType.current = event.pointerType;
+        }}
+        onPointerLeave={() => setActiveIndex(undefined)}
+      >
+        {rows.map((row) => (
+          <div key={row.offset} class="flex gap-4 whitespace-pre">
+            <span class="text-text-muted select-none">
+              {row.offset.toString(16).padStart(6, '0')}
+            </span>
+            <span class="inline-block w-[48ch]">
+              {row.runs.map((run) => (
+                <span
+                  key={run.start}
+                  class={classOf(run)}
+                  onPointerEnter={() => setActiveIndex(run.segmentIndex)}
+                  onClick={() => selectByClick(run.segmentIndex)}
+                >
+                  {`${Array.from(bytes.subarray(run.start, run.end), toHex).join(' ')} `}
+                </span>
+              ))}
+            </span>
+            <span
+              class="hidden text-text-secondary sm:inline"
+              aria-hidden="true"
+            >
+              {Array.from(
+                bytes.subarray(row.offset, row.offset + BYTES_PER_ROW),
+                toAscii,
+              ).join('')}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <div
+        ref={explanationRef}
+        class="min-h-16 scroll-mt-20 scroll-mb-4 rounded-lg border border-border-subtle bg-surface-subtle/40 p-3 font-mono text-xs leading-relaxed text-text-secondary"
         aria-live="polite"
       >
         {active ? (
@@ -288,9 +333,7 @@ export default function HexView({ bytes }: HexViewProps): JSX.Element {
             <p>{active.detail}</p>
           </>
         ) : (
-          <p class="text-text-secondary">
-            バイトにカーソルを合わせると、その区間の説明が出ます。
-          </p>
+          <p class="text-text-secondary">{HEX_HINT}</p>
         )}
       </div>
 
@@ -329,10 +372,18 @@ export default function HexView({ bytes }: HexViewProps): JSX.Element {
                   onFocus={() => setActiveIndex(index)}
                   onBlur={() => setActiveIndex(undefined)}
                 >
-                  <td class="px-3 py-1">{segment.start}</td>
-                  <td class="px-3 py-1">{segment.end - segment.start}</td>
-                  <td class="px-3 py-1">{ROLE_NAMES[segment.role]}</td>
-                  <td class="px-3 py-1">{segment.label}</td>
+                  <td class="px-3 py-1 max-sm:py-3.5 pointer-coarse:py-3.5">
+                    {segment.start}
+                  </td>
+                  <td class="px-3 py-1 max-sm:py-3.5 pointer-coarse:py-3.5">
+                    {segment.end - segment.start}
+                  </td>
+                  <td class="px-3 py-1 max-sm:py-3.5 pointer-coarse:py-3.5">
+                    {ROLE_NAMES[segment.role]}
+                  </td>
+                  <td class="px-3 py-1 max-sm:py-3.5 pointer-coarse:py-3.5">
+                    {segment.label}
+                  </td>
                 </tr>
               ))}
             </tbody>

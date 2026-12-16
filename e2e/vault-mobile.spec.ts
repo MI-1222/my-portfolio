@@ -3,6 +3,7 @@
  *
  * タップ対象の大きさ、取り返しのつかない操作の確認、操作と結果の位置関係を検査する。
  */
+import { STICKY_HEADER_HEIGHT } from '../src/components/islands/vault/hexReveal';
 import { expect, test } from './fixtures';
 import {
   attackCard,
@@ -240,5 +241,236 @@ test.describe('Argon2id の負荷の注記', () => {
         buttonBox?.y ?? 0,
       );
     }
+  });
+});
+
+/** hex の説明の案内の文言。 */
+const HEX_HINT =
+  'バイトをタップ(またはカーソルを合わせる)と、その区間の説明が出ます。';
+
+test.describe('hex 表示', () => {
+  test.describe('横向きの画面 (750x342)', () => {
+    // 動きを減らす設定にして、画面を移す動作を即座に反映させる。移動の途中で測らないため。
+    test.use({
+      viewport: { width: 750, height: 342 },
+      hasTouch: true,
+      reducedMotion: 'reduce',
+    });
+
+    test('枠が画面の下端に近い位置でタップしても、説明が画面に入り、タップしたバイトも見えている。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+      const hex = page.getByRole('region', {
+        name: 'Vault ファイルの hex 表示',
+      });
+      const frameHeight = (await hex.boundingBox())?.height ?? 0;
+      expect(frameHeight, '枠の高さ').toBeLessThan(342 / 2);
+      // 枠の下端を、画面の下端の 8px 手前に置く。説明の欄は、画面の外になる。
+      await hex.evaluate((element, height) => {
+        const top = element.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo({ top: top - (342 - height - 8), behavior: 'instant' });
+      }, frameHeight);
+      const explanation = hex.locator('xpath=following-sibling::div[1]');
+      expect((await explanation.boundingBox())?.y ?? 0).toBeGreaterThan(342);
+
+      const run = hex.locator('span.inline-block > span').first();
+      await run.tap();
+
+      await expect(explanation).toContainText('オフセット');
+      await expect
+        .poll(async () => {
+          const box = await explanation.boundingBox();
+          return (box?.y ?? 0) + (box?.height ?? 0);
+        }, '説明の下端が、画面の高さ以内')
+        .toBeLessThanOrEqual(342);
+      const runBox = await run.boundingBox();
+      expect(runBox?.y ?? 0, 'タップしたバイトの上端').toBeGreaterThanOrEqual(
+        STICKY_HEADER_HEIGHT,
+      );
+      expect(
+        (runBox?.y ?? 0) + (runBox?.height ?? 0),
+        'タップしたバイトの下端',
+      ).toBeLessThanOrEqual(342);
+    });
+
+    test('どの区間をタップしても、説明が表示され、画面に収まる。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+      const hex = page.getByRole('region', {
+        name: 'Vault ファイルの hex 表示',
+      });
+      const explanation = hex.locator('xpath=following-sibling::div[1]');
+      const runs = hex.locator('span.inline-block > span');
+      const total = await runs.count();
+      expect(total, '区間の数').toBeGreaterThanOrEqual(9);
+
+      const texts = new Set<string>();
+      for (let index = 0; index < total; index += 1) {
+        // 毎回、枠の下端を画面の下端の近くへ戻し、説明の欄が画面の外にある状態から始める。
+        await hex.evaluate((element) => {
+          const { top, height } = element.getBoundingClientRect();
+          window.scrollTo({
+            top: window.scrollY + top - (342 - height - 8),
+            behavior: 'instant',
+          });
+        });
+        await runs.nth(index).tap();
+        await expect(explanation).toContainText('オフセット');
+        texts.add((await explanation.textContent()) ?? '');
+        // 画面を移す動き (スクロール) が終わるのを待ってから測る。
+        await expect
+          .poll(async () => {
+            const box = await explanation.boundingBox();
+            return (box?.y ?? 0) + (box?.height ?? 0);
+          }, `${index} 番目の区間の説明の下端`)
+          .toBeLessThanOrEqual(342);
+        expect(
+          (await explanation.boundingBox())?.y ?? 0,
+        ).toBeGreaterThanOrEqual(STICKY_HEADER_HEIGHT);
+      }
+      // 説明の長さが異なる、複数の種類の区間を確かめている。
+      expect(texts.size).toBeGreaterThanOrEqual(5);
+    });
+
+    test('区間の一覧の行が、タッチ端末では幅 640px 以上でも 44px 以上である。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+      await page.locator('summary', { hasText: '区間の一覧' }).click();
+
+      await expectTargetSizes(
+        page.locator('details tbody tr'),
+        '区間の一覧の行',
+        9,
+      );
+    });
+  });
+
+  test.describe('マウス操作の低い画面 (750x342)', () => {
+    // 動きを減らす設定にして、画面を移す動作が起きるなら、即座に起きるようにする。
+    test.use({
+      viewport: { width: 750, height: 342 },
+      reducedMotion: 'reduce',
+    });
+
+    test('カーソルを合わせても、クリックしても、画面は動かない。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+      const hex = page.getByRole('region', {
+        name: 'Vault ファイルの hex 表示',
+      });
+      const frameHeight = (await hex.boundingBox())?.height ?? 0;
+      // 枠の下端を、画面の下端の 8px 手前に置く。説明の欄は、画面の外になる。
+      await hex.evaluate((element, height) => {
+        const top = element.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo({ top: top - (342 - height - 8), behavior: 'instant' });
+      }, frameHeight);
+      const scrollBefore = await page.evaluate(() => window.scrollY);
+      const run = hex.locator('span.inline-block > span').first();
+      const explanation = hex.locator('xpath=following-sibling::div[1]');
+      // 操作の前は、説明の欄が画面の外にある。
+      expect((await explanation.boundingBox())?.y ?? 0).toBeGreaterThan(342);
+
+      await run.hover();
+      await expect(explanation).toContainText('オフセット');
+      await run.click();
+      // 画面を移す動作が起きるなら、即座に反映される。描画を 2 回待ってから、位置を比べる。
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
+
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
+      await expect(explanation).toContainText('オフセット');
+    });
+  });
+
+  test.describe('幅 390px', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test('案内の文言がタップを前提にしていて、区間の一覧の行が 44px 以上である。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+      await expect(page.getByText(HEX_HINT)).toBeVisible();
+
+      await page.locator('summary', { hasText: '区間の一覧' }).click();
+      await expectTargetSizes(
+        page.locator('details tbody tr'),
+        '区間の一覧の行',
+        9,
+      );
+    });
+  });
+
+  test('幅 639px のマウス操作でも、区間の一覧の行が 44px 以上である。', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 639, height: 844 });
+    await openAndCreateVault(page);
+    await page.locator('summary', { hasText: '区間の一覧' }).click();
+
+    await expectTargetSizes(
+      page.locator('details tbody tr'),
+      '区間の一覧の行',
+      9,
+    );
+  });
+
+  test.describe('デスクトップ (1280x800、マウス)', () => {
+    test.use({ viewport: { width: 1280, height: 800 } });
+
+    test('枠の高さが 384px で、区間の一覧の行が従来の高さである。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+      const hex = page.getByRole('region', {
+        name: 'Vault ファイルの hex 表示',
+      });
+      expect((await hex.boundingBox())?.height).toBe(384);
+
+      await page.locator('summary', { hasText: '区間の一覧' }).click();
+      const [row] = await visibleBoxes(page.locator('details tbody tr'));
+      expect(row?.height).toBeLessThan(30);
+    });
+  });
+
+  test('幅 640px のマウス操作では、区間の一覧の行が従来の高さである。', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 640, height: 844 });
+    await openAndCreateVault(page);
+    await page.locator('summary', { hasText: '区間の一覧' }).click();
+
+    const [row] = await visibleBoxes(page.locator('details tbody tr'));
+    expect(row?.height).toBeLessThan(30);
+  });
+
+  test('画面が低くても (1280x420)、画面の高さに応じて、枠が縮む。', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 420 });
+    await openAndCreateVault(page);
+    const hex = page.getByRole('region', { name: 'Vault ファイルの hex 表示' });
+
+    // 画面の高さから、固定ヘッダーと説明の欄の分を引いた高さ (下限は 8rem)。
+    const height = (await hex.boundingBox())?.height ?? 0;
+    expect(height).toBeLessThanOrEqual(420 - 208);
+    expect(height).toBeGreaterThanOrEqual(128);
+  });
+
+  test('画面がさらに低くても (1280x300)、枠は 8rem (128px) より縮まない。', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 300 });
+    await openAndCreateVault(page);
+    const hex = page.getByRole('region', { name: 'Vault ファイルの hex 表示' });
+
+    expect((await hex.boundingBox())?.height).toBe(128);
   });
 });
