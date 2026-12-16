@@ -89,6 +89,12 @@ async function waitForTerminalIdle(page: Page): Promise<void> {
  * @param command 実行するコマンド。
  */
 async function run(page: Page, command: string): Promise<void> {
+  // 開いた直後のフォーカスの移動 (タイマー) が終わる前に打つと、移動が入力を奪う。ダイアログの中にフォーカスが移るまで待つ。
+  await expect
+    .poll(() =>
+      terminal(page).evaluate((el) => el.contains(document.activeElement)),
+    )
+    .toBe(true);
   await terminalInput(page).fill(command);
   await terminalInput(page).press('Enter');
   await expectOutputAfterLastCommand(page);
@@ -953,6 +959,9 @@ test.describe('ターミナルのタッチ端末向けの補完と履歴', () =>
     }) => {
       await gotoHydrated(page, '/');
       await terminalTrigger(page).click();
+      // タッチ端末では開いても入力欄にフォーカスしないため、タップして画面キーボードを出した状態にする。
+      await expect(terminal(page)).toBeFocused();
+      await terminalInput(page).tap();
       await expect(terminalInput(page)).toBeFocused();
 
       for (const name of [/^Tab/, /^↑/, /^↓/]) {
@@ -1428,5 +1437,172 @@ test.describe('画面キーボードが出たときの、ターミナルの収�
     await page.keyboard.press('Escape');
     await expect(terminal(page)).toBeHidden();
     await expect.poll(listeners).toEqual([]);
+  });
+});
+
+test.describe('タッチ端末でのターミナルのフォーカス', () => {
+  test.describe('タッチ端末', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test('開いても入力欄にはフォーカスせず、ダイアログへ移す (画面キーボードを出さない)。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+      await expect(terminal(page)).toBeFocused();
+
+      // 開いた直後のフォーカスの移動 (50ms 後) が終わるのを待っても、入力欄へは移らない。
+      await page.waitForTimeout(300);
+      await expect(terminalInput(page)).not.toBeFocused();
+      await expect(terminal(page)).toBeFocused();
+    });
+
+    test('入力欄をタップすれば、入力欄にフォーカスが移る。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+      await expect(terminal(page)).toBeFocused();
+
+      await terminalInput(page).tap();
+
+      await expect(terminalInput(page)).toBeFocused();
+    });
+
+    test('Quick のチップでコマンドを実行しても、終わったときに入力欄へフォーカスを移さない。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+      await expect(terminal(page)).toBeFocused();
+
+      await terminal(page)
+        .getByRole('button', { name: 'whoami', exact: true })
+        .tap();
+      await expectOutputAfterLastCommand(page);
+      await expect(terminalInput(page)).not.toHaveAttribute('readonly');
+
+      await page.waitForTimeout(300);
+      await expect(terminalInput(page)).not.toBeFocused();
+    });
+
+    test('出力の中のボタンをタップしても、入力欄へフォーカスを移さない。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+      await expect(terminal(page)).toBeFocused();
+      await terminalInput(page).tap();
+      await terminalInput(page).fill('projects');
+      await terminalInput(page).press('Enter');
+      await expectOutputAfterLastCommand(page);
+      await expect(terminalInput(page)).not.toHaveAttribute('readonly');
+      // 入力欄から外し、画面キーボードが出ていない状態にする。
+      await terminal(page).focus();
+      await expect(terminalInput(page)).not.toBeFocused();
+
+      await terminalLog(page).getByRole('button').first().tap();
+      await expectOutputAfterLastCommand(page);
+      await expect(terminalInput(page)).not.toHaveAttribute('readonly');
+
+      await page.waitForTimeout(300);
+      await expect(terminalInput(page)).not.toBeFocused();
+    });
+
+    test('出力の余白をタップすれば、入力欄にフォーカスが移る (従来の操作)。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+      await expect(terminal(page)).toBeFocused();
+
+      await terminalLog(page)
+        .locator('xpath=..')
+        .tap({
+          position: { x: 5, y: 5 },
+        });
+
+      await expect(terminalInput(page)).toBeFocused();
+    });
+
+    test('Esc で閉じられ、開く前の要素へフォーカスが戻る。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+      await expect(terminal(page)).toBeFocused();
+
+      await page.keyboard.press('Escape');
+
+      await expect(terminal(page)).toBeHidden();
+      await expect(terminalTrigger(page)).toBeFocused();
+    });
+  });
+
+  test.describe('幅 1024px のタッチ端末', () => {
+    test.use({ viewport: { width: 1024, height: 768 }, hasTouch: true });
+
+    test('幅によらず、開いても入力欄にはフォーカスしない。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+      await expect(terminal(page)).toBeFocused();
+
+      await page.waitForTimeout(300);
+      await expect(terminalInput(page)).not.toBeFocused();
+    });
+
+    test('記事などのボタンからコマンド付きで開いても、入力欄にはフォーカスせず、コマンドは実行する。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await page.evaluate(() =>
+        window.dispatchEvent(
+          new CustomEvent('open-terminal', { detail: { command: 'whoami' } }),
+        ),
+      );
+      await expect(terminal(page)).toBeVisible();
+      await expectOutputAfterLastCommand(page);
+      await expect(terminalInput(page)).not.toHaveAttribute('readonly');
+
+      await page.waitForTimeout(300);
+      await expect(terminalInput(page)).not.toBeFocused();
+    });
+
+    test('ショートカットキーで開いたときは、物理キーボードを使っているため、入力欄にフォーカスする。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await page.locator('body').click({ position: { x: 5, y: 300 } });
+
+      await page.keyboard.press('`');
+
+      await expect(terminalInput(page)).toBeFocused();
+    });
+  });
+
+  test.describe('マウスとキーボードの環境', () => {
+    test.use({ viewport: { width: 1024, height: 768 } });
+
+    test('出力の中のボタンをクリックしたあとは、これまでどおり入力欄にフォーカスする。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+      await run(page, 'projects');
+
+      await terminalLog(page).getByRole('button').first().click();
+      await expectOutputAfterLastCommand(page);
+
+      await expect(terminalInput(page)).toBeFocused();
+    });
+
+    test('開くと、これまでどおり入力欄にフォーカスする。', async ({ page }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+
+      await expect(terminalInput(page)).toBeFocused();
+    });
   });
 });

@@ -3,6 +3,7 @@ import type { JSX, TargetedMouseEvent } from 'preact';
 import { useTerminal } from './useTerminal';
 import { TERMINAL_INPUT_ID } from './terminalKeys';
 import { useScrollEdges } from './useScrollEdges';
+import { isTouchPrimaryInput } from './touchInput';
 
 /** クイック実行用チップの定義。 */
 interface QuickChip {
@@ -71,15 +72,28 @@ export default function TerminalModal(): JSX.Element | null {
     [],
   );
 
-  /** ログエリアクリック時に入力プロンプトへフォーカスを復帰させる。 */
-  const handleContainerClick = useCallback(() => {
-    // ユーザーがテキストを選択している場合はフォーカスを強制移動しない。
-    const selection = window.getSelection();
-    if (selection && selection.toString().length > 0) {
-      return;
-    }
-    inputRef.current?.focus();
-  }, [inputRef]);
+  /**
+   * ログエリアクリック時に入力プロンプトへフォーカスを復帰させる。
+   * タッチ端末では、出力の中のボタンやリンクのタップでは移さない (画面キーボードが、求めていないのに出るため)。
+   */
+  const handleContainerClick = useCallback(
+    (e: TargetedMouseEvent<HTMLDivElement>) => {
+      if (
+        isTouchPrimaryInput() &&
+        e.target instanceof Element &&
+        e.target.closest('a, button')
+      ) {
+        return;
+      }
+      // ユーザーがテキストを選択している場合はフォーカスを強制移動しない。
+      const selection = window.getSelection();
+      if (selection && selection.toString().length > 0) {
+        return;
+      }
+      inputRef.current?.focus();
+    },
+    [inputRef],
+  );
 
   /** モーダル背景クリックで閉じる。 */
   const handleBackdropClick = useCallback(
@@ -104,14 +118,19 @@ export default function TerminalModal(): JSX.Element | null {
       ? { top: `${viewportInsets.top}px`, bottom: `${viewportInsets.bottom}px` }
       : undefined;
 
+  /*
+    背景は tabIndex={-1} で、タッチ端末の開いた直後のフォーカスの移し先にする (入力欄へ移すと画面キーボードが出るため)。
+    画面全体を覆う要素で、輪郭線は意味を持たないため、outline-none にしている。
+  */
   return (
     <div
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label="Interactive Terminal"
+      tabIndex={-1}
       style={backdropStyle}
-      class="fixed inset-0 z-50 flex animate-modal-backdrop items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-6"
+      class="fixed inset-0 z-50 flex animate-modal-backdrop items-center justify-center bg-black/60 p-3 backdrop-blur-sm outline-none sm:p-6"
       onClick={handleBackdropClick}
     >
       <div

@@ -14,6 +14,7 @@ import {
   executeCommand,
 } from './commands/registry';
 import { useViewportInsets } from './useViewportInsets';
+import { isTouchPrimaryInput } from './touchInput';
 import { closeOverlay, openOverlay } from '../../../scripts/overlay';
 import {
   getScrollBehavior,
@@ -204,16 +205,26 @@ export function useTerminal() {
     [addLine, addLines, clearLines, closeTerminal, navigateTo, scheduler],
   );
 
-  /** ターミナルを開く。 */
+  /**
+   * ターミナルを開く。
+   *
+   * @param commandToRun 開いた後に実行するコマンド。
+   * @param viaKeyboard ショートカットキーで開いたか。物理キーボードを使っているため、タッチ端末でも入力欄へフォーカスする。
+   */
   const openTerminal = useCallback(
-    (commandToRun?: string) => {
+    (commandToRun?: string, viaKeyboard = false) => {
       window.dispatchEvent(new CustomEvent('close-cmdk'));
       setIsOpen(true);
       printWelcome();
       clearOpenTimer();
       openTimerRef.current = setTimeout(() => {
         openTimerRef.current = null;
-        inputRef.current?.focus();
+        if (isTouchPrimaryInput() && !viaKeyboard) {
+          // 画面キーボードを勝手に出さない。ダイアログへ移し、スクリーンリーダーの読み上げの起点を保つ。
+          dialogRef.current?.focus({ preventScroll: true });
+        } else {
+          inputRef.current?.focus();
+        }
         if (commandToRun) {
           void runCommand(commandToRun);
         }
@@ -263,7 +274,7 @@ export function useTerminal() {
         if (isOpen) {
           closeTerminal();
         } else {
-          openTerminal();
+          openTerminal(undefined, true);
         }
       }
     };
@@ -289,9 +300,10 @@ export function useTerminal() {
   /**
    * 処理中が終わったとき、開いていれば入力欄へフォーカスを戻す。
    * クイックチップから実行した場合などに、フォーカスがボタンに残り、続けて入力できない状態を防ぐ。
+   * タッチ端末では戻さない。画面キーボードが、操作していないのに出てしまうため。
    */
   useEffect(() => {
-    if (wasBusyRef.current && !isBusy && isOpen) {
+    if (wasBusyRef.current && !isBusy && isOpen && !isTouchPrimaryInput()) {
       inputRef.current?.focus();
     }
     wasBusyRef.current = isBusy;
