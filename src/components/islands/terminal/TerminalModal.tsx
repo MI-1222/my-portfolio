@@ -154,7 +154,7 @@ export default function TerminalModal(): JSX.Element | null {
           <div
             role="log"
             aria-live="polite"
-            class="space-y-1.5 break-words not-empty:mb-1.5"
+            class="space-y-1.5 wrap-break-word not-empty:mb-1.5"
           >
             {lines.map((line) => {
               if (line.type === 'input') {
