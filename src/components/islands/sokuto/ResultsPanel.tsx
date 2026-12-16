@@ -19,6 +19,8 @@ interface ResultsPanelProps {
   readonly outcome: JudgeOutcome;
   /** どのエンジンの結果かを示す文。結果を表示している間だけ出す。 */
   readonly engineLabel: string;
+  /** 結果の見出しの下に出す注意。結果が、いまの設定のものでないときなどに使う。 */
+  readonly notice?: string;
 }
 
 /**
@@ -30,6 +32,7 @@ export default function ResultsPanel({
   request,
   outcome,
   engineLabel,
+  notice,
 }: ResultsPanelProps): JSX.Element {
   const expectations = findExpectations(request, samples);
   return (
@@ -51,6 +54,16 @@ export default function ResultsPanel({
         )}
       </div>
 
+      {notice !== undefined && (
+        <p
+          role="status"
+          data-testid="stale-result-notice"
+          class="rounded-lg border border-accent-cyan/50 bg-accent-cyan/10 px-3 py-2 text-xs leading-relaxed text-text-primary"
+        >
+          {notice}
+        </p>
+      )}
+
       {outcome.status === 'loading' && (
         <p role="status" class="text-sm text-text-secondary">
           結果を読み込んでいます。
@@ -67,11 +80,12 @@ export default function ResultsPanel({
       )}
 
       {outcome.status === 'ready' && (
-        <div class="space-y-4">
+        // 幅 1024px (`lg`) 未満は、縦に積まれて質問ごとの結果が遠くなるため、注記を質問ごとの結果の後ろへ回す。
+        <div class="max-lg:flex max-lg:flex-col max-lg:gap-4 lg:space-y-4">
           <p role="status" class="sr-only">
             結果を更新しました。
           </p>
-          <dl class="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-x-4 gap-y-2 text-xs">
+          <dl class="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-x-4 gap-y-2 text-xs max-lg:order-1">
             {outcome.result.response.routing !== undefined && (
               <div>
                 <dt class="text-text-secondary">全体の経路</dt>
@@ -107,7 +121,7 @@ export default function ResultsPanel({
           </dl>
 
           <p
-            class="text-xs leading-relaxed text-text-secondary"
+            class="text-xs leading-relaxed text-text-secondary max-lg:order-3"
             data-testid="results-reading-note"
           >
             強調した棒と「採択」は、確率が最も高い候補で、モデルが選んだ答えです。
@@ -116,7 +130,7 @@ export default function ResultsPanel({
           </p>
           {expectations !== undefined && (
             <div
-              class="space-y-1.5 text-xs leading-relaxed text-text-secondary"
+              class="space-y-1.5 text-xs leading-relaxed text-text-secondary max-lg:order-3"
               data-testid="expectation-note"
             >
               <p>
@@ -145,7 +159,7 @@ export default function ResultsPanel({
             </div>
           )}
 
-          <div class="space-y-3">
+          <div class="space-y-3 max-lg:order-2">
             {Object.entries(request.questions).map(([id, question]) => {
               const answer = outcome.result.response.answers[id];
               const expected = expectations?.[id];

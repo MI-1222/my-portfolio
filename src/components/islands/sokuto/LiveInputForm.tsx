@@ -1,9 +1,12 @@
 import type { JSX } from 'preact';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { LITERAL_FIELD_PROPS } from '../literalFieldProps';
 import { SAMPLE_KINDS } from '../../../data/sokuto/samples';
 import type { Draft, QuestionDraft } from '../../../lib/sokuto/draft';
 import { SOKUTO_INPUT_LIMITS } from '../../../lib/sokuto/request';
 import type { QuestionType, SokutoSample } from '../../../lib/sokuto/types';
+import SelectField from './SelectField';
+import { TOUCH_TARGET_CLASS } from './touchTarget';
 
 /** 質問の種類の選択肢。 */
 const TYPE_OPTIONS: readonly { value: QuestionType; label: string }[] = [
@@ -40,8 +43,7 @@ const FIELD_CLASS =
 const TEXTAREA_CLASS = `${FIELD_CLASS} field-sizing-content max-h-96`;
 
 /** ボタンの共通のクラス。 */
-const BUTTON_CLASS =
-  'inline-flex items-center rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-primary transition-colors enabled:hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-50';
+const BUTTON_CLASS = `${TOUCH_TARGET_CLASS} inline-flex items-center rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-primary transition-colors enabled:hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-50`;
 
 /** 文字数 (コードポイント)。 */
 function countChars(text: string): number {
@@ -50,6 +52,8 @@ function countChars(text: string): number {
 
 interface LiveInputFormProps {
   readonly draft: Draft;
+  /** 質問の欄ごとの番号。`draft.questions` と同じ並びで、欄の `key` に使う。 */
+  readonly questionKeys: readonly number[];
   readonly samples: readonly SokutoSample[];
   readonly errors: readonly string[];
   readonly canAddQuestion: boolean;
@@ -74,6 +78,7 @@ interface LiveInputFormProps {
  */
 export default function LiveInputForm({
   draft,
+  questionKeys,
   samples,
   errors,
   canAddQuestion,
@@ -88,6 +93,20 @@ export default function LiveInputForm({
 }: LiveInputFormProps): JSX.Element {
   const limits = SOKUTO_INPUT_LIMITS;
   const stateLength = countChars(draft.state);
+  const questionRefs = useRef(new Map<number, HTMLFieldSetElement>());
+  // 質問を削除すると、押したボタンごと欄が消えてフォーカスが失われる。削除した位置に来た欄へ、描画の直後 (画面の更新の前) に移す。
+  const focusPosition = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    const position = focusPosition.current;
+    focusPosition.current = undefined;
+    if (position === undefined) {
+      return;
+    }
+    const key = questionKeys[Math.min(position, questionKeys.length - 1)];
+    if (key !== undefined) {
+      questionRefs.current.get(key)?.focus();
+    }
+  }, [questionKeys]);
   return (
     <section
       class="min-w-0 space-y-4 rounded-xl border border-border-subtle bg-surface/80 p-5"
@@ -107,9 +126,9 @@ export default function LiveInputForm({
         >
           例文から読み込む
         </label>
-        <select
+        <SelectField
           id="sokuto-live-sample"
-          class={`${FIELD_CLASS} cursor-pointer`}
+          class={FIELD_CLASS}
           value=""
           onChange={(event) => {
             const sample = samples.find(
@@ -133,7 +152,7 @@ export default function LiveInputForm({
                 ))}
             </optgroup>
           ))}
-        </select>
+        </SelectField>
       </div>
 
       <div class="space-y-1">
@@ -158,10 +177,19 @@ export default function LiveInputForm({
       {draft.questions.map((question, index) => {
         const help = CRITERIA_HELP[question.type];
         const prefix = `sokuto-live-q${index}`;
+        const questionKey = questionKeys[index] ?? index;
         return (
           <fieldset
-            key={index}
-            class="min-w-0 space-y-3 rounded-lg border border-border-subtle p-3"
+            key={questionKey}
+            ref={(element) => {
+              if (element === null) {
+                questionRefs.current.delete(questionKey);
+              } else {
+                questionRefs.current.set(questionKey, element);
+              }
+            }}
+            tabIndex={-1}
+            class="min-w-0 scroll-mt-20 space-y-3 rounded-lg border border-border-subtle p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
           >
             <legend class="px-1 text-xs font-semibold text-text-primary">
               質問{index + 1}
@@ -179,7 +207,7 @@ export default function LiveInputForm({
                   {...LITERAL_FIELD_PROPS}
                   id={`${prefix}-id`}
                   type="text"
-                  class={FIELD_CLASS}
+                  class={`${FIELD_CLASS} ${TOUCH_TARGET_CLASS}`}
                   value={question.id}
                   onInput={(event) =>
                     onQuestionChange(index, { id: event.currentTarget.value })
@@ -193,9 +221,9 @@ export default function LiveInputForm({
                 >
                   種類
                 </label>
-                <select
+                <SelectField
                   id={`${prefix}-type`}
-                  class={`${FIELD_CLASS} cursor-pointer`}
+                  class={FIELD_CLASS}
                   value={question.type}
                   onChange={(event) =>
                     onQuestionChange(index, {
@@ -208,7 +236,7 @@ export default function LiveInputForm({
                       {option.label}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
             </div>
             <div class="space-y-1">
@@ -265,7 +293,10 @@ export default function LiveInputForm({
               <button
                 type="button"
                 class={BUTTON_CLASS}
-                onClick={() => onRemoveQuestion(index)}
+                onClick={() => {
+                  focusPosition.current = index;
+                  onRemoveQuestion(index);
+                }}
               >
                 この質問を削除
               </button>
@@ -306,7 +337,7 @@ export default function LiveInputForm({
         type="button"
         disabled={!canJudge}
         onClick={onJudge}
-        class="inline-flex items-center rounded-lg border border-accent-green bg-accent-green/10 px-4 py-2 text-sm font-semibold text-text-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring enabled:cursor-pointer enabled:hover:bg-accent-green/20 disabled:cursor-not-allowed disabled:opacity-50"
+        class={`${TOUCH_TARGET_CLASS} inline-flex items-center rounded-lg border border-accent-green bg-accent-green/10 px-4 py-2 text-sm font-semibold text-text-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring enabled:cursor-pointer enabled:hover:bg-accent-green/20 disabled:cursor-not-allowed disabled:opacity-50`}
       >
         {judging ? '判定しています…' : '判定する'}
       </button>

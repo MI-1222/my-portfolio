@@ -11,6 +11,7 @@ import OptionGroup, { type Option } from './OptionGroup';
 import ResultsPanel from './ResultsPanel';
 import SampleDetail from './SampleDetail';
 import SamplePicker from './SamplePicker';
+import { useDraftEditor } from './useDraftEditor';
 import { useSokutoPlayground } from './useSokutoPlayground';
 import WasmPlayground from './WasmPlayground';
 
@@ -63,7 +64,15 @@ export default function SokutoPlayground({
   engine = precomputedEngine,
 }: SokutoPlaygroundProps): JSX.Element {
   const playground = useSokutoPlayground(engine, samples);
-  const [mode, setMode] = useState<PlaygroundMode>('precomputed');
+  const [mode, setModeState] = useState<PlaygroundMode>('precomputed');
+  // ライブ推論と WASM モードが共有する入力の下書き。モードを切り替えると各画面は作り直されるため、ここで持つ。
+  const draftEditor = useDraftEditor(samples);
+  const { clearErrors } = draftEditor;
+  const setMode = (next: PlaygroundMode): void => {
+    // 入力の誤りは、判定を押した画面のものである。別のモードの画面には引き継がない。
+    clearErrors();
+    setModeState(next);
+  };
 
   return (
     <div class="space-y-6">
@@ -77,32 +86,45 @@ export default function SokutoPlayground({
         />
       </div>
       {mode === 'live' ? (
-        <LivePlayground />
+        <LivePlayground editor={draftEditor} />
       ) : mode === 'wasm' ? (
-        <WasmPlayground />
+        <WasmPlayground editor={draftEditor} />
       ) : (
         <>
           <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <div class="min-w-0 space-y-6">
-              <SamplePicker
-                samples={samples}
-                selectedId={playground.sample.id}
-                onSelect={playground.selectSample}
-              />
-              <SampleDetail sample={playground.sample} />
+            {/*
+              幅 1024px (`lg`) 未満は、2 つの列を `contents` で外して 1 列に積み、
+              例文、判定の条件、判定結果、入力の順に並べる (結果を、例文の選択の近くに出す)。
+              `lg` 以上は、左に例文と入力、右に条件と結果の 2 列にする。
+            */}
+            <div class="contents min-w-0 lg:block lg:space-y-6">
+              <div class="order-1 min-w-0">
+                <SamplePicker
+                  samples={samples}
+                  selectedId={playground.sample.id}
+                  onSelect={playground.selectSample}
+                />
+              </div>
+              <div class="order-4 min-w-0">
+                <SampleDetail sample={playground.sample} />
+              </div>
             </div>
-            <div class="min-w-0 space-y-6">
-              <ConditionControls
-                tier={playground.tier}
-                gatingMode={playground.gatingMode}
-                onTierChange={playground.selectTier}
-                onGatingModeChange={playground.selectGatingMode}
-              />
-              <ResultsPanel
-                request={playground.request}
-                outcome={playground.outcome}
-                engineLabel={ENGINE_LABELS[engine.id] ?? engine.id}
-              />
+            <div class="contents min-w-0 lg:block lg:space-y-6">
+              <div class="order-2 min-w-0">
+                <ConditionControls
+                  tier={playground.tier}
+                  gatingMode={playground.gatingMode}
+                  onTierChange={playground.selectTier}
+                  onGatingModeChange={playground.selectGatingMode}
+                />
+              </div>
+              <div class="order-3 min-w-0">
+                <ResultsPanel
+                  request={playground.request}
+                  outcome={playground.outcome}
+                  engineLabel={ENGINE_LABELS[engine.id] ?? engine.id}
+                />
+              </div>
             </div>
           </div>
           <EnvironmentNotes

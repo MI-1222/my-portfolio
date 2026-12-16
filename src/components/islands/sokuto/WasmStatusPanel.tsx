@@ -2,6 +2,7 @@ import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import type { WasmPhase } from '../../../lib/sokuto/wasmController';
 import { describeWasmProgress, formatBytes } from '../../../lib/sokuto/view';
+import { TOUCH_TARGET_CLASS } from './touchTarget';
 import type { WasmPlayground } from './useWasmPlayground';
 
 /** 準備の状況ごとの表示。 */
@@ -39,8 +40,7 @@ const PHASE_INFO: Readonly<
   },
 };
 
-const BUTTON_CLASS =
-  'inline-flex items-center rounded-lg border px-4 py-2 text-sm font-semibold text-text-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-50';
+const BUTTON_CLASS = `${TOUCH_TARGET_CLASS} inline-flex items-center rounded-lg border px-4 py-2 text-sm font-semibold text-text-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-50`;
 
 /** 準備の所要時間 (ミリ秒) を、秒の表示にする。 */
 function seconds(milliseconds: number): string {
@@ -154,10 +154,12 @@ export default function WasmStatusPanel({
             準備では数GBのメモリを使うことがあり、端末が重くなる、またはタブが閉じられることがあります。
             通信量にも注意してください。
           </p>
-          <label class="flex cursor-pointer items-start gap-2">
+          <label
+            class={`${TOUCH_TARGET_CLASS} flex cursor-pointer items-center gap-3`}
+          >
             <input
               type="checkbox"
-              class="mt-0.5 cursor-pointer"
+              class="size-5 shrink-0 cursor-pointer"
               checked={wasm.mobileAcknowledged}
               onChange={(event) =>
                 wasm.setMobileAcknowledged(event.currentTarget.checked)

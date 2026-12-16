@@ -83,8 +83,36 @@ async function choose(
   mode: GatingMode,
 ): Promise<void> {
   await pick(page, sample.title);
+  // 幅の狭い画面では、判定の条件が畳まれている。
+  const toggle = page.getByRole('button', { name: '条件を変える' });
+  if (
+    (await toggle.isVisible()) &&
+    (await toggle.getAttribute('aria-expanded')) === 'false'
+  ) {
+    await toggle.click();
+  }
   await pick(page, startsWith(TIER_LABELS[tier]));
   await pick(page, startsWith(MODE_LABELS[mode]));
+}
+
+/**
+ * ライブ推論の状態の取得に、準備完了を模した応答を返す。通信は Worker に届かない。
+ *
+ * @param page 対象のページ。
+ */
+async function routeLiveReady(page: Page): Promise<void> {
+  await page.route('**/api/sokuto/status', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        turnstileSiteKey: '1x00000000000000000000AA',
+        session: { remainingJudges: 20, expiresAt: Date.now() + 600_000 },
+        instance: { phase: 'ready' },
+        dailyJudgesExhausted: false,
+      }),
+    }),
+  );
 }
 
 test.describe('sokuto の Playground', () => {
@@ -159,6 +187,103 @@ test.describe('sokuto の Playground', () => {
       inputs.map((input) => (input as HTMLInputElement).value),
     );
     expect(new Set(values).size).toBe(values.length);
+  });
+
+  test('ライブ推論で質問を削除すると、削除した位置に来た質問の枠にフォーカスが移り、他の欄は作り直されない。', async ({
+    page,
+  }) => {
+    await routeLiveReady(page);
+    await pick(page, startsWith('ライブ推論'));
+    await expect(page.getByTestId('live-state')).toHaveText('準備完了');
+    const groups = page.getByRole('group', { name: /^質問\d/u });
+    const ids = page.getByLabel('質問のID');
+    await page.getByRole('button', { name: /^質問を追加/u }).click();
+    await expect(groups).toHaveCount(3);
+    const [, secondId, thirdId] = await ids.evaluateAll((inputs) =>
+      inputs.map((input) => (input as HTMLInputElement).value),
+    );
+    // 残る欄の DOM 要素に印を付け、削除の後も同じ要素であることを確かめる。
+    await groups
+      .nth(1)
+      .evaluate((element) => element.setAttribute('data-mark', 'second'));
+    await groups
+      .nth(2)
+      .evaluate((element) => element.setAttribute('data-mark', 'third'));
+
+    // 先頭を削除すると、先頭の位置に来た元の 2 番目へ移る。
+    await groups
+      .first()
+      .getByRole('button', { name: 'この質問を削除' })
+      .click();
+    await expect(groups).toHaveCount(2);
+    await expect(groups.first()).toBeFocused();
+    await expect(groups.first()).toHaveAttribute('data-mark', 'second');
+    await expect(groups.last()).toHaveAttribute('data-mark', 'third');
+    await expect(ids.first()).toHaveValue(secondId!);
+
+    // 末尾を削除すると、残った末尾へ移る。1 つになると削除のボタンが消えるが、フォーカスは失われない。
+    await groups.last().getByRole('button', { name: 'この質問を削除' }).click();
+    await expect(groups).toHaveCount(1);
+    await expect(groups.first()).toBeFocused();
+    await expect(groups.first()).toHaveAttribute('data-mark', 'second');
+    await expect(ids).toHaveValue(secondId!);
+    expect(thirdId).not.toBe(secondId);
+  });
+
+  test('入力中の下書きは、事前計算や WASM に切り替えて戻しても残り、ライブ推論と WASM で共有される。', async ({
+    page,
+  }) => {
+    await routeLiveReady(page);
+    await pick(page, startsWith('ライブ推論'));
+    await expect(page.getByTestId('live-state')).toHaveText('準備完了');
+    const state = page.getByLabel('State (状況の文)');
+    const draftText = '切り替えても残る下書き。';
+    await state.fill(draftText);
+    await page.getByLabel('質問のID').first().fill('keepme');
+
+    await pick(page, startsWith('事前計算'));
+    await expect(page.getByText('事前計算の結果を表示中。')).toBeVisible();
+    await pick(page, startsWith('ライブ推論'));
+    await expect(state).toHaveValue(draftText);
+    await expect(page.getByLabel('質問のID').first()).toHaveValue('keepme');
+
+    await pick(page, startsWith('WASM'));
+    await expect(state).toHaveValue(draftText);
+    await expect(page.getByLabel('質問のID').first()).toHaveValue('keepme');
+
+    // WASM で編集した内容 (質問の追加と種類、指示文を含む) も、他のモードへ移って戻しても残る。
+    const wasmText = 'WASM で書いた下書き。';
+    await state.fill(wasmText);
+    await page.getByRole('button', { name: /^質問を追加/u }).click();
+    await page.getByLabel('種類').last().selectOption('noul');
+    await page.getByLabel('指示文').last().fill('追加した質問の指示文。');
+    await pick(page, startsWith('事前計算'));
+    await pick(page, startsWith('WASM'));
+    await expect(state).toHaveValue(wasmText);
+    await expect(page.getByLabel('質問のID')).toHaveCount(3);
+    await expect(page.getByLabel('種類').last()).toHaveValue('noul');
+    await expect(page.getByLabel('指示文').last()).toHaveValue(
+      '追加した質問の指示文。',
+    );
+    await pick(page, startsWith('ライブ推論'));
+    await expect(state).toHaveValue(wasmText);
+    await expect(page.getByLabel('質問のID')).toHaveCount(3);
+  });
+
+  test('入力の誤りの表示は、別のモードへ切り替えると消える。', async ({
+    page,
+  }) => {
+    await routeLiveReady(page);
+    await pick(page, startsWith('ライブ推論'));
+    await expect(page.getByTestId('live-state')).toHaveText('準備完了');
+    await page.getByLabel('State (状況の文)').fill('');
+    await page.getByRole('button', { name: '判定する' }).click();
+    const alert = page.getByRole('alert');
+    await expect(alert).toBeVisible();
+
+    await pick(page, startsWith('WASM'));
+    await expect(page.getByLabel('State (状況の文)')).toBeVisible();
+    await expect(alert).toHaveCount(0);
   });
 
   test('ライブ推論の質問の ID と段階の説明の入力欄は、文字列を書き換える自動の動作を無効にしている。', async ({
@@ -274,6 +399,105 @@ test.describe('sokuto の Playground', () => {
     expect(Object.keys(judgeBody)).toEqual(
       expect.arrayContaining(['state', 'questions', 'gatingMode']),
     );
+  });
+
+  test('ライブ推論で、判定の後にゲーティングの設定を変えると、結果が前の設定のものだと示し、判定し直すと消える。', async ({
+    page,
+  }) => {
+    const sample = samples[0]!;
+    const entry = precomputed.results.find(
+      (item) =>
+        item.sampleId === sample.id &&
+        item.request.tier === 'tier1' &&
+        item.gatingMode === 'default',
+    )!;
+    const sentModes: unknown[] = [];
+    let releaseJudge: (() => void) | undefined;
+    let hold = false;
+    await routeLiveReady(page);
+    await page.route('**/api/sokuto/judge', async (route) => {
+      const body = route.request().postDataJSON() as { gatingMode?: unknown };
+      sentModes.push(body.gatingMode);
+      if (hold) {
+        await new Promise<void>((resolve) => {
+          releaseJudge = resolve;
+        });
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(entry.response),
+      });
+    });
+    await pick(page, startsWith('ライブ推論'));
+    await expect(page.getByTestId('live-state')).toHaveText('準備完了');
+    await page.getByRole('button', { name: '判定する' }).click();
+    await expect(results(page).getByRole('article').first()).toBeVisible();
+    const notice = page.getByTestId('stale-result-notice');
+    await expect(notice).toHaveCount(0);
+
+    await pick(page, startsWith('調整後'));
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText(
+      'ゲーティングの設定が「既定値」のときのものです',
+    );
+    await expect(notice).toContainText('いまの「調整後」');
+
+    // 元の設定に戻せば、結果はいまの設定のものに戻る。
+    await pick(page, startsWith('既定値'));
+    await expect(notice).toHaveCount(0);
+
+    // 判定し直すと、いまの設定で判定され、注意は消える。
+    await pick(page, startsWith('調整後'));
+    await expect(notice).toBeVisible();
+    await page.getByRole('button', { name: '判定する' }).click();
+    await expect.poll(() => sentModes).toEqual(['default', 'tuned']);
+    await expect(results(page).getByRole('article').first()).toBeVisible();
+    await expect(notice).toHaveCount(0);
+
+    // 逆向きでも、判定したときの設定を示す。
+    await pick(page, startsWith('既定値'));
+    await expect(notice).toContainText(
+      'ゲーティングの設定が「調整後」のときのものです',
+    );
+    await expect(notice).toContainText('いまの「既定値」');
+
+    // 判定の途中では、結果が無いため示さない。応答が届くと、判定したときの設定と比べて示す。
+    hold = true;
+    await page.getByRole('button', { name: '判定する' }).click();
+    await expect(
+      results(page).getByText('結果を読み込んでいます。'),
+    ).toBeVisible();
+    await pick(page, startsWith('調整後'));
+    await expect(notice).toHaveCount(0);
+    await expect.poll(() => releaseJudge !== undefined).toBe(true);
+    releaseJudge!();
+    await expect(results(page).getByRole('article').first()).toBeVisible();
+    await expect(notice).toContainText('「既定値」のときのものです');
+  });
+
+  test('ライブ推論で、判定が失敗した後にゲーティングの設定を変えても、エラーの表示に結果の注意を重ねない。', async ({
+    page,
+    browserIssues,
+  }) => {
+    // 判定の失敗 (500) は、ブラウザがコンソールに出す。
+    browserIssues.ignore(/\/api\/sokuto\/judge/u);
+    await routeLiveReady(page);
+    await page.route('**/api/sokuto/judge', (route) =>
+      route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'internal' }),
+      }),
+    );
+    await pick(page, startsWith('ライブ推論'));
+    await expect(page.getByTestId('live-state')).toHaveText('準備完了');
+    await page.getByRole('button', { name: '判定する' }).click();
+    await expect(results(page).getByRole('alert')).toBeVisible();
+
+    await pick(page, startsWith('調整後'));
+    await expect(results(page).getByRole('alert')).toBeVisible();
+    await expect(page.getByTestId('stale-result-notice')).toHaveCount(0);
   });
 
   test('例文は、分類ごとに並び、すべて選べる。', async ({ page }) => {
@@ -477,6 +701,411 @@ test.describe('sokuto の Playground', () => {
 /** スマートフォンの User-Agent (`classifyDevice` が `mobile` と判定する値)。 */
 const IPHONE_USER_AGENT =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+
+/** 縦積みの順序を確かめる、スマートフォンの画面。 */
+const PHONE_VIEWPORT = { width: 390, height: 664 };
+
+/**
+ * 要素の上端の、文書の上端からの位置を返す。
+ *
+ * @param target 測る要素。
+ * @returns 位置 (px)。
+ */
+async function documentTop(target: Locator): Promise<number> {
+  return target.evaluate(
+    (element) => element.getBoundingClientRect().top + window.scrollY,
+  );
+}
+
+test.describe('sokuto の Playground の事前計算モードの縦積み', () => {
+  test.describe('スマートフォンの幅', () => {
+    test.use({ viewport: PHONE_VIEWPORT });
+
+    test.beforeEach(async ({ page }) => {
+      await gotoHydrated(page, SOKUTO_PATH);
+      await expect(page.getByText('事前計算の結果を表示中。')).toBeVisible();
+    });
+
+    test('例文、判定の条件、判定結果、入力の順に並ぶ。', async ({ page }) => {
+      const tops = [
+        await documentTop(page.locator('#sokuto-samples-heading')),
+        await documentTop(page.locator('#sokuto-conditions-heading')),
+        await documentTop(page.locator('#sokuto-results-heading')),
+        await documentTop(page.locator('#sokuto-input-heading')),
+      ];
+      expect(tops).toEqual([...tops].sort((a, b) => a - b));
+      expect(new Set(tops).size).toBe(4);
+    });
+
+    test('判定の条件は畳まれていて、現在の条件が見え、開くと選べる。', async ({
+      page,
+    }) => {
+      const toggle = page.getByRole('button', { name: '条件を変える' });
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.getByTestId('conditions-summary')).toHaveText(
+        `現在: ${TIER_LABELS.tier1} / ${MODE_LABELS.default}`,
+      );
+      await expect(
+        page.getByRole('radio', { name: startsWith('調整後') }),
+      ).toBeHidden();
+
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await pick(page, startsWith('調整後'));
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.getByTestId('conditions-summary')).toHaveText(
+        `現在: ${TIER_LABELS.tier1} / ${MODE_LABELS.tuned}`,
+      );
+
+      // Tier 2 には「調整後」が無いため、いまの設定は「既定値」として示す。
+      await toggle.click();
+      await pick(page, startsWith(TIER_LABELS.tier2));
+      await expect(page.getByTestId('conditions-summary')).toHaveText(
+        `現在: ${TIER_LABELS.tier2} / ${MODE_LABELS.default}`,
+      );
+    });
+
+    test('どの例文からも、最初の質問の結果まで、画面の高さの 1.4 倍以内である。', async ({
+      page,
+    }) => {
+      for (const sample of samples) {
+        const label = page.locator('label').filter({
+          has: page.getByRole('radio', { name: sample.title, exact: true }),
+        });
+        await label.click();
+        // 結果の位置は、選んだ例文の結果の長さで変わるため、選ぶたびに測る。
+        const answerTop = await documentTop(
+          page
+            .getByRole('region', { name: '判定結果' })
+            .getByRole('article')
+            .first(),
+        );
+        const distance = answerTop - (await documentTop(label));
+        expect(distance, `${sample.title} から結果まで`).toBeLessThanOrEqual(
+          PHONE_VIEWPORT.height * 1.4,
+        );
+      }
+    });
+  });
+
+  test('判定の条件の開閉ボタンは、幅 1023px まで出て、1024px で消える。', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1023, height: 800 });
+    await gotoHydrated(page, SOKUTO_PATH);
+    await expect(page.getByText('事前計算の結果を表示中。')).toBeVisible();
+    const toggle = page.getByRole('button', { name: '条件を変える' });
+    await expect(toggle).toBeVisible();
+    // タップ対象は、幅 640px 未満で 44px 以上にする。
+    await page.setViewportSize({ width: 639, height: 800 });
+    expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await expect(toggle).toBeHidden();
+    await expect(
+      page.getByRole('radio', { name: startsWith('調整後') }),
+    ).toBeVisible();
+  });
+
+  test.describe('広い画面', () => {
+    test.use({ viewport: { width: 1280, height: 800 } });
+
+    test('左に例文と入力、右に判定の条件と結果が並び、条件は畳まれない。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, SOKUTO_PATH);
+      await expect(page.getByText('事前計算の結果を表示中。')).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: '条件を変える' }),
+      ).toBeHidden();
+      await expect(
+        page.getByRole('radio', { name: startsWith('調整後') }),
+      ).toBeVisible();
+      await pick(page, startsWith('調整後'));
+      const picker = page.locator('#sokuto-samples-heading');
+      const detail = page.locator('#sokuto-input-heading');
+      const conditions = page.locator('#sokuto-conditions-heading');
+      const resultsHeading = page.locator('#sokuto-results-heading');
+      const left = (await picker.boundingBox())!.x;
+      const right = (await conditions.boundingBox())!.x;
+      expect(right).toBeGreaterThan(left + 200);
+      expect((await detail.boundingBox())!.x).toBeCloseTo(left, 0);
+      expect((await resultsHeading.boundingBox())!.x).toBeCloseTo(right, 0);
+      expect(await documentTop(detail)).toBeGreaterThan(
+        await documentTop(picker),
+      );
+      expect(await documentTop(resultsHeading)).toBeGreaterThan(
+        await documentTop(conditions),
+      );
+    });
+  });
+});
+
+test.describe('sokuto の Playground のライブ推論と WASM の縦積み', () => {
+  /** モードごとの、状態、判定の条件、結果の見出しの ID。入力の見出しは共通である。 */
+  const MODES = [
+    {
+      name: 'ライブ推論',
+      radio: 'ライブ推論',
+      status: '#sokuto-live-status-heading',
+      conditions: '#sokuto-live-conditions-heading',
+      results: '#sokuto-live-results-heading',
+    },
+    {
+      name: 'WASM',
+      radio: 'WASM',
+      status: '#sokuto-wasm-status-heading',
+      conditions: '#sokuto-wasm-conditions-heading',
+      results: '#sokuto-wasm-results-heading',
+    },
+  ] as const;
+
+  for (const mode of MODES) {
+    test.describe(`${mode.name}`, () => {
+      test.describe('スマートフォンの幅', () => {
+        test.use({ viewport: PHONE_VIEWPORT });
+
+        test('状態、判定の条件、入力、判定する、結果の順に並ぶ。', async ({
+          page,
+          browserIssues,
+        }) => {
+          browserIssues.ignore(/\/api\/sokuto\/status/u);
+          await gotoHydrated(page, SOKUTO_PATH);
+          await pick(page, startsWith(mode.radio));
+          const tops = [
+            await documentTop(page.locator(mode.status)),
+            await documentTop(page.locator(mode.conditions)),
+            await documentTop(page.locator('#sokuto-live-input-heading')),
+            await documentTop(page.getByRole('button', { name: /^判定/u })),
+            await documentTop(page.locator(mode.results)),
+          ];
+          expect(tops).toEqual([...tops].sort((a, b) => a - b));
+          expect(new Set(tops).size).toBe(5);
+        });
+      });
+
+      test('2 列になるのは、幅 1024px 以上である。', async ({
+        page,
+        browserIssues,
+      }) => {
+        browserIssues.ignore(/\/api\/sokuto\/status/u);
+        await page.setViewportSize({ width: 1023, height: 800 });
+        await gotoHydrated(page, SOKUTO_PATH);
+        await pick(page, startsWith(mode.radio));
+        const xOf = async (selector: string): Promise<number> =>
+          (await page.locator(selector).boundingBox())!.x;
+        expect(await xOf(mode.conditions)).toBeCloseTo(
+          await xOf(mode.status),
+          0,
+        );
+        await page.setViewportSize({ width: 1024, height: 800 });
+        expect(await xOf(mode.conditions)).toBeGreaterThan(
+          (await xOf(mode.status)) + 200,
+        );
+      });
+
+      test.describe('広い画面', () => {
+        test.use({ viewport: { width: 1280, height: 800 } });
+
+        test('左に状態と入力、右に判定の条件と結果が並ぶ。', async ({
+          page,
+          browserIssues,
+        }) => {
+          browserIssues.ignore(/\/api\/sokuto\/status/u);
+          await gotoHydrated(page, SOKUTO_PATH);
+          await pick(page, startsWith(mode.radio));
+          const status = (await page.locator(mode.status).boundingBox())!;
+          const input = (await page
+            .locator('#sokuto-live-input-heading')
+            .boundingBox())!;
+          const conditions = (await page
+            .locator(mode.conditions)
+            .boundingBox())!;
+          const results = (await page.locator(mode.results).boundingBox())!;
+          expect(conditions.x).toBeGreaterThan(status.x + 200);
+          expect(input.x).toBeCloseTo(status.x, 0);
+          expect(results.x).toBeCloseTo(conditions.x, 0);
+
+          // 各列の中は、枠の間隔 (24px) で続く。2 列を 1 つの格子に流すと、行の高さがそろい、余白が空く。
+          const GAP = 24;
+          const bottomOf = async (heading: string): Promise<number> =>
+            page
+              .locator(heading)
+              .locator('xpath=ancestor::section')
+              .evaluate(
+                (element) =>
+                  element.getBoundingClientRect().bottom + window.scrollY,
+              );
+          const topOf = async (heading: string): Promise<number> =>
+            page
+              .locator(heading)
+              .locator('xpath=ancestor::section')
+              .evaluate(
+                (element) =>
+                  element.getBoundingClientRect().top + window.scrollY,
+              );
+          expect(
+            await topOf('#sokuto-live-input-heading'),
+            '入力の枠は、状態の枠の 24px 下',
+          ).toBeCloseTo((await bottomOf(mode.status)) + GAP, 0);
+          expect(
+            await topOf(mode.results),
+            '結果の枠は、条件の枠の 24px 下',
+          ).toBeCloseTo((await bottomOf(mode.conditions)) + GAP, 0);
+        });
+      });
+    });
+  }
+});
+
+test.describe('sokuto のライブ推論の判定の完了後の画面の移動', () => {
+  const sample = samples[0]!;
+  const entry = precomputed.results.find(
+    (item) =>
+      item.sampleId === sample.id &&
+      item.request.tier === 'tier1' &&
+      item.gatingMode === 'default',
+  )!;
+
+  /**
+   * 判定の応答を差し替え、ライブ推論を開く。
+   *
+   * @param page 対象のページ。
+   * @param failure 判定を失敗させる場合の、応答の状態と code。省略すると成功する。
+   */
+  async function openLive(
+    page: Page,
+    failure?: { status: number; code: string },
+  ): Promise<void> {
+    await routeLiveReady(page);
+    await page.route('**/api/sokuto/judge', (route) =>
+      route.fulfill(
+        failure === undefined
+          ? {
+              status: 200,
+              contentType: 'application/json',
+              body: JSON.stringify(entry.response),
+            }
+          : {
+              status: failure.status,
+              contentType: 'application/json',
+              body: JSON.stringify({
+                error: { code: failure.code, message: '失敗。' },
+              }),
+            },
+      ),
+    );
+    await gotoHydrated(page, SOKUTO_PATH);
+    await pick(page, startsWith('ライブ推論'));
+    await expect(page.getByTestId('live-state')).toHaveText('準備完了');
+    // フォントの読み込みによる、行の折り返しの変化 (位置のずれ) を待つ。
+    await page.evaluate(() => document.fonts.ready);
+  }
+
+  /** 結果の見出しの上端の、画面の上端からの位置。 */
+  async function headingTop(page: Page): Promise<number> {
+    return results(page)
+      .getByRole('heading', { name: '判定結果' })
+      .evaluate((element) => element.getBoundingClientRect().top);
+  }
+
+  /**
+   * 結果の見出しの上端が、画面の上端から `top` の位置に来るよう、画面を移す。
+   *
+   * @param page 対象のページ。
+   * @param top 見出しの上端の位置 (px)。
+   */
+  async function placeResultsHeading(page: Page, top: number): Promise<void> {
+    const current = await headingTop(page);
+    await page.evaluate((delta) => window.scrollBy(0, delta), current - top);
+    expect(await headingTop(page)).toBeCloseTo(top, 0);
+  }
+
+  /** 描画の後の処理が終わるまで待つ (2 フレーム)。 */
+  async function settle(page: Page): Promise<void> {
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
+    );
+  }
+
+  test.describe('スマートフォンの幅', () => {
+    test.use({ viewport: PHONE_VIEWPORT });
+
+    // 結果の見出しが、この位置より下 (画面の高さから 120px を引いた位置より下) にあれば、移す。
+    const REVEAL_LIMIT = PHONE_VIEWPORT.height - 120;
+
+    test('判定が完了したとき、結果の見出しが画面の外にあれば、画面の中に入る。', async ({
+      page,
+    }) => {
+      // 動きを止める設定では、即座に移る。移動の途中の位置を測らずに済む。
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await openLive(page);
+      // 結果の見出しが、画面の下端の外にある。
+      await placeResultsHeading(page, PHONE_VIEWPORT.height + 40);
+      await page.getByRole('button', { name: '判定する' }).click();
+      await expect(results(page).getByRole('article').first()).toBeAttached();
+      await expect
+        .poll(async () => {
+          const top = await headingTop(page);
+          return top >= 65 && top <= REVEAL_LIMIT;
+        })
+        .toBe(true);
+    });
+
+    test('判定が失敗したとき、エラーの表示が画面の外にあれば、画面の中の読める位置に入る。', async ({
+      page,
+      browserIssues,
+    }) => {
+      browserIssues.ignore(/\/api\/sokuto\/judge/u);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      // 3 行になる、最も長いエラー文。
+      await openLive(page, { status: 429, code: 'session_limit' });
+      await placeResultsHeading(page, PHONE_VIEWPORT.height + 40);
+      await page.getByRole('button', { name: '判定する' }).click();
+      const alert = results(page).getByRole('alert');
+      await expect(alert).toBeVisible();
+      await expect(alert).toBeInViewport({ ratio: 1 });
+      // 固定ヘッダー (65px) に隠れない。
+      expect(
+        await alert.evaluate((element) => element.getBoundingClientRect().top),
+      ).toBeGreaterThanOrEqual(65);
+    });
+
+    test('結果の見出しが画面の中の読める位置にあるときは、画面を移さない。', async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await openLive(page);
+      await placeResultsHeading(page, 300);
+      await page.getByRole('button', { name: '判定する' }).click();
+      await expect(results(page).getByRole('article').first()).toBeAttached();
+      await settle(page);
+      // 見出しが、画面の中の同じ位置に残る。数 px のずれは許す。移したのであれば、見出しは画面の上端近くへ動く。
+      expect(Math.abs((await headingTop(page)) - 300)).toBeLessThan(16);
+    });
+
+    test('2 回目の判定でも、結果の見出しが画面の外にあれば移す。', async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await openLive(page);
+      await page.getByRole('button', { name: '判定する' }).click();
+      await expect(results(page).getByRole('article').first()).toBeAttached();
+      await settle(page);
+      await placeResultsHeading(page, PHONE_VIEWPORT.height + 40);
+      await page.getByRole('button', { name: '判定する' }).click();
+      await expect
+        .poll(async () => {
+          const top = await headingTop(page);
+          return top >= 65 && top <= REVEAL_LIMIT;
+        })
+        .toBe(true);
+    });
+  });
+});
 
 test.describe('sokuto の Playground の WASM モード', () => {
   test.beforeEach(async ({ page }) => {
