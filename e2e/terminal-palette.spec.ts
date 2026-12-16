@@ -82,6 +82,34 @@ async function waitForTerminalIdle(page: Page): Promise<void> {
   await expect(terminalInput(page)).toBeFocused();
 }
 
+/**
+ * コマンドを実行し、処理が終わるまで待つ。
+ *
+ * @param page 対象のページ。
+ * @param command 実行するコマンド。
+ */
+async function run(page: Page, command: string): Promise<void> {
+  await terminalInput(page).fill(command);
+  await terminalInput(page).press('Enter');
+  await expectOutputAfterLastCommand(page);
+  await waitForTerminalIdle(page);
+}
+
+/**
+ * 要素の大きさを、表示の拡大 (開く動きの `scale`) の影響を除いて返す。
+ *
+ * @param target 測る要素。
+ * @returns 幅と高さ (px)。
+ */
+async function layoutSize(
+  target: Locator,
+): Promise<{ width: number; height: number }> {
+  return target.evaluate((element: HTMLElement) => ({
+    width: element.offsetWidth,
+    height: element.offsetHeight,
+  }));
+}
+
 test.describe('ターミナル', () => {
   test('ヘッダーのボタンで開いてコマンドを実行でき、Esc で閉じるとボタンにフォーカスが戻る。', async ({
     page,
@@ -429,21 +457,6 @@ test.describe('パレットを閉じる操作', () => {
     return palette(page).getByRole('button', { name: '閉じる' });
   }
 
-  /**
-   * 要素の大きさを、表示の拡大 (開く動きの `scale`) の影響を除いて返す。
-   *
-   * @param target 測る要素。
-   * @returns 幅と高さ (px)。
-   */
-  async function layoutSize(
-    target: Locator,
-  ): Promise<{ width: number; height: number }> {
-    return target.evaluate((element: HTMLElement) => ({
-      width: element.offsetWidth,
-      height: element.offsetHeight,
-    }));
-  }
-
   /** パレットを開く。 */
   async function openPalette(page: Page): Promise<void> {
     await gotoHydrated(page, '/');
@@ -634,19 +647,6 @@ test.describe('幅 390px のターミナルの横ずれ', () => {
     expect(overflow.shift).toBeLessThanOrEqual(0);
   }
 
-  /**
-   * コマンドを実行し、処理が終わるまで待つ。
-   *
-   * @param page 対象のページ。
-   * @param command 実行するコマンド。
-   */
-  async function run(page: Page, command: string): Promise<void> {
-    await terminalInput(page).fill(command);
-    await terminalInput(page).press('Enter');
-    await expectOutputAfterLastCommand(page);
-    await waitForTerminalIdle(page);
-  }
-
   test('長い 1 語の入力のエコーとエラーの行が、折り返されて横にずれない。', async ({
     page,
   }) => {
@@ -699,5 +699,154 @@ test.describe('幅 390px のターミナルの横ずれ', () => {
     }));
     expect(metrics.overflowX).toBe('auto');
     expect(metrics.scrollable).toBeGreaterThan(0);
+  });
+});
+
+test.describe('ターミナルのタップ対象', () => {
+  /** Quick の帯のチップすべて。 */
+  function quickChips(page: Page): Locator {
+    return terminal(page)
+      .getByText('Quick:')
+      .locator('xpath=..')
+      .getByRole('button');
+  }
+
+  /** ヘッダーの ✕ ボタン。 */
+  function terminalCloseButton(page: Page): Locator {
+    return terminal(page).getByRole('button', { name: '閉じる', exact: true });
+  }
+
+  /**
+   * ✕ と Quick のチップのすべてが、44px 以上であることを確かめる。
+   *
+   * @param page 対象のページ。
+   */
+  async function expectTouchSized(page: Page): Promise<void> {
+    await expect(terminal(page)).toBeVisible();
+    // Quick の 9 個のチップと、✕。
+    await expect(quickChips(page)).toHaveCount(9);
+    const targets = [
+      ...(await quickChips(page).all()),
+      terminalCloseButton(page),
+    ];
+    for (const target of targets) {
+      const { width, height } = await layoutSize(target);
+      const name = (await target.textContent())?.trim();
+      expect(width, `「${name}」の幅`).toBeGreaterThanOrEqual(44);
+      expect(height, `「${name}」の高さ`).toBeGreaterThanOrEqual(44);
+    }
+  }
+
+  /**
+   * ✕ とチップが従来の大きさで、赤と黄の丸いボタンを表示していることを確かめる。
+   *
+   * @param page 対象のページ。
+   */
+  async function expectConventionalSize(page: Page): Promise<void> {
+    expect((await layoutSize(terminalCloseButton(page))).width).toBeLessThan(
+      30,
+    );
+    for (const chip of await quickChips(page).all()) {
+      const name = (await chip.textContent())?.trim();
+      expect((await layoutSize(chip)).height, `「${name}」の高さ`).toBe(22);
+    }
+    // 幅の最小 (44px) が漏れていない。最も短い fv は 44px に届かない。
+    expect(
+      (
+        await layoutSize(
+          terminal(page).getByRole('button', { name: 'fv', exact: true }),
+        )
+      ).width,
+    ).toBeLessThan(44);
+    await expect(
+      terminal(page).getByRole('button', { name: 'ターミナルを閉じる' }),
+    ).toBeVisible();
+    await expect(
+      terminal(page).getByRole('button', { name: '画面を消去する' }),
+    ).toBeVisible();
+  }
+
+  test.describe('幅 390px のタッチ端末', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test('✕ と Quick のチップが 44px 以上で、赤と黄の丸いボタンは表示しない。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+
+      await expectTouchSized(page);
+      // チップの間隔は 8px (従来は 6px)。
+      const [first, second] = await quickChips(page).all();
+      const firstBox = (await first!.boundingBox())!;
+      const secondBox = (await second!.boundingBox())!;
+      expect(secondBox.x - (firstBox.x + firstBox.width)).toBeCloseTo(8, 0);
+      await expect(
+        terminal(page).getByRole('button', { name: 'ターミナルを閉じる' }),
+      ).toBeHidden();
+      await expect(
+        terminal(page).getByRole('button', { name: '画面を消去する' }),
+      ).toBeHidden();
+    });
+
+    test('✕ を押すと閉じ、Quick の clear で画面を消去できる。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+      await run(page, 'echo e2e-clear-marker');
+      await expectOutputLine(page, 'e2e-clear-marker');
+
+      await terminal(page)
+        .getByRole('button', { name: 'clear', exact: true })
+        .tap();
+      await expect(terminalLog(page).getByText('e2e-clear-marker')).toHaveCount(
+        0,
+      );
+
+      await terminal(page).getByRole('button', { name: '閉じる' }).tap();
+      await expect(terminal(page)).toBeHidden();
+    });
+  });
+
+  test.describe('幅 1024px のタッチ端末 (iPad の横向きなど)', () => {
+    test.use({ viewport: { width: 1024, height: 768 }, hasTouch: true });
+
+    test('幅が広くても、✕ と Quick のチップが 44px 以上である。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+
+      await expectTouchSized(page);
+    });
+  });
+
+  test.describe('幅 639px と 640px のマウス操作', () => {
+    test('639px では 44px 以上で、640px では従来の大きさに戻る。', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 639, height: 800 });
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+      await expectTouchSized(page);
+
+      await page.setViewportSize({ width: 640, height: 800 });
+
+      await expectConventionalSize(page);
+    });
+  });
+
+  test.describe('幅 1280px のマウス操作', () => {
+    test.use({ viewport: { width: 1280, height: 800 } });
+
+    test('従来の大きさのままで、赤と黄の丸いボタンを表示する。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+
+      await expectConventionalSize(page);
+    });
   });
 });

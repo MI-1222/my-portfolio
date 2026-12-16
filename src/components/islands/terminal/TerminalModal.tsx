@@ -9,6 +9,13 @@ interface QuickChip {
   command: string;
 }
 
+/**
+ * 幅 640px 未満とタッチ端末で、タップ対象を 44px 以上にするクラス。
+ * チップは見た目が小さく、隣り合うため、幅と高さの両方に最小の大きさを置く。
+ */
+const TOUCH_TARGET_CLASS =
+  'max-sm:min-h-11 max-sm:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11';
+
 const QUICK_CHIPS: QuickChip[] = [
   { label: 'help', command: 'help' },
   { label: 'whoami', command: 'whoami' },
@@ -80,9 +87,11 @@ export default function TerminalModal(): JSX.Element | null {
         {/*
           ウィンドウヘッダー (macOS風コントロールとセッション情報)。
           丸いボタンは見た目が 12px のため、::before で押せる範囲を 24px に広げる (WCAG 2.5.8)。範囲が重ならないよう、間隔を 12px にしている。
+          幅 640px 未満とタッチ端末では、丸いボタンを隠す。12px の丸は 44px の対象にすると隣と重なり、誤って画面を消去するため。
+          代わりに、閉じるのは右の ✕ ボタン (44px)、画面の消去は Quick の `clear` で行える。
         */}
-        <div class="flex items-center justify-between border-b border-border-subtle bg-surface/80 px-3 py-2.5 select-none sm:px-4">
-          <div class="flex items-center gap-3">
+        <div class="flex items-center justify-between border-b border-border-subtle bg-surface/80 px-3 py-2.5 select-none max-sm:py-1 sm:px-4 pointer-coarse:py-1">
+          <div class="flex items-center gap-3 max-sm:hidden pointer-coarse:hidden">
             <button
               type="button"
               onClick={closeTerminal}
@@ -122,7 +131,7 @@ export default function TerminalModal(): JSX.Element | null {
             <button
               type="button"
               onClick={closeTerminal}
-              class="p-1 text-text-muted hover:text-text-primary"
+              class="inline-flex items-center justify-center p-1 text-text-muted hover:text-text-primary max-sm:size-11 pointer-coarse:size-11"
               aria-label="閉じる"
             >
               ✕
@@ -249,7 +258,7 @@ export default function TerminalModal(): JSX.Element | null {
           下部クイックチップバー (モバイルおよび初見ユーザー向け)。
           処理中は disabled ではなく aria-disabled にし、押したボタンがフォーカスを失わないようにする。
         */}
-        <div class="flex scrollbar-none items-center gap-1.5 overflow-x-auto border-t border-border-subtle bg-surface/50 px-3 py-2 select-none">
+        <div class="flex scrollbar-none items-center gap-1.5 overflow-x-auto border-t border-border-subtle bg-surface/50 px-3 py-2 select-none max-sm:gap-2 pointer-coarse:gap-2">
           <span class="mr-1 shrink-0 text-[11px] text-text-muted">Quick:</span>
           {QUICK_CHIPS.map((chip) => (
             <button
@@ -261,7 +270,7 @@ export default function TerminalModal(): JSX.Element | null {
                   void runCommand(chip.command);
                 }
               }}
-              class="shrink-0 cursor-pointer rounded border border-border-subtle bg-surface px-2 py-0.5 font-mono text-[11px] transition-colors hover:border-accent-green/40 hover:bg-surface-subtle hover:text-accent-green aria-disabled:opacity-50"
+              class={`shrink-0 cursor-pointer rounded border border-border-subtle bg-surface px-2 py-0.5 font-mono text-[11px] transition-colors hover:border-accent-green/40 hover:bg-surface-subtle hover:text-accent-green aria-disabled:opacity-50 ${TOUCH_TARGET_CLASS}`}
             >
               {chip.label}
             </button>
