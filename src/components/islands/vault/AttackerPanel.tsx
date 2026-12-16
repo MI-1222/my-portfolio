@@ -4,6 +4,7 @@ import ApiAttackerCards from './ApiAttackerCards';
 import type { AttackId } from './assuranceMatrix';
 import { AttackCard, Verdict, formatMs } from './attackerParts';
 import { BUILT_IN_CANDIDATES, MAX_CUSTOM_CANDIDATES } from './dictionaryAttack';
+import { LITERAL_FIELD_PROPS } from './fieldProps';
 import {
   listTamperTargets,
   olderSnapshots,
@@ -122,14 +123,10 @@ function SearchCard({ attacker }: CardProps): JSX.Element {
     >
       <form class="flex flex-wrap gap-2" onSubmit={handleSubmit}>
         <input
+          {...LITERAL_FIELD_PROPS}
           name="query"
           type="text"
           required
-          autocomplete="off"
-          autocapitalize="off"
-          spellcheck={false}
-          data-1p-ignore
-          data-lpignore="true"
           aria-label="探す文字列"
           placeholder="探す文字列"
           class={`${INPUT_CLASS} min-w-0 flex-1`}
@@ -602,11 +599,7 @@ function DictionaryCard({ playground, attacker }: CardProps): JSX.Element {
             onInput={(event) =>
               setCustomText((event.currentTarget as HTMLTextAreaElement).value)
             }
-            autocomplete="off"
-            autocapitalize="off"
-            spellcheck={false}
-            data-1p-ignore
-            data-lpignore="true"
+            {...LITERAL_FIELD_PROPS}
             class={INPUT_CLASS}
           />
           {droppedCount > 0 && (
