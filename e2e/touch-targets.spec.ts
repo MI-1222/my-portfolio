@@ -219,7 +219,7 @@ test.describe('記事内の操作部のタップ対象', () => {
     );
   });
 
-  test('Mermaid の拡大モーダルの「原寸表示」と「閉じる」が、44px 以上である。', async ({
+  test('Mermaid の拡大モーダルの「表示方法の切り替え」と「閉じる」が、44px 以上である。', async ({
     page,
   }) => {
     await page.goto('/projects/sokuto/');
@@ -233,7 +233,7 @@ test.describe('記事内の操作部のタップ対象', () => {
     await expectTargetSizes(
       page.locator('#mermaid-zoom-modal button'),
       '拡大モーダルの操作',
-      // 原寸表示と閉じる。
+      // 表示方法の切り替えと閉じる。
       2,
     );
   });

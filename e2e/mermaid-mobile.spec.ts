@@ -391,3 +391,154 @@ test.describe('fidelogic-vault の記事の Mermaid の図 (幅の狭い画面)'
     expect(scrollWidth).toBe(innerWidth);
   });
 });
+
+/** 拡大モーダルの表示状態の測定結果。 */
+interface ModalMetrics {
+  /** 切り替えボタンの文言。 */
+  readonly buttonText: string;
+  /** モーダル内の SVG の表示の幅。 */
+  readonly svgWidth: number;
+  /** SVG の原寸の幅 (`viewBox` の幅)。 */
+  readonly naturalWidth: number;
+  /** スクロール領域の見えている幅。 */
+  readonly areaClientWidth: number;
+  /** スクロール領域の内容全体の幅。 */
+  readonly areaScrollWidth: number;
+  /** 図の包みに付いているクラスの一覧。 */
+  readonly wrapperClasses: readonly string[];
+}
+
+/**
+ * 記事の最初の図の拡大モーダルを開き、図が表示されるまで待つ。
+ *
+ * @param page 対象のページ。
+ */
+async function openFirstModal(page: Page): Promise<void> {
+  await gotoRenderedArticle(page);
+  await page
+    .locator('article.prose .mermaid-block')
+    .first()
+    .getByRole('button', { name: '拡大' })
+    .click();
+  await expect(page.locator('#mermaid-modal-svg-wrapper svg')).toBeVisible();
+}
+
+/**
+ * 開いている拡大モーダルの表示状態を測る。
+ *
+ * @param page 対象のページ。
+ * @returns モーダルの測定結果。
+ */
+async function measureModal(page: Page): Promise<ModalMetrics> {
+  return page.evaluate(() => {
+    const svg = document.querySelector<SVGSVGElement>(
+      '#mermaid-modal-svg-wrapper svg',
+    );
+    const area = document.querySelector<HTMLElement>(
+      '#mermaid-modal-scroll-area',
+    );
+    const button = document.querySelector<HTMLElement>(
+      '#mermaid-modal-fit-btn',
+    );
+    const wrapper = document.querySelector<HTMLElement>(
+      '#mermaid-modal-svg-wrapper',
+    );
+    if (svg === null || area === null || button === null || wrapper === null) {
+      throw new Error('拡大モーダルの要素が見つからない。');
+    }
+    return {
+      buttonText: button.textContent?.trim() ?? '',
+      svgWidth: svg.getBoundingClientRect().width,
+      naturalWidth: svg.viewBox.baseVal.width,
+      areaClientWidth: area.clientWidth,
+      areaScrollWidth: area.scrollWidth,
+      wrapperClasses: [...wrapper.classList],
+    };
+  });
+}
+
+/** 全体表示と原寸表示の、どちらでも付くクラス。 */
+const SHARED_CLASS = '[&>svg]:h-auto';
+/** 全体表示のときだけ付くクラス。 */
+const FIT_ONLY_CLASS = '[&>svg]:max-w-full';
+/** 原寸表示のときだけ付くクラス。 */
+const ACTUAL_ONLY_CLASS = '[&>svg]:max-w-none';
+
+/**
+ * 図の包みのクラスが、表示方法に合っていることを検査する。
+ *
+ * @param metrics モーダルの測定結果。
+ * @param mode 期待する表示方法。
+ */
+function expectWrapperClasses(
+  metrics: ModalMetrics,
+  mode: 'actual' | 'fit',
+): void {
+  const [expected, unexpected] =
+    mode === 'actual'
+      ? [ACTUAL_ONLY_CLASS, FIT_ONLY_CLASS]
+      : [FIT_ONLY_CLASS, ACTUAL_ONLY_CLASS];
+  expect(metrics.wrapperClasses).toContain(expected);
+  expect(metrics.wrapperClasses).not.toContain(unexpected);
+  expect(metrics.wrapperClasses).toContain(SHARED_CLASS);
+}
+
+test.describe('Mermaid の拡大モーダルの既定の倍率', () => {
+  test('幅 390px では、原寸で開き、横にスクロールできる。', async ({
+    page,
+  }) => {
+    await page.setViewportSize(MOBILE_VIEWPORT);
+    await openFirstModal(page);
+
+    const metrics = await measureModal(page);
+    expect(metrics.buttonText).toBe('全体表示');
+    expectWrapperClasses(metrics, 'actual');
+    expect(Math.abs(metrics.svgWidth - metrics.naturalWidth)).toBeLessThan(2);
+    expect(metrics.areaScrollWidth).toBeGreaterThan(metrics.areaClientWidth);
+  });
+
+  test('幅 390px で「全体表示」を押すと収まり、もう一度押すと原寸に戻る。', async ({
+    page,
+  }) => {
+    await page.setViewportSize(MOBILE_VIEWPORT);
+    await openFirstModal(page);
+    const toggle = page.locator('#mermaid-modal-fit-btn');
+
+    await toggle.click();
+    const fitted = await measureModal(page);
+    expect(fitted.buttonText).toBe('原寸表示');
+    expectWrapperClasses(fitted, 'fit');
+    expect(fitted.svgWidth).toBeLessThanOrEqual(fitted.areaClientWidth);
+    expect(fitted.areaScrollWidth).toBeLessThanOrEqual(
+      fitted.areaClientWidth + 1,
+    );
+
+    await toggle.click();
+    const actual = await measureModal(page);
+    expect(actual.buttonText).toBe('全体表示');
+    expectWrapperClasses(actual, 'actual');
+    expect(Math.abs(actual.svgWidth - actual.naturalWidth)).toBeLessThan(2);
+  });
+
+  for (const width of [639, 640, 1280]) {
+    test(`幅 ${width}px での既定は、${width < 640 ? '原寸' : '全体表示 (画面に収める)'} である。`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openFirstModal(page);
+
+      const metrics = await measureModal(page);
+      if (width < 640) {
+        expect(metrics.buttonText).toBe('全体表示');
+        expectWrapperClasses(metrics, 'actual');
+        expect(Math.abs(metrics.svgWidth - metrics.naturalWidth)).toBeLessThan(
+          2,
+        );
+      } else {
+        expect(metrics.buttonText).toBe('原寸表示');
+        expectWrapperClasses(metrics, 'fit');
+        expect(metrics.svgWidth).toBeLessThanOrEqual(metrics.areaClientWidth);
+      }
+    });
+  }
+});

@@ -19,6 +19,24 @@ const MODAL_OVERLAY_ID = 'mermaid-modal';
 const TOUCH_TARGET_CLASS =
   'inline-flex items-center justify-center max-sm:min-h-11 max-sm:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11';
 
+/**
+ * 幅の狭い画面を表すメディアクエリ。Tailwind の `max-sm` と同じ境界である。
+ * 拡大モーダルを原寸で開くかどうかの判断に使う。
+ */
+const NARROW_VIEWPORT_QUERY = '(width < 40rem)';
+
+/** 拡大モーダルで、図を画面に収める (全体表示) ときに、図の包みへ付けるクラス。 */
+const FIT_CLASSES = [
+  '[&>svg]:max-w-full',
+  '[&>svg]:max-h-[80vh]',
+  '[&>svg]:w-auto',
+  '[&>svg]:h-auto',
+  '[&>svg]:object-contain',
+] as const;
+
+/** 拡大モーダルで、図を原寸で見せるときに、図の包みへ付けるクラス。 */
+const ACTUAL_SIZE_CLASSES = ['[&>svg]:max-w-none', '[&>svg]:h-auto'] as const;
+
 /** 同一Mermaidコードの再パースを抑止するメモリ内SVGキャッシュ。 */
 const svgCache = new Map<string, string>();
 
@@ -117,6 +135,7 @@ async function copyToClipboard(
  *
  * 背景のスクロールのロック、外側の `inert`、Esc で閉じること、閉じたときに拡大ボタンへフォーカスを戻すことは、オーバーレイの共通モジュールが行う。
  * 開いたときは閉じるボタンへフォーカスを移す。
+ * 図の大きさは、幅 640px 未満では原寸、それ以上では画面に収まる全体表示で開く。ボタンで切り替えられる。
  *
  * @param svgMarkup - モーダル内に表示するSVGマークアップ文字列。
  * @param title - モーダルヘッダーに表示するタイトル。
@@ -203,30 +222,31 @@ export function openMermaidModal(
     ?.querySelector<SVGSVGElement>(':scope > svg')
     ?.style.removeProperty('max-width');
 
-  let isActualSize = false;
+  /**
+   * 図の大きさの表示方法を切り替え、ボタンの文言を合わせる。
+   *
+   * @param isActualSize `true` なら原寸、`false` なら画面に収まる全体表示。
+   */
+  const applyDisplayMode = (isActualSize: boolean): void => {
+    if (!svgWrapper) {
+      return;
+    }
+    // 2 つの一覧は `[&>svg]:h-auto` を共有するため、片方ずつ切り替えず、両方を外してから選んだ方を付ける。
+    svgWrapper.classList.remove(...FIT_CLASSES, ...ACTUAL_SIZE_CLASSES);
+    svgWrapper.classList.add(
+      ...(isActualSize ? ACTUAL_SIZE_CLASSES : FIT_CLASSES),
+    );
+    if (fitBtn) {
+      fitBtn.textContent = isActualSize ? '全体表示' : '原寸表示';
+    }
+  };
+
+  // 幅の狭い画面では、全体に収めると記事の中と同じ縮尺になり、文字が読めない。原寸で開き、縦横にスクロールして読ませる。
+  let isActualSize = window.matchMedia(NARROW_VIEWPORT_QUERY).matches;
+  applyDisplayMode(isActualSize);
   fitBtn?.addEventListener('click', () => {
     isActualSize = !isActualSize;
-    if (isActualSize) {
-      fitBtn.textContent = '全体表示';
-      svgWrapper?.classList.remove(
-        '[&>svg]:max-w-full',
-        '[&>svg]:max-h-[80vh]',
-        '[&>svg]:w-auto',
-        '[&>svg]:h-auto',
-        '[&>svg]:object-contain',
-      );
-      svgWrapper?.classList.add('[&>svg]:max-w-none', '[&>svg]:h-auto');
-    } else {
-      fitBtn.textContent = '原寸表示';
-      svgWrapper?.classList.remove('[&>svg]:max-w-none', '[&>svg]:h-auto');
-      svgWrapper?.classList.add(
-        '[&>svg]:max-w-full',
-        '[&>svg]:max-h-[80vh]',
-        '[&>svg]:w-auto',
-        '[&>svg]:h-auto',
-        '[&>svg]:object-contain',
-      );
-    }
+    applyDisplayMode(isActualSize);
   });
 
   modalOverlay.addEventListener('click', (e) => {
