@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { JSX } from 'preact';
-import { LITERAL_FIELD_PROPS } from './fieldProps';
+import { VAULT_FIELD_PROPS } from './fieldProps';
 import {
   INPUT_CLASS,
   PRIMARY_BUTTON_CLASS,
@@ -47,7 +47,7 @@ function nonEmpty(value: Uint8Array): Uint8Array | undefined {
 
 /** 解錠の入力欄で、`password` と `text` の両方に共通して付ける属性。 */
 const UNLOCK_SECRET_INPUT_PROPS = {
-  ...LITERAL_FIELD_PROPS,
+  ...VAULT_FIELD_PROPS,
   name: 'secret',
   required: true,
   class: INPUT_CLASS,
@@ -139,7 +139,7 @@ export default function UserPanel({ playground }: UserPanelProps): JSX.Element {
               マスターパスワード
             </span>
             <input
-              {...LITERAL_FIELD_PROPS}
+              {...VAULT_FIELD_PROPS}
               name="password"
               type="password"
               required
@@ -312,7 +312,7 @@ export default function UserPanel({ playground }: UserPanelProps): JSX.Element {
                   タイトル
                 </span>
                 <input
-                  {...LITERAL_FIELD_PROPS}
+                  {...VAULT_FIELD_PROPS}
                   name="title"
                   type="text"
                   required
@@ -324,7 +324,7 @@ export default function UserPanel({ playground }: UserPanelProps): JSX.Element {
                   ユーザー名
                 </span>
                 <input
-                  {...LITERAL_FIELD_PROPS}
+                  {...VAULT_FIELD_PROPS}
                   name="username"
                   type="text"
                   class={INPUT_CLASS}
@@ -335,7 +335,7 @@ export default function UserPanel({ playground }: UserPanelProps): JSX.Element {
                   パスワード
                 </span>
                 <input
-                  {...LITERAL_FIELD_PROPS}
+                  {...VAULT_FIELD_PROPS}
                   name="password"
                   type="password"
                   class={INPUT_CLASS}
@@ -344,7 +344,7 @@ export default function UserPanel({ playground }: UserPanelProps): JSX.Element {
               <label class="block space-y-1.5">
                 <span class="font-mono text-xs text-text-secondary">URL</span>
                 <input
-                  {...LITERAL_FIELD_PROPS}
+                  {...VAULT_FIELD_PROPS}
                   name="url"
                   type="text"
                   inputMode="url"

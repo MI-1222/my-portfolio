@@ -161,6 +161,41 @@ test.describe('sokuto の Playground', () => {
     expect(new Set(values).size).toBe(values.length);
   });
 
+  test('ライブ推論の質問の ID と段階の説明の入力欄は、文字列を書き換える自動の動作を無効にしている。', async ({
+    page,
+  }) => {
+    await page.route('**/api/sokuto/status', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          turnstileSiteKey: '1x00000000000000000000AA',
+          session: { remainingJudges: 20, expiresAt: Date.now() + 600_000 },
+          instance: { phase: 'ready' },
+          dailyJudgesExhausted: false,
+        }),
+      }),
+    );
+    await pick(page, startsWith('ライブ推論'));
+    await expect(page.getByTestId('live-state')).toHaveText('準備完了');
+
+    const fields = [
+      ...(await page.getByLabel('質問のID').all()),
+      ...(await page.locator('textarea[id$="-criteria"]').all()),
+    ];
+    // 質問の ID の欄と、段階の説明の欄の両方が、検査の対象に含まれる。
+    expect(await page.getByLabel('質問のID').count()).toBeGreaterThan(0);
+    expect(
+      await page.locator('textarea[id$="-criteria"]').count(),
+    ).toBeGreaterThan(0);
+    for (const field of fields) {
+      await expect(field).toHaveAttribute('autocomplete', 'off');
+      await expect(field).toHaveAttribute('autocapitalize', 'off');
+      await expect(field).toHaveAttribute('autocorrect', 'off');
+      await expect(field).toHaveAttribute('spellcheck', 'false');
+    }
+  });
+
   test('ライブ推論で、準備から判定までを行うと、結果が表示され、残りの回数が減る。', async ({
     page,
   }) => {

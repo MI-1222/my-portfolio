@@ -1,4 +1,5 @@
 import type { JSX } from 'preact';
+import { LITERAL_FIELD_PROPS } from '../literalFieldProps';
 import { SAMPLE_KINDS } from '../../../data/sokuto/samples';
 import type { Draft, QuestionDraft } from '../../../lib/sokuto/draft';
 import { SOKUTO_INPUT_LIMITS } from '../../../lib/sokuto/request';
@@ -173,7 +174,9 @@ export default function LiveInputForm({
                 >
                   質問のID
                 </label>
+                {/* 質問の ID は大文字と小文字を区別するため、自動の大文字化と修正を無効にする。 */}
                 <input
+                  {...LITERAL_FIELD_PROPS}
                   id={`${prefix}-id`}
                   type="text"
                   class={FIELD_CLASS}
@@ -235,7 +238,9 @@ export default function LiveInputForm({
                 >
                   {help.label}
                 </label>
+                {/* 「識別子: 説明」の形で書き、識別子は大文字と小文字を区別するため、同じく無効にする。 */}
                 <textarea
+                  {...LITERAL_FIELD_PROPS}
                   id={`${prefix}-criteria`}
                   rows={4}
                   class={`${TEXTAREA_CLASS} font-mono`}

@@ -228,8 +228,7 @@ export default function TerminalModal(): JSX.Element | null {
                 readOnly={isBusy}
                 enterKeyHint="go"
                 autocomplete="off"
-                // 小文字の `autocorrect` は、Chromium では boolean のプロパティとして設定され、文字列の 'off' が真と解釈されて属性が 'on' になる。
-                // `autoCorrect` はプロパティに無い名前のため、属性として設定される。
+                // 小文字の `autocorrect` と書くと、Chromium では属性が 'on' になる (`literalFieldProps.ts` を参照)。
                 autoCorrect="off"
                 autocapitalize="off"
                 spellcheck={false}
