@@ -387,12 +387,13 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                                   拡大
                                 </button>
                               </div>
-                              {/* 幅の狭い画面では、図に最小幅を付けてこの中で横にスクロールさせる。キーボードでもスクロールできるよう、フォーカスを受け取る */}
+                              {/* 幅の狭い画面では、図に最小幅を付けてこの中で横にスクロールさせる。キーボードでもスクロールできるよう、スクロールしない幅でも常にフォーカスを受け取る。続きの端の薄れは、描画後に script が付ける */}
                               <div
+                                data-mermaid-scroll
                                 role="region"
                                 aria-label="Mermaid の図"
                                 tabindex="0"
-                                class="overflow-x-auto overscroll-x-contain p-3 sm:p-4"
+                                class="scroll-fade-x overflow-x-auto overscroll-x-contain p-3 sm:p-4"
                               >
                                 <div
                                   class="mermaid-container flex justify-center-safe opacity-0 transition-opacity duration-300"
@@ -596,6 +597,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
 
 <script>
   import { openMermaidModal, renderMermaidToSvg } from '../../lib/mermaid';
+  import { attachScrollFade } from '../../scripts/scrollFade';
 
   /**
    * 図を原寸から縮める下限の比率。
@@ -673,6 +675,10 @@ const branchAccentStyles: Record<string, { badge: string }> = {
         const svgElement = target.querySelector<SVGSVGElement>(':scope > svg');
         if (svgElement) applyMinimumWidth(svgElement);
         enableZoom(target, svg);
+        const scrollArea = target.closest<HTMLElement>('[data-mermaid-scroll]');
+        if (scrollArea) {
+          attachScrollFade(scrollArea, 'Mermaid の図', { keepRegion: true });
+        }
         target.classList.remove('opacity-0');
         const placeholder = target.nextElementSibling;
         if (

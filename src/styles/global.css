@@ -595,6 +595,18 @@
   outline-offset: 2px;
 }
 
+/*
+ * 経歴の図の枠も、記事の図と同じ理由で、フォーカスの輪郭線を内側と、薄れの掛からない外枠 (`data-mermaid-frame`) の二重に描く。
+ */
+[data-mermaid-scroll]:focus-visible {
+  outline-offset: -2px;
+}
+
+[data-mermaid-frame]:has([data-mermaid-scroll]:focus-visible) {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
 .mermaid-block .mermaid-rendered.hidden {
   display: none !important;
 }

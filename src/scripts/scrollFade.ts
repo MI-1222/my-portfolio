@@ -8,6 +8,7 @@
  *
  * 枠に中身が収まらず、スクロールできるあいだは、キーボードでも枠に届いてスクロールできるよう、
  * フォーカスを受け取るリージョンにもする (WCAG の `scrollable-region-focusable`)。
+ * 枠に常にリージョンの属性を付けておく場合は、`keepRegion` を指定して、属性の付け外しを止められる。
  */
 import { resolveScrollEdges } from '../lib/scrollEdges';
 
@@ -19,11 +20,13 @@ const SCROLLABLE_TOLERANCE_PX = 1;
  *
  * @param element 横にスクロールする枠。`.scroll-fade-x` を持つ。
  * @param label 枠がスクロールできるあいだ、リージョンの名前に使う文。
+ * @param options.keepRegion `true` なら、`role`、`aria-label`、`tabindex` に触れない。呼び出し側が常に付けておく枠に指定する。
  * @returns 追跡をやめる関数。枠を残したまま追跡をやめるときに呼ぶ。枠ごと取り除く場合は、呼ばなくてよい (枠と共に破棄される)。
  */
 export function attachScrollFade(
   element: HTMLElement,
   label: string,
+  options: { readonly keepRegion?: boolean } = {},
 ): () => void {
   /** 現在のスクロールの位置から、薄れの属性とフォーカスの受け取りを更新する。 */
   const update = (): void => {
@@ -35,6 +38,9 @@ export function attachScrollFade(
     element.dataset.fadeStart = String(hasStart);
     element.dataset.fadeEnd = String(hasEnd);
 
+    if (options.keepRegion === true) {
+      return;
+    }
     const isScrollable =
       element.scrollWidth > element.clientWidth + SCROLLABLE_TOLERANCE_PX;
     if (isScrollable) {
