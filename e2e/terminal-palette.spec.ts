@@ -521,3 +521,94 @@ test.describe('パレットを閉じる操作', () => {
     });
   });
 });
+
+test.describe('低い画面でのパレットの収まり', () => {
+  /** 検査する画面。キーボードの表示を模した低い縦向きと、横向き、通常の縦向き。 */
+  const SCREENS = [
+    {
+      name: '幅 390x340 (キーボードの表示を模した画面)',
+      width: 390,
+      height: 340,
+    },
+    { name: '幅 844x390 (横向き)', width: 844, height: 390 },
+    // 最小の高さ (320px) を置く境界 (34rem = 544px) の前後。置く側でも、ヘッダーとフッターを足して収まる。
+    {
+      name: '幅 844x543 (最小の高さを置く境界の直前)',
+      width: 844,
+      height: 543,
+    },
+    {
+      name: '幅 844x544 (最小の高さを置く境界)',
+      width: 844,
+      height: 544,
+    },
+    { name: '幅 390x664 (通常の縦向き)', width: 390, height: 664 },
+  ] as const;
+
+  for (const screen of SCREENS) {
+    test.describe(screen.name, () => {
+      test.use({
+        viewport: { width: screen.width, height: screen.height },
+        hasTouch: true,
+      });
+
+      test('パネルが画面の下端に収まり、リストを中でスクロールして最後の項目に届く。', async ({
+        page,
+      }) => {
+        await gotoHydrated(page, '/');
+        await page.evaluate(() => window.dispatchEvent(new Event('open-cmdk')));
+        await expect(palette(page)).toBeVisible();
+        // 開く動き (拡大) が終わってから、位置を測る。
+        await page.waitForFunction(() =>
+          document
+            .querySelector('[role="dialog"][aria-label="コマンドパレット"]')!
+            .getAnimations({ subtree: true })
+            .every((animation) => animation.playState !== 'running'),
+        );
+
+        // 「COUNT:」の 2 つ上の要素が、パネル全体 (枠と下の余白を含む)。
+        const footer = palette(page).getByText('COUNT:');
+        const panel = footer.locator('xpath=../..');
+        const panelBox = (await panel.boundingBox())!;
+        expect(panelBox.y).toBeGreaterThanOrEqual(0);
+        expect(panelBox.y + panelBox.height).toBeLessThanOrEqual(screen.height);
+        // パネルの枠は画面に収まっても、中身が親の `overflow: hidden` で切られていれば、フッターは見えない。
+        await expect(footer).toBeInViewport({ ratio: 1 });
+
+        // リストは利用者がスクロールでき (`overflow-y: auto`)、末尾の項目に届く。
+        const list = palette(page).getByRole('listbox');
+        expect(
+          await list.evaluate((element) => getComputedStyle(element).overflowY),
+        ).toBe('auto');
+        expect(
+          await list.evaluate(
+            (element) => element.scrollHeight - element.clientHeight,
+          ),
+        ).toBeGreaterThan(0);
+        await list.evaluate((element) => {
+          element.scrollTop = element.scrollHeight;
+        });
+        // 小数の丸めによる 1% 未満の欠けは許す。
+        await expect(palette(page).getByRole('option').last()).toBeInViewport({
+          ratio: 0.95,
+        });
+      });
+    });
+  }
+
+  test('画面に余裕があるときは、件数が少なくても、リストの高さが 320px を下回らない。', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await gotoHydrated(page, '/');
+    await page.evaluate(() => window.dispatchEvent(new Event('open-cmdk')));
+    await paletteInput(page).fill('fidelogic-vault Playground');
+    await expect(palette(page).getByRole('option')).toHaveCount(1);
+
+    const height = await palette(page)
+      .getByRole('listbox')
+      .evaluate((element) => element.parentElement!.offsetHeight);
+
+    expect(height).toBe(320);
+  });
+});

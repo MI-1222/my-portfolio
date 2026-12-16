@@ -208,7 +208,7 @@ export default function CommandPalette(): JSX.Element | null {
         aria-hidden="true"
       />
 
-      <div class="relative flex w-full max-w-4xl animate-modal-content flex-col overflow-hidden rounded-xl border border-border-strong bg-surface shadow-2xl">
+      <div class="relative flex max-h-full w-full max-w-4xl animate-modal-content flex-col overflow-hidden rounded-xl border border-border-strong bg-surface shadow-2xl">
         <div class="flex items-center gap-2.5 border-b border-border-subtle px-3 py-2 sm:px-5">
           <span class="font-mono text-sm font-bold text-accent-cyan">
             &gt;_
@@ -266,7 +266,12 @@ export default function CommandPalette(): JSX.Element | null {
           </button>
         </div>
 
-        <div class="flex max-h-[60vh] min-h-80 flex-col overflow-hidden md:flex-row">
+        {/*
+          リストの領域。件数が少なくても低くなりすぎないよう、画面に余裕があるとき (高さ 34rem 以上。ヘッダーとフッターを足しても収まる) だけ、最小の高さ (320px) を置く。
+          横向きなどで画面が低いときは、パネル全体を画面に収め、リストを縮めて中でスクロールさせる。
+          高さの単位は、ブラウザの操作領域の増減に追従する dvh にする。
+        */}
+        <div class="flex max-h-[60dvh] flex-col overflow-hidden md:flex-row [@media(min-height:34rem)]:min-h-80">
           <div
             id="cmdk-list"
             role="listbox"
