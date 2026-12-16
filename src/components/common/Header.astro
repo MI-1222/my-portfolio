@@ -4,6 +4,7 @@
  * ブランドロゴ, ナビゲーション, 対話機能導線, テーマ切り替えボタン を含む。
  */
 import { PLAYGROUND_INDEX_PATH } from '../../data/playgrounds';
+import HamburgerMenu from '../svg/HamburgerMenu.astro';
 import Container from './Container.astro';
 import ThemeToggle from './ThemeToggle.astro';
 
@@ -130,7 +131,9 @@ const navItems = [
       {/* 幅 640px 未満のメニュー。ナビゲーションのリンクをまとめる。 */}
       <details data-mobile-menu class="group relative sm:hidden">
         <summary class="flex h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-md border border-border-subtle bg-surface px-2.5 font-mono text-xs text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary group-open:border-border-strong group-open:text-text-primary [&::-webkit-details-marker]:hidden">
-          Menu
+          {/* 名前は見えない文字 (Menu) から作る。見た目は 3 本線で、開くと × になる。 */}
+          <HamburgerMenu class="size-6" />
+          <span class="sr-only">Menu</span>
         </summary>
         <ul class="absolute right-0 top-full mt-2 w-56 max-w-[calc(100vw-2rem)] space-y-1 rounded-lg border border-border-subtle bg-canvas p-1.5 shadow-lg">
           {navItems.map((item) => (
