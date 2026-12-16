@@ -3,6 +3,8 @@
  *
  * タップ対象の大きさ、取り返しのつかない操作の確認、操作と結果の位置関係を検査する。
  */
+import AxeBuilder from '@axe-core/playwright';
+import type { Locator, Page } from '@playwright/test';
 import { STICKY_HEADER_HEIGHT } from '../src/components/islands/vault/hexReveal';
 import { expect, test } from './fixtures';
 import {
@@ -271,7 +273,7 @@ test.describe('hex 表示', () => {
         const top = element.getBoundingClientRect().top + window.scrollY;
         window.scrollTo({ top: top - (342 - height - 8), behavior: 'instant' });
       }, frameHeight);
-      const explanation = hex.locator('xpath=following-sibling::div[1]');
+      const explanation = hex.locator('xpath=../following-sibling::div[1]');
       expect((await explanation.boundingBox())?.y ?? 0).toBeGreaterThan(342);
 
       const run = hex.locator('span.inline-block > span').first();
@@ -301,7 +303,7 @@ test.describe('hex 表示', () => {
       const hex = page.getByRole('region', {
         name: 'Vault ファイルの hex 表示',
       });
-      const explanation = hex.locator('xpath=following-sibling::div[1]');
+      const explanation = hex.locator('xpath=../following-sibling::div[1]');
       const runs = hex.locator('span.inline-block > span');
       const total = await runs.count();
       expect(total, '区間の数').toBeGreaterThanOrEqual(9);
@@ -370,7 +372,7 @@ test.describe('hex 表示', () => {
       }, frameHeight);
       const scrollBefore = await page.evaluate(() => window.scrollY);
       const run = hex.locator('span.inline-block > span').first();
-      const explanation = hex.locator('xpath=following-sibling::div[1]');
+      const explanation = hex.locator('xpath=../following-sibling::div[1]');
       // 操作の前は、説明の欄が画面の外にある。
       expect((await explanation.boundingBox())?.y ?? 0).toBeGreaterThan(342);
 
@@ -472,5 +474,200 @@ test.describe('hex 表示', () => {
     const hex = page.getByRole('region', { name: 'Vault ファイルの hex 表示' });
 
     expect((await hex.boundingBox())?.height).toBe(128);
+  });
+});
+
+/** 横にスクロールできる枠の案内の文言。 */
+const SCROLL_HINT = '← 横にスクロールできます';
+
+/**
+ * 横にスクロールする枠について、手がかりと操作を確かめる。
+ *
+ * @param page 対象のページ。
+ * @param region 枠。
+ * @param label 失敗時の説明に使う枠の名前。
+ */
+async function expectScrollableRegion(
+  page: Page,
+  region: Locator,
+  label: string,
+): Promise<void> {
+  await expect(region, `${label}の枠`).toBeVisible();
+  await expect(region, `${label}は、キーボードで届く`).toHaveAttribute(
+    'tabindex',
+    '0',
+  );
+  await expect
+    .poll(
+      () =>
+        region.evaluate((element) =>
+          getComputedStyle(element)
+            .getPropertyValue('--scroll-fade-end')
+            .trim(),
+        ),
+      { message: `${label}は、右の端に薄れの幅を掛ける` },
+    )
+    .toBe('1.5rem');
+  await expect(region, `${label}は、右に続きがあることを示す`).toHaveAttribute(
+    'data-fade-end',
+    'true',
+  );
+  await expect(region, `${label}は、先頭では左の薄れが無い`).toHaveAttribute(
+    'data-fade-start',
+    'false',
+  );
+  await expect(
+    region.locator('xpath=..').getByText(SCROLL_HINT),
+    `${label}の案内`,
+  ).toBeVisible();
+
+  // キーボードで枠に届き、矢印キーでスクロールできる。
+  await region.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect
+    .poll(() => region.evaluate((element) => element.scrollLeft), {
+      message: `${label}は、矢印キーでスクロールする`,
+    })
+    .toBeGreaterThan(0);
+  await expect(region, `${label}は、動かすと左の薄れが出る`).toHaveAttribute(
+    'data-fade-start',
+    'true',
+  );
+
+  // 末尾まで動かすと、右の薄れが消える。案内は、スクロールできるあいだは出したままにする。
+  await region.evaluate((element) => {
+    element.scrollTo({ left: element.scrollWidth, behavior: 'instant' });
+  });
+  await expect(region, `${label}は、末尾では右の薄れが無い`).toHaveAttribute(
+    'data-fade-end',
+    'false',
+  );
+  await expect(
+    region.locator('xpath=..').getByText(SCROLL_HINT),
+    `${label}の案内は、スクロールできるあいだは出したままにする`,
+  ).toBeVisible();
+}
+
+test.describe('横にスクロールする枠', () => {
+  test.describe('幅 390px', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test('メタデータの戻り値、API の表、辞書攻撃の表、hex が、手がかりとキーボードで届く枠を持つ。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+
+      const metadataCard = attackCard(page, 'メタデータの読み取り');
+      await metadataCard.getByRole('button', { name: '読み取る' }).click();
+      await expectScrollableRegion(
+        page,
+        metadataCard.getByRole('region', {
+          name: 'readVaultMetadata の戻り値 (横にスクロールできる)',
+        }),
+        'メタデータの戻り値',
+      );
+
+      const privilegedCard = attackCard(page, '再認証の無い特権操作');
+      await privilegedCard
+        .getByRole('button', { name: '特権操作を呼ぶ' })
+        .click();
+      await expectScrollableRegion(
+        page,
+        privilegedCard.getByRole('region', {
+          name: '再認証の無い特権操作の手順の結果の表 (横にスクロールできる)',
+        }),
+        '手順の結果の表',
+      );
+
+      const dictionaryCard = attackCard(page, '辞書攻撃');
+      await dictionaryCard.getByRole('button', { name: /件を試す/ }).click();
+      await expectScrollableRegion(
+        page,
+        dictionaryCard.getByRole('region', {
+          name: '辞書攻撃の試行の表 (横にスクロールできる)',
+        }),
+        '辞書攻撃の表',
+      );
+
+      await expectScrollableRegion(
+        page,
+        page.getByRole('region', { name: 'Vault ファイルの hex 表示' }),
+        'hex 表示',
+      );
+
+      await expectScrollableRegion(
+        page,
+        page.getByRole('region', {
+          name: '保証のマトリクス (横にスクロールできる)',
+        }),
+        '保証のマトリクス',
+      );
+
+      // 攻撃の実行後に現れた枠も、キーボードで届く (axe の検査は、ページを開いた直後しか見ない)。
+      const results = await new AxeBuilder({ page })
+        .withRules(['scrollable-region-focusable'])
+        .analyze();
+      expect(
+        results.violations.map((violation) => violation.id),
+        'キーボードで届かないスクロール枠',
+      ).toEqual([]);
+    });
+
+    test('失敗の一様性の表が、手がかりとキーボードで届く枠を持ち、先頭の列が潰れない。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+
+      const card = attackCard(page, '認証の失敗の一様性と所要時間');
+      await card.getByRole('button', { name: /失敗を流す/ }).click();
+      const table = card.getByRole('region', {
+        name: '失敗の種類ごとの識別子と所要時間の表 (横にスクロールできる)',
+      });
+      await expect(table).toBeVisible();
+      expect(
+        (await table.locator('tbody td:first-child').first().boundingBox())
+          ?.width ?? 0,
+      ).toBeGreaterThan(100);
+      await expectScrollableRegion(page, table, '失敗の一様性の表');
+    });
+
+    test('手順の結果の表は、先頭の列の文字が 1 行に 1〜3 文字へ潰れない。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+      const card = attackCard(page, '再認証の無い特権操作');
+      await card.getByRole('button', { name: '特権操作を呼ぶ' }).click();
+
+      const firstColumn = card
+        .getByRole('region', {
+          name: '再認証の無い特権操作の手順の結果の表 (横にスクロールできる)',
+        })
+        .locator('tbody tr td:first-child')
+        .first();
+      await expect(firstColumn).toBeVisible();
+      expect((await firstColumn.boundingBox())?.width ?? 0).toBeGreaterThan(
+        100,
+      );
+    });
+  });
+
+  test.describe('デスクトップ (1280x800)', () => {
+    test.use({ viewport: { width: 1280, height: 800 } });
+
+    test('あふれない枠 (保証のマトリクス) には、案内も薄れも出ない。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+
+      const matrix = page.getByRole('region', {
+        name: '保証のマトリクス (横にスクロールできる)',
+      });
+      await expect(matrix).toBeVisible();
+      await expect(matrix).toHaveAttribute('data-fade-end', 'false');
+      await expect(matrix).toHaveAttribute('data-fade-start', 'false');
+      await expect(
+        matrix.locator('xpath=..').getByText(SCROLL_HINT),
+      ).toBeHidden();
+    });
   });
 });

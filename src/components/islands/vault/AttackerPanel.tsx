@@ -18,6 +18,7 @@ import {
   SECONDARY_BUTTON_CLASS,
 } from './panelStyles';
 import MemoryScanReplay from './MemoryScanReplay';
+import { ScrollRegion } from './ScrollRegion';
 import { useApiAttacker, type ApiAttacker } from './useApiAttacker';
 import { useFileAttacker, type FileAttacker } from './useFileAttacker';
 import type {
@@ -214,11 +215,16 @@ function MetadataCard({ playground, attacker }: CardProps): JSX.Element {
             <p class="font-mono text-[11px] text-text-muted">
               readVaultMetadata(file) の戻り値
             </p>
-            <pre class="overflow-x-auto rounded-md border border-border-subtle bg-canvas px-3 py-2 font-mono text-xs text-text-primary">
-              {metadata.sdkOutput
-                ? formatMetadata(metadata.sdkOutput)
-                : metadata.sdkError}
-            </pre>
+            <ScrollRegion
+              label="readVaultMetadata の戻り値 (横にスクロールできる)"
+              class="rounded-md border border-border-subtle bg-canvas"
+            >
+              <pre class="w-max min-w-full px-3 py-2 font-mono text-xs text-text-primary">
+                {metadata.sdkOutput
+                  ? formatMetadata(metadata.sdkOutput)
+                  : metadata.sdkError}
+              </pre>
+            </ScrollRegion>
           </div>
           <dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-1 font-mono text-xs">
             <dt class="text-text-muted">長さ</dt>
@@ -639,7 +645,11 @@ function DictionaryCard({ playground, attacker }: CardProps): JSX.Element {
       </div>
 
       {dictionary && dictionary.attempts.length > 0 && (
-        <div class="max-h-64 overflow-auto rounded-md border border-border-subtle">
+        <ScrollRegion
+          label="辞書攻撃の試行の表 (横にスクロールできる)"
+          class="max-h-64 overflow-auto rounded-md border border-border-subtle"
+          alwaysFocusable
+        >
           <table class="w-full min-w-104 text-left font-mono text-xs">
             <thead class="sticky top-0 bg-surface text-text-muted">
               <tr>
@@ -671,7 +681,7 @@ function DictionaryCard({ playground, attacker }: CardProps): JSX.Element {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       )}
 
       {dictionary && !dictionary.running && (

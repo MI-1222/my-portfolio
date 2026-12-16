@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { getScrollBehavior } from '../../../scripts/reducedMotion';
 import { needsRevealExplanation } from './hexReveal';
+import { ScrollRegion } from './ScrollRegion';
 import {
   describeVaultLayout,
   type SegmentKind,
@@ -276,11 +277,10 @@ export default function HexView({ bytes }: HexViewProps): JSX.Element {
         </li>
       </ul>
 
-      <div
-        role="region"
-        aria-label="Vault ファイルの hex 表示"
-        tabindex={0}
+      <ScrollRegion
+        label="Vault ファイルの hex 表示"
         class="max-h-[clamp(8rem,calc(100svh-13rem),24rem)] overflow-auto rounded-lg border border-border-subtle bg-canvas p-3 font-mono text-xs leading-6 text-text-primary"
+        alwaysFocusable
         onPointerDown={(event) => {
           lastPointerType.current = event.pointerType;
         }}
@@ -314,7 +314,7 @@ export default function HexView({ bytes }: HexViewProps): JSX.Element {
             </span>
           </div>
         ))}
-      </div>
+      </ScrollRegion>
 
       <div
         ref={explanationRef}

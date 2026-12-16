@@ -1,5 +1,6 @@
 import { Fragment, type JSX } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
+import { ScrollRegion } from './ScrollRegion';
 import {
   ASSURANCE_LAYERS,
   ASSURANCE_ROWS,
@@ -209,12 +210,11 @@ export default function AssuranceMatrixTable({
       <p class="text-xs text-text-secondary">{MATRIX_LEGEND}</p>
 
       {/* relative は、sr-only の絶対配置の要素を枠の中に収めるために必要である。無いと、枠の外へ漏れてページが横に伸びる。 */}
-      {/* 狭い幅では横にあふれてスクロールする。キーボードでも届くよう、フォーカスを受け取る領域にする。 */}
-      <div
-        class="relative overflow-x-auto rounded-md border border-border-subtle"
-        role="region"
-        tabIndex={0}
-        aria-label="保証のマトリクス (横にスクロールできる)"
+      {/* 狭い幅では横にあふれてスクロールする。キーボードでも届くよう、常にフォーカスを受け取る領域にする。 */}
+      <ScrollRegion
+        label="保証のマトリクス (横にスクロールできる)"
+        class="relative rounded-md border border-border-subtle"
+        alwaysFocusable
       >
         <table class="w-full min-w-136 text-left font-mono text-[11px] sm:text-xs xl:min-w-0">
           <caption class="sr-only">
@@ -257,7 +257,7 @@ export default function AssuranceMatrixTable({
             <MatrixRows rows={supplementRows} executed={executed} />
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
 
       <p class="text-xs leading-relaxed text-text-secondary">
         {MATRIX_NOTES}{' '}

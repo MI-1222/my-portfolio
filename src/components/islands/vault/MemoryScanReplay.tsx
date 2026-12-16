@@ -13,6 +13,7 @@ import {
 } from './memoryScan';
 import { SCAN_RECORD } from './memoryScanRecord';
 import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from './panelStyles';
+import { ScrollRegion } from './ScrollRegion';
 
 /** 再生で、次の行を出すまでの間隔 (ミリ秒)。画面の演出の速さで、テストの所要時間とは関係しない。 */
 const REPLAY_INTERVAL_MS = 140;
@@ -264,10 +265,10 @@ export default function MemoryScanReplay({
         </span>
       </div>
 
-      <div
-        class="min-h-24 overflow-x-auto rounded-md border border-border-subtle bg-canvas p-3 font-mono text-[11px] leading-relaxed"
-        role="group"
-        aria-label="線形メモリの走査のテストの出力の記録"
+      <ScrollRegion
+        label="線形メモリの走査のテストの出力の記録 (横にスクロールできる)"
+        class="min-h-24 rounded-md border border-border-subtle bg-canvas p-3 font-mono text-[11px] leading-relaxed"
+        alwaysFocusable
       >
         {step === 0 ? (
           <p class="text-text-muted">「再生」で、記録を 1 行ずつ流します。</p>
@@ -278,7 +279,7 @@ export default function MemoryScanReplay({
             ))}
           </ol>
         )}
-      </div>
+      </ScrollRegion>
 
       <p role="status" class="sr-only">
         {finished

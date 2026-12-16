@@ -18,6 +18,7 @@ import {
   type VerdictTone,
 } from './attackerParts';
 import { PRIMARY_BUTTON_CLASS } from './panelStyles';
+import { ScrollRegion } from './ScrollRegion';
 import {
   MEASURE_ROUNDS,
   type ApiAttackId,
@@ -117,15 +118,18 @@ function matchesExpectation(step: ProbeStep): boolean {
  */
 function StepTable({
   steps,
+  cardTitle,
 }: {
   readonly steps: readonly ProbeStep[];
+  /** 表を置くカードの題名。同じ表が複数のカードに出るため、読み上げで区別する名前に使う。 */
+  readonly cardTitle: string;
 }): JSX.Element {
   return (
-    <div class="overflow-x-auto">
+    <ScrollRegion label={`${cardTitle}の手順の結果の表 (横にスクロールできる)`}>
       <table class="w-full border-collapse font-mono text-xs">
         <thead>
           <tr class="text-left text-text-muted">
-            <th class="py-1 pr-3 font-normal">呼び出し</th>
+            <th class="min-w-36 py-1 pr-3 font-normal">呼び出し</th>
             <th class="py-1 pr-3 font-normal">結果</th>
             <th class="py-1 font-normal">拒否した層</th>
           </tr>
@@ -164,7 +168,7 @@ function StepTable({
           </tbody>
         ))}
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 
@@ -236,11 +240,11 @@ function UniformityCard({ attacker }: CardProps): JSX.Element {
       <RunError attacker={attacker} attack="uniformity" />
       {uniformity && uniform && timing && (
         <div class="space-y-3">
-          <div class="overflow-x-auto">
+          <ScrollRegion label="失敗の種類ごとの識別子と所要時間の表 (横にスクロールできる)">
             <table class="w-full border-collapse font-mono text-xs">
               <thead>
                 <tr class="text-left text-text-muted">
-                  <th class="py-1 pr-3 font-normal">失敗の種類</th>
+                  <th class="min-w-28 py-1 pr-3 font-normal">失敗の種類</th>
                   <th class="py-1 pr-3 font-normal">識別子</th>
                   <th class="py-1 pr-3 text-right font-normal">最小</th>
                   <th class="py-1 pr-3 text-right font-normal">中央値</th>
@@ -273,7 +277,7 @@ function UniformityCard({ attacker }: CardProps): JSX.Element {
                 })}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
           <Verdict
             tone={uniformityTone}
             label={uniformityLabel}
@@ -398,7 +402,10 @@ function HandlesCard({ attacker }: CardProps): JSX.Element {
       <RunError attacker={attacker} attack="handles" />
       {attacker.handles && (
         <div class="space-y-3">
-          <StepTable steps={attacker.handles.steps} />
+          <StepTable
+            steps={attacker.handles.steps}
+            cardTitle="施錠中と破棄したセッションの呼び出し"
+          />
           <ProbeVerdict
             run={attacker.handles}
             text={{
@@ -434,7 +441,10 @@ function PrivilegedCard({ attacker }: CardProps): JSX.Element {
       <RunError attacker={attacker} attack="privileged" />
       {attacker.privileged && (
         <div class="space-y-3">
-          <StepTable steps={attacker.privileged.steps} />
+          <StepTable
+            steps={attacker.privileged.steps}
+            cardTitle="再認証の無い特権操作"
+          />
           <ProbeVerdict
             run={attacker.privileged}
             text={{
@@ -471,7 +481,10 @@ function LimitsCard({ attacker }: CardProps): JSX.Element {
           <RunError attacker={attacker} attack="failureLimit" />
           {failureLimit && (
             <div class="space-y-3">
-              <StepTable steps={failureLimit.steps} />
+              <StepTable
+                steps={failureLimit.steps}
+                cardTitle="連続失敗の上限"
+              />
               <p class="font-mono text-xs text-text-secondary">
                 onLocked の通知:{' '}
                 {failureLimit.notice
@@ -508,7 +521,7 @@ function LimitsCard({ attacker }: CardProps): JSX.Element {
           <RunError attacker={attacker} attack="idleLimit" />
           {idleLimit && (
             <div class="space-y-3">
-              <StepTable steps={idleLimit.steps} />
+              <StepTable steps={idleLimit.steps} cardTitle="無操作の期限" />
               <p class="font-mono text-xs text-text-secondary">
                 onLocked の通知:{' '}
                 {idleLimit.notice
