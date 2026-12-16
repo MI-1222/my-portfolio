@@ -5,7 +5,8 @@
  * WCAG 2.5.8 の最小は 24px で、44px は WCAG 2.5.5 と各 OS の指針の目安である。
  */
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { samples } from '../src/data/sokuto/samples';
+import { expect, gotoHydrated, test } from './fixtures';
 import { MOBILE_VIEWPORT } from './pageCases';
 
 /** 幅の狭い画面で、タップ対象に求める最小の大きさ (px)。 */
@@ -92,6 +93,165 @@ test.describe('幅の狭い画面のタップ対象', () => {
       '戻るリンク',
       1,
     );
+  });
+});
+
+test.describe('sokuto の Playground のタップ対象', () => {
+  /** スマートフォンの User-Agent。WASM モードの注意書きを出す。 */
+  const IPHONE_USER_AGENT =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+
+  /** 初期の下書きは、先頭の例文の質問を持つ。質問が 2 つ以上あれば、削除のボタンが出る。 */
+  const questionCount = Object.keys(samples[0]!.questions).length;
+
+  /**
+   * モードを切り替える。選択肢のカードは、囲むラベルを押して選ぶ。
+   *
+   * @param page 対象のページ。
+   * @param name モードの名前の先頭の文字列。
+   */
+  async function switchMode(page: Page, name: string): Promise<void> {
+    const radio = page.getByRole('radio', {
+      name: new RegExp(`^${name}`, 'u'),
+    });
+    await page.locator('label').filter({ has: radio }).click();
+    await expect(radio).toBeChecked();
+  }
+
+  /**
+   * ライブ推論の画面を開く。
+   * 停止スイッチが閉じた環境では、状態の取得が 503 になり、ブラウザがその失敗をコンソールに出すため、監視から外す。
+   *
+   * @param page 対象のページ。
+   * @param browserIssues コンソールのエラーの監視。
+   * @returns ライブ推論の操作部のボタン、選択欄、質問の ID 欄。
+   */
+  async function openLive(
+    page: Page,
+    browserIssues: { ignore: (pattern: RegExp) => void },
+  ): Promise<{ buttons: Locator; selects: Locator; idFields: Locator }> {
+    browserIssues.ignore(/\/api\/sokuto\/status/u);
+    await gotoHydrated(page, '/playground/sokuto/');
+    await switchMode(page, 'ライブ推論');
+    expect(questionCount, '先頭の例文の質問の数').toBeGreaterThan(1);
+    const main = page.getByRole('main');
+    return {
+      buttons: main.getByRole('button', {
+        name: /^(判定する|実行の準備|質問を追加|この質問を削除)/u,
+      }),
+      selects: main.locator('select'),
+      idFields: main.getByLabel('質問のID'),
+    };
+  }
+
+  /** 実行の準備、質問を追加、質問ごとの削除、判定する。 */
+  const LIVE_BUTTON_COUNT = 3 + questionCount;
+
+  /** 例文と、質問ごとの種類。 */
+  const LIVE_SELECT_COUNT = 1 + questionCount;
+
+  test.describe('幅の狭い画面', () => {
+    test.use({ viewport: MOBILE_VIEWPORT });
+
+    test('ライブ推論のボタン、選択欄、質問の ID 欄が、44px 以上である。', async ({
+      page,
+      browserIssues,
+    }) => {
+      const { buttons, selects, idFields } = await openLive(
+        page,
+        browserIssues,
+      );
+      await expectTargetSizes(buttons, 'ライブ推論のボタン', LIVE_BUTTON_COUNT);
+      await expectTargetSizes(selects, 'ライブ推論の選択欄', LIVE_SELECT_COUNT);
+      await expectTargetSizes(idFields, '質問の ID 欄', questionCount);
+    });
+
+    test.describe('スマートフォンの端末', () => {
+      test.use({ userAgent: IPHONE_USER_AGENT });
+
+      test('WASM モードの同意の欄とボタンが、44px 以上である。', async ({
+        page,
+      }) => {
+        await gotoHydrated(page, '/playground/sokuto/');
+        await switchMode(page, 'WASM');
+        const warning = page.getByTestId('wasm-mobile-warning');
+        await expect(warning).toBeVisible();
+
+        await expectTargetSizes(warning.locator('label'), '同意の欄', 1);
+        // チェックボックスそのものは、ラベルの全体を押せるため、見た目の大きさだけを確かめる。
+        const checkbox = await warning
+          .getByRole('checkbox')
+          .evaluate((element) => {
+            const { width, height } = element.getBoundingClientRect();
+            return Math.min(width, height);
+          });
+        expect(
+          checkbox,
+          '同意のチェックボックスの大きさ',
+        ).toBeGreaterThanOrEqual(20);
+        await expectTargetSizes(
+          page.getByRole('button', { name: /^(同意して)?準備する/u }),
+          'WASM のボタン',
+          1,
+        );
+      });
+    });
+  });
+
+  test.describe('タッチ端末', () => {
+    test.use({ viewport: { width: 800, height: 900 }, hasTouch: true });
+
+    test('幅 640px 以上でも、ライブ推論のボタン、選択欄、質問の ID 欄が、44px 以上である。', async ({
+      page,
+      browserIssues,
+    }) => {
+      const { buttons, selects, idFields } = await openLive(
+        page,
+        browserIssues,
+      );
+      await expectTargetSizes(buttons, 'ライブ推論のボタン', LIVE_BUTTON_COUNT);
+      await expectTargetSizes(selects, 'ライブ推論の選択欄', LIVE_SELECT_COUNT);
+      await expectTargetSizes(idFields, '質問の ID 欄', questionCount);
+    });
+  });
+
+  test('マウス操作では、幅 639px で 44px 以上になり、640px で従来の大きさに戻る。', async ({
+    page,
+    browserIssues,
+  }) => {
+    const { buttons, selects, idFields } = await openLive(page, browserIssues);
+
+    /** 対象の高さの一覧を返す。 */
+    async function heightsOf(targets: Locator): Promise<number[]> {
+      return targets.evaluateAll((elements) =>
+        elements.map((element) => element.getBoundingClientRect().height),
+      );
+    }
+    const groups = [
+      ['ボタン', buttons, LIVE_BUTTON_COUNT],
+      ['選択欄', selects, LIVE_SELECT_COUNT],
+      ['質問の ID 欄', idFields, questionCount],
+    ] as const;
+
+    await page.setViewportSize({ width: 639, height: 900 });
+    for (const [label, targets, count] of groups) {
+      const heights = await heightsOf(targets);
+      expect(heights.length, `幅 639px の${label}の数`).toBe(count);
+      expect(
+        Math.min(...heights),
+        `幅 639px の${label}の最小の高さ`,
+      ).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
+    }
+
+    await page.setViewportSize({ width: 640, height: 900 });
+    for (const [label, targets, count] of groups) {
+      const heights = await heightsOf(targets);
+      expect(heights.length, `幅 640px の${label}の数`).toBe(count);
+      expect(
+        Math.max(...heights),
+        `幅 640px の${label}の最大の高さ`,
+      ).toBeLessThan(MIN_TARGET_SIZE);
+    }
   });
 });
 

@@ -4,6 +4,8 @@ import { SAMPLE_KINDS } from '../../../data/sokuto/samples';
 import type { Draft, QuestionDraft } from '../../../lib/sokuto/draft';
 import { SOKUTO_INPUT_LIMITS } from '../../../lib/sokuto/request';
 import type { QuestionType, SokutoSample } from '../../../lib/sokuto/types';
+import SelectField from './SelectField';
+import { TOUCH_TARGET_CLASS } from './touchTarget';
 
 /** 質問の種類の選択肢。 */
 const TYPE_OPTIONS: readonly { value: QuestionType; label: string }[] = [
@@ -40,8 +42,7 @@ const FIELD_CLASS =
 const TEXTAREA_CLASS = `${FIELD_CLASS} field-sizing-content max-h-96`;
 
 /** ボタンの共通のクラス。 */
-const BUTTON_CLASS =
-  'inline-flex items-center rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-primary transition-colors enabled:hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-50';
+const BUTTON_CLASS = `${TOUCH_TARGET_CLASS} inline-flex items-center rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-primary transition-colors enabled:hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-50`;
 
 /** 文字数 (コードポイント)。 */
 function countChars(text: string): number {
@@ -107,9 +108,9 @@ export default function LiveInputForm({
         >
           例文から読み込む
         </label>
-        <select
+        <SelectField
           id="sokuto-live-sample"
-          class={`${FIELD_CLASS} cursor-pointer`}
+          class={FIELD_CLASS}
           value=""
           onChange={(event) => {
             const sample = samples.find(
@@ -133,7 +134,7 @@ export default function LiveInputForm({
                 ))}
             </optgroup>
           ))}
-        </select>
+        </SelectField>
       </div>
 
       <div class="space-y-1">
@@ -179,7 +180,7 @@ export default function LiveInputForm({
                   {...LITERAL_FIELD_PROPS}
                   id={`${prefix}-id`}
                   type="text"
-                  class={FIELD_CLASS}
+                  class={`${FIELD_CLASS} ${TOUCH_TARGET_CLASS}`}
                   value={question.id}
                   onInput={(event) =>
                     onQuestionChange(index, { id: event.currentTarget.value })
@@ -193,9 +194,9 @@ export default function LiveInputForm({
                 >
                   種類
                 </label>
-                <select
+                <SelectField
                   id={`${prefix}-type`}
-                  class={`${FIELD_CLASS} cursor-pointer`}
+                  class={FIELD_CLASS}
                   value={question.type}
                   onChange={(event) =>
                     onQuestionChange(index, {
@@ -208,7 +209,7 @@ export default function LiveInputForm({
                       {option.label}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
             </div>
             <div class="space-y-1">
@@ -306,7 +307,7 @@ export default function LiveInputForm({
         type="button"
         disabled={!canJudge}
         onClick={onJudge}
-        class="inline-flex items-center rounded-lg border border-accent-green bg-accent-green/10 px-4 py-2 text-sm font-semibold text-text-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring enabled:cursor-pointer enabled:hover:bg-accent-green/20 disabled:cursor-not-allowed disabled:opacity-50"
+        class={`${TOUCH_TARGET_CLASS} inline-flex items-center rounded-lg border border-accent-green bg-accent-green/10 px-4 py-2 text-sm font-semibold text-text-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring enabled:cursor-pointer enabled:hover:bg-accent-green/20 disabled:cursor-not-allowed disabled:opacity-50`}
       >
         {judging ? '判定しています…' : '判定する'}
       </button>
