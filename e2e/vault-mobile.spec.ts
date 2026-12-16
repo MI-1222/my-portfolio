@@ -23,6 +23,7 @@ import {
   PASSWORD,
   unlockVault,
   userPanel,
+  showHexPanel,
   userStatus,
   visibleBoxes,
   VAULT_PATH,
@@ -110,6 +111,7 @@ test.describe('タップ対象の大きさの切り替わり', () => {
   test('幅 640px のマウス操作では、従来の大きさである。', async ({ page }) => {
     await page.setViewportSize({ width: 640, height: 844 });
     await openAndCreateVault(page);
+    await showHexPanel(page);
     const panel = userPanel(page);
 
     const [unlock] = await visibleBoxes(
@@ -272,9 +274,7 @@ test.describe('hex 表示', () => {
       page,
     }) => {
       await openAndCreateVault(page);
-      const hex = page.getByRole('region', {
-        name: 'Vault ファイルの hex 表示',
-      });
+      const hex = await showHexPanel(page);
       const frameHeight = (await hex.boundingBox())?.height ?? 0;
       expect(frameHeight, '枠の高さ').toBeLessThan(342 / 2);
       // 枠の下端を、画面の下端の 8px 手前に置く。説明の欄は、画面の外になる。
@@ -309,9 +309,7 @@ test.describe('hex 表示', () => {
       page,
     }) => {
       await openAndCreateVault(page);
-      const hex = page.getByRole('region', {
-        name: 'Vault ファイルの hex 表示',
-      });
+      const hex = await showHexPanel(page);
       const explanation = hex.locator('xpath=../following-sibling::div[1]');
       const runs = hex.locator('span.inline-block > span');
       const total = await runs.count();
@@ -349,6 +347,7 @@ test.describe('hex 表示', () => {
       page,
     }) => {
       await openAndCreateVault(page);
+      await showHexPanel(page);
       await page.locator('summary', { hasText: '区間の一覧' }).click();
 
       await expectTargetSizes(
@@ -370,9 +369,7 @@ test.describe('hex 表示', () => {
       page,
     }) => {
       await openAndCreateVault(page);
-      const hex = page.getByRole('region', {
-        name: 'Vault ファイルの hex 表示',
-      });
+      const hex = await showHexPanel(page);
       const frameHeight = (await hex.boundingBox())?.height ?? 0;
       // 枠の下端を、画面の下端の 8px 手前に置く。説明の欄は、画面の外になる。
       await hex.evaluate((element, height) => {
@@ -408,6 +405,7 @@ test.describe('hex 表示', () => {
       page,
     }) => {
       await openAndCreateVault(page);
+      await showHexPanel(page);
       await expect(page.getByText(HEX_HINT)).toBeVisible();
 
       await page.locator('summary', { hasText: '区間の一覧' }).click();
@@ -424,6 +422,7 @@ test.describe('hex 表示', () => {
   }) => {
     await page.setViewportSize({ width: 639, height: 844 });
     await openAndCreateVault(page);
+    await showHexPanel(page);
     await page.locator('summary', { hasText: '区間の一覧' }).click();
 
     await expectTargetSizes(
@@ -440,9 +439,7 @@ test.describe('hex 表示', () => {
       page,
     }) => {
       await openAndCreateVault(page);
-      const hex = page.getByRole('region', {
-        name: 'Vault ファイルの hex 表示',
-      });
+      const hex = await showHexPanel(page);
       expect((await hex.boundingBox())?.height).toBe(384);
 
       await page.locator('summary', { hasText: '区間の一覧' }).click();
@@ -456,6 +453,7 @@ test.describe('hex 表示', () => {
   }) => {
     await page.setViewportSize({ width: 640, height: 844 });
     await openAndCreateVault(page);
+    await showHexPanel(page);
     await page.locator('summary', { hasText: '区間の一覧' }).click();
 
     const [row] = await visibleBoxes(page.locator('details tbody tr'));
@@ -467,7 +465,7 @@ test.describe('hex 表示', () => {
   }) => {
     await page.setViewportSize({ width: 1280, height: 420 });
     await openAndCreateVault(page);
-    const hex = page.getByRole('region', { name: 'Vault ファイルの hex 表示' });
+    const hex = await showHexPanel(page);
 
     // 画面の高さから、固定ヘッダーと説明の欄の分を引いた高さ (下限は 8rem)。
     const height = (await hex.boundingBox())?.height ?? 0;
@@ -480,7 +478,7 @@ test.describe('hex 表示', () => {
   }) => {
     await page.setViewportSize({ width: 1280, height: 300 });
     await openAndCreateVault(page);
-    const hex = page.getByRole('region', { name: 'Vault ファイルの hex 表示' });
+    const hex = await showHexPanel(page);
 
     expect((await hex.boundingBox())?.height).toBe(128);
   });
@@ -598,11 +596,7 @@ test.describe('横にスクロールする枠', () => {
         '辞書攻撃の表',
       );
 
-      await expectScrollableRegion(
-        page,
-        page.getByRole('region', { name: 'Vault ファイルの hex 表示' }),
-        'hex 表示',
-      );
+      await expectScrollableRegion(page, await showHexPanel(page), 'hex 表示');
 
       await expectScrollableRegion(
         page,
@@ -1041,6 +1035,234 @@ test.describe('攻撃のカードの、関係する保証', () => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await expect(related(card), '幅 1280px (DOM には残る)').toHaveCount(1);
       await expect(related(card), '幅 1280px').toBeHidden();
+    });
+  });
+});
+
+test.describe('状態機械と hex のパネルの畳み込み', () => {
+  /** 状態機械の、段階の一覧。 */
+  const stages = (page: Page): Locator => page.locator('[data-lifecycle]');
+  /** 状態機械の開閉のボタン。 */
+  const lifecycleToggle = (page: Page): Locator =>
+    page.getByRole('button', { name: '状態の一覧' });
+  /** hex 表示の開閉のボタン。 */
+  const hexToggle = (page: Page): Locator =>
+    page.getByRole('button', { name: 'hex 表示' });
+  /** hex 表示の枠。 */
+  const hexFrame = (page: Page): Locator =>
+    page.getByRole('region', { name: 'Vault ファイルの hex 表示' });
+
+  test.describe('幅 390px', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test('初期は畳まれ、要約が見え、ボタンで開閉できる。', async ({ page }) => {
+      await openAndCreateVault(page);
+
+      for (const toggle of [lifecycleToggle(page), hexToggle(page)]) {
+        await expect(toggle).toBeVisible();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      }
+      await expectTargetSizes(
+        page.locator('button[aria-controls]'),
+        '開閉のボタン',
+        2,
+      );
+      await expect(
+        page.locator('[data-current-stage]'),
+        '状態機械の要約',
+      ).toBeVisible();
+      await expect(
+        page.getByText(/^\d+ バイトを、区間ごとに色分けして表示できます。$/),
+        'hex の要約',
+      ).toBeVisible();
+      await expect(stages(page).first(), '畳んだ状態機械').toBeHidden();
+      await expect(hexFrame(page), '畳んだ hex').toBeHidden();
+
+      await lifecycleToggle(page).click();
+      await expect(lifecycleToggle(page)).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
+      await expect(stages(page).first()).toBeVisible();
+      await lifecycleToggle(page).click();
+      await expect(stages(page).first()).toBeHidden();
+
+      await hexToggle(page).click();
+      await expect(hexToggle(page)).toHaveAttribute('aria-expanded', 'true');
+      await expect(hexFrame(page)).toBeVisible();
+      await hexToggle(page).click();
+      await expect(hexFrame(page)).toBeHidden();
+    });
+
+    test('畳んだままでも、要約が現在の状態を示し、解錠で変わる。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+      const summary = page.locator('[data-current-stage]');
+      await expect(summary).toHaveText('セッションの段階: なし');
+
+      await unlockVault(page);
+
+      await expect(summary).toBeVisible();
+      await expect(summary).toHaveText('セッションの段階: 解錠');
+      await expect(stages(page).first()).toBeHidden();
+
+      await userPanel(page).getByRole('button', { name: '施錠' }).click();
+      await expect(summary).toHaveText('セッションの段階: 破棄');
+    });
+
+    test('hex の要約のバイト数が、保存で変わる実際の長さに追従する。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+      const length = async (): Promise<number> => {
+        const summaryText = await page
+          .getByText(/^\d+ バイトを、区間ごとに色分けして表示できます。$/)
+          .textContent();
+        const headerText = await page
+          .locator('#hex-panel-heading')
+          .locator('xpath=following-sibling::span')
+          .textContent();
+        const fromSummary = Number(summaryText?.match(/^(\d+) /)?.[1]);
+        expect(fromSummary, '要約と見出しの数').toBe(
+          Number(headerText?.match(/^(\d+) /)?.[1]),
+        );
+        return fromSummary;
+      };
+      const before = await length();
+
+      await unlockVault(page);
+      const panel = userPanel(page);
+      await panel.getByLabel('タイトル').fill('e2e-summary-entry');
+      await panel.getByRole('button', { name: '追加' }).click();
+      await panel.getByRole('button', { name: '保存' }).click();
+      await expect(userStatus(page)).toContainText('保存に成功。');
+
+      await expect.poll(length).toBeGreaterThan(before);
+    });
+
+    test('Vault が無いとき、hex の要約が作成を促す。', async ({ page }) => {
+      await page.goto(VAULT_PATH);
+      await waitForSdk(page);
+
+      await expect(
+        page.getByText('Vault を作成すると、バイト列を表示できます。'),
+      ).toBeVisible();
+    });
+
+    test('開くと、区間の一覧の見出しが 44px 以上で、横にあふれない。', async ({
+      page,
+      browserIssues,
+    }) => {
+      // axe の検査が、Google Fonts の読み込みを CSP で拒否される。a11y の E2E と同じく、検査の対象外にする。
+      browserIssues.ignore(/Couldn't load preload assets/);
+      browserIssues.ignore(
+        /Connecting to 'https:\/\/fonts\.googleapis\.com\/.*connect-src 'self'/,
+      );
+      browserIssues.ignore(
+        /^csp: connect-src が https:\/\/fonts\.googleapis\.com\//,
+      );
+      await openAndCreateVault(page);
+      await showHexPanel(page);
+      await lifecycleToggle(page).click();
+
+      await expectTargetSizes(
+        page.locator('summary', { hasText: '区間の一覧' }),
+        '区間の一覧の見出し',
+        1,
+      );
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        ),
+        'ページの横のあふれ',
+      ).toBeLessThanOrEqual(0);
+
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .include('main')
+        // hex の区間の色のコントラスト不足は、畳み込みとは別の問題である。hex の枠だけを除く。
+        .exclude('[aria-label="Vault ファイルの hex 表示"]')
+        .analyze();
+      expect(
+        results.violations.map((violation) => violation.id),
+        '開いた状態の axe の違反',
+      ).toEqual([]);
+    });
+  });
+
+  test('幅 639px のマウス操作でも、開いた後の区間の一覧の見出しが 44px 以上である。', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 639, height: 844 });
+    await openAndCreateVault(page);
+    await showHexPanel(page);
+
+    await expectTargetSizes(
+      page.locator('summary', { hasText: '区間の一覧' }),
+      '区間の一覧の見出し',
+      1,
+    );
+  });
+
+  test.describe('幅 768px のタッチ端末', () => {
+    test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true });
+
+    test('開いた後の区間の一覧の見出しが 44px 以上である。', async ({
+      page,
+    }) => {
+      await openAndCreateVault(page);
+      await showHexPanel(page);
+
+      await expectTargetSizes(
+        page.locator('summary', { hasText: '区間の一覧' }),
+        '区間の一覧の見出し',
+        1,
+      );
+    });
+  });
+
+  test.describe('幅 320px', () => {
+    test.use({ viewport: { width: 320, height: 640 }, hasTouch: true });
+
+    test('両方を開いても、ページが横にあふれない。', async ({ page }) => {
+      await openAndCreateVault(page);
+      await unlockVault(page);
+      await showHexPanel(page);
+      await lifecycleToggle(page).click();
+      await expect(stages(page).first()).toBeVisible();
+
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        ),
+        'ページの横のあふれ',
+      ).toBeLessThanOrEqual(0);
+    });
+  });
+
+  test.describe('幅の境界', () => {
+    test('幅 1023px では畳み、1024px では畳まずにボタンも要約も出さない。', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1023, height: 800 });
+      await openAndCreateVault(page);
+      await expect(lifecycleToggle(page)).toBeVisible();
+      await expect(hexToggle(page)).toBeVisible();
+      await expect(page.locator('[data-current-stage]')).toBeVisible();
+      await expect(stages(page).first()).toBeHidden();
+      await expect(hexFrame(page)).toBeHidden();
+
+      await page.setViewportSize({ width: 1024, height: 800 });
+      await expect(lifecycleToggle(page)).toBeHidden();
+      await expect(hexToggle(page)).toBeHidden();
+      await expect(page.locator('[data-current-stage]')).toBeHidden();
+      await expect(stages(page).first()).toBeVisible();
+      await expect(hexFrame(page)).toBeVisible();
     });
   });
 });

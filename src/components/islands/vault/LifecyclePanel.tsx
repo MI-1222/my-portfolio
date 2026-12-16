@@ -1,4 +1,5 @@
 import type { JSX } from 'preact';
+import { MobileDisclosure } from './MobileDisclosure';
 import type {
   LifecycleEvent,
   LifecycleSnapshot,
@@ -112,6 +113,30 @@ const TRANSITIONS: readonly {
   },
 ];
 
+/**
+ * 畳んだときに見せる、セッションの現在の段階。
+ *
+ * @returns 段階のドットと名前の JSX 要素。セッションが無いときは、その旨。
+ */
+function CurrentStageSummary({
+  current,
+}: {
+  readonly current: SessionLifecycle;
+}): JSX.Element {
+  const node = NODES.find((candidate) => candidate.lifecycle === current);
+  return (
+    <span class="inline-flex items-center gap-2" data-current-stage={current}>
+      <span
+        aria-hidden="true"
+        class={`inline-block size-2 shrink-0 rounded-full ${
+          node ? node.dotClass : 'border border-current'
+        }`}
+      />
+      セッションの段階: {node ? node.label : 'なし'}
+    </span>
+  );
+}
+
 interface LifecyclePanelProps {
   /** 点灯させる、セッションの生涯の状態。 */
   readonly lifecycle: LifecycleSnapshot;
@@ -149,82 +174,90 @@ export default function LifecyclePanel({
         </span>
       </div>
 
-      {/* 利用者のパネルの隣 (lg 以上) では、パネルが狭いため 2 列にする。 */}
-      <ul class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
-        {NODES.map((node) => {
-          const lit = current === node.lifecycle;
-          return (
-            <li
-              key={node.lifecycle}
-              data-lifecycle={node.lifecycle}
-              data-lit={lit ? 'true' : 'false'}
-              aria-current={lit ? 'true' : undefined}
-              class={`space-y-1.5 rounded-lg border p-3 transition-colors ${
-                lit
-                  ? `${node.litClass} text-text-primary`
-                  : 'border-border-subtle text-text-secondary'
-              }`}
-            >
-              <p class="flex items-center gap-2 font-mono text-sm font-semibold">
-                <span
-                  aria-hidden="true"
-                  class={`inline-block size-2 shrink-0 rounded-full ${
-                    lit ? node.dotClass : 'border border-current'
-                  }`}
-                />
-                {node.label}
-                {lit && <span class="sr-only">(現在の状態)</span>}
-              </p>
-              <p class="text-xs leading-relaxed text-text-secondary">
-                {node.description}
-              </p>
-            </li>
-          );
-        })}
-      </ul>
-
-      <ul
-        class="divide-y divide-border-subtle rounded-md border border-border-subtle font-mono text-xs"
-        aria-label="状態の遷移"
+      <MobileDisclosure
+        id="lifecycle-panel-body"
+        summary={<CurrentStageSummary current={current} />}
+        label="状態の一覧"
       >
-        {TRANSITIONS.map((transition) => {
-          const taken =
-            lifecycle.cause === transition.event &&
-            lifecycle.previous === (transition.from ?? 'none') &&
-            current === transition.to;
-          return (
-            <li
-              key={`${transition.event}-${transition.from ?? 'none'}`}
-              data-taken={taken ? 'true' : 'false'}
-              class={`flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-1.5 ${
-                taken
-                  ? 'bg-surface-subtle text-text-primary'
-                  : 'text-text-secondary'
-              }`}
-            >
-              <span class="w-36 max-w-full shrink-0">
-                {transition.from ? LABELS[transition.from] : '(なし)'}
-                <span aria-hidden="true"> → </span>
-                <span class="sr-only"> から </span>
-                {LABELS[transition.to]}
-                <span class="sr-only">へ。</span>
-              </span>
-              <span class="min-w-0 flex-1 basis-28">
-                {transition.trigger}
-                {taken && <span class="sr-only">(直近の遷移)</span>}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+        <div class="space-y-4">
+          {/* 利用者のパネルの隣 (lg 以上) では、パネルが狭いため 2 列にする。 */}
+          <ul class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
+            {NODES.map((node) => {
+              const lit = current === node.lifecycle;
+              return (
+                <li
+                  key={node.lifecycle}
+                  data-lifecycle={node.lifecycle}
+                  data-lit={lit ? 'true' : 'false'}
+                  aria-current={lit ? 'true' : undefined}
+                  class={`space-y-1.5 rounded-lg border p-3 transition-colors ${
+                    lit
+                      ? `${node.litClass} text-text-primary`
+                      : 'border-border-subtle text-text-secondary'
+                  }`}
+                >
+                  <p class="flex items-center gap-2 font-mono text-sm font-semibold">
+                    <span
+                      aria-hidden="true"
+                      class={`inline-block size-2 shrink-0 rounded-full ${
+                        lit ? node.dotClass : 'border border-current'
+                      }`}
+                    />
+                    {node.label}
+                    {lit && <span class="sr-only">(現在の状態)</span>}
+                  </p>
+                  <p class="text-xs leading-relaxed text-text-secondary">
+                    {node.description}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
 
-      <p class="text-xs leading-relaxed text-text-secondary">
-        解錠を試すたびに、新しいセッションを開きます。lock()
-        は、セッションを施錠して破棄する操作です。利用者のパネルの「施錠中」は、Vault
-        を保管している状態を指し、ここで点灯する段階とは別です。
-        セッションが無いときは、どれも点灯しません。破棄と期限切れは、次のセッションを開くか、Vault
-        を捨てるまで残ります。
-      </p>
+          <ul
+            class="divide-y divide-border-subtle rounded-md border border-border-subtle font-mono text-xs"
+            aria-label="状態の遷移"
+          >
+            {TRANSITIONS.map((transition) => {
+              const taken =
+                lifecycle.cause === transition.event &&
+                lifecycle.previous === (transition.from ?? 'none') &&
+                current === transition.to;
+              return (
+                <li
+                  key={`${transition.event}-${transition.from ?? 'none'}`}
+                  data-taken={taken ? 'true' : 'false'}
+                  class={`flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-1.5 ${
+                    taken
+                      ? 'bg-surface-subtle text-text-primary'
+                      : 'text-text-secondary'
+                  }`}
+                >
+                  <span class="w-36 max-w-full shrink-0">
+                    {transition.from ? LABELS[transition.from] : '(なし)'}
+                    <span aria-hidden="true"> → </span>
+                    <span class="sr-only"> から </span>
+                    {LABELS[transition.to]}
+                    <span class="sr-only">へ。</span>
+                  </span>
+                  <span class="min-w-0 flex-1 basis-28">
+                    {transition.trigger}
+                    {taken && <span class="sr-only">(直近の遷移)</span>}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+
+          <p class="text-xs leading-relaxed text-text-secondary">
+            解錠を試すたびに、新しいセッションを開きます。lock()
+            は、セッションを施錠して破棄する操作です。利用者のパネルの「施錠中」は、Vault
+            を保管している状態を指し、ここで点灯する段階とは別です。
+            セッションが無いときは、どれも点灯しません。破棄と期限切れは、次のセッションを開くか、Vault
+            を捨てるまで残ります。
+          </p>
+        </div>
+      </MobileDisclosure>
     </section>
   );
 }

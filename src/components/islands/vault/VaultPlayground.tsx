@@ -5,6 +5,7 @@ import type { AttackId } from './assuranceMatrix';
 import AttackerPanel from './AttackerPanel';
 import HexView from './HexView';
 import LifecyclePanel from './LifecyclePanel';
+import { MobileDisclosure } from './MobileDisclosure';
 import UserPanel from './UserPanel';
 import { useVaultPlayground } from './useVaultPlayground';
 
@@ -55,7 +56,17 @@ export default function VaultPlayground(): JSX.Element {
                   : 'ブラウザのメモリ上に保管'}
               </span>
             </div>
-            <HexView bytes={storedVault} />
+            <MobileDisclosure
+              id="hex-panel-body"
+              summary={
+                storedVault
+                  ? `${storedVault.length} バイトを、区間ごとに色分けして表示できます。`
+                  : 'Vault を作成すると、バイト列を表示できます。'
+              }
+              label="hex 表示"
+            >
+              <HexView bytes={storedVault} />
+            </MobileDisclosure>
           </section>
         </div>
 

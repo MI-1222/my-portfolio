@@ -135,3 +135,23 @@ export function controls(page: Page): Locator {
     'main button, main summary, main select, main textarea, main input:not([type="hidden"])',
   );
 }
+
+/**
+ * hex 表示のパネルを開き、hex の枠を返す。
+ * 幅 1024px 未満では、パネルは畳まれているため、開閉のボタンを押す。それ以上の幅では、常に開いている。
+ *
+ * @param page 対象のページ。
+ * @returns hex 表示の枠。
+ */
+export async function showHexPanel(page: Page): Promise<Locator> {
+  const toggle = page.getByRole('button', {
+    name: 'hex 表示',
+    expanded: false,
+  });
+  if (await toggle.isVisible()) {
+    await toggle.click();
+  }
+  const hex = page.getByRole('region', { name: 'Vault ファイルの hex 表示' });
+  await expect(hex).toBeVisible();
+  return hex;
+}
