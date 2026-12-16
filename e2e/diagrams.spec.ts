@@ -6,7 +6,7 @@
  * 記事に埋め込んだときの、閲覧環境の注記の出し分けも確かめる。
  * CSP の違反とコンソールのエラーが無いことは、fixture がテストごとに確かめる。
  */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOBILE_VIEWPORT } from './pageCases';
 
@@ -238,4 +238,135 @@ test.describe('記事に埋め込んだ Archify の図のタイトルバー (マ
       expect((await measureTruncation(page)).subtitle).toBeLessThanOrEqual(0);
     });
   }
+});
+
+test.describe('記事に埋め込んだ Archify の図の、閲覧環境ごとの案内', () => {
+  /**
+   * 「Open」の文字が、見えるように置かれているか。
+   * 見えない補足 (`sr-only`) は 1x1px の要素になるが、`toBeVisible` は通る。そのため、文字の幅を測る。
+   *
+   * @param open 別タブで開くリンク。
+   */
+  async function expectOpenLabelShown(open: Locator): Promise<void> {
+    const label = open.getByText('Open', { exact: true });
+    await expect(label).toBeVisible();
+    const box = await label.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThan(10);
+  }
+
+  /** 最初の図の、PC 向けのキャプションと、タッチ向けの注記と、別タブで開くリンク。 */
+  function parts(page: Page) {
+    const container = page.locator('.archify-diagram-container').first();
+    return {
+      caption: container.locator('.archify-caption'),
+      notice: container.locator('.archify-mobile-notice'),
+      open: container.locator('.archify-open-link'),
+      expand: container.locator('.archify-fullscreen-btn'),
+    };
+  }
+
+  test.describe('幅の狭い画面 (マウス)', () => {
+    test.use({ viewport: MOBILE_VIEWPORT });
+
+    test('マウス操作の説明を隠し、別タブで開く案内を出す。', async ({
+      page,
+    }) => {
+      await page.goto(ARTICLE_PATH);
+      const { caption, notice } = parts(page);
+
+      await expect(caption).toBeHidden();
+      await expect(notice).toBeVisible();
+      await expect(notice).toContainText('拡大縮小');
+      await expect(notice).toContainText(
+        '「Open」で別タブに開くと、拡大縮小のボタンが使えます',
+      );
+      await expect(notice).toContainText('PCでの閲覧を推奨');
+    });
+
+    test('「Open」に文字が出て、「Expand」より目立つ。', async ({ page }) => {
+      await page.goto(ARTICLE_PATH);
+      const { open, expand } = parts(page);
+
+      await expectOpenLabelShown(open);
+      const background = (locator: Locator) =>
+        locator.evaluate(
+          (element) => getComputedStyle(element).backgroundColor,
+        );
+      const openBackground = await background(open);
+      const expandBackground = await background(expand);
+      expect(openBackground).not.toBe(expandBackground);
+      // 強調は、背景の色と、太字による。
+      const weight = (locator: Locator) =>
+        locator.evaluate((element) =>
+          Number(getComputedStyle(element).fontWeight),
+        );
+      expect(await weight(open)).toBeGreaterThanOrEqual(600);
+      expect(await weight(expand)).toBeLessThan(600);
+    });
+  });
+
+  test.describe('幅の広い画面のタッチ端末', () => {
+    test.use({ viewport: { width: 1024, height: 768 }, hasTouch: true });
+
+    test('マウス操作の説明を隠し、別タブで開く案内を出す。', async ({
+      page,
+    }) => {
+      await page.goto(ARTICLE_PATH);
+      const { caption, notice, open } = parts(page);
+
+      await expect(caption).toBeHidden();
+      await expect(notice).toBeVisible();
+      await expect(notice).toContainText('「Open」で別タブに開く');
+      await expectOpenLabelShown(open);
+      // 幅が広くても、タッチ端末では「Open」を強調する。
+      const weight = await open.evaluate((element) =>
+        Number(getComputedStyle(element).fontWeight),
+      );
+      expect(weight).toBeGreaterThanOrEqual(600);
+    });
+  });
+
+  test.describe('幅の広い画面のマウス', () => {
+    test.use({ viewport: { width: 1280, height: 800 } });
+
+    test('従来どおり、操作の説明を出し、別タブで開く案内は出さない。', async ({
+      page,
+    }) => {
+      await page.goto(ARTICLE_PATH);
+      const { caption, notice, open, expand } = parts(page);
+
+      await expect(caption).toBeVisible();
+      await expect(caption).toContainText('ドラッグによるパン移動');
+      await expect(notice).toBeHidden();
+      await expectOpenLabelShown(open);
+      // 強調しない。「Open」と「Expand」は同じ背景で、太字でもない。
+      const background = (locator: Locator) =>
+        locator.evaluate(
+          (element) => getComputedStyle(element).backgroundColor,
+        );
+      expect(await background(open)).toBe(await background(expand));
+      const weight = await open.evaluate((element) =>
+        Number(getComputedStyle(element).fontWeight),
+      );
+      expect(weight).toBeLessThan(600);
+    });
+  });
+
+  test.describe('639px と 640px の境界 (マウス)', () => {
+    for (const [width, narrow] of [
+      [639, true],
+      [640, false],
+    ] as const) {
+      test(`幅 ${width}px では、${narrow ? 'タッチ向けの注記' : 'PC 向けのキャプション'}を出す。`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(ARTICLE_PATH);
+        const { caption, notice } = parts(page);
+
+        await expect(narrow ? notice : caption).toBeVisible();
+        await expect(narrow ? caption : notice).toBeHidden();
+      });
+    }
+  });
 });
