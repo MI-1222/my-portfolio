@@ -87,6 +87,26 @@ async function choose(
   await pick(page, startsWith(MODE_LABELS[mode]));
 }
 
+/**
+ * ライブ推論の状態の取得に、準備完了を模した応答を返す。通信は Worker に届かない。
+ *
+ * @param page 対象のページ。
+ */
+async function routeLiveReady(page: Page): Promise<void> {
+  await page.route('**/api/sokuto/status', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        turnstileSiteKey: '1x00000000000000000000AA',
+        session: { remainingJudges: 20, expiresAt: Date.now() + 600_000 },
+        instance: { phase: 'ready' },
+        dailyJudgesExhausted: false,
+      }),
+    }),
+  );
+}
+
 test.describe('sokuto の Playground', () => {
   test.beforeEach(async ({ page }) => {
     await gotoHydrated(page, SOKUTO_PATH);
@@ -159,6 +179,47 @@ test.describe('sokuto の Playground', () => {
       inputs.map((input) => (input as HTMLInputElement).value),
     );
     expect(new Set(values).size).toBe(values.length);
+  });
+
+  test('ライブ推論で質問を削除すると、削除した位置に来た質問の枠にフォーカスが移り、他の欄は作り直されない。', async ({
+    page,
+  }) => {
+    await routeLiveReady(page);
+    await pick(page, startsWith('ライブ推論'));
+    await expect(page.getByTestId('live-state')).toHaveText('準備完了');
+    const groups = page.getByRole('group', { name: /^質問\d/u });
+    const ids = page.getByLabel('質問のID');
+    await page.getByRole('button', { name: /^質問を追加/u }).click();
+    await expect(groups).toHaveCount(3);
+    const [, secondId, thirdId] = await ids.evaluateAll((inputs) =>
+      inputs.map((input) => (input as HTMLInputElement).value),
+    );
+    // 残る欄の DOM 要素に印を付け、削除の後も同じ要素であることを確かめる。
+    await groups
+      .nth(1)
+      .evaluate((element) => element.setAttribute('data-mark', 'second'));
+    await groups
+      .nth(2)
+      .evaluate((element) => element.setAttribute('data-mark', 'third'));
+
+    // 先頭を削除すると、先頭の位置に来た元の 2 番目へ移る。
+    await groups
+      .first()
+      .getByRole('button', { name: 'この質問を削除' })
+      .click();
+    await expect(groups).toHaveCount(2);
+    await expect(groups.first()).toBeFocused();
+    await expect(groups.first()).toHaveAttribute('data-mark', 'second');
+    await expect(groups.last()).toHaveAttribute('data-mark', 'third');
+    await expect(ids.first()).toHaveValue(secondId!);
+
+    // 末尾を削除すると、残った末尾へ移る。1 つになると削除のボタンが消えるが、フォーカスは失われない。
+    await groups.last().getByRole('button', { name: 'この質問を削除' }).click();
+    await expect(groups).toHaveCount(1);
+    await expect(groups.first()).toBeFocused();
+    await expect(groups.first()).toHaveAttribute('data-mark', 'second');
+    await expect(ids).toHaveValue(secondId!);
+    expect(thirdId).not.toBe(secondId);
   });
 
   test('ライブ推論の質問の ID と段階の説明の入力欄は、文字列を書き換える自動の動作を無効にしている。', async ({

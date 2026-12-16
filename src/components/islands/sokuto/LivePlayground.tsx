@@ -43,6 +43,7 @@ export default function LivePlayground(): JSX.Element {
           <LiveStatusPanel controller={controller} onPrepare={live.prepare} />
           <LiveInputForm
             draft={live.draft}
+            questionKeys={live.questionKeys}
             samples={samples}
             errors={live.draftErrors}
             canAddQuestion={live.canAddQuestion}

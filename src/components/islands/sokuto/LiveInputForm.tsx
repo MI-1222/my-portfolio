@@ -1,4 +1,5 @@
 import type { JSX } from 'preact';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { LITERAL_FIELD_PROPS } from '../literalFieldProps';
 import { SAMPLE_KINDS } from '../../../data/sokuto/samples';
 import type { Draft, QuestionDraft } from '../../../lib/sokuto/draft';
@@ -51,6 +52,8 @@ function countChars(text: string): number {
 
 interface LiveInputFormProps {
   readonly draft: Draft;
+  /** 質問の欄ごとの番号。`draft.questions` と同じ並びで、欄の `key` に使う。 */
+  readonly questionKeys: readonly number[];
   readonly samples: readonly SokutoSample[];
   readonly errors: readonly string[];
   readonly canAddQuestion: boolean;
@@ -75,6 +78,7 @@ interface LiveInputFormProps {
  */
 export default function LiveInputForm({
   draft,
+  questionKeys,
   samples,
   errors,
   canAddQuestion,
@@ -89,6 +93,20 @@ export default function LiveInputForm({
 }: LiveInputFormProps): JSX.Element {
   const limits = SOKUTO_INPUT_LIMITS;
   const stateLength = countChars(draft.state);
+  const questionRefs = useRef(new Map<number, HTMLFieldSetElement>());
+  // 質問を削除すると、押したボタンごと欄が消えてフォーカスが失われる。削除した位置に来た欄へ、描画の直後 (画面の更新の前) に移す。
+  const focusPosition = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    const position = focusPosition.current;
+    focusPosition.current = undefined;
+    if (position === undefined) {
+      return;
+    }
+    const key = questionKeys[Math.min(position, questionKeys.length - 1)];
+    if (key !== undefined) {
+      questionRefs.current.get(key)?.focus();
+    }
+  }, [questionKeys]);
   return (
     <section
       class="min-w-0 space-y-4 rounded-xl border border-border-subtle bg-surface/80 p-5"
@@ -159,10 +177,19 @@ export default function LiveInputForm({
       {draft.questions.map((question, index) => {
         const help = CRITERIA_HELP[question.type];
         const prefix = `sokuto-live-q${index}`;
+        const questionKey = questionKeys[index] ?? index;
         return (
           <fieldset
-            key={index}
-            class="min-w-0 space-y-3 rounded-lg border border-border-subtle p-3"
+            key={questionKey}
+            ref={(element) => {
+              if (element === null) {
+                questionRefs.current.delete(questionKey);
+              } else {
+                questionRefs.current.set(questionKey, element);
+              }
+            }}
+            tabIndex={-1}
+            class="min-w-0 scroll-mt-20 space-y-3 rounded-lg border border-border-subtle p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
           >
             <legend class="px-1 text-xs font-semibold text-text-primary">
               質問{index + 1}
@@ -266,7 +293,10 @@ export default function LiveInputForm({
               <button
                 type="button"
                 class={BUTTON_CLASS}
-                onClick={() => onRemoveQuestion(index)}
+                onClick={() => {
+                  focusPosition.current = index;
+                  onRemoveQuestion(index);
+                }}
               >
                 この質問を削除
               </button>

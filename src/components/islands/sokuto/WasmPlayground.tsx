@@ -26,6 +26,7 @@ export default function WasmPlayground(): JSX.Element {
           <WasmStatusPanel wasm={wasm} />
           <LiveInputForm
             draft={editor.draft}
+            questionKeys={editor.questionKeys}
             samples={samples}
             errors={editor.draftErrors}
             canAddQuestion={editor.canAddQuestion}

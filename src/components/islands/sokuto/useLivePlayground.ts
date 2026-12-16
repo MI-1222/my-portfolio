@@ -18,6 +18,8 @@ export interface LivePlayground {
   /** コントローラーの状態 (API の状態、判定の状況)。 */
   readonly controller: LiveControllerState;
   readonly draft: Draft;
+  /** 質問の欄ごとの番号。欄の `key` に使う。 */
+  readonly questionKeys: readonly number[];
   readonly gatingMode: GatingMode;
   /** 下書きの検査で見つかった誤り。判定を押した後に更新する。 */
   readonly draftErrors: readonly string[];
@@ -79,6 +81,7 @@ export function useLivePlayground(
   return {
     controller: controller.getState(),
     draft: editor.draft,
+    questionKeys: editor.questionKeys,
     gatingMode,
     draftErrors: editor.draftErrors,
     lastRequest,
