@@ -319,11 +319,11 @@ export default function MemoryScanReplay({
         </div>
       )}
 
-      <details class="rounded-md border border-border-subtle p-3">
-        <summary class="cursor-pointer font-mono text-xs text-text-secondary">
+      <details class="rounded-md border border-border-subtle">
+        <summary class="cursor-pointer p-3 font-mono text-xs text-text-secondary max-sm:py-3.5 pointer-coarse:py-3.5">
           この記録の取得条件
         </summary>
-        <div class="mt-3">
+        <div class="px-3 pb-3">
           <Provenance />
         </div>
       </details>

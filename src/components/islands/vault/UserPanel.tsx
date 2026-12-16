@@ -1,10 +1,11 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { VAULT_FIELD_PROPS } from './fieldProps';
 import {
   INPUT_CLASS,
   PRIMARY_BUTTON_CLASS,
   SECONDARY_BUTTON_CLASS,
+  TOUCH_TARGET_CLASS,
 } from './panelStyles';
 import type { EntryFields } from './vaultSdk';
 import type {
@@ -52,6 +53,93 @@ const UNLOCK_SECRET_INPUT_PROPS = {
   required: true,
   class: INPUT_CLASS,
 } as const;
+
+/** 破棄を確定するボタンのクラス。取り返しがつかない操作のため、注意の色にする。 */
+const DESTRUCTIVE_BUTTON_CLASS = `${TOUCH_TARGET_CLASS} cursor-pointer rounded-md border border-accent-coral/60 bg-accent-coral/10 px-3 py-1.5 font-mono text-sm text-text-primary transition-colors hover:bg-accent-coral/20 disabled:cursor-not-allowed disabled:opacity-50`;
+
+interface DiscardControlProps {
+  /** 実行中は、操作を受け付けない。 */
+  readonly busy: boolean;
+  /** 破棄を確定したときに呼ぶ。 */
+  readonly onDiscard: () => void;
+}
+
+/**
+ * 「Vault を捨てて作り直す」の操作。
+ * Vault とリカバリーコードを即座に失うため、1 度押すと確認を出し、確定のボタンを押したときだけ捨てる。
+ * 確認を出したら「やめる」へ、やめたら元のボタンへフォーカスを移す。捨てたときは、部品ごと消える。
+ *
+ * @returns 破棄の操作の JSX 要素。
+ */
+function DiscardControl({ busy, onDiscard }: DiscardControlProps): JSX.Element {
+  const [confirming, setConfirming] = useState(false);
+  const openerRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  // 確認の表示と、元のボタンへの復帰の、どちらの直後かを区別するための印。最初の描画では動かさない。
+  const moved = useRef(false);
+
+  useEffect(() => {
+    if (!moved.current) {
+      return;
+    }
+    if (confirming) {
+      cancelRef.current?.focus();
+    } else {
+      openerRef.current?.focus();
+    }
+  }, [confirming]);
+
+  if (!confirming) {
+    return (
+      <button
+        ref={openerRef}
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          moved.current = true;
+          setConfirming(true);
+        }}
+        class={SECONDARY_BUTTON_CLASS}
+      >
+        Vault を捨てて作り直す
+      </button>
+    );
+  }
+  return (
+    <div
+      role="group"
+      aria-label="Vault を捨てる操作の確認"
+      class="space-y-2 rounded-md border border-accent-coral/40 bg-accent-coral/5 p-3"
+    >
+      <p
+        id="vault-discard-warning"
+        class="text-xs leading-relaxed text-text-primary"
+      >
+        Vault とリカバリーコードを捨てます。元には戻せません。
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <button
+          ref={cancelRef}
+          type="button"
+          aria-describedby="vault-discard-warning"
+          onClick={() => setConfirming(false)}
+          class={SECONDARY_BUTTON_CLASS}
+        >
+          やめる
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          aria-describedby="vault-discard-warning"
+          onClick={onDiscard}
+          class={DESTRUCTIVE_BUTTON_CLASS}
+        >
+          捨てる
+        </button>
+      </div>
+    </div>
+  );
+}
 
 interface UserPanelProps {
   /** 利用者のパネルの状態と操作。 */
@@ -192,7 +280,7 @@ export default function UserPanel({ playground }: UserPanelProps): JSX.Element {
                   type="button"
                   aria-pressed={unlockMethod === method}
                   onClick={() => setUnlockMethod(method)}
-                  class={`cursor-pointer rounded px-2.5 py-1 transition-colors ${
+                  class={`${TOUCH_TARGET_CLASS} cursor-pointer rounded px-2.5 py-1 transition-colors ${
                     unlockMethod === method
                       ? 'bg-surface-subtle text-text-primary'
                       : 'text-text-muted hover:text-text-secondary'
@@ -218,24 +306,14 @@ export default function UserPanel({ playground }: UserPanelProps): JSX.Element {
                 <input {...UNLOCK_SECRET_INPUT_PROPS} type="text" />
               )}
             </label>
-            <div class="flex flex-wrap gap-2">
-              <button
-                type="submit"
-                disabled={busy}
-                class={PRIMARY_BUTTON_CLASS}
-              >
-                解錠
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={playground.discardVault}
-                class={SECONDARY_BUTTON_CLASS}
-              >
-                Vault を捨てて作り直す
-              </button>
-            </div>
+            <button type="submit" disabled={busy} class={PRIMARY_BUTTON_CLASS}>
+              解錠
+            </button>
           </form>
+          {/* 解錠の隣で誤って押さないよう、区切り線を挟んで離す。 */}
+          <div class="border-t border-border-subtle pt-4">
+            <DiscardControl busy={busy} onDiscard={playground.discardVault} />
+          </div>
         </div>
       )}
 

@@ -301,7 +301,7 @@ export default function HexView({ bytes }: HexViewProps): JSX.Element {
       )}
 
       <details class="rounded-lg border border-border-subtle bg-surface/60 font-mono text-xs">
-        <summary class="cursor-pointer px-3 py-2 text-text-secondary hover:text-text-primary">
+        <summary class="cursor-pointer px-3 py-2 text-text-secondary hover:text-text-primary max-sm:py-3.5 pointer-coarse:py-3.5">
           区間の一覧 ({segments.length} 件)
         </summary>
         <div class="max-h-64 overflow-auto border-t border-border-subtle">
