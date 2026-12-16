@@ -1,0 +1,65 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+/**
+ * メニューの開閉ボタン用の 3 本線アイコンコンポーネント。
+ * 祖先に `group` を付けた `<details>` があれば、開いている間は 3 本線が × に変形する。
+ * 変形は `group-open:` で書くため、開閉の状態を持つ JS は要らない。動きを減らす設定では、`global.css` の規則により即時に切り替わる。
+ */
+interface Props extends HTMLAttributes<'svg'> {
+  /** 追加のCSSクラス名。 */
+  class?: string;
+  /** 装飾用アイコンとして支援技術から隠すかどうか(デフォルト: true)。 */
+  ariaHidden?: boolean;
+}
+
+const { class: className, ariaHidden = true, ...rest } = Astro.props;
+
+/**
+ * 3 本線に共通のクラス。
+ * 線の中心を回転の原点にする (`transform-box: fill-box`) ことで、その場で回してから重ねる位置へ動かせる。
+ */
+const LINE_CLASS =
+  'origin-center [transform-box:fill-box] transition-[translate,rotate,opacity] duration-300 ease-in-out';
+---
+
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 24 24"
+  fill="currentColor"
+  focusable="false"
+  class:list={['inline-block shrink-0', className]}
+  aria-hidden={ariaHidden ? 'true' : undefined}
+  {...rest}
+>
+  <rect
+    x="4"
+    y="6"
+    width="16"
+    height="2"
+    rx="1"
+    class:list={[
+      LINE_CLASS,
+      'group-open:translate-y-[5px] group-open:rotate-45',
+    ]}
+  ></rect>
+  <rect
+    x="4"
+    y="11"
+    width="16"
+    height="2"
+    rx="1"
+    class:list={[LINE_CLASS, 'group-open:opacity-0']}
+  ></rect>
+  <rect
+    x="4"
+    y="16"
+    width="16"
+    height="2"
+    rx="1"
+    class:list={[
+      LINE_CLASS,
+      'group-open:-translate-y-[5px] group-open:-rotate-45',
+    ]}
+  ></rect>
+</svg>
