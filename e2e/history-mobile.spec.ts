@@ -1,8 +1,9 @@
 /**
- * 経歴 (`/history`) の Mermaid の図 (レーダーチャート) を、幅の狭い画面で読めることの E2E テスト。
+ * 経歴 (`/history`) を、幅の狭い画面で読めることの E2E テスト。
  *
- * 図は原寸の 0.75 倍より小さくならず、枠の中で横にスクロールする。
+ * Mermaid の図 (レーダーチャート) は、原寸の 0.75 倍より小さくならず、枠の中で横にスクロールする。
  * 続きがあることは枠の端の薄れで示し、キーボードでも枠に届く。
+ * 各行のコミットメッセージは、省略せず折り返して全文を見せる。
  */
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -175,5 +176,101 @@ test.describe('幅の広い画面の経歴の図', () => {
     expect(metrics.role).toBe('region');
     expect(metrics.label).toBe('Mermaid の図');
     expect(metrics.tabIndex).toBe('0');
+  });
+});
+
+/** コミットメッセージの検査結果。 */
+interface MessageCheck {
+  /** 検査した要素の数。 */
+  readonly count: number;
+  /** 行の数 (`<details>` の数)。 */
+  readonly rowCount: number;
+  /** 省略 (`text-overflow: ellipsis`) になっている要素の数。 */
+  readonly ellipsis: number;
+  /** 文字が枠から切れている要素の数 (横と縦)。 */
+  readonly clipped: number;
+  /** 文字が空か、表示されていない要素の数。 */
+  readonly hidden: number;
+  /** `summary` の右端からはみ出している要素の数。 */
+  readonly outOfSummary: number;
+}
+
+/**
+ * 経歴の各行のコミットメッセージが、省略も切り取りもされず、行に収まっているかを調べる。
+ *
+ * @param page 対象のページ。
+ * @param longWord 指定すると、最初のメッセージをこの文字列に置き換えてから調べる。語の区切りが無い長い文字列の確認に使う。
+ * @returns 検査結果。
+ */
+async function checkCommitMessages(
+  page: Page,
+  longWord?: string,
+): Promise<MessageCheck> {
+  return page.evaluate((replacement) => {
+    const messages = [
+      ...document.querySelectorAll<HTMLElement>('[data-commit-message]'),
+    ];
+    if (replacement !== undefined && messages[0]) {
+      messages[0].textContent = replacement;
+    }
+    return {
+      count: messages.length,
+      rowCount: document.querySelectorAll('main details > summary').length,
+      ellipsis: messages.filter(
+        (element) => getComputedStyle(element).textOverflow === 'ellipsis',
+      ).length,
+      clipped: messages.filter(
+        (element) =>
+          element.scrollWidth > element.clientWidth + 1 ||
+          element.scrollHeight > element.clientHeight + 1,
+      ).length,
+      hidden: messages.filter((element) => {
+        const rect = element.getBoundingClientRect();
+        return (
+          (element.textContent ?? '').trim() === '' ||
+          rect.width === 0 ||
+          rect.height === 0 ||
+          getComputedStyle(element).visibility === 'hidden'
+        );
+      }).length,
+      outOfSummary: messages.filter((element) => {
+        const summary = element.closest('summary');
+        return (
+          summary !== null &&
+          element.getBoundingClientRect().right >
+            summary.getBoundingClientRect().right + 1
+        );
+      }).length,
+    };
+  }, longWord);
+}
+
+test.describe('経歴のコミットメッセージ', () => {
+  for (const width of [360, 390, 430, 768, 1024]) {
+    test(`幅 ${width}px で、全行のメッセージが省略されず、行からはみ出さない。`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/history');
+
+      const result = await checkCommitMessages(page);
+      expect(result.count).toBeGreaterThan(0);
+      expect(result.count).toBe(result.rowCount);
+      expect(result.ellipsis).toBe(0);
+      expect(result.clipped).toBe(0);
+      expect(result.hidden).toBe(0);
+      expect(result.outOfSummary).toBe(0);
+    });
+  }
+
+  test('語の区切りが無い長い文字列でも、行からはみ出さず折り返される。', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 900 });
+    await page.goto('/history');
+
+    const result = await checkCommitMessages(page, `feat:${'x'.repeat(120)}`);
+    expect(result.clipped).toBe(0);
+    expect(result.outOfSummary).toBe(0);
   });
 });

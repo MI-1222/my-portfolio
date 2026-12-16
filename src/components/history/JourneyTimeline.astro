@@ -298,10 +298,11 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                     <span>{item.branch}</span>
                   </span>
 
-                  {/* コミットメッセージ */}
+                  {/* コミットメッセージ。省略すると、詳細を開いても全文が出てこないため、折り返して全文を見せる */}
                   <span
+                    data-commit-message
                     class:list={[
-                      'truncate font-semibold',
+                      'min-w-0 font-semibold wrap-anywhere',
                       item.isPrMerge
                         ? 'text-accent-purple'
                         : 'text-text-primary group-hover:text-accent-cyan',
