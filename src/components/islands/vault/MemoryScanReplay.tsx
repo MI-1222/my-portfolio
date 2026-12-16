@@ -13,6 +13,7 @@ import {
 } from './memoryScan';
 import { SCAN_RECORD } from './memoryScanRecord';
 import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from './panelStyles';
+import { ScrollRegion } from './ScrollRegion';
 
 /** 再生で、次の行を出すまでの間隔 (ミリ秒)。画面の演出の速さで、テストの所要時間とは関係しない。 */
 const REPLAY_INTERVAL_MS = 140;
@@ -223,6 +224,7 @@ export default function MemoryScanReplay({
   return (
     <AttackCard
       title="線形メモリの走査 (記録の再生)"
+      ranAttacks={step > 0 ? ['memoryScan'] : []}
       access="メモリ"
       description="Wasmの線形メモリを覗ける攻撃者を想定し、Vaultの作成の後, 操作列の各操作(解錠の失敗を含む)の後, 施錠と破棄の後 に、秘密や鍵の断片が残っていないかを確かめるテストです(作成の後と、施錠と破棄の後の走査はDEKを含み、各操作の後の走査はDEKを除きます。解錠中のDEKは線形メモリにあるためです)。fidelogic-vaultのCIテストでは、決められた操作列を本番ビルドで実行した後に線形メモリの全体を走査します。"
       class="md:col-span-2"
@@ -264,10 +266,10 @@ export default function MemoryScanReplay({
         </span>
       </div>
 
-      <div
-        class="min-h-24 overflow-x-auto rounded-md border border-border-subtle bg-canvas p-3 font-mono text-[11px] leading-relaxed"
-        role="group"
-        aria-label="線形メモリの走査のテストの出力の記録"
+      <ScrollRegion
+        label="線形メモリの走査のテストの出力の記録 (横にスクロールできる)"
+        class="min-h-24 rounded-md border border-border-subtle bg-canvas p-3 font-mono text-[11px] leading-relaxed"
+        alwaysFocusable
       >
         {step === 0 ? (
           <p class="text-text-muted">「再生」で、記録を 1 行ずつ流します。</p>
@@ -278,7 +280,7 @@ export default function MemoryScanReplay({
             ))}
           </ol>
         )}
-      </div>
+      </ScrollRegion>
 
       <p role="status" class="sr-only">
         {finished
@@ -319,11 +321,11 @@ export default function MemoryScanReplay({
         </div>
       )}
 
-      <details class="rounded-md border border-border-subtle p-3">
-        <summary class="cursor-pointer font-mono text-xs text-text-secondary">
+      <details class="rounded-md border border-border-subtle">
+        <summary class="cursor-pointer p-3 font-mono text-xs text-text-secondary max-sm:py-3.5 pointer-coarse:py-3.5">
           この記録の取得条件
         </summary>
-        <div class="mt-3">
+        <div class="px-3 pb-3">
           <Provenance />
         </div>
       </details>

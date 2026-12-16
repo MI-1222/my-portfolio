@@ -147,6 +147,10 @@ test.describe('幅 390px で、ルートの文字を 150% に拡大', () => {
       browserIssues,
     );
     await setRootFontScale(page, 150);
+    // 幅 1024px 未満では、状態機械のパネルは畳まれている。
+    await page
+      .getByRole('button', { name: '状態の一覧', expanded: false })
+      .click();
 
     const transitions = page.getByLabel('状態の遷移').locator('li');
     await expect(transitions.first()).toBeVisible();

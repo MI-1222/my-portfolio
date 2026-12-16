@@ -14,6 +14,7 @@ import { before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { ARGON2_DEFAULT_MEMORY_KIB, ARGON2_MEMORY_LABEL } from './argon2Load';
 import {
   flipLowestBit,
   listTamperTargets,
@@ -317,6 +318,12 @@ describe('メタデータの読み取り', () => {
       tCost: 1,
       pCost: 1,
     });
+  });
+
+  test('負荷の注記の Argon2id のメモリの量が、実物のファイルの m_cost と一致する', () => {
+    const structure = readVisibleStructure(fileOf(3n));
+    assert.equal(structure.argon2?.mCost, ARGON2_DEFAULT_MEMORY_KIB);
+    assert.equal(ARGON2_MEMORY_LABEL, '約 46 MiB');
   });
 
   test('実物のファイルを区間に分けると、先頭の tag 1 がマニフェスト、残りがエントリのチャンクになる', () => {

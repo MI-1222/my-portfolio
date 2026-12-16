@@ -368,7 +368,13 @@ test.describe('コマンドパレット', () => {
     await expect(page).toHaveURL(
       new RegExp(`${playgroundPath('fidelogic-vault')}$`),
     );
-    await expect(page.getByText('SDK の読み込みに成功。')).toBeVisible();
+    // 狭い画面の状態の帯にも同じ文が出るため、表示されている最初の 1 つを見る。
+    await expect(
+      page
+        .getByText('SDK の読み込みに成功。')
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible();
     expect(await hasDocumentMark(page)).toBe(false);
     expect(await page.evaluate(() => window.crossOriginIsolated)).toBe(true);
   });

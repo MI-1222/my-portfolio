@@ -4,7 +4,7 @@
  * 枠には `.scroll-fade-x` (`global.css`) を付けておく。
  * この関数は、スクロールの位置と枠の大きさから、続きが隠れている端を調べ、
  * `data-fade-start` と `data-fade-end` を更新して、薄れを出し入れする。
- * Preact の部品では、同じ判定を `useScrollEdges` が行う。
+ * Preact の部品のうち、ターミナルの Quick バーは同じ判定を `useScrollEdges` で行い、Vault の `ScrollRegion` はこの関数を使う。
  *
  * 枠に中身が収まらず、スクロールできるあいだは、キーボードでも枠に届いてスクロールできるよう、
  * フォーカスを受け取るリージョンにもする (WCAG の `scrollable-region-focusable`)。

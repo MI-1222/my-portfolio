@@ -9,13 +9,16 @@ import {
   type ProbeStep,
 } from './apiAttacks';
 import { SANDBOX_PASSWORD, type ProbeRun } from './apiScenarios';
+import { ARGON2_MEMORY_LABEL } from './argon2Load';
 import {
   AttackCard,
+  LoadNotice,
   Verdict,
   formatMs,
   type VerdictTone,
 } from './attackerParts';
 import { PRIMARY_BUTTON_CLASS } from './panelStyles';
+import { ScrollRegion } from './ScrollRegion';
 import {
   MEASURE_ROUNDS,
   type ApiAttackId,
@@ -115,15 +118,18 @@ function matchesExpectation(step: ProbeStep): boolean {
  */
 function StepTable({
   steps,
+  cardTitle,
 }: {
   readonly steps: readonly ProbeStep[];
+  /** 表を置くカードの題名。同じ表が複数のカードに出るため、読み上げで区別する名前に使う。 */
+  readonly cardTitle: string;
 }): JSX.Element {
   return (
-    <div class="overflow-x-auto">
+    <ScrollRegion label={`${cardTitle}の手順の結果の表 (横にスクロールできる)`}>
       <table class="w-full border-collapse font-mono text-xs">
         <thead>
           <tr class="text-left text-text-muted">
-            <th class="py-1 pr-3 font-normal">呼び出し</th>
+            <th class="min-w-36 py-1 pr-3 font-normal">呼び出し</th>
             <th class="py-1 pr-3 font-normal">結果</th>
             <th class="py-1 font-normal">拒否した層</th>
           </tr>
@@ -162,7 +168,7 @@ function StepTable({
           </tbody>
         ))}
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 
@@ -216,10 +222,14 @@ function UniformityCard({ attacker }: CardProps): JSX.Element {
   return (
     <AttackCard
       title="認証の失敗の一様性と所要時間"
+      ranAttacks={uniformity ? ['uniformity'] : []}
       access="API"
       class="md:col-span-2"
       description={`パスワードを知らない攻撃者として、施錠中のセッションに、失敗する解錠を 4 種類、${MEASURE_ROUNDS} 回ずつ流します。返る失敗の識別子と文が、失敗の原因によらず同じか、失敗までの時間に差があるかを調べます。`}
     >
+      <LoadNotice>
+        {`誤ったパスワードの解錠は、1回ごとに${ARGON2_MEMORY_LABEL} のメモリでArgon2idを計算します。`}
+      </LoadNotice>
       <div class="flex flex-wrap items-center gap-2">
         <RunButton attacker={attacker} attack="uniformity">
           失敗を流す
@@ -231,11 +241,11 @@ function UniformityCard({ attacker }: CardProps): JSX.Element {
       <RunError attacker={attacker} attack="uniformity" />
       {uniformity && uniform && timing && (
         <div class="space-y-3">
-          <div class="overflow-x-auto">
+          <ScrollRegion label="失敗の種類ごとの識別子と所要時間の表 (横にスクロールできる)">
             <table class="w-full border-collapse font-mono text-xs">
               <thead>
                 <tr class="text-left text-text-muted">
-                  <th class="py-1 pr-3 font-normal">失敗の種類</th>
+                  <th class="min-w-28 py-1 pr-3 font-normal">失敗の種類</th>
                   <th class="py-1 pr-3 font-normal">識別子</th>
                   <th class="py-1 pr-3 text-right font-normal">最小</th>
                   <th class="py-1 pr-3 text-right font-normal">中央値</th>
@@ -268,7 +278,7 @@ function UniformityCard({ attacker }: CardProps): JSX.Element {
                 })}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
           <Verdict
             tone={uniformityTone}
             label={uniformityLabel}
@@ -382,6 +392,7 @@ function HandlesCard({ attacker }: CardProps): JSX.Element {
   return (
     <AttackCard
       title="施錠中と破棄したセッションの呼び出し"
+      ranAttacks={attacker.handles ? ['handles'] : []}
       access="API"
       description="解錠していないセッションと、lock() で破棄したセッションに、エントリの一覧、追加、保存、再認証、パスワードの変更を呼びます。破棄したセッションを、再び使えるかを調べます。"
     >
@@ -393,7 +404,10 @@ function HandlesCard({ attacker }: CardProps): JSX.Element {
       <RunError attacker={attacker} attack="handles" />
       {attacker.handles && (
         <div class="space-y-3">
-          <StepTable steps={attacker.handles.steps} />
+          <StepTable
+            steps={attacker.handles.steps}
+            cardTitle="施錠中と破棄したセッションの呼び出し"
+          />
           <ProbeVerdict
             run={attacker.handles}
             text={{
@@ -415,6 +429,7 @@ function PrivilegedCard({ attacker }: CardProps): JSX.Element {
   return (
     <AttackCard
       title="再認証の無い特権操作"
+      ranAttacks={attacker.privileged ? ['privileged'] : []}
       access="API"
       description={`解錠済みのセッションを手にした攻撃者として、パスワードの変更と、Slot 1 の追加と削除を呼びます。再認証が無い場合、誤ったパスワードで再認証した場合、正しいパスワードで再認証した場合、有効期間 (この試験では ${limits.reauthWindowMs / 1000} 秒) の後の場合を試します。`}
     >
@@ -429,7 +444,10 @@ function PrivilegedCard({ attacker }: CardProps): JSX.Element {
       <RunError attacker={attacker} attack="privileged" />
       {attacker.privileged && (
         <div class="space-y-3">
-          <StepTable steps={attacker.privileged.steps} />
+          <StepTable
+            steps={attacker.privileged.steps}
+            cardTitle="再認証の無い特権操作"
+          />
           <ProbeVerdict
             run={attacker.privileged}
             text={{
@@ -452,6 +470,10 @@ function LimitsCard({ attacker }: CardProps): JSX.Element {
   return (
     <AttackCard
       title="連続失敗と無操作の期限"
+      ranAttacks={[
+        ...(failureLimit ? (['failureLimit'] as const) : []),
+        ...(idleLimit ? (['idleLimit'] as const) : []),
+      ]}
       access="API"
       description={`解錠済みのセッションを、再認証の連続失敗 (上限 ${limits.maxReauthFailures} 回) と、無操作 (期限 ${limits.idleLimitMs / 1000} 秒) で、施錠させられるかを調べます。SDK の既定は、上限 5 回、期限 300 秒です。`}
       class="md:col-span-2"
@@ -466,7 +488,10 @@ function LimitsCard({ attacker }: CardProps): JSX.Element {
           <RunError attacker={attacker} attack="failureLimit" />
           {failureLimit && (
             <div class="space-y-3">
-              <StepTable steps={failureLimit.steps} />
+              <StepTable
+                steps={failureLimit.steps}
+                cardTitle="連続失敗の上限"
+              />
               <p class="font-mono text-xs text-text-secondary">
                 onLocked の通知:{' '}
                 {failureLimit.notice
@@ -503,7 +528,7 @@ function LimitsCard({ attacker }: CardProps): JSX.Element {
           <RunError attacker={attacker} attack="idleLimit" />
           {idleLimit && (
             <div class="space-y-3">
-              <StepTable steps={idleLimit.steps} />
+              <StepTable steps={idleLimit.steps} cardTitle="無操作の期限" />
               <p class="font-mono text-xs text-text-secondary">
                 onLocked の通知:{' '}
                 {idleLimit.notice

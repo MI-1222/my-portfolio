@@ -202,7 +202,7 @@
 /**
  * 横にスクロールする帯の、続きがある端を薄れさせる (`data-fade-start` と `data-fade-end` が `true` の端)。
  * 続きがあることを示す。続きが無い端は薄れさせず、先頭と末尾の要素を欠かさない。
- * 属性は、Preact の部品では `useScrollEdges`、それ以外では `attachScrollFade` が、スクロールの位置から更新する。
+ * 属性は、ターミナルの Quick バーでは `useScrollEdges`、それ以外 (Vault の `ScrollRegion` を含む) では `attachScrollFade` が、スクロールの位置から更新する。
  * 薄れは `mask-image` で作るため、帯の外側に描くものは切り取られる。フォーカスの輪郭線は内側に描く。
  */
 .scroll-fade-x {
