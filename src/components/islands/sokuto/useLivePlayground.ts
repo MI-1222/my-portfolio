@@ -11,7 +11,7 @@ import type {
   SokutoSample,
 } from '../../../lib/sokuto/types';
 import { requestTurnstileToken } from '../../../lib/sokuto/turnstileWidget';
-import { useDraftEditor } from './useDraftEditor';
+import type { DraftEditor } from './useDraftEditor';
 
 /** ライブ推論の画面の状態と操作。 */
 export interface LivePlayground {
@@ -44,12 +44,10 @@ export interface LivePlayground {
  * ライブ推論の画面の状態を持つフック。マウントした時点で、API の状態を取得する。
  * (通信は、利用者がライブ推論に切り替えるまで行わない。)
  *
- * @param samples 例文の一覧。1 件以上であること。
+ * @param editor 入力の下書き。モードを切り替えても残すため、親が持つ。
  * @returns 状態と操作。
  */
-export function useLivePlayground(
-  samples: readonly SokutoSample[],
-): LivePlayground {
+export function useLivePlayground(editor: DraftEditor): LivePlayground {
   const controller = useMemo(
     () =>
       createLiveController({
@@ -74,7 +72,6 @@ export function useLivePlayground(
     };
   }, [controller]);
 
-  const editor = useDraftEditor(samples);
   const [gatingMode, setGatingMode] = useState<GatingMode>('default');
   const [lastRequest, setLastRequest] = useState<JudgeRequest | undefined>();
 

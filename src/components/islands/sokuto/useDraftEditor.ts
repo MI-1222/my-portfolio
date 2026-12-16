@@ -60,6 +60,8 @@ export interface DraftEditor {
   ) => void;
   readonly addQuestion: () => void;
   readonly removeQuestion: (index: number) => void;
+  /** 誤りの表示を消す。モードを切り替えたとき、別のモードで出た誤りを引き継がないために使う。 */
+  readonly clearErrors: () => void;
   /** 例文を下書きに読み込む。誤りの表示は消す。 */
   readonly loadSample: (sample: SokutoSample) => void;
   /**
@@ -137,6 +139,7 @@ export function useDraftEditor(samples: readonly SokutoSample[]): DraftEditor {
         },
         keys: current.keys.filter((_, position) => position !== index),
       })),
+    clearErrors: () => setDraftErrors([]),
     loadSample: (sample) => {
       setState((current) =>
         editorStateOf(draftFromSample(sample), current.nextKey),

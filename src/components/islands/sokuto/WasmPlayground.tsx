@@ -3,9 +3,15 @@ import { samples } from '../../../data/sokuto/samples';
 import EnvironmentNotes from './EnvironmentNotes';
 import LiveInputForm from './LiveInputForm';
 import ResultsPanel from './ResultsPanel';
+import type { DraftEditor } from './useDraftEditor';
 import { useWasmPlayground } from './useWasmPlayground';
 import WasmNotices from './WasmNotices';
 import WasmStatusPanel from './WasmStatusPanel';
+
+interface WasmPlaygroundProps {
+  /** 入力の下書き。モードを切り替えても残すため、親が持つ。 */
+  readonly editor: DraftEditor;
+}
 
 /**
  * WASM モードの画面。ブラウザの中で、入力した文を判定する。
@@ -14,9 +20,11 @@ import WasmStatusPanel from './WasmStatusPanel';
  *
  * @returns WASM モードの JSX 要素。
  */
-export default function WasmPlayground(): JSX.Element {
-  const wasm = useWasmPlayground(samples);
-  const { controller, editor } = wasm;
+export default function WasmPlayground({
+  editor,
+}: WasmPlaygroundProps): JSX.Element {
+  const wasm = useWasmPlayground(editor);
+  const { controller } = wasm;
   const outcome = controller.outcome;
 
   return (

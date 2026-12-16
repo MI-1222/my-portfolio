@@ -8,6 +8,7 @@ import LiveNotices from './LiveNotices';
 import LiveStatusPanel from './LiveStatusPanel';
 import OptionGroup, { type Option } from './OptionGroup';
 import ResultsPanel from './ResultsPanel';
+import type { DraftEditor } from './useDraftEditor';
 import { useLivePlayground } from './useLivePlayground';
 
 /** ライブ推論のゲーティングの選択肢。Tier 1 だけを扱う。 */
@@ -25,14 +26,21 @@ const GATING_OPTIONS: readonly Option<GatingMode>[] = [
   },
 ];
 
+interface LivePlaygroundProps {
+  /** 入力の下書き。モードを切り替えても残すため、親が持つ。 */
+  readonly editor: DraftEditor;
+}
+
 /**
  * ライブ推論の画面。Cloud Run 上の sokuto-server に、入力した文を判定させる。
  * この部品を表示した時点で、API の状態を取得する。Turnstile は、「実行の準備」を押すまで読み込まない。
  *
  * @returns ライブ推論の JSX 要素。
  */
-export default function LivePlayground(): JSX.Element {
-  const live = useLivePlayground(samples);
+export default function LivePlayground({
+  editor,
+}: LivePlaygroundProps): JSX.Element {
+  const live = useLivePlayground(editor);
   const { controller } = live;
   const outcome = controller.outcome;
 

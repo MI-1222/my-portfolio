@@ -11,6 +11,7 @@ import OptionGroup, { type Option } from './OptionGroup';
 import ResultsPanel from './ResultsPanel';
 import SampleDetail from './SampleDetail';
 import SamplePicker from './SamplePicker';
+import { useDraftEditor } from './useDraftEditor';
 import { useSokutoPlayground } from './useSokutoPlayground';
 import WasmPlayground from './WasmPlayground';
 
@@ -63,7 +64,15 @@ export default function SokutoPlayground({
   engine = precomputedEngine,
 }: SokutoPlaygroundProps): JSX.Element {
   const playground = useSokutoPlayground(engine, samples);
-  const [mode, setMode] = useState<PlaygroundMode>('precomputed');
+  const [mode, setModeState] = useState<PlaygroundMode>('precomputed');
+  // ライブ推論と WASM モードが共有する入力の下書き。モードを切り替えると各画面は作り直されるため、ここで持つ。
+  const draftEditor = useDraftEditor(samples);
+  const { clearErrors } = draftEditor;
+  const setMode = (next: PlaygroundMode): void => {
+    // 入力の誤りは、判定を押した画面のものである。別のモードの画面には引き継がない。
+    clearErrors();
+    setModeState(next);
+  };
 
   return (
     <div class="space-y-6">
@@ -77,9 +86,9 @@ export default function SokutoPlayground({
         />
       </div>
       {mode === 'live' ? (
-        <LivePlayground />
+        <LivePlayground editor={draftEditor} />
       ) : mode === 'wasm' ? (
-        <WasmPlayground />
+        <WasmPlayground editor={draftEditor} />
       ) : (
         <>
           <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">

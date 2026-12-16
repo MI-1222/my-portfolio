@@ -222,6 +222,62 @@ test.describe('sokuto の Playground', () => {
     expect(thirdId).not.toBe(secondId);
   });
 
+  test('入力中の下書きは、事前計算や WASM に切り替えて戻しても残り、ライブ推論と WASM で共有される。', async ({
+    page,
+  }) => {
+    await routeLiveReady(page);
+    await pick(page, startsWith('ライブ推論'));
+    await expect(page.getByTestId('live-state')).toHaveText('準備完了');
+    const state = page.getByLabel('State (状況の文)');
+    const draftText = '切り替えても残る下書き。';
+    await state.fill(draftText);
+    await page.getByLabel('質問のID').first().fill('keepme');
+
+    await pick(page, startsWith('事前計算'));
+    await expect(page.getByText('事前計算の結果を表示中。')).toBeVisible();
+    await pick(page, startsWith('ライブ推論'));
+    await expect(state).toHaveValue(draftText);
+    await expect(page.getByLabel('質問のID').first()).toHaveValue('keepme');
+
+    await pick(page, startsWith('WASM'));
+    await expect(state).toHaveValue(draftText);
+    await expect(page.getByLabel('質問のID').first()).toHaveValue('keepme');
+
+    // WASM で編集した内容 (質問の追加と種類、指示文を含む) も、他のモードへ移って戻しても残る。
+    const wasmText = 'WASM で書いた下書き。';
+    await state.fill(wasmText);
+    await page.getByRole('button', { name: /^質問を追加/u }).click();
+    await page.getByLabel('種類').last().selectOption('noul');
+    await page.getByLabel('指示文').last().fill('追加した質問の指示文。');
+    await pick(page, startsWith('事前計算'));
+    await pick(page, startsWith('WASM'));
+    await expect(state).toHaveValue(wasmText);
+    await expect(page.getByLabel('質問のID')).toHaveCount(3);
+    await expect(page.getByLabel('種類').last()).toHaveValue('noul');
+    await expect(page.getByLabel('指示文').last()).toHaveValue(
+      '追加した質問の指示文。',
+    );
+    await pick(page, startsWith('ライブ推論'));
+    await expect(state).toHaveValue(wasmText);
+    await expect(page.getByLabel('質問のID')).toHaveCount(3);
+  });
+
+  test('入力の誤りの表示は、別のモードへ切り替えると消える。', async ({
+    page,
+  }) => {
+    await routeLiveReady(page);
+    await pick(page, startsWith('ライブ推論'));
+    await expect(page.getByTestId('live-state')).toHaveText('準備完了');
+    await page.getByLabel('State (状況の文)').fill('');
+    await page.getByRole('button', { name: '判定する' }).click();
+    const alert = page.getByRole('alert');
+    await expect(alert).toBeVisible();
+
+    await pick(page, startsWith('WASM'));
+    await expect(page.getByLabel('State (状況の文)')).toBeVisible();
+    await expect(alert).toHaveCount(0);
+  });
+
   test('ライブ推論の質問の ID と段階の説明の入力欄は、文字列を書き換える自動の動作を無効にしている。', async ({
     page,
   }) => {

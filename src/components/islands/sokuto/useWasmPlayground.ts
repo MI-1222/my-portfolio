@@ -13,8 +13,8 @@ import {
   inspectWasmDistribution,
   type WasmDistributionInspection,
 } from '../../../lib/sokuto/wasmRuntime';
-import type { JudgeRequest, SokutoSample } from '../../../lib/sokuto/types';
-import { useDraftEditor, type DraftEditor } from './useDraftEditor';
+import type { JudgeRequest } from '../../../lib/sokuto/types';
+import type { DraftEditor } from './useDraftEditor';
 
 /** 配布物の情報の取得の状況。 */
 export type InspectionState =
@@ -70,12 +70,10 @@ function detectDevice(): DeviceClassification {
  * WASM モードの画面の状態を持つフック。マウントした時点で、配布物の量と保存済みかを調べる。
  * モデルの取得は、`prepare` を呼ぶまで行わない。アンマウントすると、実行環境を解放する。
  *
- * @param samples 例文の一覧。1 件以上であること。
+ * @param editor 入力の下書き。モードを切り替えても残すため、親が持つ。
  * @returns 状態と操作。
  */
-export function useWasmPlayground(
-  samples: readonly SokutoSample[],
-): WasmPlayground {
+export function useWasmPlayground(editor: DraftEditor): WasmPlayground {
   const [inspection, setInspection] = useState<InspectionState>({
     status: 'loading',
   });
@@ -137,7 +135,6 @@ export function useWasmPlayground(
     }
   }, [phase, controller]);
 
-  const editor = useDraftEditor(samples);
   const device = useMemo(detectDevice, []);
   const [mobileAcknowledged, setMobileAcknowledged] = useState(false);
   const [lastRequest, setLastRequest] = useState<JudgeRequest | undefined>();
