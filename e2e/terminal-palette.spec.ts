@@ -339,3 +339,86 @@ test.describe('コマンドパレット', () => {
     expect(await page.evaluate(() => window.crossOriginIsolated)).toBe(true);
   });
 });
+
+test.describe('モバイルのキーボードに関わる入力欄の属性', () => {
+  test('ターミナルの入力欄は、Enter キーの種類を go にし、自動の補正を無効にしている。', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, '/');
+    await terminalTrigger(page).click();
+
+    const input = terminalInput(page);
+    await expect(input).toHaveAttribute('enterkeyhint', 'go');
+    await expect(input).toHaveAttribute('autocapitalize', 'off');
+    await expect(input).toHaveAttribute('autocorrect', 'off');
+    await expect(input).toHaveAttribute('spellcheck', 'false');
+  });
+
+  test('パレットの検索欄は、自動の補正を無効にしている。', async ({ page }) => {
+    await gotoHydrated(page, '/');
+    await page.evaluate(() => window.dispatchEvent(new Event('open-cmdk')));
+
+    const input = paletteInput(page);
+    await expect(input).toHaveAttribute('enterkeyhint', 'search');
+    await expect(input).toHaveAttribute('autocapitalize', 'off');
+    await expect(input).toHaveAttribute('autocorrect', 'off');
+    await expect(input).toHaveAttribute('spellcheck', 'false');
+  });
+
+  test.describe('幅 320px のタッチ端末', () => {
+    test.use({ viewport: { width: 320, height: 640 }, hasTouch: true });
+
+    test('パレットの案内 (placeholder) は、要点の「検索」を先頭に置き、検索欄の幅に収まる。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await page.evaluate(() => window.dispatchEvent(new Event('open-cmdk')));
+
+      const input = paletteInput(page);
+      await expect(input).toHaveAttribute('placeholder', /^検索 /u);
+      const { textWidth, fieldWidth } = await input.evaluate(
+        (element: HTMLInputElement) => {
+          const style = getComputedStyle(element);
+          const context = document.createElement('canvas').getContext('2d')!;
+          context.font = style.font;
+          const padding =
+            Number.parseFloat(style.paddingLeft) +
+            Number.parseFloat(style.paddingRight);
+          return {
+            textWidth: context.measureText(element.placeholder).width,
+            fieldWidth: element.clientWidth - padding,
+          };
+        },
+      );
+      // 案内が切れて読めなくなる (末尾が省略される) ことがない。
+      expect(textWidth).toBeLessThanOrEqual(fieldWidth);
+    });
+
+    test('パレットの検索欄は、文字を入力しても、右の操作ボタンを枠の外へ押し出さない。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await page.evaluate(() => window.dispatchEvent(new Event('open-cmdk')));
+      await paletteInput(page).fill('playground');
+      await expect(
+        palette(page).getByRole('button', { name: 'Clear' }),
+      ).toBeVisible();
+
+      const row = paletteInput(page).locator('xpath=..');
+      const overflow = await row.evaluate((element) => {
+        const rowRight = element.getBoundingClientRect().right;
+        return {
+          scrollOverflow: element.scrollWidth - element.clientWidth,
+          // 行の中の要素の右端が、行の右端を超えた量の最大値。
+          childOverflow: Math.max(
+            ...Array.from(element.children).map(
+              (child) => child.getBoundingClientRect().right - rowRight,
+            ),
+          ),
+        };
+      });
+      expect(overflow.scrollOverflow).toBeLessThanOrEqual(0);
+      expect(overflow.childOverflow).toBeLessThanOrEqual(0.5);
+    });
+  });
+});

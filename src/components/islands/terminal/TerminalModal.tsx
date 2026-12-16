@@ -226,8 +226,11 @@ export default function TerminalModal(): JSX.Element | null {
                 onInput={(e) => setInput(e.currentTarget.value)}
                 onKeyDown={handleKeyDown}
                 readOnly={isBusy}
+                enterKeyHint="go"
                 autocomplete="off"
-                autocorrect="off"
+                // 小文字の `autocorrect` は、Chromium では boolean のプロパティとして設定され、文字列の 'off' が真と解釈されて属性が 'on' になる。
+                // `autoCorrect` はプロパティに無い名前のため、属性として設定される。
+                autoCorrect="off"
                 autocapitalize="off"
                 spellcheck={false}
                 class="w-full border-0 bg-transparent p-0 font-mono text-xs text-text-primary focus:ring-0 focus:outline-none sm:text-sm"

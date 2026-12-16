@@ -239,8 +239,8 @@ export default function CommandPalette(): JSX.Element | null {
             value={query}
             onInput={(e) => updateQuery(e.currentTarget.value)}
             onKeyDown={handleInputKeyDown}
-            placeholder="コマンド・制作物・経歴を検索... (例: #rust, >theme, /works)"
-            class="flex-1 bg-transparent font-mono text-sm text-text-primary placeholder:text-text-muted focus:outline-none"
+            placeholder="検索 #タグ >操作 /移動"
+            class="min-w-0 flex-1 bg-transparent font-mono text-sm text-ellipsis text-text-primary placeholder:text-text-muted focus:outline-none"
           />
           {query && (
             <button
