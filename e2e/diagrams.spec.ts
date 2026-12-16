@@ -370,3 +370,217 @@ test.describe('記事に埋め込んだ Archify の図の、閲覧環境ごと�
     }
   });
 });
+
+/** 単独表示の図の操作部が、画面の外へ出ないことを確かめる幅 (px)。 */
+const STANDALONE_NARROW_WIDTHS: readonly number[] = [
+  320, 390, 430, 480, 481, 600,
+];
+
+/** 単独表示の図の上部のツールバーに、常に表示されるボタンの `id`。 */
+const STANDALONE_TOOLBAR_BUTTON_IDS: readonly string[] = [
+  'btn-theme',
+  'btn-preset',
+  'btn-export',
+];
+
+/** 単独表示の図の下部のナビに、常に表示されるボタンの選択子。 */
+const STANDALONE_NAV_BUTTON_SELECTORS: readonly string[] = [
+  '#btn-route-probe',
+  '#btn-semantic-lens',
+  '#btn-node-finder',
+  '#btn-diagram-guide',
+  '[data-view="out"]',
+  '[data-view="reset"]',
+  '[data-view="in"]',
+];
+
+/** 単独表示の図の操作部の、測定結果。 */
+interface StandaloneControls {
+  /** 上部のツールバーのボタンのうち、左端が画面の外 (負の側) へ出ているものの数。負の側は、スクロールでも届かない。 */
+  readonly toolbarBeforeStart: number;
+  /** 下部のナビについて、同じ数。 */
+  readonly navBeforeStart: number;
+  /** 上部のツールバーを右端までスクロールしたとき、右端が画面の外へ出ているボタンの数。 */
+  readonly toolbarBeyondEnd: number;
+  /** 下部のナビについて、同じ数。 */
+  readonly navBeyondEnd: number;
+  /** 下部のナビのボタンのうち、文字が複数の行に分かれているものの数。 */
+  readonly navWrappedLabels: number;
+  /** 検索欄の、計算後の文字の大きさ (px)。 */
+  readonly finderFontSize: number;
+  /** ページ全体の、横方向のはみ出し (px)。 */
+  readonly pageOverflow: number;
+}
+
+/**
+ * 単独表示の図の操作部を測る。
+ *
+ * 枠を右端までスクロールしてから、画面の外へ出ているボタンを数える。測定の後、スクロールの位置は戻さない。
+ *
+ * @param page 対象のページ。
+ * @returns 測定結果。
+ */
+async function measureStandaloneControls(
+  page: Page,
+): Promise<StandaloneControls> {
+  return page.evaluate(() => {
+    const viewportWidth = document.documentElement.clientWidth;
+    /** 幅と高さを持つ (表示されている) ボタンを返す。 */
+    const visibleButtons = (container: Element | null): Element[] =>
+      [...(container?.querySelectorAll('button') ?? [])].filter((button) => {
+        const rect = button.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      });
+    const toolbar = document.querySelector('.toolbar');
+    const nav = document.querySelector('.diagram-nav');
+    const toolbarButtons = visibleButtons(toolbar);
+    const navButtons = visibleButtons(nav);
+    const beforeStart = (buttons: Element[]): number =>
+      buttons.filter((button) => button.getBoundingClientRect().left < -0.5)
+        .length;
+    const beyondEnd = (buttons: Element[]): number =>
+      buttons.filter(
+        (button) => button.getBoundingClientRect().right > viewportWidth + 0.5,
+      ).length;
+
+    const toolbarBeforeStart = beforeStart(toolbarButtons);
+    const navBeforeStart = beforeStart(navButtons);
+    if (toolbar) {
+      toolbar.scrollLeft = toolbar.scrollWidth;
+    }
+    if (nav) {
+      nav.scrollLeft = nav.scrollWidth;
+    }
+    const finder = document.querySelector('#node-finder-input');
+    return {
+      toolbarBeforeStart,
+      navBeforeStart,
+      toolbarBeyondEnd: beyondEnd(toolbarButtons),
+      navBeyondEnd: beyondEnd(navButtons),
+      // ボタンの中の文字が、複数の行に分かれているものを数える。
+      navWrappedLabels: navButtons.filter((button) => {
+        const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if ((node.textContent ?? '').trim() === '') {
+            continue;
+          }
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const lineTops = new Set(
+            [...range.getClientRects()].map((rect) => Math.round(rect.top)),
+          );
+          if (lineTops.size > 1) {
+            return true;
+          }
+        }
+        return false;
+      }).length,
+      finderFontSize: finder
+        ? Number.parseFloat(getComputedStyle(finder).fontSize)
+        : 0,
+      pageOverflow:
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    };
+  });
+}
+
+test.describe('単独で開いた Archify の図 (幅の狭い画面)', () => {
+  for (const path of DIAGRAM_PATHS) {
+    for (const width of STANDALONE_NARROW_WIDTHS) {
+      test(`${path} (幅 ${width}px): 全ボタンへ届き、文字が折り返されず、検索欄が自動で拡大されない。`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(path);
+        await expect(page.locator('.toolbar')).toBeVisible();
+
+        const controls = await measureStandaloneControls(page);
+        // ボタンが消えても成功とみなさないよう、主なボタンの表示を確かめる。
+        for (const id of STANDALONE_TOOLBAR_BUTTON_IDS) {
+          await expect(page.locator(`.toolbar #${id}`), id).toBeVisible();
+        }
+        for (const selector of STANDALONE_NAV_BUTTON_SELECTORS) {
+          await expect(
+            page.locator(`.diagram-nav ${selector}`),
+            selector,
+          ).toBeVisible();
+        }
+        // 右端までスクロールできるよう、幅 480px 以下の枠は、指で動かせる `auto` である。
+        const overflow = await page.evaluate(() => ({
+          toolbar: getComputedStyle(
+            document.querySelector('.toolbar') as Element,
+          ).overflowX,
+          nav: getComputedStyle(
+            document.querySelector('.diagram-nav') as Element,
+          ).overflowX,
+        }));
+        if (width <= 480) {
+          expect(overflow.toolbar, '上部の overflow-x').toBe('auto');
+        }
+        expect(overflow.nav, '下部の overflow-x').toBe('auto');
+        expect(controls.toolbarBeforeStart, '上部の負の側').toBe(0);
+        expect(controls.navBeforeStart, '下部の負の側').toBe(0);
+        expect(controls.toolbarBeyondEnd, '上部を右端までスクロール').toBe(0);
+        expect(controls.navBeyondEnd, '下部を右端までスクロール').toBe(0);
+        expect(controls.navWrappedLabels, '下部のナビの折り返し').toBe(0);
+        expect(
+          controls.finderFontSize,
+          '検索欄の文字の大きさ',
+        ).toBeGreaterThanOrEqual(16);
+        expect(
+          controls.pageOverflow,
+          'ページ全体の横スクロール',
+        ).toBeLessThanOrEqual(0);
+      });
+    }
+  }
+
+  for (const [width, expected] of [
+    [720, 16],
+    [721, 12],
+  ] as const) {
+    test(`マウス操作の幅 ${width}px では、検索欄の文字が ${expected}px である。`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(DIAGRAM_PATHS[0] ?? '');
+      await expect(page.locator('.toolbar')).toBeVisible();
+
+      const controls = await measureStandaloneControls(page);
+      expect(controls.finderFontSize).toBe(expected);
+    });
+  }
+
+  test('幅 1280px では、操作部を従来のまま右寄せに置き、検索欄の文字も従来の大きさである。', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(DIAGRAM_PATHS[0] ?? '');
+    await expect(page.locator('.toolbar')).toBeVisible();
+
+    const controls = await measureStandaloneControls(page);
+    expect(controls.toolbarBeforeStart).toBe(0);
+    expect(controls.toolbarBeyondEnd).toBe(0);
+    expect(controls.finderFontSize).toBe(12);
+    const toolbarOverflow = await page
+      .locator('.toolbar')
+      .evaluate((element) => {
+        return getComputedStyle(element).overflowX;
+      });
+    expect(toolbarOverflow).toBe('visible');
+  });
+
+  test.describe('タッチ端末', () => {
+    test.use({ hasTouch: true });
+
+    test('幅 1280px でも、検索欄の文字が 16px である。', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(DIAGRAM_PATHS[0] ?? '');
+      await expect(page.locator('.toolbar')).toBeVisible();
+
+      const controls = await measureStandaloneControls(page);
+      expect(controls.finderFontSize).toBe(16);
+    });
+  });
+});
