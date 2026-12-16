@@ -1,0 +1,66 @@
+---
+/**
+ * 記事の先頭へ戻るボタン。
+ * 横に並べる目次を出せない `lg` 未満の画面で、長い記事を読み進めた後に、先頭の目次へ戻れるようにする。
+ * 1 画面分より先へスクロールしたときだけ、画面の右下に出す。
+ * スクリプトが無いときは出ない。
+ */
+---
+
+<button
+  type="button"
+  id="back-to-top"
+  hidden
+  aria-label="記事の先頭へ戻る"
+  class="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 inline-flex size-11 items-center justify-center rounded-lg border border-border-strong bg-surface/90 font-mono text-lg text-text-primary shadow-lg backdrop-blur-sm transition-colors hover:border-accent-cyan hover:text-accent-cyan lg:hidden"
+>
+  <span aria-hidden="true">↑</span>
+</button>
+
+<script>
+  import { getScrollBehavior } from '../../scripts/reducedMotion';
+
+  /** 現在のページで付けたスクロールのリスナーを外す関数。 */
+  let removeListeners: (() => void) | null = null;
+
+  /** 先頭へ戻るボタンの出し分けと、クリックの動作を設定する。 */
+  function setupBackToTop(): void {
+    removeListeners?.();
+    removeListeners = null;
+
+    const button = document.getElementById('back-to-top');
+    if (!button) {
+      return;
+    }
+
+    /** 1 画面分より先へスクロールしているときだけ、ボタンを出す。 */
+    const updateVisibility = (): void => {
+      button.hidden = window.scrollY < window.innerHeight;
+    };
+
+    /** 先頭へ移動し、ボタンが消えても操作の位置を失わないよう、本文の入口へフォーカスを移す。 */
+    const scrollToTop = (): void => {
+      window.scrollTo({ top: 0, behavior: getScrollBehavior() });
+      document.getElementById('main')?.focus({ preventScroll: true });
+    };
+
+    window.addEventListener('scroll', updateVisibility, { passive: true });
+    // 画面の向きや大きさが変わると、1 画面分の高さも変わる。
+    window.addEventListener('resize', updateVisibility);
+    button.addEventListener('click', scrollToTop);
+    updateVisibility();
+
+    removeListeners = () => {
+      window.removeEventListener('scroll', updateVisibility);
+      window.removeEventListener('resize', updateVisibility);
+      button.removeEventListener('click', scrollToTop);
+    };
+  }
+
+  setupBackToTop();
+  document.addEventListener('astro:page-load', setupBackToTop);
+  document.addEventListener('astro:before-swap', () => {
+    removeListeners?.();
+    removeListeners = null;
+  });
+</script>
