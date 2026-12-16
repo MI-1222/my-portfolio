@@ -124,7 +124,7 @@ test.describe('タッチ端末', () => {
     // 同じ行に並ぶ (縦の位置の差が、行の高さより小さい)。
     expect(Math.abs(inputBox.y - promptBox.y)).toBeLessThan(promptBox.height);
     expect(inputBox.x).toBeGreaterThan(promptBox.x + promptBox.width);
-    // 帯の先頭 (Quick: と最初のチップ) が、左端で切れていない。
+    // 帯の `help` のチップが、画面の内側に収まっている。
     const firstChip = page.getByRole('button', { name: 'help', exact: true });
     const chipBox = (await firstChip.boundingBox())!;
     expect(chipBox.x).toBeGreaterThanOrEqual(0);

@@ -313,6 +313,43 @@ export function useTerminal() {
   }, [isOpen, closeTerminal]);
 
   /**
+   * 入力の補完 (Tab キーの操作) を行う。
+   * 一意に定まれば入力欄を補完し、候補が複数あれば候補の一覧を出す。入力が空なら何もしない。
+   * タッチ端末の画面のボタンからも呼ぶ。
+   */
+  const completeInput = useCallback(() => {
+    if (!input.trim()) {
+      return;
+    }
+    const { completedInput, candidates } = computeCompletion(input);
+    if (completedInput) {
+      setInput(completedInput);
+    } else if (candidates.length > 1) {
+      addLine({
+        type: 'system',
+        text: `補完候補: ${candidates.join('  ')}`,
+      });
+    }
+  }, [input, addLine]);
+
+  /**
+   * 入力履歴を 1 つ前または次へ進めて、入力欄に呼び出す (↑ と ↓ キーの操作)。
+   * タッチ端末の画面のボタンからも呼ぶ。
+   *
+   * @param direction `previous` は古い方、`next` は新しい方へ進める。
+   */
+  const recallHistory = useCallback(
+    (direction: 'previous' | 'next') => {
+      const step = stepHistory(history, historyCursor, input, direction);
+      if (step) {
+        setHistoryCursor(step.cursor);
+        setInput(step.input);
+      }
+    },
+    [history, historyCursor, input],
+  );
+
+  /**
    * 入力欄のキー入力イベントハンドラ。行う操作の判定は `resolveInputKey` が行う。
    * 処理中は入力欄を readOnly にしてフォーカスを保ち、キーは受け付けない (Enter と Tab の既定の動作だけを止める)。
    */
@@ -327,35 +364,13 @@ export function useTerminal() {
         case 'submit':
           await runCommand(input);
           return;
-        case 'complete': {
-          if (!input.trim()) {
-            return;
-          }
-          const { completedInput, candidates } = computeCompletion(input);
-          if (completedInput) {
-            setInput(completedInput);
-          } else if (candidates.length > 1) {
-            addLine({
-              type: 'system',
-              text: `補完候補: ${candidates.join('  ')}`,
-            });
-          }
+        case 'complete':
+          completeInput();
           return;
-        }
         case 'historyPrevious':
-        case 'historyNext': {
-          const step = stepHistory(
-            history,
-            historyCursor,
-            input,
-            action === 'historyPrevious' ? 'previous' : 'next',
-          );
-          if (step) {
-            setHistoryCursor(step.cursor);
-            setInput(step.input);
-          }
+        case 'historyNext':
+          recallHistory(action === 'historyPrevious' ? 'previous' : 'next');
           return;
-        }
         case 'interrupt':
           addLine({ type: 'input', text: `${input}^C` });
           setInput('');
@@ -368,7 +383,15 @@ export function useTerminal() {
           return;
       }
     },
-    [input, isBusy, history, historyCursor, runCommand, addLine, clearLines],
+    [
+      isBusy,
+      input,
+      runCommand,
+      addLine,
+      clearLines,
+      completeInput,
+      recallHistory,
+    ],
   );
 
   return {
@@ -383,6 +406,8 @@ export function useTerminal() {
     openTerminal,
     closeTerminal,
     runCommand,
+    completeInput,
+    recallHistory,
     handleKeyDown,
   };
 }

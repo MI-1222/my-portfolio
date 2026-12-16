@@ -76,8 +76,15 @@ export const systemCommands: CommandDefinition[] = [
             <div class="pt-1 text-[11px] text-text-muted">
               ヒント: &apos;help &lt;command&gt;&apos;
               で詳細表示、&apos;alias&apos; または &apos;cat .mishrc&apos;
-              でエイリアスを確認できます。Tabキーでコマンド補完、↑ /
-              ↓キーで履歴参照が可能です。
+              でエイリアスを確認できます。
+              {/* キーの案内は、タッチ端末 (Tab も矢印も無い画面キーボード) では、下の Quick の帯の操作に差し替える。 */}
+              <span class="pointer-coarse:hidden">
+                Tabキーでコマンド補完、↑ / ↓キーで履歴参照が可能です。
+              </span>
+              <span class="hidden pointer-coarse:inline">
+                下の Quick
+                の「Tab」でコマンド補完、「↑」「↓」で履歴参照が可能です。
+              </span>
             </div>
           </div>
         ),

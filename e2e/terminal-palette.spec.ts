@@ -720,11 +720,15 @@ test.describe('ターミナルのタップ対象', () => {
    * ✕ と Quick のチップのすべてが、44px 以上であることを確かめる。
    *
    * @param page 対象のページ。
+   * @param expectedCount 表示している Quick のボタンの数。タッチ端末は、チップ 10 個に Tab、↑、↓ が加わる。
    */
-  async function expectTouchSized(page: Page): Promise<void> {
+  async function expectTouchSized(
+    page: Page,
+    expectedCount: number,
+  ): Promise<void> {
     await expect(terminal(page)).toBeVisible();
-    // Quick の 9 個のチップと、✕。
-    await expect(quickChips(page)).toHaveCount(9);
+    // Quick のボタンと、✕。
+    await expect(quickChips(page)).toHaveCount(expectedCount);
     const targets = [
       ...(await quickChips(page).all()),
       terminalCloseButton(page),
@@ -775,7 +779,7 @@ test.describe('ターミナルのタップ対象', () => {
       await gotoHydrated(page, '/');
       await terminalTrigger(page).click();
 
-      await expectTouchSized(page);
+      await expectTouchSized(page, 13);
       // チップの間隔は 8px (従来は 6px)。
       const [first, second] = await quickChips(page).all();
       const firstBox = (await first!.boundingBox())!;
@@ -818,7 +822,7 @@ test.describe('ターミナルのタップ対象', () => {
       await gotoHydrated(page, '/');
       await terminalTrigger(page).click();
 
-      await expectTouchSized(page);
+      await expectTouchSized(page, 13);
     });
   });
 
@@ -829,7 +833,7 @@ test.describe('ターミナルのタップ対象', () => {
       await page.setViewportSize({ width: 639, height: 800 });
       await gotoHydrated(page, '/');
       await terminalTrigger(page).click();
-      await expectTouchSized(page);
+      await expectTouchSized(page, 10);
 
       await page.setViewportSize({ width: 640, height: 800 });
 
@@ -932,5 +936,152 @@ test.describe('Quick の帯の、続きを示す薄れ', () => {
       ),
     ).toBeLessThanOrEqual(0);
     expect(await maskOf(bar)).not.toContain('24px');
+  });
+});
+
+test.describe('ターミナルのタッチ端末向けの補完と履歴', () => {
+  /** Quick の帯の、画面のキー (Tab、↑、↓)。 */
+  function screenKey(page: Page, name: RegExp): Locator {
+    return terminal(page).getByRole('button', { name });
+  }
+
+  test.describe('幅 390px のタッチ端末', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test('画面のキーを押し込んでも、入力欄からフォーカスが外れない (mousedown を打ち消す)。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+      await expect(terminalInput(page)).toBeFocused();
+
+      for (const name of [/^Tab/, /^↑/, /^↓/]) {
+        const notCancelled = await screenKey(page, name).evaluate((el) =>
+          el.dispatchEvent(
+            new MouseEvent('mousedown', { bubbles: true, cancelable: true }),
+          ),
+        );
+        expect(notCancelled).toBe(false);
+      }
+    });
+
+    test('Tab で入力を補完し、補完の後も入力欄にフォーカスが残る。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+      await terminalInput(page).fill('neofe');
+
+      await screenKey(page, /^Tab/).tap();
+
+      await expect(terminalInput(page)).toHaveValue('neofetch ');
+      await expect(terminalInput(page)).toBeFocused();
+    });
+
+    test('Tab で候補が複数あるときは、補完候補の一覧を出す。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+      await terminalInput(page).fill('s');
+
+      await screenKey(page, /^Tab/).tap();
+
+      await expect(terminalLog(page).getByText(/^補完候補: /u)).toBeVisible();
+    });
+
+    test('↑ で 1 つ前のコマンドを呼び出し、押すたびに古い方へ進む。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+      for (const marker of ['e2e-touch-first', 'e2e-touch-second']) {
+        await run(page, `echo ${marker}`);
+      }
+
+      await screenKey(page, /^↑/).tap();
+      await expect(terminalInput(page)).toHaveValue('echo e2e-touch-second');
+      await screenKey(page, /^↑/).tap();
+      await expect(terminalInput(page)).toHaveValue('echo e2e-touch-first');
+      await expect(terminalInput(page)).toBeFocused();
+
+      // ↓ で新しい方へ戻り、最後に呼び出す前の入力 (空) に戻る。
+      await screenKey(page, /^↓/).tap();
+      await expect(terminalInput(page)).toHaveValue('echo e2e-touch-second');
+      await screenKey(page, /^↓/).tap();
+      await expect(terminalInput(page)).toHaveValue('');
+    });
+
+    test('help の案内は、キーではなく、Quick のボタンでの操作を示す。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+
+      await run(page, 'help');
+
+      await expect(
+        terminalLog(page).getByText(/下の Quick の「Tab」/u),
+      ).toBeVisible();
+      await expect(
+        terminalLog(page).getByText(/Tabキーでコマンド補完/u),
+      ).toBeHidden();
+    });
+
+    test('Quick に ls があり、押すと仮想ファイルの一覧を出す。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+
+      await terminal(page)
+        .getByRole('button', { name: 'ls', exact: true })
+        .tap();
+
+      await expect(terminalLog(page).getByText('about.md')).toBeVisible();
+    });
+  });
+
+  test.describe('幅 1280px のマウス操作', () => {
+    test.use({ viewport: { width: 1280, height: 800 } });
+
+    test('Tab キーで補完し、↑ と ↓ キーで履歴を呼び出す (従来の操作)。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+
+      await terminalInput(page).fill('neofe');
+      await terminalInput(page).press('Tab');
+      await expect(terminalInput(page)).toHaveValue('neofetch ');
+
+      await terminalInput(page).fill('echo e2e-key-history');
+      await terminalInput(page).press('Enter');
+      await expectOutputLine(page, 'e2e-key-history');
+      await waitForTerminalIdle(page);
+      await terminalInput(page).press('ArrowUp');
+      await expect(terminalInput(page)).toHaveValue('echo e2e-key-history');
+      await terminalInput(page).press('ArrowDown');
+      await expect(terminalInput(page)).toHaveValue('');
+    });
+
+    test('Tab と ↑ のボタンは表示せず、help はキーでの操作を案内する。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+
+      await expect(screenKey(page, /^Tab/)).toBeHidden();
+      await expect(screenKey(page, /^↑/)).toBeHidden();
+      await expect(screenKey(page, /^↓/)).toBeHidden();
+      await run(page, 'help');
+      await expect(terminal(page)).toBeVisible();
+      await expect(
+        terminalLog(page).getByText(/Tabキーでコマンド補完/u),
+      ).toBeVisible();
+      await expect(
+        terminalLog(page).getByText(/下の Quick の「Tab」/u),
+      ).toBeHidden();
+    });
   });
 });

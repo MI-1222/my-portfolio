@@ -17,12 +17,17 @@ interface QuickChip {
 const TOUCH_TARGET_CLASS =
   'max-sm:min-h-11 max-sm:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11';
 
+/** Quick の帯のボタンに共通する、見た目のクラス。 */
+const CHIP_CLASS =
+  'shrink-0 cursor-pointer rounded border border-border-subtle bg-surface px-2 py-0.5 font-mono text-[11px] transition-colors hover:border-accent-green/40 hover:bg-surface-subtle hover:text-accent-green aria-disabled:opacity-50';
+
 const QUICK_CHIPS: QuickChip[] = [
   { label: 'help', command: 'help' },
   { label: 'whoami', command: 'whoami' },
   { label: 'projects', command: 'projects' },
   { label: 'history', command: 'history' },
   { label: 'skills', command: 'skills' },
+  { label: 'ls', command: 'ls' },
   { label: 'neofetch', command: 'neofetch' },
   { label: 'sokuto', command: 'sokuto benchmark' },
   { label: 'fv', command: 'fv' },
@@ -45,12 +50,25 @@ export default function TerminalModal(): JSX.Element | null {
     terminalEndRef,
     closeTerminal,
     runCommand,
+    completeInput,
+    recallHistory,
     handleKeyDown,
   } = useTerminal();
 
   /** Quick の帯。幅に収まらないとき、続きがあることを端の薄れで示すために、スクロールの位置を追う。 */
   const quickBarRef = useRef<HTMLDivElement>(null);
   const quickEdges = useScrollEdges(quickBarRef, isOpen);
+
+  /**
+   * 画面のキー (Tab、↑、↓) を押しても、入力欄からフォーカスを奪わない。
+   * フォーカスが外れると、画面キーボードが閉じて、続けて入力できなくなる。
+   */
+  const keepInputFocus = useCallback(
+    (e: TargetedMouseEvent<HTMLButtonElement>) => {
+      e.preventDefault();
+    },
+    [],
+  );
 
   /** ログエリアクリック時に入力プロンプトへフォーカスを復帰させる。 */
   const handleContainerClick = useCallback(() => {
@@ -270,6 +288,55 @@ export default function TerminalModal(): JSX.Element | null {
           class="scroll-fade-x flex scroll-px-6 scrollbar-none items-center gap-1.5 overflow-x-auto border-t border-border-subtle bg-surface/50 px-3 py-2 select-none max-sm:gap-2 pointer-coarse:gap-2"
         >
           <span class="mr-1 shrink-0 text-[11px] text-text-muted">Quick:</span>
+          {/*
+            タッチ端末の画面キーボードには、Tab と矢印のキーが無い。補完と履歴の呼び出しを、ボタンで代える。
+            入力の主な方式がタッチでない (キーボードとマウスが主の) 環境では、キーで操作できるため表示しない。
+          */}
+          <button
+            type="button"
+            aria-label="Tab (入力の補完)"
+            aria-disabled={isBusy}
+            onMouseDown={keepInputFocus}
+            onClick={() => {
+              if (!isBusy) {
+                completeInput();
+                inputRef.current?.focus();
+              }
+            }}
+            class={`hidden pointer-coarse:block ${CHIP_CLASS} ${TOUCH_TARGET_CLASS}`}
+          >
+            Tab
+          </button>
+          <button
+            type="button"
+            aria-label="↑ (1 つ前のコマンド)"
+            aria-disabled={isBusy}
+            onMouseDown={keepInputFocus}
+            onClick={() => {
+              if (!isBusy) {
+                recallHistory('previous');
+                inputRef.current?.focus();
+              }
+            }}
+            class={`hidden pointer-coarse:block ${CHIP_CLASS} ${TOUCH_TARGET_CLASS}`}
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            aria-label="↓ (次のコマンド)"
+            aria-disabled={isBusy}
+            onMouseDown={keepInputFocus}
+            onClick={() => {
+              if (!isBusy) {
+                recallHistory('next');
+                inputRef.current?.focus();
+              }
+            }}
+            class={`hidden pointer-coarse:block ${CHIP_CLASS} ${TOUCH_TARGET_CLASS}`}
+          >
+            ↓
+          </button>
           {QUICK_CHIPS.map((chip) => (
             <button
               key={chip.label}
@@ -280,7 +347,7 @@ export default function TerminalModal(): JSX.Element | null {
                   void runCommand(chip.command);
                 }
               }}
-              class={`shrink-0 cursor-pointer rounded border border-border-subtle bg-surface px-2 py-0.5 font-mono text-[11px] transition-colors hover:border-accent-green/40 hover:bg-surface-subtle hover:text-accent-green aria-disabled:opacity-50 ${TOUCH_TARGET_CLASS}`}
+              class={`${CHIP_CLASS} ${TOUCH_TARGET_CLASS}`}
             >
               {chip.label}
             </button>
