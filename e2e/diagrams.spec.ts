@@ -6,6 +6,7 @@
  * 記事に埋め込んだときの、閲覧環境の注記の出し分けも確かめる。
  * CSP の違反とコンソールのエラーが無いことは、fixture がテストごとに確かめる。
  */
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOBILE_VIEWPORT } from './pageCases';
 
@@ -92,68 +93,90 @@ const FULLSCREEN_VIEWPORTS: readonly { width: number; height: number }[] = [
 ];
 
 test.describe('記事に埋め込んだ Archify の図の全画面表示', () => {
-  for (const { width, height } of FULLSCREEN_VIEWPORTS) {
-    test(`${width}x${height}: 下端まで画面の内に収まり、図の枠が残りの高さを占める。`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height });
-      await page.goto(ARTICLE_PATH);
-      const container = page.locator('.archify-diagram-container').first();
-      await container.locator('.archify-fullscreen-btn').click();
-      await expect(container).toHaveClass(/is-fullscreen/);
-      // コンテナの `transition-all` による余白などの変化が終わってから測る。
-      await expect
-        .poll(() =>
-          container.evaluate((element) => element.getAnimations().length),
-        )
-        .toBe(0);
+  // タッチ端末では操作ボタンが 44px になり、タイトルバーが高くなる。
+  for (const hasTouch of [false, true]) {
+    test.describe(hasTouch ? 'タッチ端末' : 'マウス', () => {
+      test.use({ hasTouch });
 
-      const layout = await container.evaluate((element) => {
-        const frame = element.querySelector('.archify-frame-wrapper');
-        const iframe = element.querySelector('iframe');
-        if (frame === null || iframe === null) {
-          throw new Error('図の枠か iframe が見つからない。');
-        }
-        const rect = (target: Element) => {
-          const {
-            top,
-            bottom,
-            height: boxHeight,
-          } = target.getBoundingClientRect();
-          return { top, bottom, height: boxHeight };
-        };
-        return {
-          viewportHeight: window.innerHeight,
-          border: element.clientTop,
-          container: rect(element),
-          children: Array.from(element.children).map(rect),
-          frame: rect(frame),
-          iframe: rect(iframe),
-        };
-      });
+      for (const { width, height } of FULLSCREEN_VIEWPORTS) {
+        test(`${width}x${height}: 下端まで画面の内に収まり、図の枠が残りの高さを占める。`, async ({
+          page,
+        }) => {
+          await page.setViewportSize({ width, height });
+          await page.goto(ARTICLE_PATH);
+          const container = page.locator('.archify-diagram-container').first();
+          await container.locator('.archify-fullscreen-btn').click();
+          await expect(container).toHaveClass(/is-fullscreen/);
+          // コンテナの `transition-all` による余白などの変化が終わってから測る。
+          await expect
+            .poll(() =>
+              container.evaluate((element) => element.getAnimations().length),
+            )
+            .toBe(0);
 
-      // コンテナは、画面の上端から下端までを占める。
-      expect(layout.container.top).toBe(0);
-      expect(layout.container.bottom).toBe(layout.viewportHeight);
-      // タイトルバー、図の枠、キャプションのすべてが画面の内にあり、隙間も重なりも無く積まれる。
-      // コンテナは罫線を持つため、先頭の上端と末尾の下端は、その幅の分だけ内側になる。
-      expect(layout.children).toHaveLength(3);
-      for (let index = 1; index < layout.children.length; index += 1) {
-        expect(layout.children[index].top).toBeCloseTo(
-          layout.children[index - 1].bottom,
-          1,
-        );
+          const layout = await container.evaluate((element) => {
+            const frame = element.querySelector('.archify-frame-wrapper');
+            const iframe = element.querySelector('iframe');
+            if (frame === null || iframe === null) {
+              throw new Error('図の枠か iframe が見つからない。');
+            }
+            const rect = (target: Element) => {
+              const {
+                top,
+                bottom,
+                height: boxHeight,
+              } = target.getBoundingClientRect();
+              return { top, bottom, height: boxHeight };
+            };
+            return {
+              viewportHeight: window.innerHeight,
+              border: element.clientTop,
+              container: rect(element),
+              children: Array.from(element.children).map(rect),
+              frame: rect(frame),
+              iframe: rect(iframe),
+              viewportWidth: window.innerWidth,
+              actions: Array.from(
+                element.querySelectorAll(
+                  'a[target="_blank"], .archify-fullscreen-btn',
+                ),
+              ).map((action) => {
+                const { left, right } = action.getBoundingClientRect();
+                return { left, right };
+              }),
+            };
+          });
+
+          // コンテナは、画面の上端から下端までを占める。
+          expect(layout.container.top).toBe(0);
+          expect(layout.container.bottom).toBe(layout.viewportHeight);
+          // タイトルバー、図の枠、キャプションのすべてが画面の内にあり、隙間も重なりも無く積まれる。
+          // コンテナは罫線を持つため、先頭の上端と末尾の下端は、その幅の分だけ内側になる。
+          expect(layout.children).toHaveLength(3);
+          for (let index = 1; index < layout.children.length; index += 1) {
+            expect(layout.children[index].top).toBeCloseTo(
+              layout.children[index - 1].bottom,
+              1,
+            );
+          }
+          expect(layout.children[0].top).toBeGreaterThanOrEqual(0);
+          expect(layout.children[0].top).toBeLessThanOrEqual(layout.border);
+          const lastBottom = layout.children[layout.children.length - 1].bottom;
+          expect(lastBottom).toBeLessThanOrEqual(layout.viewportHeight);
+          expect(lastBottom).toBeGreaterThanOrEqual(
+            layout.viewportHeight - layout.border,
+          );
+          // 別タブで開くリンクと全画面の切り替えは、画面の左右の内にある。
+          expect(layout.actions).toHaveLength(2);
+          for (const action of layout.actions) {
+            expect(action.left).toBeGreaterThanOrEqual(0);
+            expect(action.right).toBeLessThanOrEqual(layout.viewportWidth);
+          }
+          // 図が見られる高さが残り、iframe は枠いっぱいに広がる。
+          expect(layout.frame.height).toBeGreaterThanOrEqual(150);
+          expect(layout.iframe.height).toBeCloseTo(layout.frame.height, 0);
+        });
       }
-      expect(layout.children[0].top).toBeGreaterThanOrEqual(0);
-      expect(layout.children[0].top).toBeLessThanOrEqual(layout.border);
-      const lastBottom = layout.children[layout.children.length - 1].bottom;
-      expect(lastBottom).toBeLessThanOrEqual(layout.viewportHeight);
-      expect(lastBottom).toBeGreaterThanOrEqual(
-        layout.viewportHeight - layout.border,
-      );
-      // 図が見られる高さが残り、iframe は枠いっぱいに広がる。
-      expect(layout.frame.height).toBeGreaterThanOrEqual(150);
-      expect(layout.iframe.height).toBeCloseTo(layout.frame.height, 0);
     });
   }
 
@@ -169,4 +192,50 @@ test.describe('記事に埋め込んだ Archify の図の全画面表示', () =>
     const notice = container.locator('.archify-mobile-notice');
     await expect(notice).toBeInViewport({ ratio: 1 });
   });
+});
+
+test.describe('記事に埋め込んだ Archify の図のタイトルバー (マウス操作)', () => {
+  /**
+   * 図のタイトルバーの、タイトルと副題が省略されている幅 (px) を測る。
+   *
+   * @param page 対象のページ。
+   * @returns タイトルと副題の、はみ出して省略されている幅。0 以下なら省略されていない。
+   */
+  async function measureTruncation(
+    page: Page,
+  ): Promise<{ title: number; subtitle: number }> {
+    return page
+      .locator('.archify-diagram-container')
+      .first()
+      .evaluate((element) => {
+        const title = element.querySelector('h4');
+        const subtitle = element.querySelector('h4 + p');
+        if (title === null || subtitle === null) {
+          throw new Error('タイトルか副題が見つからない。');
+        }
+        return {
+          title: title.scrollWidth - title.clientWidth,
+          subtitle: subtitle.scrollWidth - subtitle.clientWidth,
+        };
+      });
+  }
+
+  for (const width of [568, 640, 768, 1024, 1280]) {
+    test(`幅 ${width}px では、タイトルが省略されない。`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(ARTICLE_PATH);
+
+      expect((await measureTruncation(page)).title).toBeLessThanOrEqual(0);
+    });
+  }
+
+  // 副題は幅 640px と 1024px では以前から省略されるため、省略されない幅だけを守る。
+  for (const width of [768, 1280]) {
+    test(`幅 ${width}px では、副題も省略されない。`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(ARTICLE_PATH);
+
+      expect((await measureTruncation(page)).subtitle).toBeLessThanOrEqual(0);
+    });
+  }
 });

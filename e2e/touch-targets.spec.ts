@@ -190,6 +190,21 @@ test.describe('幅 640px 以上は、従来の大きさのままである', () =
 test.describe('記事内の操作部のタップ対象', () => {
   test.use({ viewport: MOBILE_VIEWPORT });
 
+  test('Archify の図の「Open」と「Expand」が、44px 以上である。', async ({
+    page,
+  }) => {
+    await page.goto('/projects/sokuto/');
+
+    await expectTargetSizes(
+      page.locator(
+        '.archify-diagram-container a[target="_blank"], .archify-fullscreen-btn',
+      ),
+      'Archify の操作',
+      // 2 つの図の、Open と Expand。
+      4,
+    );
+  });
+
   test('Mermaid の図の「コピー」「図とコードを切り替える」「拡大」が、44px 以上である。', async ({
     page,
   }) => {
@@ -264,7 +279,9 @@ async function waitForMermaidRendered(page: Page): Promise<void> {
 test.describe('記事内の操作部は、タッチ端末では幅 640px 以上でも 44px 以上である', () => {
   test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true });
 
-  test('Mermaid の操作、拡大モーダルの操作、タブ。', async ({ page }) => {
+  test('Archify の操作、Mermaid の操作、拡大モーダルの操作、タブ。', async ({
+    page,
+  }) => {
     await page.goto('/projects/sokuto/');
     await waitForMermaidRendered(page);
 
@@ -274,6 +291,13 @@ test.describe('記事内の操作部は、タッチ端末では幅 640px 以上�
       9,
     );
     await expectTargetSizes(page.locator('.tab-trigger'), 'タブ', 2);
+    await expectTargetSizes(
+      page.locator(
+        '.archify-diagram-container a[target="_blank"], .archify-fullscreen-btn',
+      ),
+      'Archify の操作',
+      4,
+    );
 
     await page
       .locator('article.prose .mermaid-block')
@@ -289,7 +313,7 @@ test.describe('記事内の操作部は、タッチ端末では幅 640px 以上�
 });
 
 test.describe('記事内の操作部は、幅 640px 以上のマウス操作では従来の大きさのままである', () => {
-  test('639px では 44px 以上、640px では従来の大きさになる (Mermaid、拡大モーダル、タブ)。', async ({
+  test('639px では 44px 以上、640px では従来の大きさになる (Archify、Mermaid、拡大モーダル、タブ)。', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 639, height: 800 });
@@ -297,6 +321,8 @@ test.describe('記事内の操作部は、幅 640px 以上のマウス操作で�
     await waitForMermaidRendered(page);
     const block = page.locator('article.prose .mermaid-block').first();
     const inlineTargets = [
+      page.locator('.archify-diagram-container a[target="_blank"]').first(),
+      page.locator('.archify-fullscreen-btn').first(),
       block.getByRole('button', { name: 'コピー' }),
       block.getByRole('button', { name: '図とコードを切り替える' }),
       block.getByRole('button', { name: '拡大' }),
