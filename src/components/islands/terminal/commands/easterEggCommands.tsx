@@ -316,7 +316,7 @@ export const easterEggCommands: CommandDefinition[] = [
     hidden: true,
     description: 'スーパーユーザー権限でコマンドを実行する。',
     usage: 'sudo <command>',
-    handler: (args: string[], context: CommandContext) => {
+    handler: (_args: string[], context: CommandContext) => {
       context.addLine({
         type: 'error',
         text: `Permission denied: guest is not in the sudoers file. This incident will be reported.`,
