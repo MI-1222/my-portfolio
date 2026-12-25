@@ -4,10 +4,15 @@ import tseslint from 'typescript-eslint';
 
 export default [
   {
+    // 生成物と、git で追跡しない手元のディレクトリは、ESLint の対象からも明示して除外する。
     ignores: [
       'dist/**',
       '.astro/**',
       '.agent/**',
+      '.agents/**',
+      '.agent-knowledge/**',
+      '.archify/**',
+      '.claude/**',
       '.local/**',
       '.wrangler/**',
       'test-results/**',

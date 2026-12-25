@@ -23,6 +23,10 @@ updates:
       # CI と engines の Node 22 に型を合わせるため、メジャーは上げない。
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      # 数式の HTML は rehype-katex の katex (0.16 系) が作るため、CSS を読む直接依存も同じ系統に保つ。
+      # rehype-katex が新しい系統に対応したら、この指定を外す。
+      - dependency-name: katex
+        versions: ['>=0.17.0']
 
   - package-ecosystem: github-actions
     directory: /

@@ -316,14 +316,20 @@ export default function UserPanel({
                   ? 'マスターパスワード'
                   : 'リカバリーコード'}
               </span>
+              {/* `key` が無いと DOM の要素が使い回され、伏せ字で入力した値が平文の欄に残る。 */}
               {unlockMethod === 'password' ? (
                 <input
+                  key="password"
                   {...UNLOCK_SECRET_INPUT_PROPS}
                   type="password"
                   autocomplete="current-password"
                 />
               ) : (
-                <input {...UNLOCK_SECRET_INPUT_PROPS} type="text" />
+                <input
+                  key="recoveryCode"
+                  {...UNLOCK_SECRET_INPUT_PROPS}
+                  type="text"
+                />
               )}
             </label>
             <button type="submit" disabled={busy} class={PRIMARY_BUTTON_CLASS}>
