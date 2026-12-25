@@ -1,14 +1,14 @@
 ---
 /**
  * トップページのヒーローセクションコンポーネント。
- * サイバーミニマルなHUDメタデータ、静的疑似ターミナルプロンプト、アイデンティティステートメントを提示する。
+ * 名前、紹介文、行き先のボタン、静的な疑似ターミナルを、この順に出す。
  */
 import Container from '../common/Container.astro';
 import { profile } from '../../data/profile';
 ---
 
 <section
-  class="relative overflow-hidden border-b border-border-subtle py-16 sm:py-24"
+  class="relative overflow-hidden border-b border-border-subtle py-8 sm:py-12"
   data-animate="hero-container"
 >
   {/* サイバードットマトリクス背景 (Pure CSS)。 */}
@@ -18,39 +18,8 @@ import { profile } from '../../data/profile';
   ></div>
 
   <Container size="default">
-    <div class="flex flex-col items-start gap-8">
-      {/* 1. HUD システムパラメータ行 (等幅フォント・CLS防止インラインブロック)。 */}
-      <div
-        class="flex flex-wrap items-center gap-2 font-mono text-[11px] max-sm:text-xs text-text-muted"
-        aria-label="システムステータス情報"
-      >
-        <span
-          class="inline-block rounded border border-border-subtle bg-surface/80 px-2 py-0.5 text-accent-cyan tabular-nums"
-          data-animate="hud-item"
-        >
-          [SYS.ID: {profile.handle}]
-        </span>
-        <span
-          class="inline-block rounded border border-border-subtle bg-surface/80 px-2 py-0.5 tabular-nums"
-          data-animate="hud-item"
-        >
-          [LOC: TOKYO 35.7°N, 139.7°E]
-        </span>
-        <span
-          class="hidden sm:inline-block rounded border border-border-subtle bg-surface/80 px-2 py-0.5 tabular-nums"
-          data-animate="hud-item"
-        >
-          [CORE: RUST / GO / TS]
-        </span>
-        <span
-          class="inline-block rounded border border-border-subtle bg-surface/80 px-2 py-0.5 text-accent-green tabular-nums"
-          data-animate="hud-item"
-        >
-          [STATUS: 200 OK]
-        </span>
-      </div>
-
-      {/* 2. タイトル & 専門領域見出し。LCP防衛のためアニメーション属性を付与せず即時確定する。 */}
+    <div class="flex flex-col items-start gap-5">
+      {/* 1. タイトル & 専門領域見出し。LCP防衛のためアニメーション属性を付与せず即時確定する。 */}
       <div class="space-y-3">
         <h1 class="text-3xl font-extrabold tracking-tight text-text-primary sm:text-5xl lg:text-6xl">
           {profile.handle}
@@ -60,7 +29,51 @@ import { profile } from '../../data/profile';
         </p>
       </div>
 
-      {/* 3. 静的疑似ターミナルプロンプト (Zero JS / CSS 点滅カーソル)。 */}
+      {/* 2. コアステートメントと要約。 */}
+      <div class="max-w-3xl space-y-3">
+        <p class="text-lg font-medium leading-relaxed text-text-primary sm:text-xl">
+          日常や開発で感じた不便をきっかけに、CLI や Web ツールを作っている
+          <span class="inline-block">学生開発者です。</span>
+        </p>
+        <p class="text-sm leading-relaxed text-text-secondary sm:text-base">
+          {profile.affiliation}。興味のある領域を自分で調べながら、Rust や
+          Go、TypeScript を使って小さなツールやサービスを形にしています。
+        </p>
+      </div>
+
+      {/* 3. アクションボタン群。最初の画面に収まるように、ターミナルより上に置く。 */}
+      <div class="flex flex-wrap items-center gap-3">
+        <a
+          href="#works"
+          class="group inline-flex min-h-11 items-center gap-2 rounded-lg bg-text-primary px-5 py-2.5 font-mono text-sm font-semibold text-canvas transition-opacity hover:opacity-90"
+        >
+          <span>Explore Works</span>
+          <span
+            class="transition-transform group-hover:translate-y-0.5"
+            aria-hidden="true"
+          >
+            ↓
+          </span>
+        </a>
+        <a
+          href={profile.githubUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-subtle bg-surface px-5 py-2.5 font-mono text-sm font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-subtle"
+        >
+          <span>GitHub</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        <a
+          href="/history"
+          class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-subtle bg-surface px-5 py-2.5 font-mono text-sm font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-subtle"
+        >
+          <span>History</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+
+      {/* 4. 静的疑似ターミナルプロンプト (Zero JS / CSS 点滅カーソル)。 */}
       <div
         class="w-full max-w-2xl rounded-lg border border-border-subtle bg-surface p-4 font-mono text-xs sm:text-sm text-text-secondary shadow-sm"
         data-animate="hero-terminal"
@@ -92,75 +105,6 @@ import { profile } from '../../data/profile';
             ></span>
           </p>
         </div>
-      </div>
-
-      {/* 4. コアステートメントと要約。 */}
-      <div class="max-w-3xl space-y-3">
-        <p class="text-lg font-medium leading-relaxed text-text-primary sm:text-xl">
-          日常や開発で感じた不便をきっかけに、CLI や Web ツールを作っている
-          <span class="inline-block">学生開発者です。</span>
-        </p>
-        <p class="text-sm leading-relaxed text-text-secondary sm:text-base">
-          {profile.affiliation}。興味のある領域を自分で調べながら、Rust や
-          Go、TypeScript を使って小さなツールやサービスを形にしています。
-        </p>
-      </div>
-
-      {/* 5. 主要技術スタックタグ。 */}
-      <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
-        <span
-          class="rounded-md border border-accent-coral/30 bg-accent-coral/10 px-2.5 py-1 text-accent-coral"
-          data-animate="hero-tag"
-        >
-          # Rust
-        </span>
-        <span
-          class="rounded-md border border-accent-cyan/30 bg-accent-cyan/10 px-2.5 py-1 text-accent-cyan"
-          data-animate="hero-tag"
-        >
-          # Go
-        </span>
-        <span
-          class="rounded-md border border-accent-green/30 bg-accent-green/10 px-2.5 py-1 text-accent-green"
-          data-animate="hero-tag"
-        >
-          # TypeScript
-        </span>
-        <span
-          class="rounded-md border border-border-subtle bg-surface px-2.5 py-1 text-text-muted"
-          data-animate="hero-tag"
-        >
-          # Cloud Run
-        </span>
-        <span
-          class="rounded-md border border-border-subtle bg-surface px-2.5 py-1 text-text-muted"
-          data-animate="hero-tag"
-        >
-          # Cloudflare
-        </span>
-      </div>
-
-      {/* 6. アクションボタン群。 */}
-      <div
-        class="flex flex-wrap items-center gap-4 pt-2"
-        data-animate="hero-actions"
-      >
-        <a
-          href="#works"
-          class="group inline-flex items-center gap-2 rounded-lg bg-text-primary px-5 py-2.5 font-mono text-sm font-semibold text-canvas transition-opacity hover:opacity-90"
-        >
-          <span>Explore Works</span>
-          <span class="transition-transform group-hover:translate-y-0.5">
-            ↓
-          </span>
-        </a>
-        <a
-          href="/history"
-          class="inline-flex items-center gap-2 rounded-lg border border-border-subtle bg-surface px-5 py-2.5 font-mono text-sm font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-subtle"
-        >
-          <span>View Career / History</span>
-          <span>→</span>
-        </a>
       </div>
     </div>
   </Container>
