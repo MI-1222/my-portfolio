@@ -15,6 +15,7 @@ import {
   tokenizeInline,
   parseCommentBlocks,
   getIdenticonData,
+  listLegendBranches,
   IDENTICON_GRID_SIZE,
   IDENTICON_PADDING,
   resolveCommentAuthor,
@@ -60,14 +61,14 @@ const branchAccentStyles: Record<string, { badge: string }> = {
 <section class="py-6 sm:py-10">
   {/* ブランチ色凡例。 */}
   <div class="mb-8 flex flex-wrap items-center gap-2 font-mono text-[11px] text-text-secondary">
-    <span class="text-text-muted">Active Branches:</span>
-    {branchLanes.map((laneDef) => (
+    <span class="text-text-muted">Branches:</span>
+    {listLegendBranches(timelineCommits).map((legend) => (
       <span class="inline-flex items-center gap-1.5 rounded border border-border-subtle bg-surface px-2 py-0.5">
         <span
           class="size-2 rounded-full"
-          style={{ backgroundColor: laneDef.colorHex }}
+          style={{ backgroundColor: colorHex[legend.accent] }}
         />
-        <span>{laneDef.name}</span>
+        <span>{legend.name}</span>
       </span>
     ))}
   </div>

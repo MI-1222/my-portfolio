@@ -229,7 +229,7 @@ export const timelineCommits: TimelineCommitItem[] = [
     commitMessage: 'test: second-stage entrance examination of Tokyo Tech',
     title: '東京工業大学(現 東京科学大学) 二次試験合格',
     context:
-      '東工大二次試験を突破・合格を達成。\n\n\`\`\`mermaid\nradar-beta\n  title 2次試験スコア\n  axis english["英語(150点)"], math["数学(300点)"], physics["物理(150点)"], chemistry["化学(150点)"]\n\n  curve pass-median["合格者中央値"]{56, 46, 62, 71}\n  curve fail-median["不合格者中央値"]{43, 27, 47, 61}\n  curve my-score["自分の点数"]{40, 50, 66, 60}\n  graticule polygon\n  max 100\n\`\`\`\n(参考: https://note.com/hijoushiki1024/n/nf380a53cc220 )',
+      '東工大二次試験を突破・合格を達成。\n\n\`\`\`mermaid\nradar-beta\n  title 2次試験の得点率（%）\n  axis english["英語(150点)"], math["数学(300点)"], physics["物理(150点)"], chemistry["化学(150点)"]\n\n  curve pass-median["合格者中央値"]{56, 46, 62, 71}\n  curve fail-median["不合格者中央値"]{43, 27, 47, 61}\n  curve my-score["自分の点数"]{40, 50, 66, 60}\n  graticule polygon\n  max 100\n\`\`\`\n(参考: https://note.com/hijoushiki1024/n/nf380a53cc220 )',
     branch: 'feat/high-school',
     branchAccent: 'cyan',
     commitLane: 1,
@@ -365,8 +365,7 @@ export const timelineCommits: TimelineCommitItem[] = [
     graphType: 'intermediate-pr-merge',
     isPrMerge: true,
     prNumber: 2,
-    prTitle:
-      'Core: Math Foundations, FE Certification & TeX Automation Pipeline',
+    prTitle: 'Core: Web Production Experience & TeX Automation Pipeline',
     sourceBranch: 'feat/web-dx',
     targetBranch: 'main',
     isDefaultOpen: false,

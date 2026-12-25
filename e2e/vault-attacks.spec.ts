@@ -527,3 +527,19 @@ test.describe('攻撃のカードと利用者のパネルの行き来', () => {
     });
   });
 });
+
+test.describe('認証の失敗の一様性のカードの説明', () => {
+  test('標本に含めない1周を合わせた回数と、標本の件数を出す。', async ({
+    page,
+  }) => {
+    await openAndCreateVault(page);
+    const card = attackCard(page, '認証の失敗の一様性と所要時間');
+    await expect(card).toContainText('4種類、31回ずつ流します');
+    await expect(card).toContainText('それぞれ最初の1回は標本に含めません');
+
+    await card.getByRole('button', { name: /失敗を流す/ }).click();
+    await expect(card).toContainText('この実行では、標本の120回すべてが', {
+      timeout: 20_000,
+    });
+  });
+});

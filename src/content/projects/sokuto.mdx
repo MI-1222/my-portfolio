@@ -129,7 +129,8 @@ Rustクレート間の依存は `sokuto-core` → `sokuto-pipeline` → `sokuto-
 ところが`sokuto-runtime`は ONNX Runtime バインディング(`ort`)を抱えており、そのままでは`wasm32`へ載らない。
 そこで`ort`に依存しない前後処理(`tokenizer`, `padding`, `gating`, `escalation`)を`sokuto-pipeline`へ剥がし、ブラウザ向けの薄い窓口`sokuto-wasm`を切り出した。
 `sokuto-wasm`は入力検査と`prepare`/`finish`だけを受け持ち、フォワードパス自体はJS側の`onnxruntime-web`へ任せる構成である。
-もっとも、前処理ガードレール, 階層ルーティング, リクエストの`gating` はWasm版へ載せておらず、31候補以上の`Choice`も弾く割り切り仕様になっている。
+もっとも、前処理ガードレール, 推論後の`Score`の二峰性の検査(Bimodal), 階層ルーティング, リクエストの`gating` はWasm版へ載せておらず、31候補以上の`Choice`も弾く割り切り仕様になっている。
+前処理と後処理を省いているので、同じ入力でもサーバーと結果が変わることがある。
 
 <ArchifyDiagram
   src="/diagrams/sokuto/architecture-wasm-boundary.html"
@@ -183,7 +184,7 @@ macOS側でKleidiAIカーネルを無効にするとコンテナと同じ値に�
 さらに `156.9 dec/s` は27文字・2候補の別シナリオを測った値であり、通常Q=8(3候補)とは比較できない数字だった。
 実際、Tier 2 ではScratchpadシナリオ(`72.0 dec/s`)の方が通常Q=8(`72.8 dec/s`)よりわずかに低い。(...あまり強い値を遣うと未熟に見えますね。)
 
-そんな反省を踏まえて、Apple M4 Pro(macOS CPU)の実測値だけを以下に並べる。Singleの各行は5回測定の中央値のE2E、Batchピークは1回の測定、サーバー経由は3周のp50の中央値である。
+そんな反省を踏まえて、macOSのCPUの実測値だけを以下に並べる。Singleの各行は Apple M4 Pro で5回測定したp50の中央値(E2E)、Batchピークは1回の測定(機種の記録なし)、サーバー経由は Apple M4 Pro で3周測ったp50の中央値である。
 Linuxや`x86_64`の速度はまだ測れていない。
 
 | 測定シナリオ             |    Tier 1 (130M-INT8)     |    Tier 2 (310M-INT8)     | 測定条件・現実の補足                               |
@@ -369,9 +370,10 @@ $$
 
 `ConfirmOrEscalate`や`Fallback`になった案件を System 2 (大型LLM)へ逃がす設計も、同じリポジトリの実装なのにだいたい合ってない。
 
-Rust サーバー側(`crates/sokuto-pipeline/src/escalation.rs`)は、System 1 の予測確率, 確信度, 自由エネルギー を全部載せた診断レポートを出力しつつ、その下に「※ System 1 の確率に迎合せず客観的に検証してください」という注意書きを添える方式だ。
+Rust サーバー側(`crates/sokuto-pipeline/src/escalation.rs`)は、System 1 の予測確率, 確信度, 自由エネルギー を全部載せた診断レポートを出力しつつ、その下に「上位候補に迎合(追従)することなく、State の記述を中立かつ客観的に検証してください。」という注意書きを添える方式だ。
 一方、Python / TypeScript SDK 側(`triage.py`, `triage.ts`)は、「いや、確率や1位ラベルを見せた時点でLLMは引っ張られるでしょ」という警戒から、サーバーが返す`prompt_template`をそもそも使わない。
 State-Offloading や障害迂回時でも手元から同じ形式を組めるよう、クライアント側の `state`, `instruction`, `criteria` と、確率の数字を伏せた候補ラベルだけでゼロからプロンプトを組み立て、2候補以上あれば上位2候補を「候補 A」「候補 B」として並べるニュートラル対比型を採用している(もっとも、A/Bの順は1位/2位固定で、出力 JSON Schema の`enum`にも3位まで残っている)。
+ただし、Pythonの`execute_model`が使うのは対比型ではなく、Stateと出力スキーマを渡すプロンプトだ。
 
 さらに情けないのが、SDK側のOOD判定に潜んでいた設定ズレである。
 一時期のSDKは、`GatingConfig`の`energy_threshold`既定値に Rust 側の定数と同じ`-1.0`を置いていた。
@@ -417,7 +419,7 @@ State-Offloading や障害迂回時でも手元から同じ形式を組めるよ
 試しにテスト内で `Banking77` の7クラスタ定義を当てて配布 Tier 2 モデルを動かしても(カード紛失の問い合わせで `card_ops` や `account_sec` を期待する品質ゲートテスト)、大分類の首位が `topup` (`0.4485`) へ外れたうえ複合確信度 `0.1376` が閾値 `0.25` を下回って Early-Exit してしまい、現在は `#[ignore]` へ退避してある。
 (加えて、早期終了時に `high_threshold` を `0.25` 未満へ下げた特殊な条件だと未判定候補が `auto_execute` になりうる問題や、`train/training/run_hierarchical_sft.py` で実データ未指定時に訓練と検証へ同一文面が混ざる課題も残っている。)
 
-一方、配布モデルで実際に動く `engine/coarse.rs` (`K > 30`) の方は、77候補・定型説明文での実測遅延(20回反復, 精度未計測)で Tier 1 が `39.18 ms` (p50), Tier 2 が `78.86 ms` (p50) かかる。
+一方、配布モデルで実際に動く `engine/coarse.rs` (`K > 30`) の方は、77候補・定型説明文での実測遅延(反復20回は、測定当時のCLIが `--scenario all` でCoarse-to-Fineに掛けていた上限で、現行のCLIにこの上限は無い。精度は未計測)で Tier 1 が `39.18 ms` (p50), Tier 2 が `78.86 ms` (p50) かかる。
 Banking77-ja の `K=32` (上位20件絞り込み込み)で測った Tier 2 正解率も `42.7%` であり、まだ語彙フィルタの限界が色濃い。
 
 </Callout>
@@ -441,12 +443,12 @@ Banking77-ja の `K=32` (上位20件絞り込み込み)で測った Tier 2 正�
   height="860px"
 />
 
-| 検証項目 (現行 HEAD / 配布モデル)                | 測定条件・対象                                          |              実測値 / 現状              | 補足・未達要因                              |
-| :----------------------------------------------- | :------------------------------------------------------ | :-------------------------------------: | :------------------------------------------ |
-| **粗密絞り込み遅延 (`coarse.rs`, K=77)**         | `sokuto benchmark --scenario coarse` (定型文・20回反復) |  T1 **`39.18 ms`** / T2 **`78.86 ms`**  | 遅延のみの計測 (精度は未計測)               |
-| **K=32 階層なし絞り込み精度 (`full`)**           | Banking77-ja 770問・Tier 2 (上位20件絞り込み)           |               **`42.7%`**               | `K=8` (`85.7%`) から候補数増で大幅低下      |
-| **階層ルーター品質ゲート (`hierarchical/`)**     | Tier 2 + Banking77 7クラスタ定義 (カード紛失)           |      **Early-Exit (`#[ignore]`)**       | 確信度 `0.1376 < 0.25`、首位 `topup` 外れ   |
-| **反事実 DAG 品質ゲート (`counterfactual_dag`)** | Tier 2 + EC返品規約 先頭5ペア (10件)                    | 一致率 **`50.0%`** / 遅延 **`60.5 ms`** | 基準 (`>=98%`, `<=40ms`) 未達で `#[ignore]` |
+| 検証項目 (現行 HEAD / 配布モデル)                | 測定条件・対象                                                                    |              実測値 / 現状              | 補足・未達要因                              |
+| :----------------------------------------------- | :-------------------------------------------------------------------------------- | :-------------------------------------: | :------------------------------------------ |
+| **粗密絞り込み遅延 (`coarse.rs`, K=77)**         | `sokuto benchmark --scenario all --iterations 500` (定型文・当時の上限で20回反復) |  T1 **`39.18 ms`** / T2 **`78.86 ms`**  | 遅延のみの計測 (精度は未計測)               |
+| **K=32 階層なし絞り込み精度 (`full`)**           | Banking77-ja 770問・Tier 2 (上位20件絞り込み)                                     |               **`42.7%`**               | `K=8` (`85.7%`) から候補数増で大幅低下      |
+| **階層ルーター品質ゲート (`hierarchical/`)**     | Tier 2 + Banking77 7クラスタ定義 (カード紛失)                                     |      **Early-Exit (`#[ignore]`)**       | 確信度 `0.1376 < 0.25`、首位 `topup` 外れ   |
+| **反事実 DAG 品質ゲート (`counterfactual_dag`)** | Tier 2 + EC返品規約 先頭5ペア (10件)                                              | 一致率 **`50.0%`** / 遅延 **`60.5 ms`** | 基準 (`>=98%`, `<=40ms`) 未達で `#[ignore]` |
 
 <Callout type="warning" title="未使用の借用プールと、DAG を直撃した3章のツケ">
 
@@ -478,7 +480,7 @@ Banking77-ja の `K=32` (上位20件絞り込み込み)で測った Tier 2 正�
 コアの推論器を数十ミリ秒で動かしても、外から飛んでくる予測しにくい入力やプロンプト攻撃に無防備では実務に置けない。
 `crates/sokuto-server/src/guardrails/` には、推論前にリクエストを検査・整形する前処理7系統と、推論後の分布を検査・復元する後処理1系統(`GuardrailPipeline`)が組まれている。
 
-HTTPリクエスト(`POST /v1/systemone`, `state-batch`, `dag`)を受けると、推論の前後で以下の順にパイプラインが走る。
+HTTPリクエスト(`POST /v1/systemone`, `state-batch`, `dag`)を受けると、推論の前後で以下の順にパイプラインが走る。ただし`dag`で走るのは前処理と`Score`の段階ラベルの復元だけで、8のBimodalの判定は走らない。
 
 1. **Fast-Fail (前処理)**: Aho-Corasick と線形時間正規表現(NFKC・空白圧縮ビュー)で 指示無視, 漏洩誘導, 脱獄語彙 を遮断する(`Human:`/`Assistant:` は `FlagOnly`)。縮約やサニタイズで文が縮んだ後の再走査も行うが、あくまで既知語彙の照合であり、未知の言い換えによる誘導は防げない。
 2. **Limits (前処理)**: State `65,536`文字, 質問 `128`件, 1質問 `8,192`文字, 推定総トークン `16,384`, DAGノード `256`, ボディ `10MB` を超えた入力を `413` で拒否する(ただし2章で触れたとおり、これより短い入力でも長文や同時接続が重なれば OOM キルは防ぎきれない)。
@@ -521,9 +523,9 @@ class TriageDecision(BaseModel):
     action: Literal["approve", "escalate", "reject"] = Field(
         description="決済アクションの判定。"
     )
-    risk_level: Uncertain[
-        Annotated[int, Field(ge=0, le=5, description="リスクレベル (0〜5)。")]
-    ]
+    risk_level: Uncertain[Annotated[int, Field(ge=0, le=5)]] = Field(
+        description="リスクレベル (0〜5)。"
+    )
 
 
 with SokutoClient(base_url="http://localhost:3000") as client:
@@ -542,6 +544,7 @@ with SokutoClient(base_url="http://localhost:3000") as client:
 
 そして4章で少し触れた System 1 / System 2 カスケード側の主役が、Python / TypeScript 両対応の `SokutoCascadeClient` と `CircuitBreaker` だ。
 確信度の高い案件は `sokuto` で確定させ、迷った案件だけニュートラル対比型プロンプトを組んで Claude や GPT などの System 2 へ渡し、サーバーが落ちたり遅すぎたりしたら即座に System 2 へフェイルオープンする。
+(ただしPythonでPydanticモデルを渡す`execute_model`は例外で、4章で触れたとおり対比型を使わない。)
 
 ...と書くときれいに動くように見えるが、この SDK にも実装と運用の現実的な落とし穴が2つある。
 
@@ -575,7 +578,7 @@ with SokutoClient(base_url="http://localhost:3000") as client:
 その決着は、当然すぐについた。
 9B〜30B の API モデル(`Clef` 系)には正解率でも順序の揺れにくさでも **100バ身差で負けた**。
 
-一方で 300M クラスのローカル CPU 実装同士(`laya-multilingual` 322M)で見れば、`sokuto Tier 2` は日本語の設問正解率と(`SAB` による)順序変化の抑え方で一歩前に出ている(1件あたりの CPU 時間と同時接続 1 のスループットでは `laya-multilingual` の方が約 1.6 倍軽いが、同時接続 4 以上ではプール 2 の `sokuto` が処理量で逆転し、メモリも 2 プロセスの `Laya` より少なく済む)。
+一方で 300M クラスのローカル CPU 実装同士(`laya-multilingual` 322M)で見れば、`sokuto Tier 2` は日本語の設問正解率と(`SAB` による)順序変化の抑え方で一歩前に出ている(ただしCPUの割り当て(スレッド数)が4どうしの同時接続1では、1件あたりのCPU時間が`laya-multilingual`の約1.6倍で、処理件数は約12%少ない。割り当てが8どうしの同時接続4以上では、プール2の `sokuto Tier 2` が2プロセスの`Laya`の約1.1倍の件数を処理し、メモリも少なく済む)。
 
 では、そもそもなぜ負けると分かりきっている 9B〜30B と同じ問題セットを走らせたのか。
 

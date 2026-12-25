@@ -374,7 +374,7 @@ test.describe('記事に埋め込んだ Archify の図の、閲覧環境ごと�
 
       await expect(caption).toBeHidden();
       await expect(notice).toBeVisible();
-      await expect(notice).toContainText('拡大縮小');
+      await expect(notice).toContainText('自由に拡大縮小');
       await expect(notice).toContainText(
         '「Open」で別タブに開くと、拡大縮小のボタンが使えます',
       );
@@ -427,6 +427,98 @@ test.describe('記事に埋め込んだ Archify の図の、閲覧環境ごと�
   test.describe('幅の広い画面のマウス', () => {
     test.use({ viewport: { width: 1280, height: 800 } });
 
+    test('キャプションの案内どおり、ホバー、クリック、拡大中のドラッグが効く。', async ({
+      page,
+    }) => {
+      await page.goto(ARTICLE_PATH);
+      const iframe = page.locator('.archify-iframe').first();
+      // 固定ヘッダーに隠れないよう、図を表示領域の中央に置く。
+      await iframe.evaluate((element) =>
+        element.scrollIntoView({ block: 'center' }),
+      );
+      const diagram = page
+        .frameLocator('.archify-iframe >> nth=0')
+        .locator('.diagram-container svg[data-preset]');
+      await expect(diagram).toHaveAttribute('data-view-scale', '1');
+      const node = diagram.locator('[data-node-id]').nth(1);
+      const hiddenDetails = () =>
+        node
+          .locator('[data-detail]')
+          .evaluateAll(
+            (elements) =>
+              elements.filter(
+                (element) => Number(getComputedStyle(element).opacity) < 0.5,
+              ).length,
+          );
+
+      await expect.poll(hiddenDetails).toBeGreaterThan(0);
+      await node.hover();
+      await expect.poll(hiddenDetails).toBe(0);
+
+      await node.click();
+      await expect(diagram).toHaveAttribute('data-focus-active', /./);
+      // 選んだノードに加えて、つながるノードも強調される。
+      await expect
+        .poll(() => diagram.locator('[data-node-id][data-focus-match]').count())
+        .toBeGreaterThan(1);
+      await node.click();
+      await expect(diagram).not.toHaveAttribute('data-focus-active', /./);
+      await expect(diagram).toHaveAttribute('data-view-scale', '1');
+
+      // クリックで拡大した状態にして、ドラッグで移動する。
+      await node.click();
+      await expect(diagram).not.toHaveAttribute('data-view-scale', '1');
+      // 拡大のアニメーションが終わってから、ドラッグの前の位置を読む。
+      await expect(
+        page
+          .frameLocator('.archify-iframe >> nth=0')
+          .locator('[data-camera-transaction]'),
+      ).toHaveCount(0);
+
+      // ノードと線の無い余白を、表示領域の中から探してドラッグする。
+      const box = await iframe.boundingBox();
+      if (!box) throw new Error('図の枠の位置の取得に失敗。');
+      const viewport = page.viewportSize();
+      if (!viewport) throw new Error('表示領域の大きさの取得に失敗。');
+      const point = await diagram.evaluate(
+        (svg, bounds) => {
+          for (let y = bounds.top; y < bounds.bottom; y += 17) {
+            for (let x = 40; x < window.innerWidth - 200; x += 23) {
+              const hit = document.elementFromPoint(x, y);
+              if (
+                hit &&
+                svg.contains(hit) &&
+                !hit.closest('[data-node-id], [data-edge-id], [data-legend]')
+              ) {
+                return { x, y };
+              }
+            }
+          }
+          return null;
+        },
+        {
+          top: Math.max(40, 100 - box.y),
+          bottom: viewport.height - 100 - box.y,
+        },
+      );
+      if (!point) throw new Error('図の余白の検出に失敗。');
+      const left = () =>
+        diagram.evaluate((svg) => svg.getBoundingClientRect().left);
+      const before = await left();
+      const zoomed = await diagram.getAttribute('data-view-scale');
+      await page.mouse.move(box.x + point.x, box.y + point.y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + point.x + 150, box.y + point.y + 90, {
+        steps: 10,
+      });
+      await page.mouse.up();
+      // 拡大後の表示は図の右寄りにあるため、右へドラッグした分、図が右へ動く。
+      await expect.poll(left).toBeGreaterThan(before + 50);
+      // ドラッグが始まらないと、離した操作がクリックになって表示が戻る。拡大と強調が残ることで区別する。
+      await expect(diagram).toHaveAttribute('data-view-scale', zoomed ?? '');
+      await expect(diagram).toHaveAttribute('data-focus-active', /./);
+    });
+
     test('従来どおり、操作の説明を出し、別タブで開く案内は出さない。', async ({
       page,
     }) => {
@@ -434,7 +526,11 @@ test.describe('記事に埋め込んだ Archify の図の、閲覧環境ごと�
       const { caption, notice, open, expand } = parts(page);
 
       await expect(caption).toBeVisible();
-      await expect(caption).toContainText('ドラッグによるパン移動');
+      await expect(caption).toContainText('マウスを重ねると');
+      await expect(caption).toContainText('余白をドラッグ');
+      await expect(caption).toContainText('補足があるノード');
+      // 埋め込み表示で効かない操作は、案内しない。
+      await expect(caption).not.toContainText(/ホイール|再生/);
       await expect(notice).toBeHidden();
       await expectOpenLabelShown(open);
       // 強調しない。「Open」と「Expand」は同じ背景で、太字でもない。

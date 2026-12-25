@@ -25,6 +25,48 @@ test('詳細ページの一覧に、記事のあるページと準備中のペ�
   expect(workInProgress.length).toBeGreaterThan(0);
 });
 
+test('記事のHTMLで、段落、見出し、span要素の中に段落が無い。', async ({
+  request,
+}) => {
+  const slugs = linkedProjects
+    .map(({ slug }) => slug)
+    .filter((slug) => articleIds.has(slug));
+
+  for (const slug of slugs) {
+    const response = await request.get(`/projects/${slug}/`);
+    expect(response.ok(), slug).toBe(true);
+    const html = await response.text();
+    expect(html, slug).not.toMatch(/<p\b[^>]*>(?:(?!<\/p>)[\s\S])*?<p\b/);
+    expect(html, slug).not.toMatch(/<(?:span|h[1-6])\b[^>]*>\s*<p\b/);
+  }
+});
+
+test('経歴の凡例には、コミットのあるブランチだけが載る。', async ({ page }) => {
+  await page.goto('/history');
+  const legend = page.getByText('Branches:', { exact: true }).locator('..');
+
+  await expect(legend.locator(':scope > span')).toHaveText([
+    'Branches:',
+    'main',
+    'feat/high-school',
+    'feat/math',
+    'feat/certifications',
+    'feat/web-dx',
+  ]);
+});
+
+test('フッターには、測っていない稼働状況や、著作権の表示と矛盾する語を出さない。', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const footer = page.getByRole('contentinfo');
+
+  await expect(footer).toContainText('Preact Islands');
+  await expect(footer).not.toContainText(
+    /Vanilla|STATUS|Operational|Privacy|Public Domain/,
+  );
+});
+
 for (const theme of THEMES) {
   test.describe(`${theme} テーマ`, () => {
     test.beforeEach(async ({ context }) => {

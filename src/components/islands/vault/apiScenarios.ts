@@ -67,7 +67,7 @@ const WAIT_SLACK_MS = 4_000;
 /** 状況を確かめる間隔 (ミリ秒)。 */
 const POLL_INTERVAL_MS = 250;
 /** 失敗の所要時間の計測で、記録せずに流す周の数。初回の領域の確保を、標本に含めないため。 */
-const WARM_UP_ROUNDS = 1;
+export const WARM_UP_ROUNDS = 1;
 /** 無操作のセッションで、期限の通知を待つ間隔 (ミリ秒)。 */
 const NOTICE_POLL_INTERVAL_MS = 100;
 /** 確かめない期限を、先に来させないための長い時間 (ミリ秒)。 */

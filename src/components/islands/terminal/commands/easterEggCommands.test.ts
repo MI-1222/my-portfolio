@@ -42,6 +42,17 @@ describe('neofetch', () => {
   });
 });
 
+describe('lean の演出の表示', () => {
+  it('演出であることを示し、検証した記録に読める表現を出さない。', async () => {
+    const record = await run('lean');
+    const text = record.lines.map((line) => line.text).join('\n');
+
+    assert.match(record.lines[0]?.text ?? '', /^\[DEMO\]/);
+    assert.match(record.lines.at(-1)?.text ?? '', /実際の証明ではありません。/);
+    assert.doesNotMatch(text, /replay|trace|record|simulation|axiom|verif/i);
+  });
+});
+
 describe('待ちを含む演出のコマンド', () => {
   const cases = [
     { input: 'sokuto', last: /Known limits/ },

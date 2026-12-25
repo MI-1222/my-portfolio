@@ -2,6 +2,11 @@ import type { CommandDefinition, CommandContext } from '../types';
 import { collectAliases, findCommand } from './commandResolver';
 import { resolveThemeRequest } from '../../../../scripts/theme';
 
+/** 演出のコマンドの説明に、小さく添える注記を描く。 */
+function renderSimulatedNote() {
+  return <span class="ml-1 text-[10px] text-text-muted">(演出)</span>;
+}
+
 /**
  * システム基本コマンド群 (help, alias, clear, theme, exit, echo) の定義。
  */
@@ -35,7 +40,10 @@ export const systemCommands: CommandDefinition[] = [
                   </span>
                 )}
               </div>
-              <div class="text-text-primary">{found.description}</div>
+              <div class="text-text-primary">
+                {found.description}
+                {found.simulated && renderSimulatedNote()}
+              </div>
               {found.usage && (
                 <div class="text-[11px] text-text-secondary">
                   Usage: <span class="text-accent-green">{found.usage}</span>
@@ -70,6 +78,7 @@ export const systemCommands: CommandDefinition[] = [
                         : command.name}
                     </span>
                     <span class="text-text-secondary">{command.summary}</span>
+                    {command.simulated && renderSimulatedNote()}
                   </div>
                 ))}
             </div>
