@@ -49,7 +49,7 @@ export default function SampleDetail({
           >
             <p class="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs">
               <span class="font-semibold text-text-primary">{id}</span>
-              <span class="rounded bg-surface-subtle px-1.5 py-0.5 text-[10px] text-text-secondary">
+              <span class="rounded bg-surface-subtle px-1.5 py-0.5 text-[10px] text-text-secondary max-sm:text-xs">
                 {TYPE_LABELS[question.type]}
               </span>
             </p>

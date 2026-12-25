@@ -220,7 +220,7 @@ export default function UserPanel({
         >
           利用者のパネル
         </h2>
-        <span class="rounded-full border border-border-subtle px-2.5 py-0.5 font-mono text-[11px] text-text-secondary">
+        <span class="rounded-full border border-border-subtle px-2.5 py-0.5 font-mono text-[11px] text-text-secondary max-sm:text-xs">
           {PHASE_LABELS[phase]}
         </span>
       </div>
@@ -376,7 +376,7 @@ export default function UserPanel({
               エントリ ({playground.entries.length} 件)
             </h3>
             {playground.entries.length === 0 ? (
-              <p class="rounded-md border border-dashed border-border-subtle p-3 text-center font-mono text-xs text-text-muted">
+              <p class="rounded-md border border-dashed border-border-subtle p-3 text-center font-sans text-xs text-text-muted">
                 エントリがありません。下のフォームから追加できます。
               </p>
             ) : (
@@ -391,7 +391,7 @@ export default function UserPanel({
                         .filter(Boolean)
                         .join(' / ') || '(ユーザー名と URL なし)'}
                     </p>
-                    <p class="font-mono text-[11px] text-text-muted">
+                    <p class="font-mono text-[11px] text-text-muted max-sm:text-xs">
                       {entry.hasPassword ? 'パスワードあり' : 'パスワードなし'}
                       {entry.updatedAt && ` / 更新 ${entry.updatedAt}`}
                     </p>

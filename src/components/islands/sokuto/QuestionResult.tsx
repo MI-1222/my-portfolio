@@ -93,7 +93,7 @@ function GatingBlock({ gating, isChoice }: GatingBlockProps): JSX.Element {
   return (
     <div class="space-y-2.5 rounded-lg border border-border-subtle bg-canvas px-3 py-2.5">
       <div class="space-y-1.5">
-        <p class="font-mono text-[11px] font-semibold text-text-primary">
+        <p class="font-mono text-[11px] font-semibold text-text-primary max-sm:text-xs">
           ゲーティングの経路
         </p>
         <ol class="flex flex-wrap items-center gap-1.5 text-xs">
@@ -194,7 +194,7 @@ export default function QuestionResult({
           class="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs font-semibold text-text-primary"
         >
           {id}
-          <span class="rounded bg-surface-subtle px-1.5 py-0.5 text-[10px] font-normal text-text-secondary">
+          <span class="rounded bg-surface-subtle px-1.5 py-0.5 text-[10px] font-normal text-text-secondary max-sm:text-xs">
             {TYPE_LABELS[question.type]}
           </span>
         </h3>

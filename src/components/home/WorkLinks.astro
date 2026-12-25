@@ -1,0 +1,80 @@
+---
+/**
+ * 制作物の行き先の段。記事があれば「記事を読む」、ブラウザで動かせるページがあれば「Playground」、公開リポジトリがあれば「GitHub」を出す。
+ *
+ * 「記事を読む」は見た目だけの表示で、呼び出し側が親の要素の全体に重ねたリンクで受ける。
+ * ほかのリンクは `z-10` で重ねたリンクより手前に置き、高さ 44px を確保して、折り返しても隣の行と重ならないようにする。
+ */
+import OpenInNewSvg from '../svg/OpenInNew.astro';
+import GitHubIcon from '../svg/GitHubIcon.astro';
+import type { CardDestinations } from '../../data/cardDestinations';
+import type { ProjectItem } from '../../data/projects';
+import { playgroundPath } from '../../data/playgrounds';
+
+interface Props extends CardDestinations {
+  /** 行き先を出す制作物。 */
+  project: ProjectItem;
+  /** 追加の CSS クラス名。 */
+  class?: string;
+}
+
+const {
+  project,
+  hasArticle,
+  isWipArticle,
+  playground,
+  class: className,
+} = Astro.props;
+---
+
+<div
+  class:list={[
+    'flex flex-wrap items-center justify-between gap-x-4 font-mono text-xs',
+    className,
+  ]}
+>
+  <div class="flex flex-wrap items-center gap-x-4">
+    {hasArticle && (
+      <span
+        class="inline-flex min-h-11 items-center font-sans font-semibold text-accent-cyan"
+        aria-hidden="true"
+      >
+        記事を読む →
+      </span>
+    )}
+    {playground && (
+      <a
+        href={playgroundPath(playground.id)}
+        class="relative z-10 inline-flex min-h-11 items-center font-semibold text-accent-cyan underline-offset-4 hover:underline"
+        aria-label={`${playground.title} を開く`}
+        data-astro-reload
+      >
+        Playground →
+      </a>
+    )}
+  </div>
+
+  <div class="ml-auto flex min-h-11 items-center gap-4">
+    {project.githubUrl && (
+      <a
+        href={project.githubUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="group/link relative z-10 -mx-2 inline-flex min-h-11 items-center gap-1.5 px-2 text-text-muted transition-colors hover:text-text-primary"
+        title="GitHubを表示"
+      >
+        <GitHubIcon class="size-3.5 opacity-80 transition-opacity group-hover/link:opacity-100" />
+        <span>GitHub</span>
+        <OpenInNewSvg class="size-3.5" interactive={true} ariaHidden={true} />
+      </a>
+    )}
+    {isWipArticle && (
+      <span class="text-[11px] text-accent-cyan max-sm:text-xs">
+        [Article: WIP]
+      </span>
+    )}
+    {!project.isPublic && !project.link && project.status !== 'PLANNING' && (
+      <span class="text-[11px] text-text-muted max-sm:text-xs">[Private]</span>
+    )}
+  </div>
+</div>

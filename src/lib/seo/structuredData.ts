@@ -97,7 +97,7 @@ export interface TechArticleInput {
   url: string;
   /** 記事の見出し。 */
   headline: string;
-  /** 記事の要約。 */
+  /** 記事の短い説明。meta description と同じ値を渡す。 */
   description: string;
   /** 初回公開日。 */
   datePublished: Date;

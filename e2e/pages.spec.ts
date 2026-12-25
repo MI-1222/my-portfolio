@@ -4,6 +4,11 @@
  * Worker の配信を通して各ページを開き、応答の状態、見出し、オリジンの分離の状態、
  * コンソールのエラーと CSP の違反が無いこと (fixture が確かめる)、狭い画面で横にはみ出さないことを検査する。
  */
+import { readFileSync } from 'node:fs';
+import {
+  findPlaygroundByProjectId,
+  playgroundPath,
+} from '../src/data/playgrounds';
 import { projects } from '../src/data/projects';
 import { THEMES } from '../src/scripts/theme';
 import { expect, test, useStoredTheme } from './fixtures';
@@ -14,6 +19,7 @@ import {
   linkedProjects,
   openPage,
 } from './pageCases';
+import { expectTargetSizes } from './targetSizes';
 
 test('詳細ページの一覧に、記事のあるページと準備中のページの両方が含まれる。', () => {
   const withArticle = linkedProjects.filter(({ slug }) => articleIds.has(slug));
@@ -180,6 +186,46 @@ test.describe('記事の実行ボタン', () => {
   }
 });
 
+test.describe('記事の説明文', () => {
+  for (const { path, slug } of linkedProjects.filter(({ slug }) =>
+    articleIds.has(slug),
+  )) {
+    test(`${path} の meta description と共有時の説明が、記事の短い説明になる。`, async ({
+      page,
+    }) => {
+      const source = readFileSync(
+        new URL(`../src/content/projects/${slug}.mdx`, import.meta.url),
+        'utf8',
+      );
+      const description = /^description: '(.+)'$/m.exec(source)?.[1];
+      if (description === undefined) {
+        throw new Error(`${slug}.mdx に description が無い。`);
+      }
+      await page.goto(path);
+      for (const selector of [
+        'meta[name="description"]',
+        'meta[property="og:description"]',
+        'meta[name="twitter:description"]',
+      ]) {
+        await expect(page.locator(selector)).toHaveAttribute(
+          'content',
+          description,
+        );
+      }
+      const structuredData = await page
+        .locator('script[type="application/ld+json"]')
+        .textContent();
+      const nodes = JSON.parse(structuredData ?? '[]') as {
+        '@type': string;
+        description?: string;
+      }[];
+      expect(
+        nodes.find((node) => node['@type'] === 'TechArticle')?.description,
+      ).toBe(description);
+    });
+  }
+});
+
 test.describe('準備中のページの GitHub のボタン', () => {
   /** 記事が無く、GitHub へのボタンを出すページのパス。 */
   const PATHS = linkedProjects
@@ -285,4 +331,68 @@ test.describe('記事の数式', () => {
       expect(ratio).toBeLessThan(1);
     }
   });
+});
+
+test.describe('記事の末尾の導線', () => {
+  /** 記事のある制作物。 */
+  const articles = linkedProjects.filter(({ slug }) => articleIds.has(slug));
+
+  test('検査する記事がある。', () => {
+    expect(articles.length).toBeGreaterThan(0);
+  });
+
+  for (const { path, slug } of articles) {
+    test(`${path} の本文の後に、その制作物の GitHub と Playground へのリンクが出る。`, async ({
+      page,
+      browserIssues,
+    }) => {
+      const project = projects.find((item) => item.id === slug);
+      const playground = findPlaygroundByProjectId(slug);
+      await page.setViewportSize(MOBILE_VIEWPORT);
+      await openPage(
+        page,
+        { path, status: 200, isolated: false },
+        browserIssues,
+      );
+
+      const links = page.getByRole('navigation', {
+        name: 'この制作物へのリンク',
+      });
+      const github = links.getByRole('link', { name: 'View on GitHub' });
+      const demo = links.getByRole('link', { name: 'Playground' });
+      // 行き先が無い制作物では、そのリンクを出さない。
+      await expect(github).toHaveCount(project?.githubUrl ? 1 : 0);
+      await expect(demo).toHaveCount(playground ? 1 : 0);
+      const expectedCount =
+        Number(Boolean(project?.githubUrl)) + Number(Boolean(playground));
+      if (expectedCount === 0) {
+        await expect(links).toHaveCount(0);
+        return;
+      }
+      if (project?.githubUrl) {
+        await expect(github).toHaveAttribute('href', project.githubUrl);
+      }
+      if (playground) {
+        await expect(demo).toHaveAttribute(
+          'href',
+          playgroundPath(playground.id),
+        );
+      }
+      await expectTargetSizes(
+        links.getByRole('link'),
+        '記事の末尾のリンク',
+        expectedCount,
+      );
+
+      // 本文より後に置く。
+      const articleBox = await page.locator('article.prose').boundingBox();
+      const linksBox = await links.boundingBox();
+      if (articleBox === null || linksBox === null) {
+        throw new Error('本文か導線が描画されていない。');
+      }
+      expect(linksBox.y).toBeGreaterThanOrEqual(
+        articleBox.y + articleBox.height,
+      );
+    });
+  }
 });

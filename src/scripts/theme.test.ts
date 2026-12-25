@@ -5,6 +5,7 @@
  * 環境の各操作を `log` に記録し、呼ばれた順序を比較する。
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import {
   createThemeController,
@@ -15,6 +16,7 @@ import {
   parseTheme,
   resolveThemeRequest,
   THEME_ATTRIBUTE,
+  THEME_COLORS,
   THEME_STORAGE_KEY,
   TRANSITION_SUPPRESSION_CLASS,
   type ThemeEnvironment,
@@ -104,6 +106,9 @@ function createFakeEnvironment(
     cancelFrame: (handle) => {
       log.push('cancelFrame');
       frames.delete(handle);
+    },
+    setThemeColor: (color) => {
+      log.push(`setThemeColor:${color}`);
     },
     notify: () => {
       log.push('notify');
@@ -283,6 +288,7 @@ describe('テーマの再適用 (applyTheme)', () => {
 
     assert.deepEqual(fake.log, [
       `setAttribute:${THEME_ATTRIBUTE}=light`,
+      `setThemeColor:${THEME_COLORS.light}`,
       'notify',
     ]);
     assert.equal(fake.pendingFrames(), 0);
@@ -302,6 +308,7 @@ describe('テーマの切り替え (setTheme)', () => {
       'flushStyles',
       'requestFrame',
       `setItem:${THEME_STORAGE_KEY}=light`,
+      `setThemeColor:${THEME_COLORS.light}`,
       'notify',
     ]);
     assert.equal(fake.attribute(), 'light');
@@ -391,6 +398,10 @@ describe('テーマの切り替え (setTheme)', () => {
 
       assert.doesNotThrow(() => controller.setTheme('light'));
       assert.equal(fake.attribute(), 'light');
+      assert.equal(
+        fake.log.includes(`setThemeColor:${THEME_COLORS.light}`),
+        true,
+      );
       assert.equal(fake.log.includes('notify'), true);
 
       fake.advanceFrame();
@@ -423,4 +434,24 @@ describe('テーマの反転 (toggleTheme)', () => {
       assert.equal(fake.stored(), testCase.expected);
     });
   }
+});
+
+describe('ブラウザの UI の色 (THEME_COLORS)', () => {
+  test('テーマごとの値が、global.css の --color-canvas と一致することを確認。', () => {
+    const css = readFileSync(
+      new URL('../styles/global.css', import.meta.url),
+      'utf8',
+    );
+    const selectors = {
+      dark: ":root,\n[data-theme='dark'] {",
+      light: "[data-theme='light'] {",
+    } as const;
+    for (const theme of ['dark', 'light'] as const) {
+      const start = css.indexOf(selectors[theme]);
+      assert.notEqual(start, -1, `${theme} のブロックが無い。`);
+      const block = css.slice(start, css.indexOf('}', start));
+      const canvas = /--color-canvas:\s*(#[0-9a-f]{6});/.exec(block)?.[1];
+      assert.equal(canvas, THEME_COLORS[theme], theme);
+    }
+  });
 });

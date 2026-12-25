@@ -8,6 +8,8 @@ import type { CollectionEntry } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import Container from '../../components/common/Container.astro';
 import ProjectHeader from '../../components/projects/ProjectHeader.astro';
+import ProjectLead from '../../components/projects/ProjectLead.astro';
+import ProjectLinks from '../../components/projects/ProjectLinks.astro';
 import BackToTopButton from '../../components/projects/BackToTopButton.astro';
 import MobileTableOfContents from '../../components/projects/MobileTableOfContents.astro';
 import TableOfContents from '../../components/projects/TableOfContents.astro';
@@ -123,9 +125,14 @@ const pageTitle = isWip
   ? `${props.wipProject.title} (準備中) | MI-1222`
   : `${props.project.data.title} | MI-1222`;
 
+// 記事の末尾に、GitHub かデモへの導線を出すか。
+const hasProjectLinks =
+  props.kind === 'article' &&
+  Boolean(props.catalog.githubUrl || props.project.data.demoUrl);
+
 const pageDescription = isWip
   ? props.wipProject.summary
-  : props.project.data.summary;
+  : props.project.data.description;
 
 // 本記事にだけ、記事とパンくずリストの構造化データを付ける。準備中のページは noindex のため付けない。
 const structuredData: JsonLdNode[] = [];
@@ -136,7 +143,7 @@ if (props.kind === 'article') {
       origin: SITE_ORIGIN,
       url: articleUrl,
       headline: props.project.data.title,
-      description: props.project.data.summary,
+      description: props.project.data.description,
       datePublished: props.project.data.publishedAt,
       dateModified: props.project.data.updatedAt,
       image: toAbsoluteUrl(OG_IMAGE.path, SITE_ORIGIN),
@@ -196,6 +203,10 @@ if (props.kind === 'article') {
         />
       )}
 
+      {props.kind === 'article' && props.project.data.lead && (
+        <ProjectLead {...props.project.data.lead} />
+      )}
+
       {props.kind === 'article' && renderedArticle ? (
         <div class="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-12">
           <div class="min-w-0 lg:col-span-8">
@@ -205,8 +216,24 @@ if (props.kind === 'article') {
               <renderedArticle.Content />
             </article>
 
+            {/* 読み終えた位置から、コードと実際に動くページへ進めるようにする。 */}
+            {hasProjectLinks && (
+              <nav
+                class="mt-16 flex flex-wrap items-center gap-3 border-t border-border-subtle pt-8"
+                aria-label="この制作物へのリンク"
+              >
+                <ProjectLinks
+                  githubUrl={props.catalog.githubUrl}
+                  demoUrl={props.project.data.demoUrl}
+                />
+              </nav>
+            )}
+
             <nav
-              class="mt-16 flex flex-col gap-4 border-t border-border-subtle pt-8 font-mono text-xs sm:flex-row sm:items-center sm:justify-between"
+              class:list={[
+                'flex flex-col gap-4 border-t border-border-subtle pt-8 font-mono text-xs sm:flex-row sm:items-center sm:justify-between',
+                hasProjectLinks ? 'mt-8' : 'mt-16',
+              ]}
               aria-label="前後のナビゲーション"
             >
               {props.prevProject ? (
@@ -217,7 +244,7 @@ if (props.kind === 'article') {
                   <span class="text-text-muted transition-transform group-hover:-translate-x-1">
                     ← PREV DOSSIER
                   </span>
-                  <span class="truncate font-bold text-text-primary group-hover:text-accent-cyan">
+                  <span class="truncate font-sans font-bold text-text-primary group-hover:text-accent-cyan">
                     {props.prevProject.data.title}
                   </span>
                 </a>
@@ -233,7 +260,7 @@ if (props.kind === 'article') {
                   <span class="text-text-muted transition-transform group-hover:translate-x-1">
                     NEXT DOSSIER →
                   </span>
-                  <span class="max-w-full truncate text-right font-bold text-text-primary group-hover:text-accent-cyan">
+                  <span class="max-w-full truncate text-right font-sans font-bold text-text-primary group-hover:text-accent-cyan">
                     {props.nextProject.data.title}
                   </span>
                 </a>
@@ -279,15 +306,17 @@ if (props.kind === 'article') {
               </div>
 
               <div class="space-y-4">
-                <h2 class="font-mono text-xl font-bold tracking-tight text-text-primary sm:text-2xl">
+                <h2 class="font-sans text-xl font-bold tracking-tight text-text-primary sm:text-2xl">
                   技術解説記事は現在準備中です
                 </h2>
                 <p class="max-w-3xl text-sm leading-relaxed text-text-secondary sm:text-base">
                   {props.wipProject.summary}
                 </p>
                 {props.wipProject.architectureHighlight && (
-                  <p class="max-w-3xl rounded-lg border border-border-subtle bg-canvas/70 px-4 py-3 font-mono text-xs text-text-secondary">
-                    <span class="text-accent-green">CORE_NOTE // </span>
+                  <p class="max-w-3xl rounded-lg border border-border-subtle bg-canvas/70 px-4 py-3 font-sans text-xs text-text-secondary">
+                    <span class="font-mono text-accent-green">
+                      CORE_NOTE //{' '}
+                    </span>
                     {props.wipProject.architectureHighlight}
                   </p>
                 )}
@@ -349,7 +378,7 @@ if (props.kind === 'article') {
                       class="group flex flex-col justify-between gap-2 rounded-lg border border-border-subtle bg-surface p-5 transition-colors hover:border-border-strong"
                     >
                       <div class="space-y-1.5">
-                        <div class="flex items-center justify-between font-mono text-[11px] text-text-muted">
+                        <div class="flex items-center justify-between font-mono text-[11px] max-sm:text-xs text-text-muted">
                           <span>
                             {requireProjectById(article.id).categoryLabel}
                           </span>

@@ -34,7 +34,7 @@ export function MobileDisclosure({
   return (
     <div>
       <div class="flex flex-wrap items-center justify-between gap-2 lg:hidden">
-        <span class="min-w-0 font-mono text-xs text-text-secondary">
+        <span class="min-w-0 font-sans text-xs text-text-secondary">
           {summary}
         </span>
         <button

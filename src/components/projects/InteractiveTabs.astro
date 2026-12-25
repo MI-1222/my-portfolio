@@ -33,7 +33,7 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
 >
   <div class="flex flex-wrap items-center justify-between border-b border-border-subtle bg-surface px-3 py-2 gap-2">
     {title && (
-      <div class="flex items-center gap-2 font-mono text-[11px] font-semibold text-text-muted uppercase tracking-wider">
+      <div class="flex items-center gap-2 font-mono text-[11px] max-sm:text-xs font-semibold text-text-muted uppercase tracking-wider">
         <span class="inline-block size-2 rounded-full bg-accent-cyan/80"></span>
         <span>{title}</span>
       </div>
@@ -42,7 +42,7 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
     <div
       role="tablist"
       aria-label={title ?? 'コンテンツ切り替えタブ'}
-      class="flex flex-wrap items-center gap-1.5"
+      class="flex max-w-full flex-wrap items-center gap-1.5"
     >
       {tabs.map((tab) => {
         const isSelected = tab.id === initialTabId;
@@ -56,7 +56,7 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
             tabindex={isSelected ? 0 : -1}
             data-tab-target={tab.id}
             class:list={[
-              'tab-trigger group flex items-center gap-1.5 rounded-md px-3 py-1 font-mono text-xs transition-all duration-150 max-sm:min-h-11 pointer-coarse:min-h-11',
+              'tab-trigger group flex max-w-full flex-wrap items-center gap-1.5 rounded-md px-3 py-1 font-mono text-xs transition-all duration-150 max-sm:min-h-11 pointer-coarse:min-h-11',
               isSelected
                 ? 'bg-surface text-accent-cyan border border-border-strong font-semibold shadow-xs'
                 : 'text-text-muted hover:text-text-primary hover:bg-surface-subtle/70',
@@ -66,7 +66,7 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
             {tab.badge && (
               <span
                 class:list={[
-                  'rounded px-1 py-px text-[10px] font-mono uppercase',
+                  'rounded px-1 py-px text-[10px] max-sm:text-xs font-mono uppercase',
                   isSelected
                     ? 'bg-accent-cyan/10 text-accent-cyan'
                     : 'bg-canvas text-text-muted group-hover:text-text-secondary',

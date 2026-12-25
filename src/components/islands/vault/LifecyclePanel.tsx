@@ -129,7 +129,7 @@ export function CurrentStageSummary({
   const node = NODES.find((candidate) => candidate.lifecycle === current);
   return (
     <span
-      class="inline-flex items-center gap-2"
+      class="inline-flex items-center gap-2 font-mono"
       data-stage-summary={scope}
       data-current-stage={current}
     >
@@ -176,7 +176,7 @@ export default function LifecyclePanel({
         >
           セッションの状態機械
         </h2>
-        <span class="font-mono text-[11px] text-text-secondary">
+        <span class="font-mono text-[11px] text-text-secondary max-sm:text-xs">
           無操作の期限: SDK の既定の 5 分
         </span>
       </div>

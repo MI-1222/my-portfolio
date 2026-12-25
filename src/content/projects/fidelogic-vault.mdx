@@ -4,10 +4,15 @@ subtitle: 'Rocq証明・Rust実装・WAT逆アセンブル検査と、手放し�
 publishedAt: '2026-12-05'
 updatedAt: '2026-12-05'
 summary: 'Wasmへの全入力に対する安全性証明を目指して始まった、クライアント側で暗号化と復号を完結するVault基盤。空虚な証明, メモリ残留, 最適化とのいたちごっこを経て、4層の信頼境界と「保証しないこと」の地図を描くまでの設計判断と敗北の記録。'
+description: 'Wasmへの全入力の安全性証明を目指したクライアント側暗号化Vaultが、4層の信頼境界と「保証しないこと」の地図にたどり着くまでの記録。'
 demoUrl: '/playground/fidelogic-vault/'
 verifiedVersions:
   - 'v0.2.0-beta.1 / Rocq 9.3.0 / Rust (no_std)'
 cliCommand: 'projects fidelogic-vault'
+lead:
+  motivation: 'Wasmへのどんな入力にも安全性を保証できる基盤に挑みたかった'
+  decision: 'すべてを証明するのは諦め、Rocqの定理, Rustのテスト, Wasmの静的検査, 線形メモリの走査 の4層に分けた。OPAQUEの自前実装は撤回し、鍵管理のコアに絞った'
+  current: 'v0.2.0-beta.1。どこまで保証しないかを、記事の後半にまとめた'
 ---
 
 import TerminalRunner from '../../components/projects/TerminalRunner.astro';

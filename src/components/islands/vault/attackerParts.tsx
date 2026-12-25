@@ -42,7 +42,7 @@ interface LoadNoticeProps {
  */
 export function LoadNotice({ children }: LoadNoticeProps): JSX.Element {
   return (
-    <p class="font-mono text-xs leading-relaxed text-text-muted">
+    <p class="font-sans text-xs leading-relaxed text-text-muted">
       {children}端末によっては、時間がかかります。
     </p>
   );
@@ -82,7 +82,7 @@ export function Verdict({
         判定: {label}
       </p>
       {layer && <p class="text-text-secondary">止めた層: {layer}</p>}
-      <p class="text-text-secondary">根拠: {basis}</p>
+      <p class="font-sans text-text-secondary">根拠: {basis}</p>
     </div>
   );
 }
@@ -140,7 +140,7 @@ export function AttackCard({
         >
           {title}
         </h4>
-        <span class="rounded-full border border-border-subtle px-2 py-0.5 font-mono text-[11px] text-text-secondary">
+        <span class="rounded-full border border-border-subtle px-2 py-0.5 font-mono text-[11px] text-text-secondary max-sm:text-xs">
           {ACCESS_LABELS[access]}
         </span>
       </div>

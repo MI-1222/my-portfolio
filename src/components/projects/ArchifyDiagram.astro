@@ -74,17 +74,17 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
   <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle/80 bg-surface-subtle/50 px-4 py-3">
     <div class="archify-title-block flex min-w-0 items-center gap-2.5">
       <span
-        class="flex size-5 shrink-0 items-center justify-center rounded border border-accent-purple/40 bg-accent-purple/10 font-mono text-[11px] font-bold text-accent-purple"
+        class="flex size-5 shrink-0 items-center justify-center rounded border border-accent-purple/40 bg-accent-purple/10 font-mono text-[11px] max-sm:text-xs font-bold text-accent-purple"
         aria-hidden="true"
       >
         ✦
       </span>
       <div class="flex flex-col min-w-0">
-        <h4 class="font-mono text-xs font-semibold text-text-primary truncate">
+        <h4 class="font-sans text-xs font-semibold text-text-primary truncate">
           {title}
         </h4>
         {subtitle && (
-          <p class="font-mono text-[10px] text-text-secondary truncate">
+          <p class="font-sans text-[10px] max-sm:text-xs text-text-secondary truncate max-sm:whitespace-normal">
             {subtitle}
           </p>
         )}
@@ -92,7 +92,7 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
-      <span class="rounded border border-accent-cyan/30 bg-accent-cyan/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-accent-cyan">
+      <span class="rounded border border-accent-cyan/30 bg-accent-cyan/10 px-2 py-0.5 font-mono text-[10px] max-sm:text-xs font-semibold text-accent-cyan">
         {badge}
       </span>
 
@@ -101,7 +101,7 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
           href={src}
           target="_blank"
           rel="noopener noreferrer"
-          class="archify-open-link relative inline-flex items-center gap-1 rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-[10px] text-text-muted transition-colors hover:border-accent-cyan/50 hover:text-accent-cyan max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:border-accent-cyan/40 max-sm:bg-accent-cyan/10 max-sm:font-semibold max-sm:text-accent-cyan max-sm:hover:bg-accent-cyan/20 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center pointer-coarse:border-accent-cyan/40 pointer-coarse:bg-accent-cyan/10 pointer-coarse:font-semibold pointer-coarse:text-accent-cyan pointer-coarse:hover:bg-accent-cyan/20"
+          class="archify-open-link relative inline-flex items-center gap-1 rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-[10px] max-sm:text-xs text-text-muted transition-colors hover:border-accent-cyan/50 hover:text-accent-cyan max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:border-accent-cyan/40 max-sm:bg-accent-cyan/10 max-sm:font-semibold max-sm:text-accent-cyan max-sm:hover:bg-accent-cyan/20 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center pointer-coarse:border-accent-cyan/40 pointer-coarse:bg-accent-cyan/10 pointer-coarse:font-semibold pointer-coarse:text-accent-cyan pointer-coarse:hover:bg-accent-cyan/20"
           title="別タブで全画面表示する(完全版ビューアー)。"
         >
           {/*
@@ -117,7 +117,7 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
       {allowFullscreen && (
         <button
           type="button"
-          class="archify-fullscreen-btn relative inline-flex items-center gap-1 rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-[10px] text-text-muted transition-colors hover:border-accent-cyan/50 hover:text-accent-cyan max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center"
+          class="archify-fullscreen-btn relative inline-flex items-center gap-1 rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-[10px] max-sm:text-xs text-text-muted transition-colors hover:border-accent-cyan/50 hover:text-accent-cyan max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center"
           data-target={componentId}
           title="全画面表示を切り替える。"
         >
@@ -149,12 +149,12 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
   {(caption || mobileNotice) && (
     <div class="border-t border-border-subtle/60 bg-surface/40 px-4 py-1">
       {mobileNotice && (
-        <p class="archify-mobile-notice font-mono text-[11px] text-text-secondary leading-relaxed my-0.5 hidden max-sm:block pointer-coarse:block">
+        <p class="archify-mobile-notice font-sans text-[11px] max-sm:text-xs text-text-secondary leading-relaxed my-0.5 hidden max-sm:block pointer-coarse:block">
           {mobileNotice}
         </p>
       )}
       {caption && (
-        <p class="archify-caption font-mono text-[11px] text-text-muted leading-relaxed my-0.5 max-sm:hidden pointer-coarse:hidden">
+        <p class="archify-caption font-sans text-[11px] max-sm:text-xs text-text-muted leading-relaxed my-0.5 max-sm:hidden pointer-coarse:hidden">
           {caption}
         </p>
       )}

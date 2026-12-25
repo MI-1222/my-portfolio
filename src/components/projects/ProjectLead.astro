@@ -1,0 +1,36 @@
+---
+/**
+ * 記事の冒頭に置く要点の枠。作った理由、主な判断、現状を出す。
+ */
+interface Props {
+  /** なぜ作ったか。 */
+  motivation: string;
+  /** 主な判断。 */
+  decision: string;
+  /** 現状。 */
+  current: string;
+}
+
+const { motivation, decision, current } = Astro.props;
+
+/** 枠に出す項目の、見出しと本文の組。 */
+const items = [
+  ['なぜ作ったか', motivation],
+  ['主な判断', decision],
+  ['現状', current],
+] as const;
+---
+
+<section
+  class="mt-8 rounded-lg border border-border-subtle bg-surface p-5"
+  aria-label="この記事の要点"
+>
+  <dl class="space-y-3 text-sm leading-relaxed">
+    {items.map(([term, text]) => (
+      <div class="grid gap-1 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-4">
+        <dt class="font-semibold text-text-secondary">{term}</dt>
+        <dd class="text-text-primary">{text}</dd>
+      </div>
+    ))}
+  </dl>
+</section>

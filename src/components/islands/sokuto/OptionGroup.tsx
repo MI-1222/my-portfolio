@@ -38,7 +38,10 @@ export default function OptionGroup<T extends string>({
       <legend class="font-mono text-xs font-semibold tracking-wide text-text-primary">
         {legend}
       </legend>
-      <div class="grid gap-2 sm:grid-cols-2">
+      {/* 3 つの選択肢は、広い画面で 1 行に並べ、空きの枠を残さない。 */}
+      <div
+        class={`grid gap-2 sm:grid-cols-2 ${options.length === 3 ? 'lg:grid-cols-3' : ''}`}
+      >
         {options.map((option) => (
           <label
             key={option.value}

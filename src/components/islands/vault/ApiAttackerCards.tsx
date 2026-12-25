@@ -96,7 +96,7 @@ function RunError({
   return (
     <p
       role="alert"
-      class="rounded-md border border-accent-coral/50 bg-accent-coral/10 px-3 py-2 font-mono text-xs text-text-primary"
+      class="rounded-md border border-accent-coral/50 bg-accent-coral/10 px-3 py-2 font-sans text-xs text-text-primary"
     >
       攻撃を実行できませんでした: {error.message} ({error.code})
     </p>
@@ -239,7 +239,7 @@ function UniformityCard({ attacker }: CardProps): JSX.Element {
         <RunButton attacker={attacker} attack="uniformity">
           失敗を流す
         </RunButton>
-        <span class="font-mono text-[11px] text-text-muted">
+        <span class="font-sans text-[11px] text-text-muted max-sm:text-xs">
           試験用の Vault (パスワードは {SANDBOX_PASSWORD}) の複製を使います。
         </span>
       </div>
@@ -442,7 +442,7 @@ function PrivilegedCard({ attacker }: CardProps): JSX.Element {
         <RunButton attacker={attacker} attack="privileged">
           特権操作を呼ぶ
         </RunButton>
-        <span class="font-mono text-[11px] text-text-muted">
+        <span class="font-sans text-[11px] text-text-muted max-sm:text-xs">
           有効期間の経過まで、数秒かかります。
         </span>
       </div>
@@ -514,7 +514,7 @@ function LimitsCard({ attacker }: CardProps): JSX.Element {
                   notBlockedLabel: '上限の後も、呼び出しが成功した',
                 }}
               />
-              <p class="font-mono text-[11px] leading-relaxed text-text-muted">
+              <p class="font-sans text-[11px] leading-relaxed text-text-muted max-sm:text-xs">
                 この回数の上限は再認証だけに掛かります。施錠中の解錠の失敗には、上限がありません
                 (L1 の辞書攻撃を参照)。
               </p>
@@ -526,7 +526,7 @@ function LimitsCard({ attacker }: CardProps): JSX.Element {
             <RunButton attacker={attacker} attack="idleLimit">
               操作せずに待つ
             </RunButton>
-            <span class="font-mono text-[11px] text-text-muted">
+            <span class="font-sans text-[11px] text-text-muted max-sm:text-xs">
               期限の通知まで、数秒かかります。
             </span>
           </div>
@@ -581,7 +581,7 @@ export default function ApiAttackerCards({
   return (
     <div class="space-y-3">
       {!attacker.ready && (
-        <p class="rounded-lg border border-dashed border-border-subtle p-6 text-center font-mono text-xs text-text-muted">
+        <p class="rounded-lg border border-dashed border-border-subtle p-6 text-center font-sans text-xs text-text-muted">
           {playground.phase === 'loadFailed'
             ? 'SDK の読み込みに失敗したため、攻撃を試せません。'
             : 'SDK を読み込み中です。'}

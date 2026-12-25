@@ -1,0 +1,57 @@
+---
+/**
+ * 看板でない制作物の 1 行。名前、副題、行き先を出す。
+ * `link` を持つ制作物は、行の全体がそのページへのリンクになる。
+ */
+import WorkLinks from './WorkLinks.astro';
+import WorkStatus from './WorkStatus.astro';
+import type { CardDestinations } from '../../data/cardDestinations';
+import type { ProjectItem } from '../../data/projects';
+
+interface Props extends CardDestinations {
+  /** 表示する制作物。 */
+  project: ProjectItem;
+  /** 公開状態を名前の横に出すかどうか。見出しで状態が分かる群では出さない。 */
+  showStatus: boolean;
+}
+
+const { project, showStatus, ...destinations } = Astro.props;
+---
+
+<li
+  class="border-b border-border-subtle"
+  data-project-category={project.category}
+>
+  <div class="group relative grid gap-x-4 gap-y-1 py-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+    {project.link && (
+      <a
+        href={project.link}
+        class="absolute inset-0 z-0"
+        aria-label={`${project.title}の${destinations.hasArticle ? '記事を読む' : '詳細を見る'}`}
+      />
+    )}
+
+    <div>
+      <div class="flex flex-wrap items-center gap-x-3">
+        <h4
+          class:list={[
+            'text-sm font-bold text-text-primary',
+            project.link && 'transition-colors group-hover:text-accent-cyan',
+          ]}
+        >
+          {project.title}
+        </h4>
+        {showStatus && (
+          <span class="font-mono text-[11px] max-sm:text-xs">
+            <WorkStatus status={project.status} />
+          </span>
+        )}
+      </div>
+      <p class="mt-1 text-xs leading-relaxed text-text-secondary">
+        {project.subtitle}
+      </p>
+    </div>
+
+    <WorkLinks project={project} {...destinations} />
+  </div>
+</li>

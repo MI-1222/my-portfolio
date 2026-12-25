@@ -56,7 +56,7 @@ const cards = playgrounds.map((playground) => ({
               />
 
               <div>
-                <div class="mb-3 flex items-center justify-between gap-2 font-mono text-[11px]">
+                <div class="mb-3 flex items-center justify-between gap-2 font-mono text-[11px] max-sm:text-xs">
                   <span class="rounded bg-surface-subtle px-2 py-0.5 text-text-secondary">
                     {card.id}
                   </span>
@@ -79,19 +79,28 @@ const cards = playgrounds.map((playground) => ({
               </div>
 
               <div class="mt-5 border-t border-border-subtle pt-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex flex-wrap gap-1 font-mono text-[10px]">
-                    {card.tags.map((tag) => (
-                      <span class="rounded bg-surface-subtle px-1.5 py-0.5 text-text-secondary">
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
+                <div class="flex flex-wrap gap-1 font-mono text-[10px] max-sm:text-xs">
+                  {card.tags.map((tag) => (
+                    <span class="rounded bg-surface-subtle px-1.5 py-0.5 text-text-secondary">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+
+                <div class="mt-1 -mb-3 flex flex-wrap items-center justify-between gap-x-4 text-xs">
+                  {/* 主な行き先はカード全体のリンクで、名前もそちらが持つ。ここは見た目だけの表示にする。 */}
+                  <span
+                    class="inline-flex min-h-11 items-center font-semibold text-accent-cyan"
+                    aria-hidden="true"
+                  >
+                    Playground を開く →
+                  </span>
 
                   {card.articleLink && (
                     <a
                       href={card.articleLink}
-                      class="relative z-10 -m-4 p-4 font-mono text-xs text-text-muted transition-colors hover:text-text-primary"
+                      class="relative z-10 ml-auto inline-flex min-h-11 items-center text-text-muted transition-colors hover:text-text-primary"
+                      aria-label={`${card.projectId} の記事を読む`}
                     >
                       記事を読む →
                     </a>

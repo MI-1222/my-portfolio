@@ -169,7 +169,7 @@ export default function LiveInputForm({
           value={draft.state}
           onInput={(event) => onStateChange(event.currentTarget.value)}
         />
-        <p class="text-right font-mono text-[11px] text-text-muted">
+        <p class="text-right font-mono text-[11px] text-text-muted max-sm:text-xs">
           {stateLength} / {limits.stateChars}文字
         </p>
       </div>
@@ -283,7 +283,7 @@ export default function LiveInputForm({
                 />
                 <p
                   id={`${prefix}-criteria-hint`}
-                  class="text-[11px] text-text-muted"
+                  class="text-[11px] text-text-muted max-sm:text-xs"
                 >
                   {help.hint}
                 </p>
@@ -315,7 +315,7 @@ export default function LiveInputForm({
           質問を追加({draft.questions.length} / {limits.maxQuestions})
         </button>
       </div>
-      <p class="text-[11px] leading-relaxed text-text-muted">
+      <p class="text-[11px] leading-relaxed text-text-muted max-sm:text-xs">
         State, 指示文, 候補の説明 の合計は{limits.totalChars}
         文字までです。候補は1つの質問に{limits.maxCandidates}個までです。
       </p>
@@ -342,7 +342,7 @@ export default function LiveInputForm({
         {judging ? '判定しています…' : '判定する'}
       </button>
       {!canJudge && !judging && (
-        <p class="text-[11px] text-text-muted">
+        <p class="text-[11px] text-text-muted max-sm:text-xs">
           状態が「準備完了」になると、判定できます。
         </p>
       )}

@@ -100,7 +100,7 @@ function ReplayLine({ raw }: ReplayLineProps): JSX.Element {
       </span>
       {role !== undefined && roleLabel !== undefined && (
         <span
-          class={`shrink-0 rounded-full border px-1.5 text-[10px] ${ROLE_CLASSES[role]}`}
+          class={`shrink-0 rounded-full border px-1.5 text-[10px] max-sm:text-xs ${ROLE_CLASSES[role]}`}
         >
           {roleLabel}
         </span>
@@ -126,7 +126,7 @@ function Provenance(): JSX.Element {
   ];
   return (
     <div class="space-y-2">
-      <dl class="space-y-1 font-mono text-[11px] leading-relaxed">
+      <dl class="space-y-1 font-mono text-[11px] leading-relaxed max-sm:text-xs">
         {rows.map(([term, description]) => (
           <div key={term} class="sm:flex sm:gap-2">
             <dt class="shrink-0 text-text-muted sm:w-56">{term}</dt>
@@ -231,7 +231,7 @@ export default function MemoryScanReplay({
     >
       <p
         role="note"
-        class="rounded-md border border-accent-purple/50 bg-accent-purple/10 px-3 py-2 font-mono text-xs leading-relaxed text-text-primary"
+        class="rounded-md border border-accent-purple/50 bg-accent-purple/10 px-3 py-2 font-sans text-xs leading-relaxed text-text-primary"
       >
         {REPLAY_NOTICE}
       </p>
@@ -268,11 +268,13 @@ export default function MemoryScanReplay({
 
       <ScrollRegion
         label="線形メモリの走査のテストの出力の記録 (横にスクロールできる)"
-        class="min-h-24 rounded-md border border-border-subtle bg-canvas p-3 font-mono text-[11px] leading-relaxed"
+        class="min-h-24 rounded-md border border-border-subtle bg-canvas p-3 font-mono text-[11px] leading-relaxed max-sm:text-xs"
         alwaysFocusable
       >
         {step === 0 ? (
-          <p class="text-text-muted">「再生」で、記録を 1 行ずつ流します。</p>
+          <p class="font-sans text-text-muted">
+            「再生」で、記録を 1 行ずつ流します。
+          </p>
         ) : (
           <ol class="space-y-0.5">
             {visibleLines(lines, step).map((raw, index) => (

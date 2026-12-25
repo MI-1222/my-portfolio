@@ -86,12 +86,12 @@ export function extractProjectSlug(link?: string): string | null {
 }
 
 /**
- * 全制作物および看板作品のリスト。
- * 配列先頭に3大看板作品を配置し、続いて各カテゴリの通常作品を展開する。
+ * 全制作物のリスト。
+ * 看板作品は `featured` で指定する。配列の順は、一覧の群の中の表示順になる。
  */
 export const projects: ProjectItem[] = [
   // --------------------------------------------------------------------------
-  // Featured 3大看板作品 (Systems / Cloud / Productivity)
+  // 一覧の先頭に出す作品 (看板かどうかは `featured` で指定する)
   // --------------------------------------------------------------------------
   {
     id: 'sokuto',
@@ -185,7 +185,7 @@ export const projects: ProjectItem[] = [
       'AIコーディングエージェントが数学の形式的証明を自律的に進めるためのスキル群。lean --server との対話ゴール取得, 9編のエラー処方箋, Loogle型探索 を統合する。同梱のPythonスクリプトは標準ライブラリのみで動作し、追加パッケージは不要である。別途必要なのは Python 3.10 以上(library_dag.pyは3.11以上), Lean, Mathlib である。検索(Loogle, LeanSearch)は公開APIを利用する(Loogleはローカル実行も選べる)。',
     status: 'OSS',
     accent: 'green',
-    featured: true,
+    featured: false,
     link: '/projects/lean4-skills',
     githubUrl: 'https://github.com/MI-1222/lean4-skills',
     isPublic: true,

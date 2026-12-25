@@ -6,6 +6,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  findPlaygroundByProjectId,
   playgroundPath,
   playgrounds,
   requirePlaygroundById,
@@ -52,5 +53,18 @@ describe('requirePlaygroundById', () => {
       /Playground 'missing' が/,
     );
     assert.throws(() => requirePlaygroundById('Sample', [sample]));
+  });
+});
+
+describe('findPlaygroundByProjectId', () => {
+  test('題材の制作物の id が一致する Playground を返す。', () => {
+    assert.equal(findPlaygroundByProjectId('sample-project', [sample]), sample);
+    assert.equal(findPlaygroundByProjectId('sokuto')?.id, 'sokuto');
+  });
+
+  test('対応する Playground が無ければ undefined を返す。', () => {
+    // Playground の id ではなく、制作物の id で探す。
+    assert.equal(findPlaygroundByProjectId('sample', [sample]), undefined);
+    assert.equal(findPlaygroundByProjectId('missing'), undefined);
   });
 });

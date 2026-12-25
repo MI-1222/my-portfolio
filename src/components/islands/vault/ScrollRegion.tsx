@@ -65,7 +65,7 @@ export function ScrollRegion({
         {children}
       </div>
       <p
-        class="mt-1 hidden font-mono text-xs text-text-muted peer-data-[fade-end=true]:block peer-data-[fade-start=true]:block"
+        class="mt-1 hidden font-sans text-xs text-text-muted peer-data-[fade-end=true]:block peer-data-[fade-start=true]:block"
         aria-hidden="true"
       >
         {'← 横にスクロールできます'}
