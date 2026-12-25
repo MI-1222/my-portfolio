@@ -4,6 +4,7 @@ import type { HTMLAttributes } from 'astro/types';
 /**
  * GitHub公式のシンボルマーク (Invertocat) アイコンコンポーネント。
  * GitHubのブランドガイドラインに厳格準拠し、ライトテーマ時は黒(#000000)、ダークテーマ時は白(#ffffff)を表示する。
+ * 背景がテーマと反転する塗りのボタンの上では、`inverted` を指定して白と黒を入れ替える。
  * 変形や独自配色は行わず、オパシティの変化等でインタラクションを表現する。
  */
 interface Props extends HTMLAttributes<'svg'> {
@@ -13,16 +14,28 @@ interface Props extends HTMLAttributes<'svg'> {
   ariaLabel?: string;
   /** 装飾用アイコンとして支援技術から隠すかどうか(デフォルト: true)。 */
   ariaHidden?: boolean;
+  /** 背景がテーマと反転している (ライトテーマで暗い、ダークテーマで明るい) 場合に指定する。 */
+  inverted?: boolean;
 }
 
-const { class: className, ariaLabel, ariaHidden = true, ...rest } = Astro.props;
+const {
+  class: className,
+  ariaLabel,
+  ariaHidden = true,
+  inverted = false,
+  ...rest
+} = Astro.props;
 ---
 
 <svg
   xmlns="http://www.w3.org/2000/svg"
   viewBox="0 0 98 96"
   focusable="false"
-  class:list={['inline-block shrink-0 fill-black dark:fill-white', className]}
+  class:list={[
+    'inline-block shrink-0',
+    inverted ? 'fill-white dark:fill-black' : 'fill-black dark:fill-white',
+    className,
+  ]}
   aria-label={ariaLabel}
   aria-hidden={ariaHidden ? 'true' : undefined}
   {...rest}

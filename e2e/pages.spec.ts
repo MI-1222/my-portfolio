@@ -4,6 +4,7 @@
  * Worker の配信を通して各ページを開き、応答の状態、見出し、オリジンの分離の状態、
  * コンソールのエラーと CSP の違反が無いこと (fixture が確かめる)、狭い画面で横にはみ出さないことを検査する。
  */
+import { projects } from '../src/data/projects';
 import { THEMES } from '../src/scripts/theme';
 import { expect, test, useStoredTheme } from './fixtures';
 import {
@@ -132,6 +133,77 @@ test.describe('記事の実行ボタン', () => {
           );
           expect(overflow).toBeLessThanOrEqual(0);
         }
+      });
+    }
+  }
+});
+
+test.describe('準備中のページの GitHub のボタン', () => {
+  /** 記事が無く、GitHub へのボタンを出すページのパス。 */
+  const PATHS = linkedProjects
+    .filter(
+      ({ path, slug }) =>
+        !articleIds.has(slug) &&
+        projects.some((item) => item.link === path && item.githubUrl),
+    )
+    .map(({ path }) => path);
+  /** アイコンが見分けられるとみなす、背景とのコントラスト比の下限 (WCAG 2 の非テキスト)。 */
+  const MIN_ICON_CONTRAST = 3;
+
+  /**
+   * 不透明な `rgb()` 形式の色の、相対輝度を返す。
+   * 半透明の色は、背後の色が分からず比を決められないため、失敗にする。透明な背景を黒とみなさないためである。
+   *
+   * @param color 計算済みの色の値。
+   */
+  function luminance(color: string): number {
+    const match = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color);
+    if (match === null) {
+      throw new Error(`不透明な色ではない: ${color}`);
+    }
+    const [red, green, blue] = match.slice(1).map((value) => {
+      const channel = Number(value) / 255;
+      return channel <= 0.04045
+        ? channel / 12.92
+        : ((channel + 0.055) / 1.055) ** 2.4;
+    }) as [number, number, number];
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  }
+
+  test('検査するページがある。', () => {
+    expect(PATHS.length).toBeGreaterThan(0);
+  });
+
+  for (const theme of THEMES) {
+    for (const path of PATHS) {
+      test(`${theme} テーマの ${path} で、アイコンがボタンの背景と区別できる。`, async ({
+        page,
+        context,
+      }) => {
+        await useStoredTheme(context, theme);
+        await page.goto(path);
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        const button = page.getByRole('link', {
+          name: 'View Source on GitHub',
+        });
+        const background = await button.evaluate(
+          (element) => getComputedStyle(element).backgroundColor,
+        );
+        // 隣の「別タブで開く」アイコンと取り違えないよう、GitHub のマークの viewBox で選ぶ。
+        const icon = button.locator('svg[viewBox="0 0 98 96"]');
+        await expect(icon).toBeVisible();
+        const box = await icon.boundingBox();
+        expect(box?.width ?? 0).toBeGreaterThan(0);
+        const fill = await icon.evaluate(
+          (element) => getComputedStyle(element).fill,
+        );
+
+        const [dim, bright] = [luminance(background), luminance(fill)].sort(
+          (a, b) => a - b,
+        ) as [number, number];
+        expect((bright + 0.05) / (dim + 0.05)).toBeGreaterThanOrEqual(
+          MIN_ICON_CONTRAST,
+        );
       });
     }
   }
