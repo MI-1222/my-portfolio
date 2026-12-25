@@ -30,6 +30,8 @@ export default defineConfig({
         dark: 'github-dark-default',
       },
       defaultColor: false,
+      // 記事の `wat` (WebAssembly のテキスト形式) の文法は、Shiki では `wasm` という名前である。
+      langAlias: { wat: 'wasm' },
     },
   },
   integrations: [
