@@ -14,6 +14,7 @@ import {
   type OverlayStackEnvironment,
   type ScrollLockEnvironment,
   type ScrollLockStyle,
+  isDismissKey,
 } from './overlay';
 
 /** 偽物の環境の作り方。 */
@@ -710,5 +711,22 @@ describe('閉じたときのフォーカスの戻り先', () => {
     stack.close('palette');
 
     assert.deepEqual(tree.restored, ['headerButton']);
+  });
+});
+
+describe('isDismissKey', () => {
+  const escape = { key: 'Escape', isComposing: false, keyCode: 27 };
+
+  test('Esc は閉じる操作である。', () => {
+    assert.equal(isDismissKey(escape), true);
+  });
+
+  test('ほかのキーは閉じる操作ではない。', () => {
+    assert.equal(isDismissKey({ ...escape, key: 'Enter' }), false);
+  });
+
+  test('IME の変換中の Esc は閉じる操作ではない。', () => {
+    assert.equal(isDismissKey({ ...escape, isComposing: true }), false);
+    assert.equal(isDismissKey({ ...escape, keyCode: 229 }), false);
   });
 });

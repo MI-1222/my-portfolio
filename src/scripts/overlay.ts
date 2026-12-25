@@ -7,12 +7,25 @@
  *   最後の 1 つが閉じたときに元へ戻す。同じ ID のロックと解除は何度呼んでも 1 回として扱うため、閉じる処理が重複しても数がずれない。
  *   ロック中はスクロールバーが消えるため、スクロールバーを常に表示する環境では、その幅を `<body>` の `padding-right` に足して横のずれを防ぐ。
  *   sticky のヘッダーは `<body>` の中にあるため、同じ補正で揃う。
- * - 重なりの順序: 開いた順に積み、Esc は最後に開いたものだけを閉じる。Esc を拾うリスナーはこのモジュールの 1 本だけである。
+ * - 重なりの順序: 開いた順に積み、Esc は最後に開いたものだけを閉じる。Esc の処理は {@link handleDismissKeydown} の 1 つだけである。
+ *   iframe の中の `keydown` は親の `window` に届かないため、iframe を持つ部品は、中の `window` にも同じ関数を登録する。
  * - 背景の `inert` とフォーカスの復帰: 最上位のオーバーレイの外側をすべて `inert` にし、Tab の移動とスクリーンリーダーの読み上げを中に閉じ込める。
  *   閉じたときは、開く前にフォーカスがあった要素へ戻す。
  *
  * 最上位では DOM に触れない。ブラウザの操作は最初の呼び出しで作る。
  */
+
+/**
+ * オーバーレイを閉じる操作の Esc かを返す。IME の変換中の Esc は、変換の取り消しに使われるため含めない。
+ *
+ * @param event `keydown` のイベント。
+ * @returns 閉じる操作なら `true`。
+ */
+export function isDismissKey(
+  event: Pick<KeyboardEvent, 'key' | 'isComposing' | 'keyCode'>,
+): boolean {
+  return event.key === 'Escape' && !event.isComposing && event.keyCode !== 229;
+}
 
 /** ロックで書き換える `<body>` のインラインのスタイル。 */
 export interface ScrollLockStyle {
@@ -353,6 +366,24 @@ interface BrowserOverlays {
 let browserOverlays: BrowserOverlays | null = null;
 
 /**
+ * Esc の `keydown` で、最上位のオーバーレイを閉じる。閉じた場合は、既定の動作を止める。
+ * 先に別の処理が既定の動作を止めていた場合は、Esc がそこで使われたとみなして何もしない。
+ *
+ * 親の `window` には、このモジュールが登録する。iframe の中で押した Esc も受けるには、中の `window` に登録する。
+ * 同じ関数の登録は重ならないため、何度登録してもよい。
+ *
+ * @param event `keydown` のイベント。
+ */
+export function handleDismissKeydown(event: KeyboardEvent): void {
+  if (event.defaultPrevented || !isDismissKey(event)) {
+    return;
+  }
+  if (getBrowserOverlays().stack.handleEscape()) {
+    event.preventDefault();
+  }
+}
+
+/**
  * ブラウザで共有する状態を返す。
  * 最初の呼び出しで、Esc を拾う `keydown` のリスナーを `window` に 1 度だけ登録する。
  * キャプチャの段階で拾うため、入力欄などの各部品の処理より先に、最上位のオーバーレイだけを閉じる。
@@ -363,23 +394,7 @@ function getBrowserOverlays(): BrowserOverlays {
       scrollLock: createScrollLock(createBrowserScrollLockEnvironment()),
       stack: createOverlayStack(createBrowserOverlayStackEnvironment()),
     };
-    window.addEventListener(
-      'keydown',
-      (event) => {
-        // IME の変換中の Esc は、変換の取り消しに使われるため扱わない。
-        if (
-          event.key !== 'Escape' ||
-          event.isComposing ||
-          event.keyCode === 229
-        ) {
-          return;
-        }
-        if (overlays.stack.handleEscape()) {
-          event.preventDefault();
-        }
-      },
-      true,
-    );
+    window.addEventListener('keydown', handleDismissKeydown, true);
     browserOverlays = overlays;
   }
   return browserOverlays;

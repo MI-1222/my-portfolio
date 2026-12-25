@@ -7,7 +7,13 @@
  * CSP の違反とコンソールのエラーが無いことは、fixture がテストごとに確かめる。
  */
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import {
+  expect,
+  gotoHydrated,
+  hasDocumentMark,
+  markDocument,
+  test,
+} from './fixtures';
 import { MOBILE_VIEWPORT } from './pageCases';
 
 /** 単独のページとして開く図のパス。 */
@@ -191,6 +197,98 @@ test.describe('記事に埋め込んだ Archify の図の全画面表示', () =>
 
     const notice = container.locator('.archify-mobile-notice');
     await expect(notice).toBeInViewport({ ratio: 1 });
+  });
+});
+
+test.describe('記事に埋め込んだ Archify の図の中で押した Esc', () => {
+  /**
+   * 開いている記事の最初の図を全画面にして、キーボードのフォーカスを図の中へ移す。
+   *
+   * @param page 対象のページ。
+   * @returns 図のコンテナと、図の中の文書。
+   */
+  async function openFullscreen(page: Page) {
+    const container = page.locator('.archify-diagram-container').first();
+    const expand = container.locator('.archify-fullscreen-btn');
+    await expand.scrollIntoViewIfNeeded();
+    const diagram = container.frameLocator('iframe');
+    // Esc の受け口は図の読み込みの完了時に登録されるため、完了を待つ。
+    await expect
+      .poll(() =>
+        container.locator('iframe').evaluate((element) => {
+          const frame = element as HTMLIFrameElement;
+          const doc = frame.contentDocument;
+          return doc?.URL.includes('/diagrams/') ? doc.readyState : '';
+        }),
+      )
+      .toBe('complete');
+    await expand.click();
+    await expect(container).toHaveClass(/is-fullscreen/);
+    // キーが親のページに届かないことを再現するため、Tab で図の中へ入る。
+    await page.keyboard.press('Tab');
+    await expect(container.locator('iframe')).toBeFocused();
+    return { container, expand, diagram };
+  }
+
+  test('図の中にフォーカスがあっても、全画面表示を終え、開いたボタンへ戻る。', async ({
+    page,
+  }) => {
+    await page.goto(ARTICLE_PATH);
+    const { container, expand } = await openFullscreen(page);
+    await page.keyboard.press('Escape');
+
+    await expect(container).not.toHaveClass(/is-fullscreen/);
+    await expect(expand).toBeFocused();
+  });
+
+  test('親のページにフォーカスがある場合も、全画面表示を終える。', async ({
+    page,
+  }) => {
+    await page.goto(ARTICLE_PATH);
+    const { container, expand } = await openFullscreen(page);
+    await expand.focus();
+    await page.keyboard.press('Escape');
+
+    await expect(container).not.toHaveClass(/is-fullscreen/);
+  });
+
+  test('ソフト遷移で開いた別の記事の図でも、全画面表示を終える。', async ({
+    page,
+    browserIssues,
+  }) => {
+    // ソフト遷移で Astro が差し込む `data:` の script は CSP に拒まれる。このテストの対象ではないため外す。
+    browserIssues.ignore(
+      /data:application\/javascript|script-src(-elem)? が data を拒否/u,
+    );
+    await gotoHydrated(page, ARTICLE_PATH);
+    await markDocument(page);
+    await page.locator('header a[href="/"]').first().click();
+    await page.locator('a[href^="/projects/fidelogic-vault"]').first().click();
+    await expect(page).toHaveURL(/\/projects\/fidelogic-vault/u);
+    expect(await hasDocumentMark(page)).toBe(true);
+
+    const { container } = await openFullscreen(page);
+    await page.keyboard.press('Escape');
+
+    await expect(container).not.toHaveClass(/is-fullscreen/);
+  });
+
+  test('図が Esc を自分の操作に使った場合は、全画面表示を続ける。', async ({
+    page,
+  }) => {
+    await page.goto(ARTICLE_PATH);
+    const { container, diagram } = await openFullscreen(page);
+    // ノードを選ぶと、関係する部分への絞り込みになる。最初の Esc は、絞り込みの解除に使われる。
+    await diagram.locator('[data-node-id]').first().focus();
+    await page.keyboard.press('Enter');
+    const focused = diagram.locator('svg[data-focus-active]');
+    await expect(focused).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(focused).toHaveCount(0);
+    await expect(container).toHaveClass(/is-fullscreen/);
+
+    await page.keyboard.press('Escape');
+    await expect(container).not.toHaveClass(/is-fullscreen/);
   });
 });
 
