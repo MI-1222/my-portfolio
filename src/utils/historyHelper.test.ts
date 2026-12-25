@@ -10,6 +10,7 @@ import {
   IDENTICON_GRID_SIZE,
   IDENTICON_HUES,
   IDENTICON_PADDING,
+  listLegendBranches,
   resolveCommentAuthor,
 } from './historyHelper';
 
@@ -273,4 +274,27 @@ describe('formatTimelineSummary', () => {
       assert.equal(formatTimelineSummary(commits), expected);
     });
   }
+});
+
+describe('listLegendBranches', () => {
+  it('コミットに現れるブランチを、初出の順に重複なく返す。', () => {
+    assert.deepEqual(
+      listLegendBranches([
+        { branch: 'main', branchAccent: 'green' },
+        { branch: 'feat/high-school', branchAccent: 'cyan' },
+        { branch: 'feat/high-school', branchAccent: 'cyan' },
+        { branch: 'main', branchAccent: 'green' },
+        { branch: 'feat/math', branchAccent: 'cyan' },
+      ]),
+      [
+        { name: 'main', accent: 'green' },
+        { name: 'feat/high-school', accent: 'cyan' },
+        { name: 'feat/math', accent: 'cyan' },
+      ],
+    );
+  });
+
+  it('コミットが無いときは、空の配列を返す。', () => {
+    assert.deepEqual(listLegendBranches([]), []);
+  });
 });

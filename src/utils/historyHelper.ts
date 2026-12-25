@@ -3,6 +3,8 @@
  * コミット詳細テキストの解析やトークン分割、座標計算関数を提供する。
  */
 
+import type { TimelineCommitItem } from '../data/history';
+
 /**
  * レーン番号からX座標ピクセル値を計算する。
  *
@@ -306,4 +308,20 @@ export const formatTimelineSummary = (
   const commitLabel = commitCount === 1 ? 'COMMIT' : 'COMMITS';
   const prLabel = prCount === 1 ? 'PR' : 'PRS';
   return `${commitCount} ${commitLabel} // ${prCount} ${prLabel}`;
+};
+
+/**
+ * 凡例に出すブランチを、コミットに現れるものから初出の順に作る。
+ * レーンの定義から作ると、コミットの無いブランチが載り、同じレーンを使うブランチが抜けるためである。
+ *
+ * @param commits タイムラインのコミット。
+ * @returns ブランチ名と表示色の一覧。
+ */
+export const listLegendBranches = (
+  commits: readonly Pick<TimelineCommitItem, 'branch' | 'branchAccent'>[],
+): { name: string; accent: TimelineCommitItem['branchAccent'] }[] => {
+  const accentByBranch = new Map(
+    commits.map((commit) => [commit.branch, commit.branchAccent]),
+  );
+  return Array.from(accentByBranch, ([name, accent]) => ({ name, accent }));
 };

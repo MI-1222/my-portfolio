@@ -41,6 +41,20 @@ test('記事のHTMLで、段落、見出し、span要素の中に段落が無い
   }
 });
 
+test('経歴の凡例には、コミットのあるブランチだけが載る。', async ({ page }) => {
+  await page.goto('/history');
+  const legend = page.getByText('Branches:', { exact: true }).locator('..');
+
+  await expect(legend.locator(':scope > span')).toHaveText([
+    'Branches:',
+    'main',
+    'feat/high-school',
+    'feat/math',
+    'feat/certifications',
+    'feat/web-dx',
+  ]);
+});
+
 for (const theme of THEMES) {
   test.describe(`${theme} テーマ`, () => {
     test.beforeEach(async ({ context }) => {
