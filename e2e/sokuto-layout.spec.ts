@@ -2,6 +2,7 @@
  * sokuto の Playground の、画面の幅ごとの並びの E2E テスト。
  *
  * 事前計算、ライブ推論、WASM の各モードの縦積みと、2 列への切り替わりを検査する。
+ * 結果の取得の方法の選択肢の並びと説明も、ここで確かめる。
  */
 import type { Locator } from '@playwright/test';
 import { samples } from '../src/data/sokuto/samples';
@@ -269,4 +270,26 @@ test.describe('sokuto の Playground のライブ推論と WASM の縦積み', (
       });
     });
   }
+});
+
+test.describe('結果の取得の方法の並び', () => {
+  test.use({ viewport: { width: 1280, height: 900 } });
+
+  test('幅 1280px では、3 つの方式が 1 行に並ぶ。', async ({ page }) => {
+    await gotoHydrated(page, SOKUTO_PATH);
+    const cards = page
+      .getByRole('group', { name: '結果の取得の方法' })
+      .locator('label');
+    await expect(cards).toHaveCount(3);
+    // 方式を選ぶ前に、何が送信され、いつ取得が始まるかを読める。
+    await expect(cards.nth(0)).toContainText('何も送信しない');
+    await expect(cards.nth(1)).toContainText('文を送信する');
+    await expect(cards.nth(2)).toContainText(
+      '「準備する」を押すまで始まらない',
+    );
+    const tops = await cards.evaluateAll((labels) =>
+      labels.map((label) => Math.round(label.getBoundingClientRect().top)),
+    );
+    expect(new Set(tops).size).toBe(1);
+  });
 });
