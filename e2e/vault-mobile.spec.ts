@@ -16,10 +16,14 @@ import {
 import { STICKY_HEADER_HEIGHT } from '../src/components/islands/vault/hexReveal';
 import { expect, test } from './fixtures';
 import {
+  MIN_TARGET_SIZE,
+  expectTargetSizes,
+  visibleBoxes,
+} from './targetSizes';
+import {
   attackCard,
   controls,
   createVault,
-  expectTargetSizes,
   openAndCreateVault,
   submitUnlock,
   PASSWORD,
@@ -27,7 +31,6 @@ import {
   userPanel,
   showHexPanel,
   userStatus,
-  visibleBoxes,
   VAULT_PATH,
   waitForSdk,
 } from './vaultSteps';
@@ -42,16 +45,16 @@ test.describe('幅 390px のタップ対象', () => {
     await waitForSdk(page);
     const panel = userPanel(page);
     // 利用者のパネルの、作成の欄の入力欄と作成のボタン。
-    await expectTargetSizes(
-      panel.locator('button, input'),
-      '作成前の操作部',
-      2,
-    );
+    await expectTargetSizes(panel.locator('button, input'), '作成前の操作部', {
+      atLeast: 2,
+    });
 
     await panel.getByLabel('マスターパスワード').fill('e2e-password');
     await panel.getByRole('button', { name: '作成' }).click();
     await expect(panel.getByRole('button', { name: '控えた' })).toBeVisible();
-    await expectTargetSizes(panel.locator('button'), '確認の操作部', 1);
+    await expectTargetSizes(panel.locator('button'), '確認の操作部', {
+      atLeast: 1,
+    });
   });
 
   test('施錠中の操作部 (タブ、解錠、攻撃のボタンと選択欄、書き換えの後の元に戻す、折りたたみ) が 44px 以上である。', async ({
@@ -73,7 +76,7 @@ test.describe('幅 390px のタップ対象', () => {
     await expect(page.getByRole('button', { name: '元に戻す' })).toBeVisible();
 
     // 施錠中の画面と攻撃者のパネルにある、ボタン、入力欄、選択欄、折りたたみの全部。
-    await expectTargetSizes(controls(page), '施錠中の操作部', 24);
+    await expectTargetSizes(controls(page), '施錠中の操作部', { atLeast: 24 });
   });
 
   test('解錠中の操作部 (保存、施錠、追加の欄) が 44px 以上である。', async ({
@@ -82,7 +85,7 @@ test.describe('幅 390px のタップ対象', () => {
     await openAndCreateVault(page);
     await unlockVault(page);
 
-    await expectTargetSizes(controls(page), '解錠中の操作部', 26);
+    await expectTargetSizes(controls(page), '解錠中の操作部', { atLeast: 26 });
   });
 
   test('Vault を捨てる確認の操作部が 44px 以上である。', async ({ page }) => {
@@ -95,7 +98,7 @@ test.describe('幅 390px のタップ対象', () => {
         .getByRole('group', { name: 'Vault を捨てる操作の確認' })
         .locator('button'),
       '確認の操作部',
-      2,
+      { atLeast: 2 },
     );
   });
 });
@@ -107,7 +110,9 @@ test.describe('タップ対象の大きさの切り替わり', () => {
     await page.setViewportSize({ width: 639, height: 844 });
     await openAndCreateVault(page);
 
-    await expectTargetSizes(controls(page), '幅 639px の操作部', 24);
+    await expectTargetSizes(controls(page), '幅 639px の操作部', {
+      atLeast: 24,
+    });
   });
 
   test('幅 640px のマウス操作では、従来の大きさである。', async ({ page }) => {
@@ -137,10 +142,10 @@ test.describe('タップ対象の大きさの切り替わり', () => {
     expect(unlock?.height).toBeLessThan(40);
     expect(discard?.height).toBeGreaterThanOrEqual(30);
     expect(discard?.height).toBeLessThan(40);
-    expect(field?.height).toBeLessThan(44);
+    expect(field?.height).toBeLessThan(MIN_TARGET_SIZE);
     expect(tab?.height).toBeLessThan(30);
     expect(summary?.height).toBeLessThan(40);
-    expect(provenance?.height).toBeLessThan(44);
+    expect(provenance?.height).toBeLessThan(MIN_TARGET_SIZE);
   });
 
   test.describe('幅 768px のタッチ端末', () => {
@@ -149,11 +154,9 @@ test.describe('タップ対象の大きさの切り替わり', () => {
     test('幅 640px 以上でも、操作部が 44px 以上である。', async ({ page }) => {
       await openAndCreateVault(page);
 
-      await expectTargetSizes(
-        controls(page),
-        '幅 768px のタッチ端末の操作部',
-        24,
-      );
+      await expectTargetSizes(controls(page), '幅 768px のタッチ端末の操作部', {
+        atLeast: 24,
+      });
     });
   });
 });
@@ -355,7 +358,7 @@ test.describe('hex 表示', () => {
       await expectTargetSizes(
         page.locator('details tbody tr'),
         '区間の一覧の行',
-        9,
+        { atLeast: 9 },
       );
     });
   });
@@ -414,7 +417,7 @@ test.describe('hex 表示', () => {
       await expectTargetSizes(
         page.locator('details tbody tr'),
         '区間の一覧の行',
-        9,
+        { atLeast: 9 },
       );
     });
   });
@@ -430,7 +433,7 @@ test.describe('hex 表示', () => {
     await expectTargetSizes(
       page.locator('details tbody tr'),
       '区間の一覧の行',
-      9,
+      { atLeast: 9 },
     );
   });
 
@@ -1064,7 +1067,7 @@ test.describe('状態機械と hex のパネルの畳み込み', () => {
       await expectTargetSizes(
         page.locator('button[aria-controls]'),
         '開閉のボタン',
-        2,
+        { atLeast: 2 },
       );
       await expect(
         page.locator('[data-stage-summary="panel"]'),
@@ -1168,7 +1171,7 @@ test.describe('状態機械と hex のパネルの畳み込み', () => {
       await expectTargetSizes(
         page.locator('summary', { hasText: '区間の一覧' }),
         '区間の一覧の見出し',
-        1,
+        { atLeast: 1 },
       );
       expect(
         await page.evaluate(
@@ -1202,7 +1205,7 @@ test.describe('状態機械と hex のパネルの畳み込み', () => {
     await expectTargetSizes(
       page.locator('summary', { hasText: '区間の一覧' }),
       '区間の一覧の見出し',
-      1,
+      { atLeast: 1 },
     );
   });
 
@@ -1218,7 +1221,7 @@ test.describe('状態機械と hex のパネルの畳み込み', () => {
       await expectTargetSizes(
         page.locator('summary', { hasText: '区間の一覧' }),
         '区間の一覧の見出し',
-        1,
+        { atLeast: 1 },
       );
     });
   });
@@ -1475,7 +1478,7 @@ test.describe('攻撃のカードと利用者のパネルの行き来', () => {
         name: '← 「1 バイトの改ざん」のカードへ戻る',
       });
       await expect(back).toBeVisible();
-      await expectTargetSizes(back, '戻るリンク', 1);
+      await expectTargetSizes(back, '戻るリンク', { atLeast: 1 });
 
       await submitUnlock(page, PASSWORD);
       await expect(userStatus(page)).toContainText('解錠に失敗');

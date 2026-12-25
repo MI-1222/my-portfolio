@@ -11,6 +11,7 @@ import {
   markDocument,
   test,
 } from './fixtures';
+import { MIN_TARGET_SIZE } from './targetSizes';
 import { MOBILE_VIEWPORT } from './pageCases';
 import { findOverflowingElements } from './reflow';
 
@@ -177,7 +178,7 @@ test.describe('記事の目次', () => {
       await page.goto(ARTICLE_PATH);
       const toc = page.locator('details.mobile-toc');
       const summaryBox = await toc.locator('summary').boundingBox();
-      expect(summaryBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+      expect(summaryBox?.height ?? 0).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
 
       await toc.locator('summary').click();
       const heights = await toc
@@ -187,7 +188,7 @@ test.describe('記事の目次', () => {
         );
       expect(heights.length).toBeGreaterThan(0);
       for (const height of heights) {
-        expect(height).toBeGreaterThanOrEqual(44);
+        expect(height).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
       }
     });
   });
@@ -270,7 +271,9 @@ test.describe('記事の先頭へ戻るボタン', () => {
       if (box === null) {
         return;
       }
-      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(
+        MIN_TARGET_SIZE,
+      );
       expect(box.x + box.width).toBeLessThanOrEqual(MOBILE_VIEWPORT.width);
       expect(box.y + box.height).toBeLessThanOrEqual(MOBILE_VIEWPORT.height);
       // 右下の隅にある。

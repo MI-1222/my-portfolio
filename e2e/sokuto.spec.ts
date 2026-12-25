@@ -25,6 +25,7 @@ import {
   markDocument,
   test,
 } from './fixtures';
+import { MIN_TARGET_SIZE } from './targetSizes';
 import { MOBILE_VIEWPORT } from './pageCases';
 
 /** sokuto の Playground のパス。 */
@@ -799,7 +800,9 @@ test.describe('sokuto の Playground の事前計算モードの縦積み', () =
     await expect(toggle).toBeVisible();
     // タップ対象は、幅 640px 未満で 44px 以上にする。
     await page.setViewportSize({ width: 639, height: 800 });
-    expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(
+      MIN_TARGET_SIZE,
+    );
     await page.setViewportSize({ width: 1024, height: 800 });
     await expect(toggle).toBeHidden();
     await expect(

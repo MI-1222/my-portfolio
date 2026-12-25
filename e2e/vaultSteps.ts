@@ -1,7 +1,7 @@
 /**
  * fidelogic-vault の Playground を操作する E2E テストの共通の手順。
  *
- * 利用者のパネルの操作 (作成、解錠) と、タップ対象の大きさの検査を持つ。
+ * 利用者のパネルの操作 (作成、解錠) と、操作部と hex 表示の参照を持つ。
  */
 import type { Locator, Page } from '@playwright/test';
 import { playgroundPath } from '../src/data/playgrounds';
@@ -15,9 +15,6 @@ export const PASSWORD = 'e2e-correct-password';
 
 /** リカバリーコードの表示の形。5 文字の組を、ハイフンでつないだ 6 組。 */
 export const RECOVERY_CODE_PATTERN = /^[0-9A-Z]{5}(-[0-9A-Z]{5}){5}$/;
-
-/** 幅の狭い画面で、タップ対象に求める最小の大きさ (px)。 */
-export const MIN_TARGET_SIZE = 44;
 
 /** 利用者のパネル。 */
 export function userPanel(page: Page): Locator {
@@ -108,61 +105,6 @@ export async function unlockVault(page: Page): Promise<void> {
   await expect(
     userPanel(page).getByText('解錠中', { exact: true }),
   ).toBeVisible();
-}
-
-/**
- * 対象の要素のうち、表示されているものの大きさを集める。
- *
- * @param targets 測る要素。
- * @returns 要素ごとの名前と大きさ。閉じた `<details>` の中身と、大きさの無い要素は除く。
- */
-export async function visibleBoxes(
-  targets: Locator,
-): Promise<{ name: string; width: number; height: number }[]> {
-  return targets.evaluateAll((elements) =>
-    elements
-      .filter((element) => element.checkVisibility())
-      .map((element) => {
-        const { width, height } = element.getBoundingClientRect();
-        return {
-          name: (
-            element.textContent ||
-            element.getAttribute('aria-label') ||
-            element.getAttribute('name') ||
-            ''
-          )
-            .trim()
-            .slice(0, 20),
-          width,
-          height,
-        };
-      })
-      .filter(({ width, height }) => width > 0 && height > 0),
-  );
-}
-
-/**
- * 対象の要素の、表示されているものすべての大きさが基準以上であることを確かめる。
- *
- * @param targets 検査する要素。
- * @param label 失敗時の説明に使う、対象のまとまりの名前。
- * @param minimumCount 表示されているはずの要素の数の下限。要素が減っても、何も検査せずに成功するのを防ぐ。
- */
-export async function expectTargetSizes(
-  targets: Locator,
-  label: string,
-  minimumCount: number,
-): Promise<void> {
-  const boxes = await visibleBoxes(targets);
-  expect(boxes.length, `${label}の対象の数`).toBeGreaterThanOrEqual(
-    minimumCount,
-  );
-  for (const { name, width, height } of boxes) {
-    expect(
-      Math.min(width, height),
-      `${label}の「${name}」の大きさ (${Math.round(width)}x${Math.round(height)})`,
-    ).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
-  }
 }
 
 /** Playground の操作部 (ボタン、入力欄、選択欄、`<summary>`)。 */

@@ -15,6 +15,7 @@ import {
   markDocument,
   test,
 } from './fixtures';
+import { MIN_TARGET_SIZE } from './targetSizes';
 
 /** ターミナルのダイアログ。 */
 function terminal(page: Page): Locator {
@@ -502,8 +503,8 @@ test.describe('パレットを閉じる操作', () => {
       await openPalette(page);
 
       const box = await layoutSize(closeButton(page));
-      expect(box.width).toBeGreaterThanOrEqual(44);
-      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
+      expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
       await expect(palette(page).locator('kbd:visible')).toHaveCount(0);
       await expect(palette(page).getByText('COUNT:')).toBeVisible();
 
@@ -522,8 +523,8 @@ test.describe('パレットを閉じる操作', () => {
       await openPalette(page);
 
       const box = await layoutSize(closeButton(page));
-      expect(box.width).toBeGreaterThanOrEqual(44);
-      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
+      expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
       await expect(palette(page).locator('kbd:visible')).toHaveCount(0);
     });
   });
@@ -535,7 +536,9 @@ test.describe('パレットを閉じる操作', () => {
       await page.setViewportSize({ width: 639, height: 800 });
       await openPalette(page);
       const narrow = await layoutSize(closeButton(page));
-      expect(Math.min(narrow.width, narrow.height)).toBeGreaterThanOrEqual(44);
+      expect(Math.min(narrow.width, narrow.height)).toBeGreaterThanOrEqual(
+        MIN_TARGET_SIZE,
+      );
 
       await page.setViewportSize({ width: 640, height: 800 });
 
@@ -748,8 +751,10 @@ test.describe('ターミナルのタップ対象', () => {
     for (const target of targets) {
       const { width, height } = await layoutSize(target);
       const name = (await target.textContent())?.trim();
-      expect(width, `「${name}」の幅`).toBeGreaterThanOrEqual(44);
-      expect(height, `「${name}」の高さ`).toBeGreaterThanOrEqual(44);
+      expect(width, `「${name}」の幅`).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
+      expect(height, `「${name}」の高さ`).toBeGreaterThanOrEqual(
+        MIN_TARGET_SIZE,
+      );
     }
   }
 
@@ -773,7 +778,7 @@ test.describe('ターミナルのタップ対象', () => {
           terminal(page).getByRole('button', { name: 'fv', exact: true }),
         )
       ).width,
-    ).toBeLessThan(44);
+    ).toBeLessThan(MIN_TARGET_SIZE);
     await expect(
       terminal(page).getByRole('button', { name: 'ターミナルを閉じる' }),
     ).toBeVisible();
