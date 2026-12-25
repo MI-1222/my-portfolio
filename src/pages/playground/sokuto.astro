@@ -26,54 +26,52 @@ const articleLink = requireProjectById(projectId).link;
   title="sokuto Playground | MI-1222"
   description="sokutoの判定を、想定内, 境界, 想定外 の例文で見比べられます。既定では手元で推論した結果を再生し、ライブ推論では入力した文を Cloud Run へ送って Tier 1 を判定し、WASMではブラウザの中で Tier 1 を判定します。確率, ゲーティングの経路, OOD, エネルギー を示します。"
 >
-  <Container size="full" class="py-10 sm:py-16">
-    <div class="mx-auto w-full max-w-400">
-      <header class="space-y-3 pb-8">
+  <Container size="default" class="py-10 sm:py-16">
+    <header class="space-y-3 pb-8">
+      <p class="font-mono text-xs">
+        <a
+          href={PLAYGROUND_INDEX_PATH}
+          class="text-text-muted transition-colors hover:text-text-primary"
+        >
+          ← Playground一覧
+        </a>
+      </p>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <p class="font-mono text-xs text-accent-green">PLAYGROUND //</p>
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-accent-coral/50 bg-accent-coral/10 px-2.5 py-0.5 font-mono text-[11px] max-sm:text-xs font-semibold text-text-primary">
+          <span
+            class="inline-block size-1.5 shrink-0 rounded-full bg-accent-coral"
+            aria-hidden="true"
+          ></span>
+          {releaseLabel}
+        </span>
+      </div>
+      <h1 class="text-3xl font-extrabold tracking-tight text-text-primary sm:text-4xl">
+        sokuto Playground
+      </h1>
+      <p class="max-w-3xl text-sm leading-relaxed text-text-secondary sm:text-base">
+        文章を生成せず、1回の推論で確率を返す判定を、例文で見比べます。 想定内,
+        境界, 想定外 の入力に対して、階層, ゲーティングの設定
+        を切り替えると、確率, 経路, OODの判定 がどう変わるかを確かめられます。
+        既定ではあらかじめ手元で推論した結果を再生し、何も送信しません。
+        「ライブ推論」に切り替えると、入力した文を Cloudflare Workers を経由して
+        Cloud Run へ送り、Tier 1 を判定します。
+        「WASM」に切り替えると、入力した文を送信せずに、このブラウザの中で Tier
+        1 を判定します。
+        初回はモデルを取得しますが、サイズを示し、利用者が「準備する」を押すまで、取得は始めません。
+      </p>
+      {articleLink && (
         <p class="font-mono text-xs">
           <a
-            href={PLAYGROUND_INDEX_PATH}
+            href={articleLink}
             class="text-text-muted transition-colors hover:text-text-primary"
           >
-            ← Playground一覧
+            記事を読む →
           </a>
         </p>
-        <div class="flex flex-wrap items-center gap-2.5">
-          <p class="font-mono text-xs text-accent-green">PLAYGROUND //</p>
-          <span class="inline-flex items-center gap-1.5 rounded-full border border-accent-coral/50 bg-accent-coral/10 px-2.5 py-0.5 font-mono text-[11px] max-sm:text-xs font-semibold text-text-primary">
-            <span
-              class="inline-block size-1.5 shrink-0 rounded-full bg-accent-coral"
-              aria-hidden="true"
-            ></span>
-            {releaseLabel}
-          </span>
-        </div>
-        <h1 class="text-3xl font-extrabold tracking-tight text-text-primary sm:text-4xl">
-          sokuto Playground
-        </h1>
-        <p class="max-w-3xl text-sm leading-relaxed text-text-secondary sm:text-base">
-          文章を生成せず、1回の推論で確率を返す判定を、例文で見比べます。
-          想定内, 境界, 想定外 の入力に対して、階層, ゲーティングの設定
-          を切り替えると、確率, 経路, OODの判定 がどう変わるかを確かめられます。
-          既定ではあらかじめ手元で推論した結果を再生し、何も送信しません。
-          「ライブ推論」に切り替えると、入力した文を Cloudflare Workers
-          を経由して Cloud Run へ送り、Tier 1 を判定します。
-          「WASM」に切り替えると、入力した文を送信せずに、このブラウザの中で
-          Tier 1 を判定します。
-          初回はモデルを取得しますが、サイズを示し、利用者が「準備する」を押すまで、取得は始めません。
-        </p>
-        {articleLink && (
-          <p class="font-mono text-xs">
-            <a
-              href={articleLink}
-              class="text-text-muted transition-colors hover:text-text-primary"
-            >
-              記事を読む →
-            </a>
-          </p>
-        )}
-      </header>
+      )}
+    </header>
 
-      <SokutoPlayground client:load />
-    </div>
+    <SokutoPlayground client:load />
   </Container>
 </Layout>

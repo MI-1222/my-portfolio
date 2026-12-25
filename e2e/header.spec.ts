@@ -3,9 +3,14 @@
  *
  * 幅 640px 未満では、Works、History、Playground のリンクを `Menu` の中にまとめる。
  * 640px 以上では、リンクをヘッダーに並べ、`Menu` は出さない。
+ * 本文の左端がヘッダーのロゴとそろうことも、ここで確かめる。
  */
 import type { Locator, Page } from '@playwright/test';
-import { PLAYGROUND_INDEX_PATH } from '../src/data/playgrounds';
+import {
+  PLAYGROUND_INDEX_PATH,
+  playgroundPath,
+  playgrounds,
+} from '../src/data/playgrounds';
 import { expect, gotoHydrated, test } from './fixtures';
 import { MOBILE_VIEWPORT } from './pageCases';
 import { setRootFontScale } from './reflow';
@@ -285,4 +290,36 @@ test.describe('Menu に切り替わる幅の境目 (640px)', () => {
       header(page).getByRole('link', { name: 'Works', exact: true }),
     ).toBeVisible();
   });
+});
+
+test.describe('本文の左端', () => {
+  // 画面の幅より狭い `max-width` が効く幅で確かめる。
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  // Playground のページの幅をほかのページと比べる。中央寄せの見出しを持つページは含めない。
+  const paths = [
+    '/',
+    '/history',
+    PLAYGROUND_INDEX_PATH,
+    ...playgrounds.map((item) => playgroundPath(item.id)),
+  ];
+
+  for (const path of paths) {
+    test(`${path} の見出しの左端が、ヘッダーのロゴと同じ位置である。`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      const brand = await page
+        .getByRole('banner')
+        .getByRole('link', { name: 'MI-1222' })
+        .boundingBox();
+      const heading = await page
+        .getByRole('heading', { level: 1 })
+        .boundingBox();
+      if (brand === null || heading === null) {
+        throw new Error('ロゴか見出しが描画されていない。');
+      }
+      expect(Math.abs(heading.x - brand.x)).toBeLessThanOrEqual(1);
+    });
+  }
 });

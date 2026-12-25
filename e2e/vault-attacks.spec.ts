@@ -319,6 +319,28 @@ test.describe('攻撃のカードの、関係する保証', () => {
   });
 });
 
+test.describe('広い画面の列の幅', () => {
+  test('幅 1920px でも、保証のマトリクスの列は、幅 1280px と同じ幅である。', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openAndCreateVault(page);
+    const matrix = page.getByRole('region', {
+      name: '保証のマトリクス',
+      exact: true,
+    });
+    const narrow = await matrix.boundingBox();
+    await page.setViewportSize({ width: 1920, height: 900 });
+    const wide = await matrix.boundingBox();
+    if (narrow === null || wide === null) {
+      throw new Error('保証のマトリクスが描画されていない。');
+    }
+
+    // 本文の幅の上限は 1280px のため、広い画面で列の比率を変えない。
+    expect(wide.width).toBeCloseTo(narrow.width, 0);
+  });
+});
+
 test.describe('攻撃のカードと利用者のパネルの行き来', () => {
   /** 状態の帯。 */
   const band = (page: Page): Locator => page.locator('[data-vault-state-band]');
