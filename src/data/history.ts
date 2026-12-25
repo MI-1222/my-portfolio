@@ -365,8 +365,7 @@ export const timelineCommits: TimelineCommitItem[] = [
     graphType: 'intermediate-pr-merge',
     isPrMerge: true,
     prNumber: 2,
-    prTitle:
-      'Core: Math Foundations, FE Certification & TeX Automation Pipeline',
+    prTitle: 'Core: Web Production Experience & TeX Automation Pipeline',
     sourceBranch: 'feat/web-dx',
     targetBranch: 'main',
     isDefaultOpen: false,
