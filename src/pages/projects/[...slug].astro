@@ -8,6 +8,7 @@ import type { CollectionEntry } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import Container from '../../components/common/Container.astro';
 import ProjectHeader from '../../components/projects/ProjectHeader.astro';
+import ProjectLinks from '../../components/projects/ProjectLinks.astro';
 import BackToTopButton from '../../components/projects/BackToTopButton.astro';
 import MobileTableOfContents from '../../components/projects/MobileTableOfContents.astro';
 import TableOfContents from '../../components/projects/TableOfContents.astro';
@@ -123,6 +124,11 @@ const pageTitle = isWip
   ? `${props.wipProject.title} (準備中) | MI-1222`
   : `${props.project.data.title} | MI-1222`;
 
+// 記事の末尾に、GitHub かデモへの導線を出すか。
+const hasProjectLinks =
+  props.kind === 'article' &&
+  Boolean(props.catalog.githubUrl || props.project.data.demoUrl);
+
 const pageDescription = isWip
   ? props.wipProject.summary
   : props.project.data.summary;
@@ -205,8 +211,24 @@ if (props.kind === 'article') {
               <renderedArticle.Content />
             </article>
 
+            {/* 読み終えた位置から、コードと実際に動くページへ進めるようにする。 */}
+            {hasProjectLinks && (
+              <nav
+                class="mt-16 flex flex-wrap items-center gap-3 border-t border-border-subtle pt-8"
+                aria-label="この制作物へのリンク"
+              >
+                <ProjectLinks
+                  githubUrl={props.catalog.githubUrl}
+                  demoUrl={props.project.data.demoUrl}
+                />
+              </nav>
+            )}
+
             <nav
-              class="mt-16 flex flex-col gap-4 border-t border-border-subtle pt-8 font-mono text-xs sm:flex-row sm:items-center sm:justify-between"
+              class:list={[
+                'flex flex-col gap-4 border-t border-border-subtle pt-8 font-mono text-xs sm:flex-row sm:items-center sm:justify-between',
+                hasProjectLinks ? 'mt-8' : 'mt-16',
+              ]}
               aria-label="前後のナビゲーション"
             >
               {props.prevProject ? (

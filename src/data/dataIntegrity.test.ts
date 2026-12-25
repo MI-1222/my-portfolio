@@ -601,6 +601,30 @@ describe('Playground の一覧 (playgrounds.ts)', () => {
     );
   });
 
+  test('記事の demoUrl と、制作物の Playground のページが、両方向で一致する。', () => {
+    // 記事の冒頭と末尾のリンクは記事の demoUrl を、制作物のカードは一覧を見る。食い違うと行き先がずれる。
+    const violations: string[] = [];
+    for (const article of articles) {
+      const playground = playgrounds.find(
+        (item) => item.projectId === article.id,
+      );
+      const demoUrl = article.frontmatter.get('demoUrl');
+      const expected = playground && playgroundPath(playground.id);
+      // Playground の無い制作物の記事は、サイトの外のデモは指せるが、ほかの Playground は指せない。
+      const isForeignPlayground =
+        !playground && demoUrl?.startsWith(PLAYGROUND_INDEX_PATH);
+      if ((playground && demoUrl !== expected) || isForeignPlayground) {
+        violations.push(`${article.id}: ${demoUrl ?? '(demoUrl 無し)'}`);
+      }
+    }
+    for (const playground of playgrounds) {
+      if (!articles.some((item) => item.id === playground.projectId)) {
+        violations.push(`${playground.id}: 記事が無い`);
+      }
+    }
+    assert.deepEqual(violations, []);
+  });
+
   test('題材の制作物 (projectId) が projects.ts にあり、公開済みの記事へのリンクを持つ。', () => {
     // 目次のカードは、制作物の link を「記事を読む」の遷移先に使う。記事が未公開だと、準備中のページへ飛ぶ。
     const articleIds = new Set(articles.map((article) => article.id));
