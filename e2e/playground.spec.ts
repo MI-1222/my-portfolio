@@ -245,7 +245,7 @@ test.describe('入力欄の属性', () => {
     );
     await panel.getByRole('button', { name: 'リカバリーコード' }).click();
     await expectLiteralField(panel.getByLabel('リカバリーコード'));
-    // 切り替えて戻しても、用途の属性が戻る (同じ入力欄が再利用されても、属性が古いまま残らない)。
+    // 切り替えて戻しても、用途の属性が付いている。
     await panel.getByRole('button', { name: 'パスワード' }).click();
     await expectLiteralField(
       panel.getByLabel('マスターパスワード'),
@@ -260,6 +260,34 @@ test.describe('入力欄の属性', () => {
       'inputmode',
       'url',
     );
+  });
+
+  test('解錠の方法を切り替えると、入力していた値を引き継がない。', async ({
+    page,
+  }) => {
+    await page.goto(VAULT_PATH);
+    await waitForSdk(page);
+    await createVault(page);
+    const panel = userPanel(page);
+
+    await expect(panel.getByLabel('マスターパスワード')).toHaveAttribute(
+      'type',
+      'password',
+    );
+
+    // 伏せ字の欄の値が、切り替え先の平文の欄に現れない。
+    await panel.getByLabel('マスターパスワード').fill(PASSWORD);
+    await panel.getByRole('button', { name: 'リカバリーコード' }).click();
+    await expect(panel.getByLabel('リカバリーコード')).toHaveValue('');
+
+    await panel.getByLabel('リカバリーコード').fill('AAAAA-BBBBB');
+    await panel.getByRole('button', { name: 'パスワード' }).click();
+    await expect(panel.getByLabel('マスターパスワード')).toHaveValue('');
+
+    // 選んでいる方法を押し直しても、入力は消えない。
+    await panel.getByLabel('マスターパスワード').fill(PASSWORD);
+    await panel.getByRole('button', { name: 'パスワード' }).click();
+    await expect(panel.getByLabel('マスターパスワード')).toHaveValue(PASSWORD);
   });
 
   test('攻撃者のパネルの、探す文字列と追加の候補は、文字列を書き換えない属性を付けている。', async ({
