@@ -2,18 +2,16 @@
 /**
  * 全制作物を技術領域別に一覧表示するグリッドコンポーネント。
  * クイックフィルタタブによるカテゴリ絞り込み機能を提供する。
+ * カードの下段には行き先を出す。記事があれば「記事を読む」、ブラウザで動かせるページがあれば「Playground」。
  */
 import { getCollection } from 'astro:content';
 import Card from '../common/Card.astro';
 import Container from '../common/Container.astro';
 import OpenInNewSvg from '../svg/OpenInNew.astro';
 import GitHubIcon from '../svg/GitHubIcon.astro';
-import {
-  categories,
-  extractProjectSlug,
-  projects,
-  type ProjectStatus,
-} from '../../data/projects';
+import { resolveCardDestinations } from '../../data/cardDestinations';
+import { categories, projects, type ProjectStatus } from '../../data/projects';
+import { playgroundPath } from '../../data/playgrounds';
 
 const publishedArticleIds = new Set(
   (await getCollection('projects')).map((entry) => entry.id),
@@ -27,11 +25,11 @@ const statusDotClasses: Record<ProjectStatus, string> = {
   PLANNING: 'bg-accent-coral',
 };
 
-/** 指定されたリンクが記事未公開の準備中ページを指すかどうかを判定する。 */
-function isWipArticle(link?: string): boolean {
-  const slug = extractProjectSlug(link);
-  return slug !== null && !publishedArticleIds.has(slug);
-}
+/** カードの表示に使う、制作物と行き先の組。 */
+const cards = projects.map((project) => ({
+  project,
+  ...resolveCardDestinations(project, publishedArticleIds),
+}));
 ---
 
 <section id="works" class="border-b border-border-subtle py-16 sm:py-24">
@@ -75,7 +73,7 @@ function isWipArticle(link?: string): boolean {
       id="works-grid-container"
       class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
     >
-      {projects.map((project) => (
+      {cards.map(({ project, hasArticle, isWipArticle, playground }) => (
         <div
           class="work-card-wrapper transition-all duration-200"
           data-project-category={project.category}
@@ -95,7 +93,7 @@ function isWipArticle(link?: string): boolean {
               <a
                 href={project.link}
                 class="absolute inset-0 z-0 rounded-lg"
-                aria-label={`${project.title}の詳細を見る`}
+                aria-label={`${project.title}の${hasArticle ? '記事を読む' : '詳細を見る'}`}
               />
             )}
 
@@ -128,27 +126,50 @@ function isWipArticle(link?: string): boolean {
             </div>
 
             <div class="mt-5 border-t border-border-subtle pt-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-wrap gap-1 font-mono text-[10px] text-text-muted">
-                  {project.tags.slice(0, 3).map((tag) => (
-                    <span class="rounded bg-surface-subtle px-1.5 py-0.5 text-text-secondary">
-                      {tag}
+              <div class="flex flex-wrap gap-1 font-mono text-[10px] text-text-muted">
+                {project.tags.slice(0, 3).map((tag) => (
+                  <span class="rounded bg-surface-subtle px-1.5 py-0.5 text-text-secondary">
+                    {tag}
+                  </span>
+                ))}
+                {project.tags.length > 3 && (
+                  <span class="text-text-muted">
+                    +{project.tags.length - 3}
+                  </span>
+                )}
+              </div>
+
+              {/* 行き先の段。リンクは高さ 44px を確保し、折り返しても隣の行と重ならないようにする。 */}
+              <div class="mt-1 -mb-3 flex flex-wrap items-center justify-between gap-x-4 font-mono text-xs">
+                <div class="flex flex-wrap items-center gap-x-4">
+                  {/* カード全体のリンクが行き先を名前で伝えるため、見た目だけの表示にする。 */}
+                  {hasArticle && (
+                    <span
+                      class="inline-flex min-h-11 items-center font-sans font-semibold text-accent-cyan"
+                      aria-hidden="true"
+                    >
+                      記事を読む →
                     </span>
-                  ))}
-                  {project.tags.length > 3 && (
-                    <span class="text-text-muted">
-                      +{project.tags.length - 3}
-                    </span>
+                  )}
+                  {playground && (
+                    <a
+                      href={playgroundPath(playground.id)}
+                      class="relative z-10 inline-flex min-h-11 items-center font-semibold text-accent-cyan underline-offset-4 hover:underline"
+                      aria-label={`${playground.title} を開く`}
+                      data-astro-reload
+                    >
+                      Playground →
+                    </a>
                   )}
                 </div>
 
-                <div class="flex items-center gap-4 font-mono text-xs">
+                <div class="ml-auto flex min-h-11 items-center gap-4">
                   {project.githubUrl && (
                     <a
                       href={project.githubUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="group/link relative z-10 -m-4 inline-flex items-center gap-1.5 p-4 text-text-muted transition-colors hover:text-text-primary"
+                      class="group/link relative z-10 -mx-2 inline-flex min-h-11 items-center gap-1.5 px-2 text-text-muted transition-colors hover:text-text-primary"
                       title="GitHubを表示"
                     >
                       <GitHubIcon class="size-3.5 opacity-80 transition-opacity group-hover/link:opacity-100" />
@@ -160,7 +181,7 @@ function isWipArticle(link?: string): boolean {
                       />
                     </a>
                   )}
-                  {isWipArticle(project.link) && (
+                  {isWipArticle && (
                     <span class="text-[11px] text-accent-cyan">
                       [Article: WIP]
                     </span>

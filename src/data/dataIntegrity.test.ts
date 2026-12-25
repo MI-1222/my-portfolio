@@ -583,6 +583,24 @@ describe('Playground の一覧 (playgrounds.ts)', () => {
     );
   });
 
+  test('題 (title) に「Playground」を含む。', () => {
+    // トップのカードのリンクは「Playground」と表示し、名前を題から作る。名前は見える文言を含む必要がある。
+    assert.deepEqual(
+      playgrounds
+        .filter((playground) => !playground.title.includes('Playground'))
+        .map((playground) => playground.id),
+      [],
+    );
+  });
+
+  test('題材の制作物 (projectId) が、Playground の間で重ならない。', () => {
+    // 制作物のカードは、対応する Playground を 1 件だけ出す。
+    assert.deepEqual(
+      findDuplicates(playgrounds.map((playground) => playground.projectId)),
+      [],
+    );
+  });
+
   test('題材の制作物 (projectId) が projects.ts にあり、公開済みの記事へのリンクを持つ。', () => {
     // 目次のカードは、制作物の link を「記事を読む」の遷移先に使う。記事が未公開だと、準備中のページへ飛ぶ。
     const articleIds = new Set(articles.map((article) => article.id));

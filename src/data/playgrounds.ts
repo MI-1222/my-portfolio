@@ -1,5 +1,5 @@
 /**
- * Playground (制作物をブラウザの中で動かせるページ) の一覧。`/playground/` の目次が使う。
+ * Playground (制作物をブラウザの中で動かせるページ) の一覧。`/playground/` の目次と、トップの制作物のカードが使う。
  *
  * 各ページは `src/pages/playground/<id>.astro` に置き、`/playground/<id>/` で開く。
  * 一覧とページの対応は `dataIntegrity.test.ts` が検査する。
@@ -14,7 +14,7 @@ export const PLAYGROUND_INDEX_PATH = '/playground/';
 export interface PlaygroundItem {
   /** ページのスラッグ。`src/pages/playground/<id>.astro` のファイル名と同じにする。 */
   readonly id: string;
-  /** 題材の制作物の id (`projects.ts`)。目次のカードは、その制作物の記事へリンクする。 */
+  /** 題材の制作物の id (`projects.ts`)。目次のカードはその制作物の記事へリンクし、トップのカードはこのページへリンクする。一覧の中で重ならないようにする。 */
   readonly projectId: string;
   /** カードの題。 */
   readonly title: string;
@@ -81,4 +81,18 @@ export function requirePlaygroundById(
     );
   }
   return found;
+}
+
+/**
+ * 制作物に対応する Playground を返す。制作物のカードが、デモへのリンクを出すかの判定に使う。
+ *
+ * @param projectId 制作物の id (`projects.ts`)。
+ * @param items 探す一覧。省略すると {@link playgrounds}。
+ * @returns 対応する Playground。無ければ `undefined`。
+ */
+export function findPlaygroundByProjectId(
+  projectId: string,
+  items: readonly PlaygroundItem[] = playgrounds,
+): PlaygroundItem | undefined {
+  return items.find((item) => item.projectId === projectId);
 }
