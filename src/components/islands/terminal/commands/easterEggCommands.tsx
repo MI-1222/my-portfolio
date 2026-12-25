@@ -219,7 +219,7 @@ export const easterEggCommands: CommandDefinition[] = [
       try {
         context.addLine({
           type: 'system',
-          text: '[SIMULATION REPLAY] Replaying Lean 4 interactive proof & LSP diagnostics trace...',
+          text: '[DEMO] Lean 4 interactive proof & LSP diagnostics...',
         });
 
         await context.wait(180);
@@ -253,7 +253,7 @@ export const easterEggCommands: CommandDefinition[] = [
                 Goals accomplished. Q.E.D. ✓
               </span>
               <div class="text-[11px] text-text-secondary">
-                All formal propositions verified with 0 axioms added.
+                実際の証明ではありません。
               </div>
             </div>
           ),
