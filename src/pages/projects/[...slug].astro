@@ -239,7 +239,7 @@ if (props.kind === 'article') {
                   <span class="text-text-muted transition-transform group-hover:-translate-x-1">
                     ← PREV DOSSIER
                   </span>
-                  <span class="truncate font-bold text-text-primary group-hover:text-accent-cyan">
+                  <span class="truncate font-sans font-bold text-text-primary group-hover:text-accent-cyan">
                     {props.prevProject.data.title}
                   </span>
                 </a>
@@ -255,7 +255,7 @@ if (props.kind === 'article') {
                   <span class="text-text-muted transition-transform group-hover:translate-x-1">
                     NEXT DOSSIER →
                   </span>
-                  <span class="max-w-full truncate text-right font-bold text-text-primary group-hover:text-accent-cyan">
+                  <span class="max-w-full truncate text-right font-sans font-bold text-text-primary group-hover:text-accent-cyan">
                     {props.nextProject.data.title}
                   </span>
                 </a>
@@ -301,15 +301,17 @@ if (props.kind === 'article') {
               </div>
 
               <div class="space-y-4">
-                <h2 class="font-mono text-xl font-bold tracking-tight text-text-primary sm:text-2xl">
+                <h2 class="font-sans text-xl font-bold tracking-tight text-text-primary sm:text-2xl">
                   技術解説記事は現在準備中です
                 </h2>
                 <p class="max-w-3xl text-sm leading-relaxed text-text-secondary sm:text-base">
                   {props.wipProject.summary}
                 </p>
                 {props.wipProject.architectureHighlight && (
-                  <p class="max-w-3xl rounded-lg border border-border-subtle bg-canvas/70 px-4 py-3 font-mono text-xs text-text-secondary">
-                    <span class="text-accent-green">CORE_NOTE // </span>
+                  <p class="max-w-3xl rounded-lg border border-border-subtle bg-canvas/70 px-4 py-3 font-sans text-xs text-text-secondary">
+                    <span class="font-mono text-accent-green">
+                      CORE_NOTE //{' '}
+                    </span>
                     {props.wipProject.architectureHighlight}
                   </p>
                 )}

@@ -46,7 +46,7 @@ const displayLabel = label ?? `$ ${command}`;
     </div>
 
     {description && (
-      <span class="sr-only sm:not-sr-only min-w-0 font-mono text-[11px] max-sm:text-xs text-text-muted">
+      <span class="sr-only sm:not-sr-only min-w-0 font-sans text-[11px] max-sm:text-xs text-text-muted">
         {description}
       </span>
     )}
@@ -56,7 +56,7 @@ const displayLabel = label ?? `$ ${command}`;
     <span class="sr-only">ターミナルで実行: {command}</span>
   </button>
   {disclaimer && (
-    <p class="mt-1.5 px-1 font-mono text-[11px] max-sm:text-xs text-text-muted leading-relaxed">
+    <p class="mt-1.5 px-1 font-sans text-[11px] max-sm:text-xs text-text-muted leading-relaxed">
       {disclaimer}
     </p>
   )}

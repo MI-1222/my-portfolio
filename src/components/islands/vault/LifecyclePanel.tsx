@@ -129,7 +129,7 @@ export function CurrentStageSummary({
   const node = NODES.find((candidate) => candidate.lifecycle === current);
   return (
     <span
-      class="inline-flex items-center gap-2"
+      class="inline-flex items-center gap-2 font-mono"
       data-stage-summary={scope}
       data-current-stage={current}
     >

@@ -46,7 +46,7 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
       aria-label="記事の目次 (折りたたみ)"
       class="border-t border-border-subtle/80 p-2"
     >
-      <ul class="max-h-[60dvh] space-y-0.5 overflow-y-auto overscroll-contain font-mono text-xs">
+      <ul class="max-h-[60dvh] space-y-0.5 overflow-y-auto overscroll-contain font-sans text-xs">
         {tocHeadings.map((heading) => (
           <li
             class:list={[

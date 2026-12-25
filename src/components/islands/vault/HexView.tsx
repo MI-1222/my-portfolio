@@ -217,7 +217,7 @@ export default function HexView({ bytes }: HexViewProps): JSX.Element {
 
   if (!bytes || !layout) {
     return (
-      <p class="rounded-lg border border-dashed border-border-subtle p-6 text-center font-mono text-xs text-text-muted">
+      <p class="rounded-lg border border-dashed border-border-subtle p-6 text-center font-sans text-xs text-text-muted">
         Vault を作成すると、保管しているファイルのバイト列がここに表示されます。
       </p>
     );
@@ -275,7 +275,7 @@ export default function HexView({ bytes }: HexViewProps): JSX.Element {
             {KIND_STYLES[kind].name}
           </li>
         ))}
-        <li class="text-text-muted">
+        <li class="font-sans text-text-muted">
           見本の左 (濃い色) が枠 (ID、長さ、タグ)、右 (薄い色)
           が中身で、区間の先頭に縦線が入ります。
         </li>
@@ -334,15 +334,15 @@ export default function HexView({ bytes }: HexViewProps): JSX.Element {
               オフセット {active.start} から {active.end - 1}、
               {active.end - active.start} バイト
             </p>
-            <p>{active.detail}</p>
+            <p class="font-sans">{active.detail}</p>
           </>
         ) : (
-          <p class="text-text-secondary">{HEX_HINT}</p>
+          <p class="font-sans text-text-secondary">{HEX_HINT}</p>
         )}
       </div>
 
       {layout.error && (
-        <p class="rounded-lg border border-accent-coral/40 bg-accent-coral/10 p-3 font-mono text-xs text-accent-coral">
+        <p class="rounded-lg border border-accent-coral/40 bg-accent-coral/10 p-3 font-sans text-xs text-accent-coral">
           構造を解析できませんでした: {layout.error}
         </p>
       )}

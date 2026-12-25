@@ -231,7 +231,7 @@ export default function MemoryScanReplay({
     >
       <p
         role="note"
-        class="rounded-md border border-accent-purple/50 bg-accent-purple/10 px-3 py-2 font-mono text-xs leading-relaxed text-text-primary"
+        class="rounded-md border border-accent-purple/50 bg-accent-purple/10 px-3 py-2 font-sans text-xs leading-relaxed text-text-primary"
       >
         {REPLAY_NOTICE}
       </p>
@@ -272,7 +272,9 @@ export default function MemoryScanReplay({
         alwaysFocusable
       >
         {step === 0 ? (
-          <p class="text-text-muted">「再生」で、記録を 1 行ずつ流します。</p>
+          <p class="font-sans text-text-muted">
+            「再生」で、記録を 1 行ずつ流します。
+          </p>
         ) : (
           <ol class="space-y-0.5">
             {visibleLines(lines, step).map((raw, index) => (

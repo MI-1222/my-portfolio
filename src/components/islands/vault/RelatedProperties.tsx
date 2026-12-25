@@ -72,21 +72,21 @@ export function RelatedProperties({
         const ranHere = attacksForRow(attacks, row.id);
         return (
           <div key={row.id} class="space-y-1" data-row={row.id}>
-            <p class="font-mono text-xs text-text-primary">{row.label}</p>
+            <p class="font-sans text-xs text-text-primary">{row.label}</p>
             {row.origin === 'supplement' && (
-              <p class="font-mono text-xs text-text-muted">
+              <p class="font-sans text-xs text-text-muted">
                 補足の行 (題材の文書の表にはない関連項目)
               </p>
             )}
             {attacks.length > 1 && (
-              <p class="font-mono text-xs text-accent-coral">
+              <p class="font-sans text-xs text-accent-coral">
                 {'実行: '}
                 {ranHere
                   .map((attack) => ATTACK_LABELS.get(attack) ?? attack)
                   .join('、')}
               </p>
             )}
-            <dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-1 gap-y-0.5 font-mono text-xs">
+            <dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-1 gap-y-0.5 font-sans text-xs">
               {ASSURANCE_LAYERS.map((layer) => {
                 const hit = highlighted.has(cellKey(row.id, layer.id));
                 return (

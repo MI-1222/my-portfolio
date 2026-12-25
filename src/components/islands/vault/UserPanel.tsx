@@ -376,7 +376,7 @@ export default function UserPanel({
               エントリ ({playground.entries.length} 件)
             </h3>
             {playground.entries.length === 0 ? (
-              <p class="rounded-md border border-dashed border-border-subtle p-3 text-center font-mono text-xs text-text-muted">
+              <p class="rounded-md border border-dashed border-border-subtle p-3 text-center font-sans text-xs text-text-muted">
                 エントリがありません。下のフォームから追加できます。
               </p>
             ) : (

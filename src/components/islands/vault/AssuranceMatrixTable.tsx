@@ -177,7 +177,7 @@ export default function AssuranceMatrixTable({
         class="@container relative rounded-md border border-border-subtle"
         alwaysFocusable
       >
-        <table class="w-full min-w-136 text-left font-mono text-xs xl:min-w-0">
+        <table class="w-full min-w-136 text-left font-sans text-xs xl:min-w-0">
           <caption class="sr-only">
             性質ごとの、確かめる層の対応。直近に実行した攻撃に対応するセルを強調する。
           </caption>
