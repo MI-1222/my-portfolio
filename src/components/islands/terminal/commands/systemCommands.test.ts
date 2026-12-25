@@ -72,7 +72,12 @@ describe('help', () => {
         ? `${command.name} (${command.aliases.join(', ')})`
         : command.name;
       assert.ok(command.summary, `${command.name} に一覧用の説明が無い。`);
-      assert.equal(rows[index], `${label}${command.summary}`, command.name);
+      const note = command.name === 'lean' ? '(演出)' : '';
+      assert.equal(
+        rows[index],
+        `${label}${command.summary}${note}`,
+        command.name,
+      );
     });
   });
 
@@ -95,6 +100,17 @@ describe('help', () => {
     assert.ok(text.includes(cat.name));
     assert.ok(text.includes(cat.description));
     assert.ok(text.includes(cat.usage));
+  });
+
+  it('演出のコマンドの詳細は、説明の末尾に演出であることを添える。', async () => {
+    const lean = await run('help lean');
+    const description = allCommands.find(
+      (command) => command.name === 'lean',
+    )?.description;
+    assert.ok(description);
+    assert.ok(lean.lines[0].text.includes(`${description}(演出)`));
+    const cat = await run('help cat');
+    assert.doesNotMatch(cat.lines[0].text, /演出/);
   });
 
   it('エイリアスや大文字の名前でも、正規のコマンドの詳細を出す。', async () => {

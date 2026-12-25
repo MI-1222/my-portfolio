@@ -213,6 +213,7 @@ export const easterEggCommands: CommandDefinition[] = [
     name: 'lean',
     summary: 'Lean 4 形式証明の検証ログ',
     description: 'Lean 4 / Mathlib 定理証明エンジンの検証サイクルを実行する。',
+    simulated: true,
     usage: 'lean',
     handler: async (_args: string[], context: CommandContext) => {
       context.setBusy(true);

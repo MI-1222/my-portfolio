@@ -78,6 +78,8 @@ export interface CommandDefinition {
   description: string;
   /** `help` の一覧に添える短い説明。隠しコマンド以外は必ず持つ。 */
   summary?: string;
+  /** 固定の表示を出すだけの演出か。`help` の説明の末尾に、小さく「(演出)」を添える。 */
+  simulated?: boolean;
   /** `help` の一覧に載せない隠しコマンドか。実行と補完はほかのコマンドと同じく行える。 */
   hidden?: boolean;
   /** 応答の前の間 (`responseDelay.ts`) を置かずに実行するか。画面の消去や終了のように、待つと邪魔になるコマンドに付ける。 */
