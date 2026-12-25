@@ -75,7 +75,7 @@ function createWrapper(table: HastNode): HastNode {
 }
 
 /**
- * Astro の `markdown.rehypePlugins` に渡すプラグイン。
+ * Astro の Markdown の処理系 (`unified()`) の `rehypePlugins` に渡すプラグイン。
  *
  * @returns 木を受け取り、{@link wrapTables} を適用する変換。
  */

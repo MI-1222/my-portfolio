@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
 import preact from '@astrojs/preact';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
@@ -15,9 +16,12 @@ export default defineConfig({
   // canonical、OGP、sitemap の絶対 URL の基準。値は src/data/site.ts を正とする。
   site: SITE_ORIGIN,
   markdown: {
-    remarkPlugins: [remarkMath],
-    // 数式のブロックと表を、キーボードでもスクロールできる領域にする。表は枠で包み、幅の狭い画面でページ全体を横に広げないようにする。
-    rehypePlugins: [rehypeKatex, rehypeMathScroll, rehypeTableScroll],
+    // remark と rehype のプラグインは、unified の処理系に渡す。Astro の既定の処理系では動かない。
+    processor: unified({
+      remarkPlugins: [remarkMath],
+      // 数式のブロックと表を、キーボードでもスクロールできる領域にする。表は枠で包み、幅の狭い画面でページ全体を横に広げないようにする。
+      rehypePlugins: [rehypeKatex, rehypeMathScroll, rehypeTableScroll],
+    }),
     // 両テーマの色を CSS 変数 (--shiki-light / --shiki-dark) で出力し、global.css で data-theme に応じて切り替える。
     // どちらも、コードブロックの背景 (--color-surface) の上で全トークンが 4.5:1 以上になるテーマである。
     shikiConfig: {
@@ -26,6 +30,8 @@ export default defineConfig({
         dark: 'github-dark-default',
       },
       defaultColor: false,
+      // 記事の `wat` (WebAssembly のテキスト形式) の文法は、Shiki では `wasm` という名前である。
+      langAlias: { wat: 'wasm' },
     },
   },
   integrations: [

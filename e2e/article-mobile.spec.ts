@@ -11,6 +11,8 @@ import {
   markDocument,
   test,
 } from './fixtures';
+import { SOKUTO_DIAGRAM_COUNT, waitForMermaidRendered } from './mermaid';
+import { MIN_TARGET_SIZE } from './targetSizes';
 import { MOBILE_VIEWPORT } from './pageCases';
 import { findOverflowingElements } from './reflow';
 
@@ -53,20 +55,12 @@ async function waitForScrollSettled(page: Page): Promise<void> {
 
 /**
  * 記事を開き、Mermaid の図の描画が終わるまで待つ。
- * 図は読み込みの後に非同期でコードの表示から SVG に差し替わり、記事の高さが変わる。
- * 待たずに見出しへ移動すると、移動の後に高さが変わって、見出しが画面の外へずれる。
  *
  * @param page 対象のページ。
  */
 async function gotoRenderedArticle(page: Page): Promise<void> {
   await page.goto(ARTICLE_PATH);
-  await page.waitForFunction(() => {
-    const blocks = document.querySelectorAll('article.prose .mermaid-block');
-    return (
-      blocks.length > 0 &&
-      Array.from(blocks).every((block) => block.querySelector('svg') !== null)
-    );
-  });
+  await waitForMermaidRendered(page, SOKUTO_DIAGRAM_COUNT);
 }
 
 test.describe('記事の目次', () => {
@@ -177,7 +171,7 @@ test.describe('記事の目次', () => {
       await page.goto(ARTICLE_PATH);
       const toc = page.locator('details.mobile-toc');
       const summaryBox = await toc.locator('summary').boundingBox();
-      expect(summaryBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+      expect(summaryBox?.height ?? 0).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
 
       await toc.locator('summary').click();
       const heights = await toc
@@ -187,7 +181,7 @@ test.describe('記事の目次', () => {
         );
       expect(heights.length).toBeGreaterThan(0);
       for (const height of heights) {
-        expect(height).toBeGreaterThanOrEqual(44);
+        expect(height).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
       }
     });
   });
@@ -270,7 +264,9 @@ test.describe('記事の先頭へ戻るボタン', () => {
       if (box === null) {
         return;
       }
-      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(
+        MIN_TARGET_SIZE,
+      );
       expect(box.x + box.width).toBeLessThanOrEqual(MOBILE_VIEWPORT.width);
       expect(box.y + box.height).toBeLessThanOrEqual(MOBILE_VIEWPORT.height);
       // 右下の隅にある。

@@ -117,8 +117,7 @@ const SECURITY_HEADERS: Record<string, string> = {
   'Referrer-Policy': 'strict-origin-when-cross-origin',
 
   // 不要なブラウザ機能・APIの無効化。
-  'Permissions-Policy':
-    'camera=(), microphone=(), geolocation=(), interest-cohort=()',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
 
   // HTTPS通信の強制(HSTS)。
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',

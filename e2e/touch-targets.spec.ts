@@ -7,44 +7,18 @@
 import type { Locator, Page } from '@playwright/test';
 import { samples } from '../src/data/sokuto/samples';
 import { expect, gotoHydrated, test } from './fixtures';
+import { SOKUTO_DIAGRAM_COUNT, waitForMermaidRendered } from './mermaid';
 import { MOBILE_VIEWPORT } from './pageCases';
-
-/** 幅の狭い画面で、タップ対象に求める最小の大きさ (px)。 */
-const MIN_TARGET_SIZE = 44;
+import { MIN_TARGET_SIZE, expectTargetSizes } from './targetSizes';
 
 /**
- * 対象の要素の、表示されているものすべての大きさが基準以上であることを確かめる。
+ * 要素の高さを返す。
  *
- * @param targets 検査する要素。
- * @param label 失敗時の説明に使う、対象のまとまりの名前。
- * @param expectedCount 表示されているはずの要素の数。要素が減っても、何も検査せずに成功するのを防ぐ。
+ * @param target 測る要素。
+ * @returns 高さ (px)。
  */
-async function expectTargetSizes(
-  targets: Locator,
-  label: string,
-  expectedCount: number,
-): Promise<void> {
-  const boxes = await targets.evaluateAll((elements) =>
-    elements
-      // 閉じた `<details>` の中身は、矩形を持っても表示されていない。
-      .filter((element) => element.checkVisibility())
-      .map((element) => {
-        const { width, height } = element.getBoundingClientRect();
-        return {
-          name: (element.textContent ?? '').trim().slice(0, 20),
-          width,
-          height,
-        };
-      })
-      .filter(({ width, height }) => width > 0 && height > 0),
-  );
-  expect(boxes.length, `${label}の対象の数`).toBe(expectedCount);
-  for (const { name, width, height } of boxes) {
-    expect(
-      Math.min(width, height),
-      `${label}の「${name}」の大きさ (${Math.round(width)}x${Math.round(height)})`,
-    ).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
-  }
+async function heightOf(target: Locator): Promise<number> {
+  return target.evaluate((element) => element.getBoundingClientRect().height);
 }
 
 test.describe('幅の狭い画面のタップ対象', () => {
@@ -298,16 +272,6 @@ test.describe('固定ヘッダーの背景', () => {
 });
 
 test.describe('幅 640px 以上は、従来の大きさのままである', () => {
-  /**
-   * 要素の高さを返す。
-   *
-   * @param target 測る要素。
-   * @returns 高さ (px)。
-   */
-  async function heightOf(target: Locator): Promise<number> {
-    return target.evaluate((element) => element.getBoundingClientRect().height);
-  }
-
   test('639px では 44px 以上、640px では従来の大きさになる (ヘッダー、フッター)。', async ({
     page,
   }) => {
@@ -369,7 +333,7 @@ test.describe('記事内の操作部のタップ対象', () => {
     page,
   }) => {
     await page.goto('/projects/sokuto/');
-    await waitForMermaidRendered(page);
+    await waitForMermaidRendered(page, SOKUTO_DIAGRAM_COUNT);
 
     await expectTargetSizes(
       page.locator('article.prose .mermaid-block button'),
@@ -383,7 +347,7 @@ test.describe('記事内の操作部のタップ対象', () => {
     page,
   }) => {
     await page.goto('/projects/sokuto/');
-    await waitForMermaidRendered(page);
+    await waitForMermaidRendered(page, SOKUTO_DIAGRAM_COUNT);
     await page
       .locator('article.prose .mermaid-block')
       .first()
@@ -413,29 +377,6 @@ test.describe('記事内の操作部のタップ対象', () => {
   });
 });
 
-/**
- * 要素の高さを返す。
- *
- * @param target 測る要素。
- * @returns 高さ (px)。
- */
-async function heightOfElement(target: Locator): Promise<number> {
-  return target.evaluate((element) => element.getBoundingClientRect().height);
-}
-
-/**
- * Mermaid の図がすべて描かれるまで待つ。
- *
- * @param page 対象のページ。
- */
-async function waitForMermaidRendered(page: Page): Promise<void> {
-  await page.waitForFunction(
-    () =>
-      document.querySelectorAll('article.prose .mermaid-block svg').length ===
-      3,
-  );
-}
-
 test.describe('記事内の操作部は、タッチ端末では幅 640px 以上でも 44px 以上である', () => {
   test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true });
 
@@ -443,7 +384,7 @@ test.describe('記事内の操作部は、タッチ端末では幅 640px 以上�
     page,
   }) => {
     await page.goto('/projects/sokuto/');
-    await waitForMermaidRendered(page);
+    await waitForMermaidRendered(page, SOKUTO_DIAGRAM_COUNT);
 
     await expectTargetSizes(
       page.locator('article.prose .mermaid-block button'),
@@ -478,7 +419,7 @@ test.describe('記事内の操作部は、幅 640px 以上のマウス操作で�
   }) => {
     await page.setViewportSize({ width: 639, height: 800 });
     await page.goto('/projects/sokuto/');
-    await waitForMermaidRendered(page);
+    await waitForMermaidRendered(page, SOKUTO_DIAGRAM_COUNT);
     const block = page.locator('article.prose .mermaid-block').first();
     const inlineTargets = [
       page.locator('.archify-diagram-container a[target="_blank"]').first(),
@@ -489,9 +430,7 @@ test.describe('記事内の操作部は、幅 640px 以上のマウス操作で�
       page.locator('.tab-trigger').first(),
     ];
     for (const target of inlineTargets) {
-      expect(await heightOfElement(target)).toBeGreaterThanOrEqual(
-        MIN_TARGET_SIZE,
-      );
+      expect(await heightOf(target)).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
     }
     await block.getByRole('button', { name: '拡大' }).click();
     const modalTargets = [
@@ -499,16 +438,14 @@ test.describe('記事内の操作部は、幅 640px 以上のマウス操作で�
       page.locator('#mermaid-modal-close-btn'),
     ];
     for (const target of modalTargets) {
-      expect(await heightOfElement(target)).toBeGreaterThanOrEqual(
-        MIN_TARGET_SIZE,
-      );
+      expect(await heightOf(target)).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
     }
 
     await page.setViewportSize({ width: 640, height: 800 });
 
     // 従来の大きさ (高さ 22〜32px) に戻る。44px 未満というだけでなく、広がりすぎてもいない。
     for (const target of [...inlineTargets, ...modalTargets]) {
-      const height = await heightOfElement(target);
+      const height = await heightOf(target);
       expect(height).toBeGreaterThanOrEqual(20);
       expect(height).toBeLessThanOrEqual(34);
     }
