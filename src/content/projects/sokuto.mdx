@@ -129,7 +129,8 @@ Rustクレート間の依存は `sokuto-core` → `sokuto-pipeline` → `sokuto-
 ところが`sokuto-runtime`は ONNX Runtime バインディング(`ort`)を抱えており、そのままでは`wasm32`へ載らない。
 そこで`ort`に依存しない前後処理(`tokenizer`, `padding`, `gating`, `escalation`)を`sokuto-pipeline`へ剥がし、ブラウザ向けの薄い窓口`sokuto-wasm`を切り出した。
 `sokuto-wasm`は入力検査と`prepare`/`finish`だけを受け持ち、フォワードパス自体はJS側の`onnxruntime-web`へ任せる構成である。
-もっとも、前処理ガードレール, 階層ルーティング, リクエストの`gating` はWasm版へ載せておらず、31候補以上の`Choice`も弾く割り切り仕様になっている。
+もっとも、前処理ガードレール, 推論後の`Score`の二峰性の検査(Bimodal), 階層ルーティング, リクエストの`gating` はWasm版へ載せておらず、31候補以上の`Choice`も弾く割り切り仕様になっている。
+前処理と後処理を省いているので、同じ入力でもサーバーと結果が変わることがある。
 
 <ArchifyDiagram
   src="/diagrams/sokuto/architecture-wasm-boundary.html"
@@ -369,9 +370,10 @@ $$
 
 `ConfirmOrEscalate`や`Fallback`になった案件を System 2 (大型LLM)へ逃がす設計も、同じリポジトリの実装なのにだいたい合ってない。
 
-Rust サーバー側(`crates/sokuto-pipeline/src/escalation.rs`)は、System 1 の予測確率, 確信度, 自由エネルギー を全部載せた診断レポートを出力しつつ、その下に「※ System 1 の確率に迎合せず客観的に検証してください」という注意書きを添える方式だ。
+Rust サーバー側(`crates/sokuto-pipeline/src/escalation.rs`)は、System 1 の予測確率, 確信度, 自由エネルギー を全部載せた診断レポートを出力しつつ、その下に「上位候補に迎合(追従)することなく、State の記述を中立かつ客観的に検証してください。」という注意書きを添える方式だ。
 一方、Python / TypeScript SDK 側(`triage.py`, `triage.ts`)は、「いや、確率や1位ラベルを見せた時点でLLMは引っ張られるでしょ」という警戒から、サーバーが返す`prompt_template`をそもそも使わない。
 State-Offloading や障害迂回時でも手元から同じ形式を組めるよう、クライアント側の `state`, `instruction`, `criteria` と、確率の数字を伏せた候補ラベルだけでゼロからプロンプトを組み立て、2候補以上あれば上位2候補を「候補 A」「候補 B」として並べるニュートラル対比型を採用している(もっとも、A/Bの順は1位/2位固定で、出力 JSON Schema の`enum`にも3位まで残っている)。
+ただし、Pythonの`execute_model`が使うのは対比型ではなく、Stateと出力スキーマを渡すプロンプトだ。
 
 さらに情けないのが、SDK側のOOD判定に潜んでいた設定ズレである。
 一時期のSDKは、`GatingConfig`の`energy_threshold`既定値に Rust 側の定数と同じ`-1.0`を置いていた。
@@ -478,7 +480,7 @@ Banking77-ja の `K=32` (上位20件絞り込み込み)で測った Tier 2 正�
 コアの推論器を数十ミリ秒で動かしても、外から飛んでくる予測しにくい入力やプロンプト攻撃に無防備では実務に置けない。
 `crates/sokuto-server/src/guardrails/` には、推論前にリクエストを検査・整形する前処理7系統と、推論後の分布を検査・復元する後処理1系統(`GuardrailPipeline`)が組まれている。
 
-HTTPリクエスト(`POST /v1/systemone`, `state-batch`, `dag`)を受けると、推論の前後で以下の順にパイプラインが走る。
+HTTPリクエスト(`POST /v1/systemone`, `state-batch`, `dag`)を受けると、推論の前後で以下の順にパイプラインが走る。ただし`dag`で走るのは前処理と`Score`の段階ラベルの復元だけで、8のBimodalの判定は走らない。
 
 1. **Fast-Fail (前処理)**: Aho-Corasick と線形時間正規表現(NFKC・空白圧縮ビュー)で 指示無視, 漏洩誘導, 脱獄語彙 を遮断する(`Human:`/`Assistant:` は `FlagOnly`)。縮約やサニタイズで文が縮んだ後の再走査も行うが、あくまで既知語彙の照合であり、未知の言い換えによる誘導は防げない。
 2. **Limits (前処理)**: State `65,536`文字, 質問 `128`件, 1質問 `8,192`文字, 推定総トークン `16,384`, DAGノード `256`, ボディ `10MB` を超えた入力を `413` で拒否する(ただし2章で触れたとおり、これより短い入力でも長文や同時接続が重なれば OOM キルは防ぎきれない)。
@@ -521,9 +523,9 @@ class TriageDecision(BaseModel):
     action: Literal["approve", "escalate", "reject"] = Field(
         description="決済アクションの判定。"
     )
-    risk_level: Uncertain[
-        Annotated[int, Field(ge=0, le=5, description="リスクレベル (0〜5)。")]
-    ]
+    risk_level: Uncertain[Annotated[int, Field(ge=0, le=5)]] = Field(
+        description="リスクレベル (0〜5)。"
+    )
 
 
 with SokutoClient(base_url="http://localhost:3000") as client:
@@ -542,6 +544,7 @@ with SokutoClient(base_url="http://localhost:3000") as client:
 
 そして4章で少し触れた System 1 / System 2 カスケード側の主役が、Python / TypeScript 両対応の `SokutoCascadeClient` と `CircuitBreaker` だ。
 確信度の高い案件は `sokuto` で確定させ、迷った案件だけニュートラル対比型プロンプトを組んで Claude や GPT などの System 2 へ渡し、サーバーが落ちたり遅すぎたりしたら即座に System 2 へフェイルオープンする。
+(ただしPythonでPydanticモデルを渡す`execute_model`は例外で、4章で触れたとおり対比型を使わない。)
 
 ...と書くときれいに動くように見えるが、この SDK にも実装と運用の現実的な落とし穴が2つある。
 
