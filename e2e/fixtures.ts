@@ -19,15 +19,6 @@ const FONT_ORIGINS = [
   'https://fonts.gstatic.com',
 ];
 
-/**
- * どのテストでも確認から外す、既知のコンソールの文。
- * Worker が付ける `Permissions-Policy` の `interest-cohort` を、Chromium は未知の機能として警告する。
- * ヘッダーの見直しは別の課題として扱い、それまではここで外す。
- */
-const KNOWN_MESSAGES: readonly RegExp[] = [
-  /^console\.warning: Error with Permissions-Policy header: Unrecognized feature: 'interest-cohort'\./,
-];
-
 /** CSP の違反をテストの側へ伝える、ページに公開する関数の名前。 */
 const VIOLATION_BINDING = '__e2eReportCspViolation';
 
@@ -82,7 +73,7 @@ export const test = base.extend<Fixtures>({
   browserIssues: [
     async ({ page }, use) => {
       const messages: string[] = [];
-      const ignored: RegExp[] = [...KNOWN_MESSAGES];
+      const ignored: RegExp[] = [];
       page.on('console', (message) => {
         const type = message.type();
         if (type === 'error' || type === 'warning') {
