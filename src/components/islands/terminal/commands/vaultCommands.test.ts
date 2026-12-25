@@ -45,20 +45,40 @@ describe('案内と遷移', () => {
     }
   });
 
-  it('audit と --audit は、処理中の印を立てて、5 段の監査を再生する。', async () => {
+  it('audit と --audit は、処理中の印を立てて、6段の監査を再生する。', async () => {
     for (const input of ['fv audit', 'fv --audit', 'FV AUDIT']) {
       const record = await run(input);
       assert.deepEqual(record.busyChanges, [true, false], input);
       const text = record.lines.map((line) => line.text).join('\n');
-      for (let step = 1; step <= 5; step += 1) {
-        assert.ok(text.includes(`[${step}/5]`), `${input}: ${step}`);
+      for (let step = 1; step <= 6; step += 1) {
+        assert.ok(text.includes(`[${step}/6]`), `${input}: ${step}`);
       }
+      // 本体の CI と同じ順で、検査のスクリプトを並べる。
+      assert.deepEqual(
+        text.match(/check_\w+\.sh/g),
+        [
+          'check_proofs.sh',
+          'check_wasm_size.sh',
+          'check_wasm_features.sh',
+          'check_wasm_exports.sh',
+          'check_zeroize_dse.sh',
+          'check_dummy_slot_dce.sh',
+          'check_constant_time.sh',
+        ],
+        input,
+      );
+      assert.doesNotMatch(text, /sound/, input);
     }
   });
 
   it('scope、--scope、matrix は、同じ保証範囲を出す。', async () => {
     const scope = singleText(await run('fv scope'));
     assert.match(scope, /L1/);
+    // 検証の層の呼び名は、攻撃者レベル (L1〜L4) と混同しないものにする。
+    assert.doesNotMatch(scope, /Layer \d/);
+    assert.match(scope, /長さ隠蔽/);
+    // 定数時間の確認は命令の形に限り、実行時間は保証しない。
+    assert.match(scope, /決めた箇所の分岐の形に限って確認。実行時間は対象外/);
     for (const input of ['fv --scope', 'fv matrix']) {
       assert.equal(singleText(await run(input)), scope, input);
     }

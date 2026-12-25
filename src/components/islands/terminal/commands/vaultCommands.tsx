@@ -33,12 +33,16 @@ const PLAYGROUND_URL = '/playground/fidelogic-vault/';
 const VAULT_OVERVIEW_TEXT =
   'Rocqの形式モデル, Rustのテスト, WATの逆アセンブル検査, Node.js上の線形メモリ走査 の4層で確かめる、クライアント側で暗号化と復号を完結するVault基盤。';
 
-/** `fv scope` の Layer 2 の説明。 */
-const LAYER2_TEST_TEXT =
+/** `fv scope` の「Rustのテスト」の説明。 */
+const RUST_TEST_TEXT =
   '1,051件(ゴールデンベクタ, proptest を含む。CLIを含むワークスペース全体のテスト)';
 
-/** `fv scope` の Layer 4 の説明。 */
-const LAYER4_SCAN_TEXT =
+/** `fv scope` の「WAT静的検査」の説明。 */
+const WAT_CHECK_TEXT =
+  'wasm-opt -Oz 後の DSE, DCE, 命令セット, エクスポート を検証。定数時間の照合は、決めた箇所の分岐の形に限って確認。実行時間は対象外';
+
+/** `fv scope` の「線形メモリ走査」の説明。 */
+const MEMORY_SCAN_TEXT =
   'Node.js上で、決めた操作列の後に決めた値と形が残っていないかを実測(CPUレジスタ, JIT内部 は対象外)';
 
 /** 有効な `tamper` アクション一覧。 */
@@ -116,7 +120,7 @@ function renderVaultOverview(context: CommandContext): void {
                 <span class="inline-block w-24 font-bold text-text-primary">
                   fv audit
                 </span>
-                <span class="text-text-muted">CI 監査ゲート 5 本の再現</span>
+                <span class="text-text-muted">CI監査ゲートの再現</span>
               </div>
               <div>
                 <span class="inline-block w-24 font-bold text-text-primary">
@@ -228,7 +232,7 @@ function renderVaultOverview(context: CommandContext): void {
   });
 }
 
-/** CI 監査ゲート 5 本のリプレイ出力を実行する。 */
+/** CI監査ゲートのリプレイ出力を実行する。 */
 async function runAuditReplay(context: CommandContext): Promise<void> {
   context.setBusy(true);
   try {
@@ -241,7 +245,7 @@ async function runAuditReplay(context: CommandContext): Promise<void> {
 
     context.addLine({
       type: 'output',
-      text: '[1/5] scripts/ci/check_proofs.sh',
+      text: '[1/6] scripts/ci/check_proofs.sh',
     });
     context.addLine({
       type: 'output',
@@ -249,7 +253,7 @@ async function runAuditReplay(context: CommandContext): Promise<void> {
     });
     context.addLine({
       type: 'output',
-      text: '  ==> Auditing 354 theorems in proofs/audited_theorems.json (354/354 sound: true)',
+      text: '  ==> Auditing registered theorems against kernel axioms... (354/354 passed)',
     });
     context.addLine({
       type: 'output',
@@ -260,7 +264,7 @@ async function runAuditReplay(context: CommandContext): Promise<void> {
 
     context.addLine({
       type: 'output',
-      text: '[2/5] scripts/ci/check_wasm_size.sh (wasm-opt -Oz)',
+      text: '[2/6] scripts/ci/check_wasm_size.sh (wasm-opt -Oz)',
     });
     context.addLine({
       type: 'output',
@@ -275,7 +279,7 @@ async function runAuditReplay(context: CommandContext): Promise<void> {
 
     context.addLine({
       type: 'output',
-      text: '[3/5] scripts/ci/check_wasm_features.sh (ALLOWED: mvp,sign-extension,bulk-memory)',
+      text: '[3/6] scripts/ci/check_wasm_features.sh (ALLOWED: mvp,sign-extension,bulk-memory)',
     });
     context.addLine({
       type: 'output',
@@ -286,7 +290,18 @@ async function runAuditReplay(context: CommandContext): Promise<void> {
 
     context.addLine({
       type: 'output',
-      text: '[4/5] scripts/ci/check_zeroize_dse.sh & check_dummy_slot_dce.sh',
+      text: '[4/6] scripts/ci/check_wasm_exports.sh',
+    });
+    context.addLine({
+      type: 'output',
+      text: '  ==> [SUCCESS] Production Wasm exports and imports match the allowlists.',
+    });
+
+    await context.wait(180);
+
+    context.addLine({
+      type: 'output',
+      text: '[5/6] scripts/ci/check_zeroize_dse.sh & check_dummy_slot_dce.sh',
     });
     context.addLine({
       type: 'output',
@@ -301,7 +316,7 @@ async function runAuditReplay(context: CommandContext): Promise<void> {
 
     context.addLine({
       type: 'output',
-      text: '[5/5] scripts/ci/check_constant_time.sh',
+      text: '[6/6] scripts/ci/check_constant_time.sh',
     });
     context.addLine({
       type: 'output',
@@ -317,10 +332,8 @@ async function runAuditReplay(context: CommandContext): Promise<void> {
           </div>
           <div class="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
             <div>
-              <span class="block text-[10px] text-text-muted">
-                Audited Theorems
-              </span>
-              <span class="font-bold text-accent-green">354 / 354 sound</span>
+              <span class="block text-[10px] text-text-muted">Axiom Audit</span>
+              <span class="font-bold text-accent-green">354 / 354 pass</span>
             </div>
             <div>
               <span class="block text-[10px] text-text-muted">
@@ -335,7 +348,7 @@ async function runAuditReplay(context: CommandContext): Promise<void> {
                 WAT Static Gates
               </span>
               <span class="font-bold text-text-primary">
-                DSE / DCE / CT / Features
+                DSE / DCE / CT / Features / Exports
               </span>
             </div>
             <div>
@@ -369,33 +382,23 @@ function renderAssuranceScope(context: CommandContext): void {
 
         <div class="space-y-1 text-[11px]">
           <div>
-            <span class="font-bold text-accent-green">
-              [Layer 1] Rocq 9.3.0:
-            </span>{' '}
+            <span class="font-bold text-accent-green">Rocq 9.3.0:</span>{' '}
             <span class="text-text-secondary">
-              監査済み 354 定理 (抽出 8
-              関数以外は手書きモデル。長隠蔽パディングは未実装)
+              監査済み354定理
+              (抽出8関数以外は手書きモデル。長さ隠蔽のパディングは未実装)
             </span>
           </div>
           <div>
-            <span class="font-bold text-accent-green">
-              [Layer 2] Rustのテスト:
-            </span>{' '}
-            <span class="text-text-secondary">{LAYER2_TEST_TEXT}</span>
+            <span class="font-bold text-accent-green">Rustのテスト:</span>{' '}
+            <span class="text-text-secondary">{RUST_TEST_TEXT}</span>
           </div>
           <div>
-            <span class="font-bold text-accent-green">
-              [Layer 3] WAT 静的検査:
-            </span>{' '}
-            <span class="text-text-secondary">
-              wasm-opt -Oz 後の DSE / DCE / 定数時間命令形 / 命令セットを検証
-            </span>
+            <span class="font-bold text-accent-green">WAT静的検査:</span>{' '}
+            <span class="text-text-secondary">{WAT_CHECK_TEXT}</span>
           </div>
           <div>
-            <span class="font-bold text-accent-green">
-              [Layer 4] 線形メモリ走査:
-            </span>{' '}
-            <span class="text-text-secondary">{LAYER4_SCAN_TEXT}</span>
+            <span class="font-bold text-accent-green">線形メモリ走査:</span>{' '}
+            <span class="text-text-secondary">{MEMORY_SCAN_TEXT}</span>
           </div>
         </div>
 
