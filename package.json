@@ -31,7 +31,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.14",
     "gsap": "^3.15.1",
-    "katex": "^0.19.1",
+    "katex": "^0.16.47",
     "pele": "^1.13.0",
     "preact": "^11.3.0",
     "rehype-katex": "^7.0.1",

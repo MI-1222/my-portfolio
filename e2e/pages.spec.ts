@@ -208,3 +208,39 @@ test.describe('準備中のページの GitHub のボタン', () => {
     }
   }
 });
+
+test.describe('記事の数式', () => {
+  test('添字と分子分母の文字が、数式の本文より小さく表示される。', async ({
+    page,
+    browserIssues,
+  }) => {
+    const pageCase = PAGES.find(
+      (candidate) => candidate.path === '/projects/sokuto',
+    );
+    if (pageCase === undefined) {
+      throw new Error('/projects/sokuto が検査するページの一覧に無い。');
+    }
+    await openPage(page, pageCase, browserIssues);
+
+    // 文字を縮める指定は `katex` の CSS が持つ。版が HTML と食い違うと、縮まずに本文と同じ大きさになる。
+    const ratios = await page
+      .locator('.katex-display .katex-html .sizing.mtight')
+      .evaluateAll((elements) =>
+        elements.map((element) => {
+          const formula = element.closest('.katex');
+          if (formula === null) {
+            throw new Error('数式の枠が見つからない。');
+          }
+          return (
+            parseFloat(getComputedStyle(element).fontSize) /
+            parseFloat(getComputedStyle(formula).fontSize)
+          );
+        }),
+      );
+
+    expect(ratios.length).toBeGreaterThan(0);
+    for (const ratio of ratios) {
+      expect(ratio).toBeLessThan(1);
+    }
+  });
+});
