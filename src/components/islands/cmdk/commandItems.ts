@@ -176,7 +176,7 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
       },
       detail: {
         summary:
-          'ブラウザ上で vault.wasm を動かし、暗号化操作と L1〜L4 攻撃検証を体験。',
+          'ブラウザ上で vault.wasm を動かし、暗号化操作, L1/L2の攻撃の実行, L3の記録の再生 を体験。',
         linkUrl: playgroundPath('fidelogic-vault'),
       },
     },
