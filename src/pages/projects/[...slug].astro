@@ -8,6 +8,7 @@ import type { CollectionEntry } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import Container from '../../components/common/Container.astro';
 import ProjectHeader from '../../components/projects/ProjectHeader.astro';
+import ProjectLead from '../../components/projects/ProjectLead.astro';
 import ProjectLinks from '../../components/projects/ProjectLinks.astro';
 import BackToTopButton from '../../components/projects/BackToTopButton.astro';
 import MobileTableOfContents from '../../components/projects/MobileTableOfContents.astro';
@@ -200,6 +201,10 @@ if (props.kind === 'article') {
           metrics={props.wipProject.metrics}
           githubUrl={props.wipProject.githubUrl}
         />
+      )}
+
+      {props.kind === 'article' && props.project.data.lead && (
+        <ProjectLead {...props.project.data.lead} />
       )}
 
       {props.kind === 'article' && renderedArticle ? (

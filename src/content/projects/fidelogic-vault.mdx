@@ -9,6 +9,10 @@ demoUrl: '/playground/fidelogic-vault/'
 verifiedVersions:
   - 'v0.2.0-beta.1 / Rocq 9.3.0 / Rust (no_std)'
 cliCommand: 'projects fidelogic-vault'
+lead:
+  motivation: 'Wasmへのどんな入力にも安全性を保証できる基盤に挑みたかった'
+  decision: 'すべてを証明するのは諦め、Rocqの定理, Rustのテスト, Wasmの静的検査, 線形メモリの走査 の4層に分けた。OPAQUEの自前実装は撤回し、鍵管理のコアに絞った'
+  current: 'v0.2.0-beta.1。どこまで保証しないかを、記事の後半にまとめた'
 ---
 
 import TerminalRunner from '../../components/projects/TerminalRunner.astro';

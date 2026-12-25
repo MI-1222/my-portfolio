@@ -29,6 +29,18 @@ const projects = defineCollection({
        * 検索結果や共有のカードでは長い文が途中で切れるため、120 文字までにする。
        */
       description: z.string().min(1).max(120),
+      /** 記事の冒頭に出す要点。省略すると枠を出さない。 */
+      lead: z
+        .object({
+          /** なぜ作ったか。 */
+          motivation: z.string().min(1),
+          /** 主な判断。 */
+          decision: z.string().min(1),
+          /** 現状。 */
+          current: z.string().min(1),
+        })
+        .strict()
+        .optional(),
       /** デモまたは公開サイト URL。外部 URL または `/` 始まりのサイト内相対パス。 */
       demoUrl: z
         .union([

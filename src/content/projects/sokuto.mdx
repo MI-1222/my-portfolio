@@ -11,6 +11,10 @@ verifiedVersions:
 cliCommand: 'projects sokuto'
 demoUrl: '/playground/sokuto/'
 description: 'ModernBERT-jaの単一フォワードパス(標準の経路)で型付き確率決定を返す、Rustと ONNX Runtime による推論エンジンの設計と、較正などの限界の記録。'
+lead:
+  motivation: '選択肢が決まっている小さな分岐のたびにLLMの文章生成を待つのは、重すぎた'
+  decision: '文章を生成せず、エンコーダの単一フォワードパス(標準の経路)で型付きの確率を返す。推論はRustと ONNX Runtime'
+  current: '小型モデルのため較正は未達で(Adaptive ECE 27.2〜32.1%)、人や大型のLLMとの併用が前提'
 ---
 
 import TerminalRunner from '../../components/projects/TerminalRunner.astro';

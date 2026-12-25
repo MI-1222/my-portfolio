@@ -12,6 +12,11 @@ import { attackCard, openAndCreateVault, showHexPanel } from './vaultSteps';
 const PROSE_ELEMENTS = [
   { path: '/', selector: '.work-card-wrapper h3 + p' },
   { path: '/', selector: '#works li p' },
+  { path: '/projects/sokuto', selector: '[aria-label="この記事の要点"] dd' },
+  {
+    path: '/projects/fidelogic-vault',
+    selector: '[aria-label="この記事の要点"] dd',
+  },
   { path: '/projects/fidelogic-vault', selector: '.callout-title' },
   { path: '/projects/fidelogic-vault', selector: '.archify-caption' },
   { path: '/projects/fidelogic-vault', selector: '.archify-title-block h4' },
