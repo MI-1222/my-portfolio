@@ -55,6 +55,18 @@ test('経歴の凡例には、コミットのあるブランチだけが載る�
   ]);
 });
 
+test('フッターには、測っていない稼働状況や、著作権の表示と矛盾する語を出さない。', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const footer = page.getByRole('contentinfo');
+
+  await expect(footer).toContainText('Preact Islands');
+  await expect(footer).not.toContainText(
+    /Vanilla|STATUS|Operational|Privacy|Public Domain/,
+  );
+});
+
 for (const theme of THEMES) {
   test.describe(`${theme} テーマ`, () => {
     test.beforeEach(async ({ context }) => {
