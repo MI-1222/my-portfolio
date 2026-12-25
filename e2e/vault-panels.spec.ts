@@ -6,7 +6,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { STICKY_HEADER_HEIGHT } from '../src/components/islands/vault/hexReveal';
-import { expect, test } from './fixtures';
+import { expect, ignoreAxePreload, test } from './fixtures';
 import { expectTargetSizes } from './targetSizes';
 import {
   attackCard,
@@ -135,14 +135,7 @@ test.describe('状態機械と hex のパネルの畳み込み', () => {
       page,
       browserIssues,
     }) => {
-      // axe の検査が、Google Fonts の読み込みを CSP で拒否される。a11y の E2E と同じく、検査の対象外にする。
-      browserIssues.ignore(/Couldn't load preload assets/);
-      browserIssues.ignore(
-        /Connecting to 'https:\/\/fonts\.googleapis\.com\/.*connect-src 'self'/,
-      );
-      browserIssues.ignore(
-        /^csp: connect-src が https:\/\/fonts\.googleapis\.com\//,
-      );
+      ignoreAxePreload(browserIssues);
       await openAndCreateVault(page);
       await showHexPanel(page);
       await lifecycleToggle(page).click();

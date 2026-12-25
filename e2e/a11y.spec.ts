@@ -16,9 +16,9 @@ import { THEMES } from '../src/scripts/theme';
 import {
   expect,
   gotoHydrated,
+  ignoreAxePreload,
   test,
   useStoredTheme,
-  type BrowserIssues,
 } from './fixtures';
 import { SOKUTO_DIAGRAM_COUNT, waitForMermaidRendered } from './mermaid';
 import { MOBILE_VIEWPORT, PAGES, openPage } from './pageCases';
@@ -43,22 +43,6 @@ const VIEWPORTS = [
   { name: 'デスクトップ', size: DESKTOP_VIEWPORT },
   { name: 'スマートフォン', size: MOBILE_VIEWPORT },
 ] as const;
-
-/**
- * axe の検査に伴うコンソールのエラーを、確認の対象から外す。
- * axe は検査のために外部の CSS を fetch で先読みし、CSP の connect-src に阻まれて 3 つのエラーを出す。サイトの問題ではない。
- *
- * @param browserIssues ページの問題の記録。
- */
-function ignoreAxePreload(browserIssues: BrowserIssues): void {
-  browserIssues.ignore(/Couldn't load preload assets/);
-  browserIssues.ignore(
-    /Connecting to 'https:\/\/fonts\.googleapis\.com\/.*connect-src 'self'/,
-  );
-  browserIssues.ignore(
-    /^csp: connect-src が https:\/\/fonts\.googleapis\.com\//,
-  );
-}
 
 /** axe が返す違反の 1 件。 */
 type Violation = Awaited<

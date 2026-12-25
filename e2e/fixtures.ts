@@ -202,3 +202,19 @@ export async function gotoHydrated(page: Page, path: string): Promise<void> {
       }),
   );
 }
+
+/**
+ * axe の検査に伴うコンソールのエラーを、確認の対象から外す。
+ * axe は検査のために外部の CSS を fetch で先読みし、CSP の connect-src に阻まれて 3 つのエラーを出す。サイトの問題ではない。
+ *
+ * @param browserIssues ページの問題の記録。
+ */
+export function ignoreAxePreload(browserIssues: BrowserIssues): void {
+  browserIssues.ignore(/Couldn't load preload assets/);
+  browserIssues.ignore(
+    /Connecting to 'https:\/\/fonts\.googleapis\.com\/.*connect-src 'self'/,
+  );
+  browserIssues.ignore(
+    /^csp: connect-src が https:\/\/fonts\.googleapis\.com\//,
+  );
+}
