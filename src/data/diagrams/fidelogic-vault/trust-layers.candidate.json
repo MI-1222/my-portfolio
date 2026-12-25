@@ -582,8 +582,8 @@
       "type": "messagebus",
       "icon": "active",
       "label": "[4] 線形メモリ走査",
-      "sublabel": "本番 vault.wasm 全メモリ残留検査",
-      "tag": "15 passed (対照6・非残留8)",
+      "sublabel": "Node.jsで線形メモリ全体を走査",
+      "tag": "15 passed (準備1・対照6・非残留8)",
       "pos": [355, 245],
       "size": [215, 78]
     },
@@ -613,7 +613,7 @@
       "icon": "neutral",
       "label": "[1b] Rocq 手書きモデル",
       "sublabel": "FSM / PRECIS / 非干渉性",
-      "tag": "監査済み 354 定理",
+      "tag": "監査対象は全体で354定理",
       "pos": [700, 430],
       "size": [215, 78]
     },
@@ -746,7 +746,7 @@
       "title": "WAT 検査と線形メモリ走査",
       "items": [
         "wasm-opt -Oz 後の逆アセンブルで DSE / DCE / 定数時間 / 浮動小数点禁止 / 拡張・エクスポートを検査。",
-        "本番 vault.wasm を実実行し、施錠・破棄直前の全線形メモリを走査する (253 passed / 259 total ブラウザテストと併用)。"
+        "本番ビルドのWasmをNode.jsで実行し、施錠と破棄の後などに、線形メモリの全体を走査する。"
       ]
     },
     {
