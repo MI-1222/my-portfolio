@@ -1010,15 +1010,33 @@ test.describe('sokuto のライブ推論の判定の完了後の画面の移動'
   }
 
   /**
+   * 走っている CSS の遷移が、すべて終わるまで待つ。
+   *
+   * 動きを減らす設定の CSS は、全要素の遷移の時間を 0.01ms にする。
+   * 遷移の対象の既定は全プロパティのため、行の追加で変わる余白も、後のフレームで反映される。
+   * 待たずに位置を測ると、直後に数 px 動く。
+   * 動いている間のクリックは、Playwright が画面を移してやり直すことがあり、見出しの位置が大きく変わる。
+   */
+  async function waitForTransitions(page: Page): Promise<void> {
+    await page.waitForFunction(() =>
+      document
+        .getAnimations()
+        .every((animation) => !(animation instanceof CSSTransition)),
+    );
+  }
+
+  /**
    * 結果の見出しの上端が、画面の上端から `top` の位置に来るよう、画面を移す。
+   * スクロール量は整数に丸まりうるため、1px までのずれは許す。
    *
    * @param page 対象のページ。
    * @param top 見出しの上端の位置 (px)。
    */
   async function placeResultsHeading(page: Page, top: number): Promise<void> {
+    await waitForTransitions(page);
     const current = await headingTop(page);
     await page.evaluate((delta) => window.scrollBy(0, delta), current - top);
-    expect(await headingTop(page)).toBeCloseTo(top, 0);
+    expect(Math.abs((await headingTop(page)) - top)).toBeLessThanOrEqual(1);
   }
 
   /** 描画の後の処理が終わるまで待つ (2 フレーム)。 */
