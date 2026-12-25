@@ -13,6 +13,9 @@ export const VAULT_PATH = playgroundPath('fidelogic-vault');
 /** 検証用の仮のマスターパスワード。 */
 export const PASSWORD = 'e2e-correct-password';
 
+/** リカバリーコードの表示の形。5 文字の組を、ハイフンでつないだ 6 組。 */
+export const RECOVERY_CODE_PATTERN = /^[0-9A-Z]{5}(-[0-9A-Z]{5}){5}$/;
+
 /** 幅の狭い画面で、タップ対象に求める最小の大きさ (px)。 */
 export const MIN_TARGET_SIZE = 44;
 
@@ -46,6 +49,32 @@ export async function waitForSdk(page: Page): Promise<void> {
 }
 
 /**
+ * Vault を作成し、リカバリーコードの確認を済ませて、施錠中の状態にする。
+ * Playground を開き、SDK の読み込みを終えた状態で呼ぶ。
+ *
+ * @param page 対象のページ。
+ * @param password マスターパスワード。
+ * @returns 表示されたリカバリーコード。
+ */
+export async function createVault(
+  page: Page,
+  password: string = PASSWORD,
+): Promise<string> {
+  const panel = userPanel(page);
+  await panel.getByLabel('マスターパスワード').fill(password);
+  await panel.getByRole('button', { name: '作成' }).click();
+
+  // Vault の作成 (Argon2id) の時間を含むため、要素の出現は、テストの制限時間まで待つ。
+  const recoveryCode =
+    (await panel.getByText(RECOVERY_CODE_PATTERN).textContent()) ?? '';
+  await panel.getByRole('button', { name: '控えた' }).click();
+
+  await expect(userStatus(page)).toContainText('Vault の作成に成功。');
+  await expect(panel.getByText('施錠中', { exact: true })).toBeVisible();
+  return recoveryCode.trim();
+}
+
+/**
  * Playground を開き、Vault を作成して、施錠中の状態にする。
  *
  * @param page 対象のページ。
@@ -53,12 +82,19 @@ export async function waitForSdk(page: Page): Promise<void> {
 export async function openAndCreateVault(page: Page): Promise<void> {
   await page.goto(VAULT_PATH);
   await waitForSdk(page);
+  await createVault(page);
+}
+
+/**
+ * パスワードで解錠を試みる。結果は待たない。
+ *
+ * @param page 対象のページ。
+ * @param secret 入力する秘密。
+ */
+export async function submitUnlock(page: Page, secret: string): Promise<void> {
   const panel = userPanel(page);
-  await panel.getByLabel('マスターパスワード').fill(PASSWORD);
-  await panel.getByRole('button', { name: '作成' }).click();
-  await panel.getByRole('button', { name: '控えた' }).click();
-  await expect(userStatus(page)).toContainText('Vault の作成に成功。');
-  await expect(panel.getByText('施錠中', { exact: true })).toBeVisible();
+  await panel.getByLabel('マスターパスワード').fill(secret);
+  await panel.getByRole('button', { name: '解錠' }).click();
 }
 
 /**
@@ -67,11 +103,11 @@ export async function openAndCreateVault(page: Page): Promise<void> {
  * @param page 対象のページ。
  */
 export async function unlockVault(page: Page): Promise<void> {
-  const panel = userPanel(page);
-  await panel.getByLabel('マスターパスワード').fill(PASSWORD);
-  await panel.getByRole('button', { name: '解錠' }).click();
+  await submitUnlock(page, PASSWORD);
   await expect(userStatus(page)).toContainText('解錠に成功。');
-  await expect(panel.getByText('解錠中', { exact: true })).toBeVisible();
+  await expect(
+    userPanel(page).getByText('解錠中', { exact: true }),
+  ).toBeVisible();
 }
 
 /**

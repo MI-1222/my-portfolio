@@ -18,8 +18,10 @@ import { expect, test } from './fixtures';
 import {
   attackCard,
   controls,
+  createVault,
   expectTargetSizes,
   openAndCreateVault,
+  submitUnlock,
   PASSWORD,
   unlockVault,
   userPanel,
@@ -942,10 +944,7 @@ test.describe('攻撃のカードの、関係する保証', () => {
         .getByRole('button', { name: 'Vault を捨てて作り直す' })
         .click();
       await panel.getByRole('button', { name: '捨てる' }).click();
-      await panel.getByLabel('マスターパスワード').fill(PASSWORD);
-      await panel.getByRole('button', { name: '作成' }).click();
-      await panel.getByRole('button', { name: '控えた' }).click();
-      await expect(userStatus(page)).toContainText('Vault の作成に成功。');
+      await createVault(page);
 
       await expect(related(card)).toHaveCount(0);
     });
@@ -1317,9 +1316,7 @@ test.describe('状態の帯', () => {
       page,
     }) => {
       await openAndCreateVault(page);
-      const panel = userPanel(page);
-      await panel.getByLabel('マスターパスワード').fill('wrong-password');
-      await panel.getByRole('button', { name: '解錠' }).click();
+      await submitUnlock(page, 'wrong-password');
 
       await expect(userStatus(page)).toContainText('解錠に失敗');
       await expect(band(page)).toContainText('解錠に失敗');
@@ -1480,8 +1477,7 @@ test.describe('攻撃のカードと利用者のパネルの行き来', () => {
       await expect(back).toBeVisible();
       await expectTargetSizes(back, '戻るリンク', 1);
 
-      await panel.getByLabel('マスターパスワード').fill(PASSWORD);
-      await panel.getByRole('button', { name: '解錠' }).click();
+      await submitUnlock(page, PASSWORD);
       await expect(userStatus(page)).toContainText('解錠に失敗');
 
       await back.click();
@@ -1500,8 +1496,7 @@ test.describe('攻撃のカードと利用者のパネルの行き来', () => {
       const card = attackCard(page, '1 バイトの改ざん');
       await card.getByRole('button', { name: '改ざんする' }).click();
       const panel = userPanel(page);
-      await panel.getByLabel('マスターパスワード').fill(PASSWORD);
-      await panel.getByRole('button', { name: '解錠' }).click();
+      await submitUnlock(page, PASSWORD);
       await expect(card).toContainText('利用者の解錠 (パスワード): 失敗');
 
       await card.getByRole('button', { name: '利用者のパネルへ ↑' }).click();

@@ -7,14 +7,21 @@
  * CSP の違反とコンソールのエラーが無いことは、fixture がテストごとに確かめる。
  */
 import type { Locator, Page } from '@playwright/test';
-import { PLAYGROUND_INDEX_PATH, playgroundPath } from '../src/data/playgrounds';
+import { PLAYGROUND_INDEX_PATH } from '../src/data/playgrounds';
 import { expect, hasDocumentMark, markDocument, test } from './fixtures';
-
-/** fidelogic-vault の Playground のパス。 */
-const VAULT_PATH = playgroundPath('fidelogic-vault');
-
-/** 検証用の仮のマスターパスワード。 */
-const PASSWORD = 'e2e-correct-password';
+import {
+  PASSWORD,
+  RECOVERY_CODE_PATTERN,
+  VAULT_PATH,
+  attackCard,
+  createVault,
+  openAndCreateVault,
+  submitUnlock,
+  unlockVault,
+  userPanel,
+  userStatus,
+  waitForSdk,
+} from './vaultSteps';
 
 /**
  * SDK の既定の無操作の期限 (300 秒) に、まだ届かない時間。
@@ -25,9 +32,6 @@ const BEFORE_IDLE_LIMIT_MS = 295_000;
 /** {@link BEFORE_IDLE_LIMIT_MS} の後に進めると、期限を確実に超える時間。 */
 const PAST_IDLE_LIMIT_MS = 6_000;
 
-/** リカバリーコードの表示の形。5 文字の組を、ハイフンでつないだ 6 組。 */
-const RECOVERY_CODE_PATTERN = /^[0-9A-Z]{5}(-[0-9A-Z]{5}){5}$/;
-
 /** 実時間で数秒かかる攻撃 (無操作の期限を待つものなど) の、結果を待つ上限。 */
 const SLOW_ATTACK_TIMEOUT_MS = 20_000;
 
@@ -36,76 +40,6 @@ const SLOW_ATTACK_TIMEOUT_MS = 20_000;
  * 「まだ施錠しない」ことを確かめるために、処理の機会を与えてから表示を読む。
  */
 const SETTLE_MS = 500;
-
-/** 利用者のパネル。 */
-function userPanel(page: Page): Locator {
-  return page.getByRole('region', { name: '利用者のパネル' });
-}
-
-/** 利用者のパネルの、結果の表示。 */
-function userStatus(page: Page): Locator {
-  return userPanel(page).getByRole('status');
-}
-
-/**
- * 攻撃者のパネルの、題名が一致するカード。
- *
- * @param page 対象のページ。
- * @param title カードの見出し。
- */
-function attackCard(page: Page, title: string): Locator {
-  return page
-    .getByRole('article')
-    .filter({ has: page.getByRole('heading', { name: title, exact: true }) });
-}
-
-/** SDK と Wasm の読み込みが終わるまで待つ。 */
-async function waitForSdk(page: Page): Promise<void> {
-  await expect(userStatus(page)).toContainText(
-    'SDK の読み込みに成功。Vault を作成できます。',
-  );
-}
-
-/**
- * Vault を作成し、リカバリーコードの確認を済ませて、施錠中の状態にする。
- *
- * @returns 表示されたリカバリーコード。
- */
-async function createVault(page: Page): Promise<string> {
-  const panel = userPanel(page);
-  await panel.getByLabel('マスターパスワード').fill(PASSWORD);
-  await panel.getByRole('button', { name: '作成' }).click();
-
-  const confirm = panel.getByRole('button', { name: '控えた' });
-  await expect(confirm).toBeVisible();
-  const recoveryCode =
-    (await panel.getByText(RECOVERY_CODE_PATTERN).textContent()) ?? '';
-  await confirm.click();
-
-  await expect(userStatus(page)).toContainText('Vault の作成に成功。');
-  await expect(panel.getByText('施錠中', { exact: true })).toBeVisible();
-  return recoveryCode.trim();
-}
-
-/**
- * パスワードで解錠を試みる。
- *
- * @param secret 入力する秘密。
- */
-async function submitUnlock(page: Page, secret: string): Promise<void> {
-  const panel = userPanel(page);
-  await panel.getByLabel('マスターパスワード').fill(secret);
-  await panel.getByRole('button', { name: '解錠' }).click();
-}
-
-/** 正しいパスワードで解錠し、解錠中になるまで待つ。 */
-async function unlock(page: Page): Promise<void> {
-  await submitUnlock(page, PASSWORD);
-  await expect(userStatus(page)).toContainText('解錠に成功。');
-  await expect(
-    userPanel(page).getByText('解錠中', { exact: true }),
-  ).toBeVisible();
-}
 
 test.describe('直接開いた場合', () => {
   test('オリジンが分離され、再読み込みせずに SDK と Wasm を読み込める。', async ({
@@ -138,7 +72,7 @@ test.describe('直接開いた場合', () => {
     const recoveryCode = await createVault(page);
     expect(recoveryCode).toMatch(RECOVERY_CODE_PATTERN);
 
-    await unlock(page);
+    await unlockVault(page);
     await expect(panel.getByText('エントリ (0 件)')).toBeVisible();
     await expect(panel.getByText('変更なし')).toBeVisible();
 
@@ -166,9 +100,7 @@ test.describe('直接開いた場合', () => {
   });
 
   test('誤ったパスワードでは解錠できない。', async ({ page }) => {
-    await page.goto(VAULT_PATH);
-    await waitForSdk(page);
-    await createVault(page);
+    await openAndCreateVault(page);
 
     await submitUnlock(page, 'e2e-wrong-password');
 
@@ -186,10 +118,8 @@ test.describe('直接開いた場合', () => {
   }) => {
     // SDK の経過時間の通知は 1 秒ごとのタイマーで行うため、読み込みの前に時計を差し替える。
     await page.clock.install();
-    await page.goto(VAULT_PATH);
-    await waitForSdk(page);
-    await createVault(page);
-    await unlock(page);
+    await openAndCreateVault(page);
+    await unlockVault(page);
 
     await page.clock.fastForward(BEFORE_IDLE_LIMIT_MS);
     await page.waitForTimeout(SETTLE_MS);
@@ -252,7 +182,7 @@ test.describe('入力欄の属性', () => {
       'current-password',
     );
 
-    await unlock(page);
+    await unlockVault(page);
     for (const label of ['タイトル', 'ユーザー名', 'パスワード', 'URL']) {
       await expectLiteralField(panel.getByLabel(label, { exact: true }));
     }
@@ -265,9 +195,7 @@ test.describe('入力欄の属性', () => {
   test('解錠の方法を切り替えると、入力していた値を引き継がない。', async ({
     page,
   }) => {
-    await page.goto(VAULT_PATH);
-    await waitForSdk(page);
-    await createVault(page);
+    await openAndCreateVault(page);
     const panel = userPanel(page);
 
     await expect(panel.getByLabel('マスターパスワード')).toHaveAttribute(
@@ -293,10 +221,8 @@ test.describe('入力欄の属性', () => {
   test('攻撃者のパネルの、探す文字列と追加の候補は、文字列を書き換えない属性を付けている。', async ({
     page,
   }) => {
-    await page.goto(VAULT_PATH);
-    await waitForSdk(page);
     // 辞書攻撃のカードは、Vault があるときに表示される。
-    await createVault(page);
+    await openAndCreateVault(page);
 
     await expectLiteralField(
       attackCard(page, '平文の探索').getByLabel('探す文字列'),
@@ -315,7 +241,7 @@ test.describe('攻撃者のパネル', () => {
     page,
   }) => {
     await createVault(page);
-    await unlock(page);
+    await unlockVault(page);
     const panel = userPanel(page);
     await panel.getByLabel('タイトル').fill('e2e-plaintext-marker');
     await panel.getByRole('button', { name: '追加' }).click();
@@ -372,14 +298,14 @@ test.describe('攻撃者のパネル', () => {
     await expect(card).toContainText('判定: 拒否');
 
     await card.getByRole('button', { name: '元に戻す' }).click();
-    await unlock(page);
+    await unlockVault(page);
   });
 
   test('巻き戻しは、古い世代のファイルで置き換えても検知されない (保証の外)。', async ({
     page,
   }) => {
     await createVault(page);
-    await unlock(page);
+    await unlockVault(page);
     const panel = userPanel(page);
     await panel.getByLabel('タイトル').fill('e2e-rollback-entry');
     await panel.getByRole('button', { name: '追加' }).click();
@@ -404,12 +330,8 @@ test.describe('攻撃者のパネル', () => {
   test('辞書攻撃は、候補に含まれる弱いパスワードを見つける。', async ({
     page,
   }) => {
-    const panel = userPanel(page);
     // 既定の候補に含まれる、弱いパスワードで作る。
-    await panel.getByLabel('マスターパスワード').fill('password');
-    await panel.getByRole('button', { name: '作成' }).click();
-    await panel.getByRole('button', { name: '控えた' }).click();
-    await expect(userStatus(page)).toContainText('Vault の作成に成功。');
+    await createVault(page, 'password');
 
     const card = attackCard(page, '辞書攻撃');
     await card.getByRole('button', { name: /件を試す$/ }).click();
