@@ -11,6 +11,7 @@ import {
   markDocument,
   test,
 } from './fixtures';
+import { SOKUTO_DIAGRAM_COUNT, waitForMermaidRendered } from './mermaid';
 import { MIN_TARGET_SIZE } from './targetSizes';
 import { MOBILE_VIEWPORT } from './pageCases';
 import { findOverflowingElements } from './reflow';
@@ -54,20 +55,12 @@ async function waitForScrollSettled(page: Page): Promise<void> {
 
 /**
  * 記事を開き、Mermaid の図の描画が終わるまで待つ。
- * 図は読み込みの後に非同期でコードの表示から SVG に差し替わり、記事の高さが変わる。
- * 待たずに見出しへ移動すると、移動の後に高さが変わって、見出しが画面の外へずれる。
  *
  * @param page 対象のページ。
  */
 async function gotoRenderedArticle(page: Page): Promise<void> {
   await page.goto(ARTICLE_PATH);
-  await page.waitForFunction(() => {
-    const blocks = document.querySelectorAll('article.prose .mermaid-block');
-    return (
-      blocks.length > 0 &&
-      Array.from(blocks).every((block) => block.querySelector('svg') !== null)
-    );
-  });
+  await waitForMermaidRendered(page, SOKUTO_DIAGRAM_COUNT);
 }
 
 test.describe('記事の目次', () => {

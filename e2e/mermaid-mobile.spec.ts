@@ -6,13 +6,11 @@
  */
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { SOKUTO_DIAGRAM_COUNT, waitForMermaidRendered } from './mermaid';
 import { MOBILE_VIEWPORT } from './pageCases';
 
-/** 検査する記事のパス。Mermaid の図が 3 つある。 */
+/** 検査する記事のパス。 */
 const ARTICLE_PATH = '/projects/sokuto/';
-
-/** 図の記事内の数。 */
-const DIAGRAM_COUNT = 3;
 
 /**
  * 記事を開き、すべての図が描かれるまで待つ。
@@ -21,12 +19,7 @@ const DIAGRAM_COUNT = 3;
  */
 async function gotoRenderedArticle(page: Page): Promise<void> {
   await page.goto(ARTICLE_PATH);
-  await page.waitForFunction(
-    (count) =>
-      document.querySelectorAll('article.prose .mermaid-rendered svg')
-        .length === count,
-    DIAGRAM_COUNT,
-  );
+  await waitForMermaidRendered(page, SOKUTO_DIAGRAM_COUNT);
 }
 
 /**
@@ -100,7 +93,7 @@ for (const width of [390, 640, 1280]) {
     await gotoRenderedArticle(page);
     const areas = renderedAreas(page);
 
-    for (let index = 0; index < DIAGRAM_COUNT; index += 1) {
+    for (let index = 0; index < SOKUTO_DIAGRAM_COUNT; index += 1) {
       const metrics = await measureFit(areas.nth(index));
       expect(
         metrics.renderedWidth,
@@ -155,13 +148,8 @@ test('fidelogic-vault の記事でも、図が枠の幅に収まり、ページ�
 }) => {
   await page.setViewportSize(MOBILE_VIEWPORT);
   await page.goto('/projects/fidelogic-vault/');
-  await page.waitForFunction(() => {
-    const blocks = document.querySelectorAll('article.prose .mermaid-block');
-    return (
-      blocks.length > 0 &&
-      Array.from(blocks).every((block) => block.querySelector('svg') !== null)
-    );
-  });
+  // fidelogic-vault の記事の図は 1 つ。
+  await waitForMermaidRendered(page, 1);
 
   const areas = renderedAreas(page);
   const count = await areas.count();

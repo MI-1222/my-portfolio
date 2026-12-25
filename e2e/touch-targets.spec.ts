@@ -7,6 +7,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { samples } from '../src/data/sokuto/samples';
 import { expect, gotoHydrated, test } from './fixtures';
+import { SOKUTO_DIAGRAM_COUNT, waitForMermaidRendered } from './mermaid';
 import { MOBILE_VIEWPORT } from './pageCases';
 import { MIN_TARGET_SIZE, expectTargetSizes } from './targetSizes';
 
@@ -332,7 +333,7 @@ test.describe('記事内の操作部のタップ対象', () => {
     page,
   }) => {
     await page.goto('/projects/sokuto/');
-    await waitForMermaidRendered(page);
+    await waitForMermaidRendered(page, SOKUTO_DIAGRAM_COUNT);
 
     await expectTargetSizes(
       page.locator('article.prose .mermaid-block button'),
@@ -346,7 +347,7 @@ test.describe('記事内の操作部のタップ対象', () => {
     page,
   }) => {
     await page.goto('/projects/sokuto/');
-    await waitForMermaidRendered(page);
+    await waitForMermaidRendered(page, SOKUTO_DIAGRAM_COUNT);
     await page
       .locator('article.prose .mermaid-block')
       .first()
@@ -376,19 +377,6 @@ test.describe('記事内の操作部のタップ対象', () => {
   });
 });
 
-/**
- * Mermaid の図がすべて描かれるまで待つ。
- *
- * @param page 対象のページ。
- */
-async function waitForMermaidRendered(page: Page): Promise<void> {
-  await page.waitForFunction(
-    () =>
-      document.querySelectorAll('article.prose .mermaid-block svg').length ===
-      3,
-  );
-}
-
 test.describe('記事内の操作部は、タッチ端末では幅 640px 以上でも 44px 以上である', () => {
   test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true });
 
@@ -396,7 +384,7 @@ test.describe('記事内の操作部は、タッチ端末では幅 640px 以上�
     page,
   }) => {
     await page.goto('/projects/sokuto/');
-    await waitForMermaidRendered(page);
+    await waitForMermaidRendered(page, SOKUTO_DIAGRAM_COUNT);
 
     await expectTargetSizes(
       page.locator('article.prose .mermaid-block button'),
@@ -431,7 +419,7 @@ test.describe('記事内の操作部は、幅 640px 以上のマウス操作で�
   }) => {
     await page.setViewportSize({ width: 639, height: 800 });
     await page.goto('/projects/sokuto/');
-    await waitForMermaidRendered(page);
+    await waitForMermaidRendered(page, SOKUTO_DIAGRAM_COUNT);
     const block = page.locator('article.prose .mermaid-block').first();
     const inlineTargets = [
       page.locator('.archify-diagram-container a[target="_blank"]').first(),
