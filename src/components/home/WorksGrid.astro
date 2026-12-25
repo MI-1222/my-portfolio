@@ -1,35 +1,46 @@
 ---
 /**
- * 全制作物を技術領域別に一覧表示するグリッドコンポーネント。
- * クイックフィルタタブによるカテゴリ絞り込み機能を提供する。
- * カードの下段には行き先を出す。記事があれば「記事を読む」、ブラウザで動かせるページがあれば「Playground」。
+ * 全制作物を技術領域別に一覧表示するコンポーネント。
+ * 看板の制作物はカード、ほかは 1 行の一覧にし、構想中の作品は別の群に分ける。
+ * クイックフィルタのボタンによるカテゴリの絞り込みを提供する。
  */
 import { getCollection } from 'astro:content';
-import Card from '../common/Card.astro';
 import Container from '../common/Container.astro';
-import OpenInNewSvg from '../svg/OpenInNew.astro';
-import GitHubIcon from '../svg/GitHubIcon.astro';
+import FeaturedWorkCard from './FeaturedWorkCard.astro';
+import WorkRow from './WorkRow.astro';
 import { resolveCardDestinations } from '../../data/cardDestinations';
-import { categories, projects, type ProjectStatus } from '../../data/projects';
-import { playgroundPath } from '../../data/playgrounds';
+import { categories, projects } from '../../data/projects';
 
 const publishedArticleIds = new Set(
   (await getCollection('projects')).map((entry) => entry.id),
 );
 
-/** ステータス別の点の背景色。ステータスを増やすと、対応の漏れが型エラーになる。 */
-const statusDotClasses: Record<ProjectStatus, string> = {
-  OSS: 'bg-accent-green',
-  RESEARCH: 'bg-accent-purple',
-  INTERNAL: 'bg-text-muted',
-  PLANNING: 'bg-accent-coral',
-};
-
-/** カードの表示に使う、制作物と行き先の組。 */
-const cards = projects.map((project) => ({
+/** 表示に使う、制作物と行き先の組。 */
+const works = projects.map((project) => ({
   project,
   ...resolveCardDestinations(project, publishedArticleIds),
 }));
+
+/** 看板の制作物。 */
+const featuredWorks = works.filter(({ project }) => project.featured);
+
+/** 看板でない制作物の群。見出しで構想中と分かる群は、行ごとの公開状態を出さない。 */
+const rowGroups = [
+  {
+    heading: 'そのほかの制作物',
+    showStatus: true,
+    items: works.filter(
+      ({ project }) => !project.featured && project.status !== 'PLANNING',
+    ),
+  },
+  {
+    heading: '構想中',
+    showStatus: false,
+    items: works.filter(
+      ({ project }) => !project.featured && project.status === 'PLANNING',
+    ),
+  },
+].filter((group) => group.items.length > 0);
 ---
 
 <section id="works" class="border-b border-border-subtle py-16 sm:py-24">
@@ -68,137 +79,28 @@ const cards = projects.map((project) => ({
       ))}
     </div>
 
-    {/* 制作物カードグリッド (3カラム)。 */}
-    <div
-      id="works-grid-container"
-      class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
-    >
-      {cards.map(({ project, hasArticle, isWipArticle, playground }) => (
-        <div
-          class="work-card-wrapper transition-all duration-200"
-          data-project-category={project.category}
-          data-animate="work-card"
-        >
-          <Card
-            as="article"
-            interactive={true}
-            accent={project.accent}
-            dataAnimate="card"
-            class:list={[
-              'relative flex h-full flex-col justify-between p-5',
-              !project.link && 'cursor-default!',
-            ]}
-          >
-            {project.link && (
-              <a
-                href={project.link}
-                class="absolute inset-0 z-0 rounded-lg"
-                aria-label={`${project.title}の${hasArticle ? '記事を読む' : '詳細を見る'}`}
-              />
-            )}
+    {/* 群の中の制作物がすべて絞り込みで隠れると、群ごと隠す。 */}
+    <div id="works-grid-container" class="flex flex-col gap-10">
+      {featuredWorks.length > 0 && (
+        <div data-works-group>
+          <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+            {featuredWorks.map((work) => (
+              <FeaturedWorkCard {...work} />
+            ))}
+          </div>
+        </div>
+      )}
 
-            <div>
-              <div class="mb-3 flex items-center justify-between gap-2 font-mono text-[11px] max-sm:text-xs">
-                <span class="rounded bg-surface-subtle px-2 py-0.5 text-text-secondary">
-                  {project.categoryLabel}
-                </span>
-                <span class="flex items-center gap-1 text-text-secondary">
-                  <span
-                    class:list={[
-                      'inline-block h-1.5 w-1.5 rounded-full',
-                      statusDotClasses[project.status],
-                    ]}
-                  ></span>
-                  {project.status}
-                </span>
-              </div>
-
-              <h3 class="text-base font-bold text-text-primary">
-                {project.title}
-              </h3>
-              <p class="mt-1 text-xs text-text-secondary">{project.subtitle}</p>
-
-              <p class="mt-3 text-xs leading-relaxed text-text-secondary">
-                {project.summary}
-              </p>
-            </div>
-
-            <div class="mt-5 border-t border-border-subtle pt-3">
-              <div class="flex flex-wrap gap-1 font-mono text-[10px] max-sm:text-xs text-text-muted">
-                {project.tags.slice(0, 3).map((tag) => (
-                  <span class="rounded bg-surface-subtle px-1.5 py-0.5 text-text-secondary">
-                    {tag}
-                  </span>
-                ))}
-                {project.tags.length > 3 && (
-                  <span class="text-text-muted">
-                    +{project.tags.length - 3}
-                  </span>
-                )}
-              </div>
-
-              {/* 行き先の段。リンクは高さ 44px を確保し、折り返しても隣の行と重ならないようにする。 */}
-              <div class="mt-1 -mb-3 flex flex-wrap items-center justify-between gap-x-4 font-mono text-xs">
-                <div class="flex flex-wrap items-center gap-x-4">
-                  {/* カード全体のリンクが行き先を名前で伝えるため、見た目だけの表示にする。 */}
-                  {hasArticle && (
-                    <span
-                      class="inline-flex min-h-11 items-center font-sans font-semibold text-accent-cyan"
-                      aria-hidden="true"
-                    >
-                      記事を読む →
-                    </span>
-                  )}
-                  {playground && (
-                    <a
-                      href={playgroundPath(playground.id)}
-                      class="relative z-10 inline-flex min-h-11 items-center font-semibold text-accent-cyan underline-offset-4 hover:underline"
-                      aria-label={`${playground.title} を開く`}
-                      data-astro-reload
-                    >
-                      Playground →
-                    </a>
-                  )}
-                </div>
-
-                <div class="ml-auto flex min-h-11 items-center gap-4">
-                  {project.githubUrl && (
-                    <a
-                      href={project.githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="group/link relative z-10 -mx-2 inline-flex min-h-11 items-center gap-1.5 px-2 text-text-muted transition-colors hover:text-text-primary"
-                      title="GitHubを表示"
-                    >
-                      <GitHubIcon class="size-3.5 opacity-80 transition-opacity group-hover/link:opacity-100" />
-                      <span>GitHub</span>
-                      <OpenInNewSvg
-                        class="size-3.5"
-                        interactive={true}
-                        ariaHidden={true}
-                      />
-                    </a>
-                  )}
-                  {isWipArticle && (
-                    <span class="text-[11px] max-sm:text-xs text-accent-cyan">
-                      [Article: WIP]
-                    </span>
-                  )}
-                  {project.status === 'PLANNING' &&
-                  !project.githubUrl &&
-                  !project.link ? (
-                    <span class="text-[11px] max-sm:text-xs text-accent-coral">
-                      [Planning]
-                    </span>
-                  ) : !project.isPublic && !project.link ? (
-                    <span class="text-[11px] max-sm:text-xs text-text-muted">
-                      [Private]
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-          </Card>
+      {rowGroups.map((group) => (
+        <div data-works-group>
+          <h3 class="mb-3 text-sm font-bold text-text-secondary">
+            {group.heading}
+          </h3>
+          <ul class="border-t border-border-subtle">
+            {group.items.map((work) => (
+              <WorkRow {...work} showStatus={group.showStatus} />
+            ))}
+          </ul>
         </div>
       ))}
     </div>
@@ -207,14 +109,19 @@ const cards = projects.map((project) => ({
 
 <script>
   /**
-   * 制作物グリッドのカテゴリの絞り込みを初期化する。
-   * ボタンの押下時に、選択中のボタンの `aria-pressed` と見た目、カードの表示状態を更新し、`layout-change` イベントを発行して `ScrollTrigger` の位置再計算を促す。
+   * 制作物の一覧のカテゴリの絞り込みを初期化する。
+   * ボタンの押下時に、選択中のボタンの `aria-pressed` と見た目、制作物と群の表示状態を更新し、`layout-change` イベントを発行して `ScrollTrigger` の位置再計算を促す。
    */
   function setupWorksFilter(): void {
     const tabs = document.querySelectorAll<HTMLButtonElement>('.filter-tab');
-    const cards = document.querySelectorAll<HTMLElement>('.work-card-wrapper');
+    const items = document.querySelectorAll<HTMLElement>(
+      '#works [data-project-category]',
+    );
+    const groups = document.querySelectorAll<HTMLElement>(
+      '#works [data-works-group]',
+    );
 
-    if (!tabs.length || !cards.length) {
+    if (!tabs.length || !items.length) {
       return;
     }
 
@@ -237,13 +144,19 @@ const cards = projects.map((project) => ({
           }
         });
 
-        cards.forEach((card) => {
-          const category = card.getAttribute('data-project-category');
-          if (filter === 'all' || category === filter) {
-            card.classList.remove('hidden');
-          } else {
-            card.classList.add('hidden');
-          }
+        items.forEach((item) => {
+          const category = item.getAttribute('data-project-category');
+          item.classList.toggle(
+            'hidden',
+            filter !== 'all' && category !== filter,
+          );
+        });
+
+        groups.forEach((group) => {
+          group.classList.toggle(
+            'hidden',
+            !group.querySelector('[data-project-category]:not(.hidden)'),
+          );
         });
 
         if (typeof window !== 'undefined') {

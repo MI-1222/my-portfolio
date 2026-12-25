@@ -87,7 +87,7 @@ export function extractProjectSlug(link?: string): string | null {
 
 /**
  * 全制作物のリスト。
- * 看板作品は `featured` で指定する。配列の順は、一覧の表示順になる。
+ * 看板作品は `featured` で指定する。配列の順は、一覧の群の中の表示順になる。
  */
 export const projects: ProjectItem[] = [
   // --------------------------------------------------------------------------

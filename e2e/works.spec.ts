@@ -25,6 +25,21 @@ import {
 import { articleIds, PAGES } from './pageCases';
 import { expectTargetSizes } from './targetSizes';
 
+/**
+ * クライアントのページ遷移で inline の module スクリプトを持つページに初めて移ると、Astro が差し込む data: のスクリプトが CSP に拒まれる。
+ * 一覧の不具合ではないため、この 2 件は確認の対象から外す。
+ *
+ * @param browserIssues ブラウザのエラーの記録。
+ */
+function ignoreDataScriptViolation(browserIssues: {
+  ignore: (pattern: RegExp) => void;
+}): void {
+  browserIssues.ignore(
+    /Loading the script 'data:application\/javascript,' violates/,
+  );
+  browserIssues.ignore(/^csp: script-src-elem が data を拒否/);
+}
+
 /** 絞り込みのボタンの群。 */
 function filters(page: Page): Locator {
   return page.getByRole('group', { name: '制作物の技術領域フィルタ' });
@@ -33,8 +48,26 @@ function filters(page: Page): Locator {
 /** 制作物のカテゴリ。 */
 type Category = (typeof categories)[number];
 
-/** グリッドの直下の要素。 */
-const GRID_ITEMS_SELECTOR = '#works-grid-container > *';
+/** 一覧の制作物の要素。看板はカード、ほかは 1 行。 */
+const ITEMS_SELECTOR = '#works-grid-container [data-project-category]';
+
+/** 一覧の群。上から順に並ぶ。看板の群は見出しを持たない。 */
+const GROUPS = [
+  {
+    heading: null,
+    includes: (project: (typeof projects)[number]) => project.featured,
+  },
+  {
+    heading: 'そのほかの制作物',
+    includes: (project: (typeof projects)[number]) =>
+      !project.featured && project.status !== 'PLANNING',
+  },
+  {
+    heading: '構想中',
+    includes: (project: (typeof projects)[number]) =>
+      !project.featured && project.status === 'PLANNING',
+  },
+];
 
 /**
  * カテゴリのボタン。
@@ -54,17 +87,38 @@ function filterButton(page: Page, category: Category): Locator {
  * カテゴリで絞り込んだときに、表示されるはずの制作物の名前を返す。
  *
  * @param id カテゴリの id。`all` は絞り込み無し。
- * @returns 名前の一覧 (データの並び順)。
+ * @returns 名前の一覧 (群の順で、群の中はデータの並び順)。
  */
 function titlesOf(id: Category['id']): string[] {
-  return projects
-    .filter((project) => id === 'all' || project.category === id)
-    .map((project) => project.title);
+  const shown = projects.filter(
+    (project) => id === 'all' || project.category === id,
+  );
+  return GROUPS.flatMap((group) => shown.filter(group.includes)).map(
+    (project) => project.title,
+  );
+}
+
+/**
+ * カテゴリで絞り込んだときに、表示されるはずの群の見出しを返す。制作物が無い群は出ない。
+ *
+ * @param id カテゴリの id。`all` は絞り込み無し。
+ * @returns 見出しの一覧。
+ */
+function headingsOf(id: Category['id']): string[] {
+  return GROUPS.flatMap((group) =>
+    group.heading !== null &&
+    projects.some(
+      (project) =>
+        (id === 'all' || project.category === id) && group.includes(project),
+    )
+      ? [group.heading]
+      : [],
+  );
 }
 
 /**
  * 指定したカテゴリが選択中で、その制作物だけが出ていることを確かめる。
- * 隠れたカードが場所を残さないことは、グリッドの表示中の子の数で確かめる。
+ * 隠れた制作物が場所を残さないことは、表示中の要素の数で確かめる。
  *
  * @param page 対象のページ。
  * @param selected 選択中のはずのカテゴリ。
@@ -79,18 +133,42 @@ async function expectSelected(page: Page, selected: Category): Promise<void> {
   const titles = titlesOf(selected.id);
   // 何も表示されない期待値では、絞り込みの不具合を見逃す。
   expect(titles.length).toBeGreaterThan(0);
-  await expect(page.locator('#works h3').filter({ visible: true })).toHaveText(
-    titles,
-  );
-  // 見えないだけで場所を残す隠し方は不具合のため、`display` で数える。
+  await expect(
+    page.locator(ITEMS_SELECTOR).locator('h3, h4').filter({ visible: true }),
+  ).toHaveText(titles);
+  // 群ごとの制作物を確かめる。制作物が無い群は、場所を残さず隠れる。
+  const groups = page.locator('#works [data-works-group]');
+  await expect(groups).toHaveCount(GROUPS.length);
+  for (const [index, group] of GROUPS.entries()) {
+    const groupTitles = projects
+      .filter(
+        (project) =>
+          (selected.id === 'all' || project.category === selected.id) &&
+          group.includes(project),
+      )
+      .map((project) => project.title);
+    const target = groups.nth(index);
+    await expect(
+      target
+        .locator('[data-project-category]')
+        .locator('h3, h4')
+        .filter({ visible: true }),
+    ).toHaveText(groupTitles);
+    await expect
+      .poll(() => target.evaluate((element) => element.checkVisibility()))
+      .toBe(groupTitles.length > 0);
+  }
+  // 制作物が無い群は、見出しも出ない。
+  await expect(
+    page.locator('#works [data-works-group] > h3').filter({ visible: true }),
+  ).toHaveText(headingsOf(selected.id));
+  // 見えないだけで場所を残す隠し方は不具合のため、描画の有無で数える。
   await expect
     .poll(() =>
       page
-        .locator(GRID_ITEMS_SELECTOR)
+        .locator(ITEMS_SELECTOR)
         .evaluateAll(
-          (items) =>
-            items.filter((item) => getComputedStyle(item).display !== 'none')
-              .length,
+          (items) => items.filter((item) => item.checkVisibility()).length,
         ),
     )
     .toBe(titles.length);
@@ -147,13 +225,13 @@ test.describe('制作物の絞り込み', () => {
     // 発行の時点の表示件数を記録する。
     await page.evaluate((selector) => {
       window.addEventListener('layout-change', () => {
-        const shown = [...document.querySelectorAll(selector)].filter(
-          (item) => getComputedStyle(item).display !== 'none',
+        const shown = [...document.querySelectorAll(selector)].filter((item) =>
+          item.checkVisibility(),
         ).length;
         const { dataset } = document.body;
         dataset['layoutChanges'] = `${dataset['layoutChanges'] ?? ''}${shown},`;
       });
-    }, GRID_ITEMS_SELECTOR);
+    }, ITEMS_SELECTOR);
 
     for (const category of [...categories.slice(1), all]) {
       const button = filterButton(page, category);
@@ -205,12 +283,7 @@ test.describe('制作物の絞り込み', () => {
     page,
     browserIssues,
   }) => {
-    // クライアントのページ遷移で inline の module スクリプトを持つページに初めて移ると、Astro が差し込む data: のスクリプトが CSP に拒まれる。
-    // 絞り込みの不具合ではないため、この 2 件は確認の対象から外す。
-    browserIssues.ignore(
-      /Loading the script 'data:application\/javascript,' violates/,
-    );
-    browserIssues.ignore(/^csp: script-src-elem が data を拒否/);
+    ignoreDataScriptViolation(browserIssues);
     await gotoHydrated(page, '/history');
     await markDocument(page);
 
@@ -243,14 +316,76 @@ test.describe('制作物のカードの行き先', () => {
     };
   });
 
-  /** 制作物のカード。 */
+  /** 制作物のカードか行。 */
   function card(page: Page, title: string): Locator {
-    return page.locator('#works article').filter({
-      has: page.getByRole('heading', { level: 3, name: title, exact: true }),
+    return page.locator(ITEMS_SELECTOR).filter({
+      has: page.getByRole('heading', { name: title, exact: true }),
     });
   }
 
-  test('記事のあるカードに「記事を読む」が、Playground のあるカードにそのリンクが出る。', async ({
+  test('カードは指標を 2 件まで、行は公開状態を出し、要約文と技術タグは出さない。', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, '/');
+    // 指標を 3 件以上持つ看板が無いと、件数の上限を確かめられない。
+    expect(
+      projects.some(
+        (project) => project.featured && (project.metrics?.length ?? 0) > 2,
+      ),
+    ).toBe(true);
+
+    for (const project of projects) {
+      const target = card(page, project.title);
+      await expect(target.getByText(project.summary)).toHaveCount(0);
+      if (project.featured) {
+        await expect(target.locator('dl > div')).toHaveCount(
+          Math.min(2, project.metrics?.length ?? 0),
+        );
+        continue;
+      }
+      // 構想中の行は、群の見出しで状態が分かる。
+      await expect(
+        target.getByText(project.status, { exact: true }),
+      ).toHaveCount(project.status === 'PLANNING' ? 0 : 1);
+      for (const tag of project.tags) {
+        await expect(target.getByText(tag, { exact: true })).toHaveCount(0);
+      }
+    }
+  });
+
+  test('看板の制作物だけがカードになる。', async ({ page }) => {
+    await gotoHydrated(page, '/');
+    const featured = projects.filter((project) => project.featured);
+    expect(featured.length).toBeGreaterThan(0);
+    expect(featured.length).toBeLessThan(projects.length);
+    await expect(page.locator('#works article h3')).toHaveText(
+      featured.map((project) => project.title),
+    );
+  });
+
+  test('看板でない制作物の行は、名前の位置を押すと `link` のページへ移る。', async ({
+    page,
+    browserIssues,
+  }) => {
+    ignoreDataScriptViolation(browserIssues);
+    const target = projects.find(
+      (project) => !project.featured && project.link !== undefined,
+    );
+    if (!target?.link) {
+      throw new Error('`link` を持つ、看板でない制作物が無い。');
+    }
+    await gotoHydrated(page, '/');
+    const title = card(page, target.title).getByRole('heading');
+    await title.scrollIntoViewIfNeeded();
+    const box = await title.boundingBox();
+    if (box === null) {
+      throw new Error('名前が描画されていない。');
+    }
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page).toHaveURL(new RegExp(`${target.link}/?$`));
+  });
+
+  test('記事のある制作物に「記事を読む」が、Playground のある制作物にそのリンクが出る。', async ({
     page,
   }) => {
     await gotoHydrated(page, '/');
@@ -263,6 +398,20 @@ test.describe('制作物のカードの行き先', () => {
     for (const { project, hasArticle, playground } of destinations) {
       const target = card(page, project.title);
       await expect(target).toHaveCount(1);
+      // 非公開の表示は、行き先の無い非公開の制作物だけに出る。構想中は、見出しで状態が分かる。
+      await expect(target.getByText('[Private]')).toHaveCount(
+        !project.isPublic && !project.link && project.status !== 'PLANNING'
+          ? 1
+          : 0,
+      );
+      await expect(
+        target.locator('a[href^="https://github.com/"]'),
+      ).toHaveCount(project.githubUrl ? 1 : 0);
+      if (project.githubUrl) {
+        await expect(
+          target.locator('a[href^="https://github.com/"]'),
+        ).toHaveAttribute('href', project.githubUrl);
+      }
       const isWip = extractProjectSlug(project.link) !== null && !hasArticle;
       await expect(target.getByText('[Article: WIP]')).toHaveCount(
         isWip ? 1 : 0,
@@ -370,7 +519,7 @@ test.describe('Playground の目次のカードの行き先', () => {
   });
 });
 
-test.describe('制作物のカードのタップ対象', () => {
+test.describe('制作物の行き先のタップ対象', () => {
   test.use({
     reducedMotion: 'reduce',
     viewport: { width: 320, height: 800 },
@@ -380,16 +529,16 @@ test.describe('制作物のカードのタップ対象', () => {
     page,
   }) => {
     await gotoHydrated(page, '/');
-    const links = page.locator('#works article a[href]:not(.absolute)');
+    const links = page.locator(`${ITEMS_SELECTOR} a[href]:not(.absolute)`);
     // 件数を下限だけにすると、Playground のリンクが消えても成功するため、データから求めた数と比べる。
     const expectedCount =
       projects.filter((project) => project.githubUrl).length +
       projects.filter((project) => findPlaygroundByProjectId(project.id))
         .length;
-    await expectTargetSizes(links, '制作物のカードのリンク', expectedCount);
+    await expectTargetSizes(links, '制作物の行き先のリンク', expectedCount);
 
-    const overlaps = await page.locator('#works article').evaluateAll((cards) =>
-      cards.flatMap((card) => {
+    const overlaps = await page.locator(ITEMS_SELECTOR).evaluateAll((items) =>
+      items.flatMap((card) => {
         const boxes = [...card.querySelectorAll('a[href]:not(.absolute)')].map(
           (link) => ({
             name: (link.textContent ?? '').trim(),

@@ -11,6 +11,7 @@ import { attackCard, openAndCreateVault, showHexPanel } from './vaultSteps';
 /** 句点が無くても本文の書体で組む要素と、それがあるページ。 */
 const PROSE_ELEMENTS = [
   { path: '/', selector: '.work-card-wrapper h3 + p' },
+  { path: '/', selector: '#works li p' },
   { path: '/projects/fidelogic-vault', selector: '.callout-title' },
   { path: '/projects/fidelogic-vault', selector: '.archify-caption' },
   { path: '/projects/fidelogic-vault', selector: '.archify-title-block h4' },

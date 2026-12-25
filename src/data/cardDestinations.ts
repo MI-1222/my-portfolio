@@ -1,5 +1,5 @@
 /**
- * 制作物のカードが示す行き先の判定。
+ * 制作物の一覧 (カードと行) が示す行き先の判定。
  */
 import { extractProjectSlug, type ProjectItem } from './projects';
 import {
@@ -19,7 +19,7 @@ export interface CardDestinations {
 }
 
 /**
- * 制作物のカードに出す行き先を返す。
+ * 制作物の一覧に出す行き先を返す。
  *
  * @param project 制作物の id と `link`。
  * @param articleIds 公開済みの記事の id (content collection の `entry.id`)。
