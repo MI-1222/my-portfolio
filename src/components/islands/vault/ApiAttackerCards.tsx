@@ -8,7 +8,12 @@ import {
   type FailureSource,
   type ProbeStep,
 } from './apiAttacks';
-import { SANDBOX_PASSWORD, type ProbeRun } from './apiScenarios';
+import {
+  FAILURE_PROBES,
+  SANDBOX_PASSWORD,
+  WARM_UP_ROUNDS,
+  type ProbeRun,
+} from './apiScenarios';
 import { ARGON2_MEMORY_LABEL } from './argon2Load';
 import {
   AttackCard,
@@ -225,7 +230,7 @@ function UniformityCard({ attacker }: CardProps): JSX.Element {
       ranAttacks={uniformity ? ['uniformity'] : []}
       access="API"
       class="md:col-span-2"
-      description={`パスワードを知らない攻撃者として、施錠中のセッションに、失敗する解錠を 4 種類、${MEASURE_ROUNDS} 回ずつ流します。返る失敗の識別子と文が、失敗の原因によらず同じか、失敗までの時間に差があるかを調べます。`}
+      description={`パスワードを知らない攻撃者として、施錠中のセッションに、失敗する解錠を${FAILURE_PROBES.length}種類、${WARM_UP_ROUNDS + MEASURE_ROUNDS}回ずつ流します。それぞれ最初の${WARM_UP_ROUNDS}回は標本に含めません。返る失敗の識別子と文が、失敗の原因によらず同じか、失敗までの時間に差があるかを調べます。`}
     >
       <LoadNotice>
         {`誤ったパスワードの解錠は、1回ごとに${ARGON2_MEMORY_LABEL} のメモリでArgon2idを計算します。`}
@@ -289,7 +294,7 @@ function UniformityCard({ attacker }: CardProps): JSX.Element {
             }
             basis={
               uniformityTone === 'blocked'
-                ? `Rocq の定理 (unlock_failure_single_status、unlock_failure_indistinguishable。手書きのモデルについて) と Rust のテスト。この実行では、${attemptCount} 回すべてが ${uniform.codes.join(', ')} で、文も 1 種類でした。`
+                ? `Rocq の定理 (unlock_failure_single_status、unlock_failure_indistinguishable。手書きのモデルについて) と Rust のテスト。この実行では、標本の${attemptCount}回すべてが ${uniform.codes.join(', ')} で、文も1種類でした。`
                 : `この実行で現れた識別子は ${uniform.codes.join(', ') || 'なし'}、文は ${uniform.messages.length} 種類でした。${uniform.uniform ? '認証の失敗として揃っていないため、一様性の根拠にしません。' : ''}`
             }
           />
