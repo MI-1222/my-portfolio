@@ -374,7 +374,7 @@ test.describe('記事に埋め込んだ Archify の図の、閲覧環境ごと�
 
       await expect(caption).toBeHidden();
       await expect(notice).toBeVisible();
-      await expect(notice).toContainText('拡大縮小');
+      await expect(notice).toContainText('自由に拡大縮小');
       await expect(notice).toContainText(
         '「Open」で別タブに開くと、拡大縮小のボタンが使えます',
       );
