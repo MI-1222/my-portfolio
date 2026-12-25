@@ -18,6 +18,7 @@ import { serializeJsonLd, type JsonLdNode } from '../lib/seo/structuredData';
 import {
   DEFAULT_THEME,
   THEME_ATTRIBUTE,
+  THEME_COLORS,
   THEME_STORAGE_KEY,
   THEMES,
 } from '../scripts/theme';
@@ -60,6 +61,8 @@ const isArticle = ogType === 'article';
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {/* ブラウザの UI の色。サイトのテーマは OS の設定に従わないため、既定のテーマの色を書き、下のスクリプトと theme.ts が差し替える。 */}
+    <meta name="theme-color" content={THEME_COLORS[DEFAULT_THEME]} />
     {/*
      * favicon.ico に sizes を付けるのは、Chrome が SVG より ICO を選ばないようにするためである。
      * ICO の中身は 16/32/48px だが、sizes は意図して 32x32 とする。
@@ -135,6 +138,7 @@ const isArticle = ogType === 'article';
         themeAttribute: THEME_ATTRIBUTE,
         themes: THEMES,
         defaultTheme: DEFAULT_THEME,
+        themeColors: THEME_COLORS,
       }}
     >
       let activeTheme = defaultTheme;
@@ -147,6 +151,9 @@ const isArticle = ogType === 'article';
         // 保存先を参照できない場合は既定のテーマのまま。
       }
       document.documentElement.setAttribute(themeAttribute, activeTheme);
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute('content', themeColors[activeTheme]);
     </script>
     {/* Astro View Transitions 遷移時のテーマ再同期処理。 */}
     <script>

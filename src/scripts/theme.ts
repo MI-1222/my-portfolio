@@ -17,6 +17,15 @@ export type Theme = (typeof THEMES)[number];
 /** 保存値が無い、または不正な場合に使うテーマ。 */
 export const DEFAULT_THEME: Theme = 'dark';
 
+/**
+ * テーマごとの、ブラウザの UI の色 (`theme-color` の meta)。モバイルのアドレスバーなどに使われる。
+ * `global.css` の `--color-canvas` と同じ値にする。一致はテストで検査する。
+ */
+export const THEME_COLORS: Readonly<Record<Theme, string>> = {
+  dark: '#0d1117',
+  light: '#ffffff',
+};
+
 /** テーマを保存する `localStorage` のキー。 */
 export const THEME_STORAGE_KEY = 'portfolio-theme';
 
@@ -63,6 +72,8 @@ export interface ThemeEnvironment {
   requestFrame: (callback: () => void) => number;
   /** 予約を取り消す (`cancelAnimationFrame`)。 */
   cancelFrame: (handle: number) => void;
+  /** `theme-color` の meta の色を差し替える。 */
+  setThemeColor: (color: string) => void;
   /** テーマを当てた後に呼ぶ。ブラウザでは {@link THEME_CHANGE_EVENT} を送る。 */
   notify: () => void;
 }
@@ -73,11 +84,12 @@ export interface ThemeController {
   getCurrentTheme(): Theme;
   /** 保存値を読む。保存値が無い、不正、または読めない場合は既定のテーマを返す。 */
   readStoredTheme(): Theme;
-  /** トランジションを止めずに属性だけを当て、変更を通知する。ページの遷移直後の再適用に使う。 */
+  /** トランジションを止めずに属性と `theme-color` だけを当て、変更を通知する。ページの遷移直後の再適用に使う。 */
   applyTheme(theme: Theme): void;
   /**
    * トランジションを止めてテーマを当て、保存する。
    * 抑止のクラスを付ける → 属性を変える → スタイルを確定させる → 2 フレーム後にクラスを外す、の順で行う。
+   * `theme-color` の meta の色も差し替える。
    * 2 フレームの間に再び呼ばれた場合は、前の解除の予約を取り消し、最後の呼び出しから 2 フレーム後に外す。
    * 保存に失敗しても、表示の切り替えは行う。
    */
@@ -182,6 +194,7 @@ export function createThemeController(
 
   function applyTheme(theme: Theme): void {
     root.setAttribute(THEME_ATTRIBUTE, theme);
+    environment.setThemeColor(THEME_COLORS[theme]);
     environment.notify();
   }
 
@@ -210,6 +223,7 @@ export function createThemeController(
     } catch {
       // 保存できない環境 (プライベートモード、容量超過など) でも、表示の切り替えは保つ。
     }
+    environment.setThemeColor(THEME_COLORS[theme]);
     environment.notify();
   }
 
@@ -239,6 +253,11 @@ function createBrowserEnvironment(): ThemeEnvironment {
     },
     requestFrame: (callback) => window.requestAnimationFrame(callback),
     cancelFrame: (handle) => window.cancelAnimationFrame(handle),
+    setThemeColor: (color) => {
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute('content', color);
+    },
     notify: () => {
       document.dispatchEvent(new Event(THEME_CHANGE_EVENT));
     },
@@ -264,7 +283,7 @@ export function readStoredTheme(): Theme {
   return getBrowserController().readStoredTheme();
 }
 
-/** トランジションを止めずに属性だけを当てる。詳細は {@link ThemeController.applyTheme}. */
+/** トランジションを止めずに属性と `theme-color` を当てる。詳細は {@link ThemeController.applyTheme}. */
 export function applyTheme(theme: Theme): void {
   getBrowserController().applyTheme(theme);
 }
