@@ -145,7 +145,7 @@ export function useTerminal() {
     addLines([
       {
         type: 'system',
-        text: 'SYSTEM: MI-1222 OS v2.4 (x86_64-cloudflare-workers)',
+        text: 'SYSTEM: MI-1222 OS (x86_64-cloudflare-workers)',
       },
       {
         type: 'system',

@@ -39,8 +39,8 @@ Note: You found the hidden dotfile. No vulnerabilities here, only determinism!
   },
   '.mishrc': {
     name: '.mishrc',
-    description: 'mi-sh v1.0.0 起動設定およびエイリアス定義ファイル。',
-    content: `# ~/.mishrc - mi-sh v1.0.0 runtime configuration
+    description: 'mi-shの起動設定およびエイリアス定義ファイル。',
+    content: `# ~/.mishrc - mi-sh runtime configuration
 
 # Prompt & Environment
 export SHELL="mi-sh"
