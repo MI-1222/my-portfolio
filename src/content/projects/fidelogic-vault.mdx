@@ -60,7 +60,7 @@ import ArchifyDiagram from '../../components/projects/ArchifyDiagram.astro';
 暗号, バイナリ形式, 状態遷移 のすべてが絡み、小さなバグが即アウトに直結する題材なら誤魔化しが効かない。
 そこでまずは`Charon`と`Aeneas`でRustのTLVパーサ(`tlv.rs`)をRocqへ抽出し、
 ラウンドトリップや全域性の証明を積み上げるところから着手した。
-実際、最初の大きなプルリクエスト(PR #1)の時点では、リポジトリ内のコード量のうち約70%をRocqが占めていた。
+実際、最初の大きなプルリクエスト(PR #1)の時点では、リポジトリ内のコード量のうち約75%をRocqが占めていた。
 このまま定理証明を主役に据えた、清く正しい形式検証プロジェクトになるはずだったのだ。
 
 ...と、崇高な建前を並べてみたが、途中から正直な本音に負けた。
@@ -129,7 +129,7 @@ Rocqの定理, Rustのテスト, Wasmの静的検査, 線形メモリの走査 �
 後からゼロ上書きできない`string`型をプロジェクトから締め出すには、そこまで固めた方がいいらしい(そうかな...そうかも...)。
 型注釈の省略や`any`はもちろん、許可リスト外の`string`型や `TextDecoder`, `JSON.stringify`, `normalize`, `subtle` の呼び出しまでlintで禁止している(ソース側のコメントによる無効化も不可)。
 ...とSDK層までは妙に気合を入れて固めたが、そのまた外側の JSアプリ層, DOM, ブラウザのJIT機械語, CPUの投機的実行 については、**完全に保証範囲外**となる。(そこはアプリ側のCSPや Trusted Types 次第です。知ったこっちゃありません。)
-どの性質をどの層で確かめ、何を切り捨てたかの厳密な境界表は [`docs/assurance-scope.md`](https://github.com/MI-1222/fidelogic-vault/blob/main/docs/assurance-scope.md) にすべて逃がしており、各層の効き目はPlaygroundの保証マトリクスでそのまま触って確かめられる。
+どの性質をどの層で確かめ、何を切り捨てたかの厳密な境界表は [`docs/assurance-scope.md`](https://github.com/MI-1222/fidelogic-vault/blob/main/docs/assurance-scope.md) にすべて逃がしており、性質と層の対応は、Playgroundの保証のマトリクスでも見られる(攻撃を実行すると、関係するセルが強調される)。
 
 理論のRocq, 橋渡しのRust, 最適化監視のWAT, 実測のメモリ走査 の4層。
 数理モデルから本番バイナリのメモリ末端まで、隙間だらけのところをテストとCIで無理やり縫い合わせ、ついに鉄壁の監視網が完成した。**勝ったッ！第2章完！**
@@ -220,7 +220,7 @@ Lemma pad_to_bucket_equal : forall (bucket_size k len1 len2 : nat),
 // Before (kdf.rs): クレート内部が確保した作業メモリを消去せず解放していた
 if argon2.hash_password_into(password, salt, out).is_err() { /* ... */ }
 
-// After (efca96e): 自前で Zeroizing 確保 ＋ エクスポート終了時に 64 KiB スタック消去
+// After (efca96e): 自前で Zeroizing 確保 ＋ セッションの操作とVaultの作成の後に 64 KiB スタック消去
 let mut blocks = ::zeroize::Zeroizing::new(alloc::vec![
     Block::default(); argon2.params().block_count()
 ]);
@@ -235,7 +235,7 @@ if argon2.hash_password_into_with_memory(password, salt, out, &mut blocks[..]).i
 </InteractiveTabs>
 
 こうして定理証明の理想を追い求めていたはずの私は、
-実行のたびに既定 46 MiB の作業領域を`Zeroizing`で拭き、関数から戻るたびに`with_stack_wipe`で 64 KiB (実測の最大スタック深さは約 10 KiB) のスタックに雑巾がけをし、Workerが故障した異常系でも通知前に線形メモリを丸ごとゼロで塗りつぶす、
+パスワードの鍵導出(Argon2id)のたびに既定 46 MiB の作業領域を`Zeroizing`で拭き、セッションの操作やVaultの作成から戻るたびに`with_stack_wipe`で 64 KiB (実測の最大スタック深さは約 10 KiB) のスタックに雑巾がけをし、Workerが故障した異常系でも通知前に線形メモリを丸ごとゼロで塗りつぶす、
 ただのメモリお掃除おじさんへと転落した。
 
 しかしここまで掃除しても、**CPUレジスタとWasmエンジンの内部スタックに置かれた値は、RustからもJSからも1バイトも消せない**。
@@ -460,7 +460,7 @@ SDKがゼロ消去できるのは自身が受け渡した`Uint8Array`までで�
   </div>
   <p class="text-sm leading-relaxed text-text-secondary">
     {
-      'Vaultの作成, 解錠, 施錠と同時に、ファイル構造のHexビューアと攻撃者パネルを並べて触れます。操作に応じて「保証のマトリクス」の対応セルが光るので、どこをどの層が止めていて、どこが素通りするかを実機で確認できます(beta版のデモなので、普段使いのパスワードはあんまり入れないでください)。'
+      'Vaultの作成, 解錠, 施錠と同時に、ファイル構造のHexビューアと攻撃者パネルを並べて触れます。攻撃を実行すると「保証のマトリクス」の関係するセルが光るので、各カードの結果や判定と見比べられます(beta版のデモなので、普段使いのパスワードはあんまり入れないでください)。'
     }
   </p>
   <ul class="my-0 grid list-none grid-cols-1 gap-2 pl-0 text-xs text-text-secondary sm:grid-cols-2">
