@@ -44,7 +44,6 @@ Note: You found the hidden dotfile. No vulnerabilities here, only determinism!
 
 # Prompt & Environment
 export SHELL="mi-sh"
-export EDITOR="vim"
 
 # Command Aliases
 alias fv='fidelogic-vault'
