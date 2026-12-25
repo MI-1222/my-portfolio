@@ -1,0 +1,64 @@
+/**
+ * `src/` で使う色のクラスが、`global.css` の `@theme` にあることのテスト。
+ *
+ * Tailwind は `@theme` に無い色のクラスを警告せず、CSS を出力しない。そのため、背景や文字の色が当たらないだけになる。
+ * サイトのトークンの系統 (`canvas`、`surface`、`border`、`text`、`accent`、`error`、`focus`) で始まる名前だけを検査する。
+ */
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, test } from 'node:test';
+
+const sourceRoot = new URL('../', import.meta.url);
+
+/** `global.css` の `@theme` ブロックの中身。テーマごとの値だけのブロックと、コメントは含めない。 */
+const themeBlock =
+  /@theme\s*\{([\s\S]*?)\n\}/u.exec(
+    readFileSync(new URL('./global.css', import.meta.url), 'utf8').replaceAll(
+      /\/\*[\s\S]*?\*\//gu,
+      '',
+    ),
+  )?.[1] ?? '';
+
+/** `@theme` にある `--color-*` の名前。`--color-` は除く。 */
+const definedNames = new Set(
+  [...themeBlock.matchAll(/--color-([a-z0-9-]+):/gu)].map(([, name]) => name),
+);
+
+/**
+ * 色のユーティリティのクラス。前の文字で、CSS の変数名 (`--color-…`) の途中への一致を除く。
+ * `border-t-` のように辺を指定する形も含む。
+ */
+const COLOR_CLASS =
+  /(?<![\w-])(?:bg|text|border(?:-[trblxyse])?|outline|fill|stroke|ring(?:-offset)?|shadow|caret|accent|divide|decoration|from|via|to)-((?:canvas|surface|border|text|accent|error|focus)(?:-[a-zA-Z0-9]+)*)(?![\w-])/gu;
+
+/** クラス名を書くファイルの、`src/` からの相対パス。テストは除く。 */
+const sourcePaths = readdirSync(sourceRoot, { recursive: true })
+  .map(String)
+  .filter(
+    (path) =>
+      /\.(?:astro|tsx|ts|mdx|css)$/u.test(path) && !path.endsWith('.test.ts'),
+  );
+
+describe('色のトークン', () => {
+  test('`src/` の色のクラスは、すべて定義済みの色を指す。', () => {
+    const used = sourcePaths.flatMap((path) =>
+      [
+        ...readFileSync(new URL(path, sourceRoot), 'utf8').matchAll(
+          COLOR_CLASS,
+        ),
+      ].map(([className, name]) => ({ path, className, name })),
+    );
+    // 走査や正規表現が壊れて、何も検査せずに成功するのを防ぐ。
+    for (const extension of ['.astro', '.tsx']) {
+      assert.ok(
+        used.some(({ path }) => path.endsWith(extension)),
+        `${extension} の色のクラスを検出できない。`,
+      );
+    }
+
+    const undefinedClasses = used
+      .filter(({ name }) => !definedNames.has(name))
+      .map(({ path, className }) => `${path}: ${className}`);
+    assert.deepEqual([...new Set(undefinedClasses)], []);
+  });
+});

@@ -117,7 +117,7 @@ export default function WasmStatusPanel({
             <button
               type="button"
               onClick={wasm.retryInspection}
-              class={`${BUTTON_CLASS} hover:bg-surface-raised border-border-subtle bg-surface`}
+              class={`${BUTTON_CLASS} border-border-subtle bg-surface hover:bg-surface-subtle`}
             >
               もう一度確認する
             </button>
@@ -248,7 +248,7 @@ export default function WasmStatusPanel({
             <button
               type="button"
               onClick={wasm.cancel}
-              class={`${BUTTON_CLASS} hover:bg-surface-raised border-border-subtle bg-surface`}
+              class={`${BUTTON_CLASS} border-border-subtle bg-surface hover:bg-surface-subtle`}
             >
               中断する
             </button>
@@ -305,7 +305,7 @@ export default function WasmStatusPanel({
                 <button
                   type="button"
                   onClick={() => setConfirmingDelete(false)}
-                  class={`${BUTTON_CLASS} hover:bg-surface-raised border-border-subtle bg-surface`}
+                  class={`${BUTTON_CLASS} border-border-subtle bg-surface hover:bg-surface-subtle`}
                 >
                   やめる
                 </button>
@@ -316,7 +316,7 @@ export default function WasmStatusPanel({
               type="button"
               disabled={deleting}
               onClick={() => setConfirmingDelete(true)}
-              class={`${BUTTON_CLASS} enabled:hover:bg-surface-raised border-border-subtle bg-surface`}
+              class={`${BUTTON_CLASS} border-border-subtle bg-surface enabled:hover:bg-surface-subtle`}
             >
               {deleting ? '削除しています…' : '保存したモデルを削除'}
             </button>
