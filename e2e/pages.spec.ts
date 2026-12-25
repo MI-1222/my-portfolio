@@ -4,6 +4,7 @@
  * Worker の配信を通して各ページを開き、応答の状態、見出し、オリジンの分離の状態、
  * コンソールのエラーと CSP の違反が無いこと (fixture が確かめる)、狭い画面で横にはみ出さないことを検査する。
  */
+import { readFileSync } from 'node:fs';
 import {
   findPlaygroundByProjectId,
   playgroundPath,
@@ -182,6 +183,46 @@ test.describe('記事の実行ボタン', () => {
         }
       });
     }
+  }
+});
+
+test.describe('記事の説明文', () => {
+  for (const { path, slug } of linkedProjects.filter(({ slug }) =>
+    articleIds.has(slug),
+  )) {
+    test(`${path} の meta description と共有時の説明が、記事の短い説明になる。`, async ({
+      page,
+    }) => {
+      const source = readFileSync(
+        new URL(`../src/content/projects/${slug}.mdx`, import.meta.url),
+        'utf8',
+      );
+      const description = /^description: '(.+)'$/m.exec(source)?.[1];
+      if (description === undefined) {
+        throw new Error(`${slug}.mdx に description が無い。`);
+      }
+      await page.goto(path);
+      for (const selector of [
+        'meta[name="description"]',
+        'meta[property="og:description"]',
+        'meta[name="twitter:description"]',
+      ]) {
+        await expect(page.locator(selector)).toHaveAttribute(
+          'content',
+          description,
+        );
+      }
+      const structuredData = await page
+        .locator('script[type="application/ld+json"]')
+        .textContent();
+      const nodes = JSON.parse(structuredData ?? '[]') as {
+        '@type': string;
+        description?: string;
+      }[];
+      expect(
+        nodes.find((node) => node['@type'] === 'TechArticle')?.description,
+      ).toBe(description);
+    });
   }
 });
 

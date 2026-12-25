@@ -22,8 +22,13 @@ const projects = defineCollection({
       publishedAt: z.coerce.date(),
       /** 最終更新日。 */
       updatedAt: z.coerce.date().optional(),
-      /** 記事の要約文。ページの meta description に使う。 */
+      /** 記事の要約文。`/llms.txt` の記事の説明に使う。 */
       summary: z.string(),
+      /**
+       * ページの meta description、共有時のカード、構造化データに使う短い説明。
+       * 検索結果や共有のカードでは長い文が途中で切れるため、120 文字までにする。
+       */
+      description: z.string().min(1).max(120),
       /** デモまたは公開サイト URL。外部 URL または `/` 始まりのサイト内相対パス。 */
       demoUrl: z
         .union([

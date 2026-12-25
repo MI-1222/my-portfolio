@@ -131,7 +131,7 @@ const hasProjectLinks =
 
 const pageDescription = isWip
   ? props.wipProject.summary
-  : props.project.data.summary;
+  : props.project.data.description;
 
 // 本記事にだけ、記事とパンくずリストの構造化データを付ける。準備中のページは noindex のため付けない。
 const structuredData: JsonLdNode[] = [];
@@ -142,7 +142,7 @@ if (props.kind === 'article') {
       origin: SITE_ORIGIN,
       url: articleUrl,
       headline: props.project.data.title,
-      description: props.project.data.summary,
+      description: props.project.data.description,
       datePublished: props.project.data.publishedAt,
       dateModified: props.project.data.updatedAt,
       image: toAbsoluteUrl(OG_IMAGE.path, SITE_ORIGIN),
