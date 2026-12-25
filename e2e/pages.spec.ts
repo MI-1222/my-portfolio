@@ -25,6 +25,22 @@ test('詳細ページの一覧に、記事のあるページと準備中のペ�
   expect(workInProgress.length).toBeGreaterThan(0);
 });
 
+test('記事のHTMLで、段落、見出し、span要素の中に段落が無い。', async ({
+  request,
+}) => {
+  const slugs = linkedProjects
+    .map(({ slug }) => slug)
+    .filter((slug) => articleIds.has(slug));
+
+  for (const slug of slugs) {
+    const response = await request.get(`/projects/${slug}/`);
+    expect(response.ok(), slug).toBe(true);
+    const html = await response.text();
+    expect(html, slug).not.toMatch(/<p\b[^>]*>(?:(?!<\/p>)[\s\S])*?<p\b/);
+    expect(html, slug).not.toMatch(/<(?:span|h[1-6])\b[^>]*>\s*<p\b/);
+  }
+});
+
 for (const theme of THEMES) {
   test.describe(`${theme} テーマ`, () => {
     test.beforeEach(async ({ context }) => {
