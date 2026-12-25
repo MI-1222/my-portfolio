@@ -60,7 +60,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
 
 <section class="py-6 sm:py-10">
   {/* ブランチ色凡例。 */}
-  <div class="mb-8 flex flex-wrap items-center gap-2 font-mono text-[11px] text-text-secondary">
+  <div class="mb-8 flex flex-wrap items-center gap-2 font-mono text-[11px] max-sm:text-xs text-text-secondary">
     <span class="text-text-muted">Branches:</span>
     {listLegendBranches(timelineCommits).map((legend) => (
       <span class="inline-flex items-center gap-1.5 rounded border border-border-subtle bg-surface px-2 py-0.5">
@@ -272,14 +272,12 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                   )}
 
                   {/* タイムスタンプ */}
-                  <span class="text-text-muted text-[11px] sm:text-xs">
-                    {item.timestamp}
-                  </span>
+                  <span class="text-text-muted text-xs">{item.timestamp}</span>
 
                   {/* 所属ブランチバッジ (Gitブランチアイコン風) */}
                   <span
                     class:list={[
-                      'inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-semibold tracking-wider',
+                      'inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] max-sm:text-xs font-semibold tracking-wider',
                       style.badge,
                     ]}
                   >
@@ -356,7 +354,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                                 }
                                 if (token.type === 'code') {
                                   return (
-                                    <code class="rounded border border-border-subtle bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] text-accent-cyan">
+                                    <code class="rounded border border-border-subtle bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] max-sm:text-xs text-accent-cyan">
                                       {token.content}
                                     </code>
                                   );
@@ -378,12 +376,12 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                                 data-mermaid-toolbar
                                 hidden
                               >
-                                <span class="font-mono text-[11px] font-medium tracking-wide">
+                                <span class="font-mono text-[11px] max-sm:text-xs font-medium tracking-wide">
                                   Mermaid
                                 </span>
                                 <button
                                   type="button"
-                                  class="rounded px-2 py-1 text-[11px] text-text-secondary transition-colors hover:bg-surface hover:text-text-primary"
+                                  class="rounded px-2 py-1 text-[11px] max-sm:text-xs text-text-secondary transition-colors hover:bg-surface hover:text-text-primary"
                                   data-mermaid-zoom
                                 >
                                   拡大
@@ -423,7 +421,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                       <span class="text-xs font-semibold text-text-primary">
                         Comments
                       </span>
-                      <span class="inline-flex items-center justify-center rounded-full bg-surface-subtle border border-border-subtle px-1.5 py-px text-[10px] font-mono font-medium text-text-secondary">
+                      <span class="inline-flex items-center justify-center rounded-full bg-surface-subtle border border-border-subtle px-1.5 py-px text-[10px] max-sm:text-xs font-mono font-medium text-text-secondary">
                         {item.comments.length}
                       </span>
                     </div>
@@ -468,7 +466,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                                 <span class="font-semibold text-text-primary">
                                   {author}
                                 </span>
-                                <span class="text-[11px] text-text-secondary font-mono">
+                                <span class="text-[11px] max-sm:text-xs text-text-secondary font-mono">
                                   {commentTime}
                                 </span>
                               </div>
@@ -476,7 +474,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                               {/* 書き手のバッジ。持ち主以外の書き手には、データで指定しない限り付けない。 */}
                               {commentBadge && (
                                 <div class="flex items-center gap-2">
-                                  <span class="rounded-full border border-border-subtle px-2 py-0.5 text-[10px] font-medium text-text-secondary">
+                                  <span class="rounded-full border border-border-subtle px-2 py-0.5 text-[10px] max-sm:text-xs font-medium text-text-secondary">
                                     {commentBadge}
                                   </span>
                                 </div>
@@ -506,7 +504,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                                             }
                                             if (token.type === 'code') {
                                               return (
-                                                <code class="rounded border border-border-subtle bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] text-accent-cyan">
+                                                <code class="rounded border border-border-subtle bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] max-sm:text-xs text-accent-cyan">
                                                   {token.content}
                                                 </code>
                                               );
@@ -538,7 +536,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                                             }
                                             if (token.type === 'code') {
                                               return (
-                                                <code class="rounded border border-border-subtle bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] text-accent-cyan">
+                                                <code class="rounded border border-border-subtle bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] max-sm:text-xs text-accent-cyan">
                                                   {token.content}
                                                 </code>
                                               );
@@ -569,7 +567,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                                           }
                                           if (token.type === 'code') {
                                             return (
-                                              <code class="rounded border border-border-subtle bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] text-accent-cyan">
+                                              <code class="rounded border border-border-subtle bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] max-sm:text-xs text-accent-cyan">
                                                 {token.content}
                                               </code>
                                             );

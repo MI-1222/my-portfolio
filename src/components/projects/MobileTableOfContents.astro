@@ -48,7 +48,11 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
     >
       <ul class="max-h-[60dvh] space-y-0.5 overflow-y-auto overscroll-contain font-mono text-xs">
         {tocHeadings.map((heading) => (
-          <li class:list={[heading.depth === 3 && 'pl-4 text-[11px]']}>
+          <li
+            class:list={[
+              heading.depth === 3 && 'pl-4 text-[11px] max-sm:text-xs',
+            ]}
+          >
             <a
               href={`#${heading.slug}`}
               class="flex min-h-11 items-center rounded px-2 text-text-secondary transition-colors hover:text-text-primary"

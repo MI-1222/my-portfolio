@@ -176,7 +176,7 @@ export default function LifecyclePanel({
         >
           セッションの状態機械
         </h2>
-        <span class="font-mono text-[11px] text-text-secondary">
+        <span class="font-mono text-[11px] text-text-secondary max-sm:text-xs">
           無操作の期限: SDK の既定の 5 分
         </span>
       </div>

@@ -180,7 +180,7 @@ export default function WasmStatusPanel({
             aria-label="準備の進み具合"
           />
           {progress.detail !== undefined && (
-            <p class="font-mono text-[11px] text-text-muted">
+            <p class="font-mono text-[11px] text-text-muted max-sm:text-xs">
               {progress.detail}
             </p>
           )}

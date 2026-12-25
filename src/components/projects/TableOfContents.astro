@@ -32,7 +32,7 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
     class="sticky top-24 space-y-4 rounded-lg border border-border-subtle bg-surface/50 p-4 backdrop-blur-sm"
     aria-label="記事の目次"
   >
-    <div class="flex items-center justify-between border-b border-border-subtle/80 pb-2.5 font-mono text-[11px]">
+    <div class="flex items-center justify-between border-b border-border-subtle/80 pb-2.5 font-mono text-[11px] max-sm:text-xs">
       <span class="flex items-center gap-1.5 text-text-primary">
         <span class="text-accent-green">§</span>
         <span>CONTENTS</span>
@@ -51,7 +51,11 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
 
     <ul class="space-y-1.5 font-mono text-xs max-h-[calc(100vh-14rem)] overflow-y-auto pr-1">
       {tocHeadings.map((heading) => (
-        <li class:list={[heading.depth === 3 && 'pl-3 text-[11px]']}>
+        <li
+          class:list={[
+            heading.depth === 3 && 'pl-3 text-[11px] max-sm:text-xs',
+          ]}
+        >
           <a
             href={`#${heading.slug}`}
             data-toc-link={heading.slug}

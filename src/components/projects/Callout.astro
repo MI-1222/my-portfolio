@@ -61,7 +61,7 @@ const config = TYPE_CONFIG[type] ?? TYPE_CONFIG.note;
   <div class="callout-header mb-3 flex items-center gap-2.5">
     <span
       class:list={[
-        'inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[11px] font-bold tracking-wider leading-none shrink-0',
+        'inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[11px] max-sm:text-xs font-bold tracking-wider leading-none shrink-0',
         config.badgeClass,
       ]}
     >
@@ -126,6 +126,12 @@ const config = TYPE_CONFIG[type] ?? TYPE_CONFIG.note;
     border: 1px solid var(--color-border-subtle);
     /** パスや識別子は語の区切りが無く、文字の拡大で幅を超える。どこでも折り返す。 */
     overflow-wrap: anywhere;
+  }
+  /** 幅の狭い画面では、インラインコードが 12px を下回らないようにする。 */
+  @media (width < 40rem) {
+    .callout-body :global(:not(pre) > code) {
+      font-size: max(0.85em, 0.75rem);
+    }
   }
   /** 強調テキスト。 */
   .callout-body :global(strong) {

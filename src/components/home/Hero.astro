@@ -21,7 +21,7 @@ import { profile } from '../../data/profile';
     <div class="flex flex-col items-start gap-8">
       {/* 1. HUD システムパラメータ行 (等幅フォント・CLS防止インラインブロック)。 */}
       <div
-        class="flex flex-wrap items-center gap-2 font-mono text-[11px] text-text-muted"
+        class="flex flex-wrap items-center gap-2 font-mono text-[11px] max-sm:text-xs text-text-muted"
         aria-label="システムステータス情報"
       >
         <span
@@ -65,7 +65,7 @@ import { profile } from '../../data/profile';
         class="w-full max-w-2xl rounded-lg border border-border-subtle bg-surface p-4 font-mono text-xs sm:text-sm text-text-secondary shadow-sm"
         data-animate="hero-terminal"
       >
-        <div class="mb-3 flex items-center gap-2 border-b border-border-subtle pb-2 text-[11px] text-text-muted">
+        <div class="mb-3 flex items-center gap-2 border-b border-border-subtle pb-2 text-[11px] max-sm:text-xs text-text-muted">
           <span class="inline-block size-2.5 rounded-full bg-border-strong"></span>
           <span class="inline-block size-2.5 rounded-full bg-border-strong"></span>
           <span class="inline-block size-2.5 rounded-full bg-border-strong"></span>

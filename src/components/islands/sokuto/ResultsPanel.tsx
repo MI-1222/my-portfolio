@@ -48,7 +48,7 @@ export default function ResultsPanel({
           判定結果
         </h2>
         {outcome.status === 'ready' && (
-          <span class="font-mono text-[11px] text-text-muted">
+          <span class="font-mono text-[11px] text-text-muted max-sm:text-xs">
             {engineLabel}
           </span>
         )}

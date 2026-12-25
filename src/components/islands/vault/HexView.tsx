@@ -254,7 +254,7 @@ export default function HexView({ bytes }: HexViewProps): JSX.Element {
   return (
     <div class="space-y-3">
       <ul
-        class="flex flex-wrap gap-x-4 gap-y-1.5 font-mono text-[11px] text-text-secondary"
+        class="flex flex-wrap gap-x-4 gap-y-1.5 font-mono text-[11px] text-text-secondary max-sm:text-xs"
         aria-label="色の凡例"
       >
         {legendKinds.map((kind) => (

@@ -164,7 +164,7 @@ function SearchCard({ attacker }: CardProps): JSX.Element {
           対照: FVAU
         </button>
       </form>
-      <p class="font-mono text-[11px] text-text-muted">
+      <p class="font-mono text-[11px] text-text-muted max-sm:text-xs">
         FVAU はヘッダーの magic
         で、平文で書かれています。探索が働くことの対照に使えます。
       </p>
@@ -176,7 +176,7 @@ function SearchCard({ attacker }: CardProps): JSX.Element {
             {search.fileLength} バイトから探索: {search.matches.length} 件
           </p>
           {search.matches.length > 0 && (
-            <ul class="max-h-32 space-y-0.5 overflow-auto font-mono text-[11px] text-text-secondary">
+            <ul class="max-h-32 space-y-0.5 overflow-auto font-mono text-[11px] text-text-secondary max-sm:text-xs">
               {search.matches.slice(0, MAX_LISTED_MATCHES).map((match) => (
                 <li key={match.offset}>
                   オフセット {match.offset} ({match.region})
@@ -233,7 +233,7 @@ function MetadataCard({ playground, attacker }: CardProps): JSX.Element {
       {metadata && structure && (
         <div class="space-y-3">
           <div class="space-y-1">
-            <p class="font-mono text-[11px] text-text-muted">
+            <p class="font-mono text-[11px] text-text-muted max-sm:text-xs">
               readVaultMetadata(file) の戻り値
             </p>
             <ScrollRegion
@@ -274,7 +274,7 @@ function MetadataCard({ playground, attacker }: CardProps): JSX.Element {
             </dd>
           </dl>
           {!structure.complete && (
-            <p class="font-mono text-[11px] text-accent-coral">
+            <p class="font-mono text-[11px] text-accent-coral max-sm:text-xs">
               構造を末尾までたどれませんでした。読めた部分だけを示しています。
             </p>
           )}
@@ -374,7 +374,7 @@ function OverwriteStatus({
           元に戻す
         </button>
       ) : (
-        <p class="font-mono text-[11px] text-text-muted">
+        <p class="font-mono text-[11px] text-text-muted max-sm:text-xs">
           保管先は、この書き換えの後に利用者の保存で置き換わりました。
         </p>
       )}
@@ -455,9 +455,11 @@ function TamperCard({
         </button>
       </div>
       {blockedReason && (
-        <p class="font-mono text-[11px] text-text-muted">{blockedReason}</p>
+        <p class="font-mono text-[11px] text-text-muted max-sm:text-xs">
+          {blockedReason}
+        </p>
       )}
-      <p class="font-mono text-[11px] text-text-muted">
+      <p class="font-mono text-[11px] text-text-muted max-sm:text-xs">
         Argon2id
         のパラメータは、壊すと鍵の導出が長くかかりうるため、候補から外しています。
       </p>
@@ -577,7 +579,9 @@ function RollbackCard({
         </div>
       )}
       {blockedReason && (comparable === undefined || candidates.length > 0) && (
-        <p class="font-mono text-[11px] text-text-muted">{blockedReason}</p>
+        <p class="font-mono text-[11px] text-text-muted max-sm:text-xs">
+          {blockedReason}
+        </p>
       )}
       <OverwriteStatus
         playground={playground}
@@ -650,7 +654,7 @@ function DictionaryCard({ playground, attacker }: CardProps): JSX.Element {
             既定の候補 ({BUILT_IN_CANDIDATES.length}{' '}
             件。よく使われる弱いパスワードの例)
           </p>
-          <p class="font-mono text-[11px] leading-relaxed break-all text-text-muted">
+          <p class="font-mono text-[11px] leading-relaxed break-all text-text-muted max-sm:text-xs">
             {BUILT_IN_CANDIDATES.join(' / ')}
           </p>
         </div>
@@ -668,7 +672,7 @@ function DictionaryCard({ playground, attacker }: CardProps): JSX.Element {
             class={INPUT_CLASS}
           />
           {droppedCount > 0 && (
-            <span class="block font-mono text-[11px] text-text-muted">
+            <span class="block font-mono text-[11px] text-text-muted max-sm:text-xs">
               {MAX_CUSTOM_CANDIDATES + 1} 件目以降の {droppedCount}{' '}
               件は使いません。
             </span>
@@ -863,7 +867,7 @@ export default function AttackerPanel({
 
       <div class="space-y-3">
         <div class="flex flex-wrap items-center gap-2">
-          <h3 class="rounded-full border border-accent-coral/50 px-2.5 py-0.5 font-mono text-[11px] font-normal text-text-primary">
+          <h3 class="rounded-full border border-accent-coral/50 px-2.5 py-0.5 font-mono text-[11px] font-normal text-text-primary max-sm:text-xs">
             L1: ファイルを持ち出した者
           </h3>
         </div>
@@ -898,7 +902,7 @@ export default function AttackerPanel({
 
       <div class="space-y-3 border-t border-border-subtle pt-5">
         <div class="flex flex-wrap items-center gap-2">
-          <h3 class="rounded-full border border-accent-coral/50 px-2.5 py-0.5 font-mono text-[11px] font-normal text-text-primary">
+          <h3 class="rounded-full border border-accent-coral/50 px-2.5 py-0.5 font-mono text-[11px] font-normal text-text-primary max-sm:text-xs">
             L2: API を呼べる者
           </h3>
         </div>
@@ -910,7 +914,7 @@ export default function AttackerPanel({
 
       <div class="space-y-3 border-t border-border-subtle pt-5">
         <div class="flex flex-wrap items-center gap-2">
-          <h3 class="rounded-full border border-accent-coral/50 px-2.5 py-0.5 font-mono text-[11px] font-normal text-text-primary">
+          <h3 class="rounded-full border border-accent-coral/50 px-2.5 py-0.5 font-mono text-[11px] font-normal text-text-primary max-sm:text-xs">
             L3: メモリを覗ける者
           </h3>
         </div>
@@ -924,7 +928,7 @@ export default function AttackerPanel({
 
       <div class="space-y-3 border-t border-border-subtle pt-5">
         <div class="flex flex-wrap items-center gap-2">
-          <h3 class="rounded-full border border-accent-coral/50 px-2.5 py-0.5 font-mono text-[11px] font-normal text-text-primary">
+          <h3 class="rounded-full border border-accent-coral/50 px-2.5 py-0.5 font-mono text-[11px] font-normal text-text-primary max-sm:text-xs">
             L4: ページの中、ハードウェア
           </h3>
         </div>

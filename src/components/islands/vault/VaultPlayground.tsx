@@ -84,7 +84,7 @@ export default function VaultPlayground(): JSX.Element {
               >
                 Vault ファイル
               </h2>
-              <span class="font-mono text-[11px] text-text-muted">
+              <span class="font-mono text-[11px] text-text-muted max-sm:text-xs">
                 {storedVault
                   ? `${storedVault.length} バイト`
                   : 'ブラウザのメモリ上に保管'}

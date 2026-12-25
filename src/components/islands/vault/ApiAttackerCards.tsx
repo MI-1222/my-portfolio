@@ -239,7 +239,7 @@ function UniformityCard({ attacker }: CardProps): JSX.Element {
         <RunButton attacker={attacker} attack="uniformity">
           失敗を流す
         </RunButton>
-        <span class="font-mono text-[11px] text-text-muted">
+        <span class="font-mono text-[11px] text-text-muted max-sm:text-xs">
           試験用の Vault (パスワードは {SANDBOX_PASSWORD}) の複製を使います。
         </span>
       </div>
@@ -442,7 +442,7 @@ function PrivilegedCard({ attacker }: CardProps): JSX.Element {
         <RunButton attacker={attacker} attack="privileged">
           特権操作を呼ぶ
         </RunButton>
-        <span class="font-mono text-[11px] text-text-muted">
+        <span class="font-mono text-[11px] text-text-muted max-sm:text-xs">
           有効期間の経過まで、数秒かかります。
         </span>
       </div>
@@ -514,7 +514,7 @@ function LimitsCard({ attacker }: CardProps): JSX.Element {
                   notBlockedLabel: '上限の後も、呼び出しが成功した',
                 }}
               />
-              <p class="font-mono text-[11px] leading-relaxed text-text-muted">
+              <p class="font-mono text-[11px] leading-relaxed text-text-muted max-sm:text-xs">
                 この回数の上限は再認証だけに掛かります。施錠中の解錠の失敗には、上限がありません
                 (L1 の辞書攻撃を参照)。
               </p>
@@ -526,7 +526,7 @@ function LimitsCard({ attacker }: CardProps): JSX.Element {
             <RunButton attacker={attacker} attack="idleLimit">
               操作せずに待つ
             </RunButton>
-            <span class="font-mono text-[11px] text-text-muted">
+            <span class="font-mono text-[11px] text-text-muted max-sm:text-xs">
               期限の通知まで、数秒かかります。
             </span>
           </div>

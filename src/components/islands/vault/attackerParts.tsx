@@ -140,7 +140,7 @@ export function AttackCard({
         >
           {title}
         </h4>
-        <span class="rounded-full border border-border-subtle px-2 py-0.5 font-mono text-[11px] text-text-secondary">
+        <span class="rounded-full border border-border-subtle px-2 py-0.5 font-mono text-[11px] text-text-secondary max-sm:text-xs">
           {ACCESS_LABELS[access]}
         </span>
       </div>

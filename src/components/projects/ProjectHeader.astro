@@ -146,7 +146,7 @@ const displayDate = updatedAt || publishedAt;
     <div class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
       {metrics.map((m) => (
         <div class="rounded-lg border border-border-subtle bg-surface p-3.5 transition-colors hover:border-border-strong">
-          <div class="font-mono text-[11px] uppercase tracking-wider text-text-muted">
+          <div class="font-mono text-[11px] max-sm:text-xs uppercase tracking-wider text-text-muted">
             {m.label}
           </div>
           <div class="mt-1 font-mono text-lg font-bold text-text-primary sm:text-xl">

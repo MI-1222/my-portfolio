@@ -36,7 +36,7 @@ const displayLabel = label ?? `$ ${command}`;
     <div class="flex min-w-0 grow items-center gap-2.5">
       <span
         aria-hidden="true"
-        class="flex size-5 shrink-0 items-center justify-center rounded border border-accent-green/40 bg-accent-green/10 font-mono text-[11px] font-bold text-accent-green group-hover:border-accent-green group-hover:bg-accent-green/20 group-hover:text-text-primary"
+        class="flex size-5 shrink-0 items-center justify-center rounded border border-accent-green/40 bg-accent-green/10 font-mono text-[11px] max-sm:text-xs font-bold text-accent-green group-hover:border-accent-green group-hover:bg-accent-green/20 group-hover:text-text-primary"
       >
         &gt;_
       </span>
@@ -46,17 +46,17 @@ const displayLabel = label ?? `$ ${command}`;
     </div>
 
     {description && (
-      <span class="sr-only sm:not-sr-only min-w-0 font-mono text-[11px] text-text-muted">
+      <span class="sr-only sm:not-sr-only min-w-0 font-mono text-[11px] max-sm:text-xs text-text-muted">
         {description}
       </span>
     )}
-    <span class="shrink-0 rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[10px] text-text-muted transition-colors group-hover:border-accent-cyan/40 group-hover:text-accent-cyan">
+    <span class="shrink-0 rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[10px] max-sm:text-xs text-text-muted transition-colors group-hover:border-accent-cyan/40 group-hover:text-accent-cyan">
       {actionLabel}
     </span>
     <span class="sr-only">ターミナルで実行: {command}</span>
   </button>
   {disclaimer && (
-    <p class="mt-1.5 px-1 font-mono text-[11px] text-text-muted leading-relaxed">
+    <p class="mt-1.5 px-1 font-mono text-[11px] max-sm:text-xs text-text-muted leading-relaxed">
       {disclaimer}
     </p>
   )}

@@ -98,7 +98,7 @@ const cards = projects.map((project) => ({
             )}
 
             <div>
-              <div class="mb-3 flex items-center justify-between gap-2 font-mono text-[11px]">
+              <div class="mb-3 flex items-center justify-between gap-2 font-mono text-[11px] max-sm:text-xs">
                 <span class="rounded bg-surface-subtle px-2 py-0.5 text-text-secondary">
                   {project.categoryLabel}
                 </span>
@@ -126,7 +126,7 @@ const cards = projects.map((project) => ({
             </div>
 
             <div class="mt-5 border-t border-border-subtle pt-3">
-              <div class="flex flex-wrap gap-1 font-mono text-[10px] text-text-muted">
+              <div class="flex flex-wrap gap-1 font-mono text-[10px] max-sm:text-xs text-text-muted">
                 {project.tags.slice(0, 3).map((tag) => (
                   <span class="rounded bg-surface-subtle px-1.5 py-0.5 text-text-secondary">
                     {tag}
@@ -182,18 +182,20 @@ const cards = projects.map((project) => ({
                     </a>
                   )}
                   {isWipArticle && (
-                    <span class="text-[11px] text-accent-cyan">
+                    <span class="text-[11px] max-sm:text-xs text-accent-cyan">
                       [Article: WIP]
                     </span>
                   )}
                   {project.status === 'PLANNING' &&
                   !project.githubUrl &&
                   !project.link ? (
-                    <span class="text-[11px] text-accent-coral">
+                    <span class="text-[11px] max-sm:text-xs text-accent-coral">
                       [Planning]
                     </span>
                   ) : !project.isPublic && !project.link ? (
-                    <span class="text-[11px] text-text-muted">[Private]</span>
+                    <span class="text-[11px] max-sm:text-xs text-text-muted">
+                      [Private]
+                    </span>
                   ) : null}
                 </div>
               </div>
