@@ -99,6 +99,5 @@ flowchart TD
 | `Palette_Input`   | 狭い画面とタッチ端末では、`Clear` の押せる範囲を 44px 以上にする     | 48×20px                                                           |
 | `Palette_List`    | Tab では、検索欄とボタンだけを巡る                                   | 一覧の枠にも止まるが、そこでは `↑` `↓` で候補を選べない           |
 | `Palette_Empty`   | 0件になったことを、読み上げでも伝える                                | 画面の文字だけで、読み上げの通知が無い                            |
-| `Palette_Preview` | 選択中の候補に固有の情報だけを見せる                                 | どの候補でも「STATUS: READY」を緑で出す                           |
 | `Palette_Preview` | 経歴の候補では、文章だけを見せ、枠に収める                           | 図を含む候補で図の定義が文字のまま出る。長い URL が枠からはみ出す |
 | `Palette_Preview` | キーの案内は、タッチ端末では出さない                                 | 幅 768px 以上のタッチ端末に「Press ↵ to execute」が出る           |

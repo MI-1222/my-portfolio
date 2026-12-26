@@ -110,3 +110,4 @@ flowchart TD
 | `NotFound_Log`     | 区切りの無い長いパスも、枠の中で折り返す               | 折り返さずに枠からはみ出し、カードの端で切れる。幅 390px では 78 文字のパスで起きる |
 | `NotFound_Actions` | タッチ端末では、押せる高さを 44px 以上にする           | 幅によらず、高さは 36〜38px                                                         |
 | `NotFound_Status`  | 赤い点は動かさず、`404` より先に目を引かないようにする | 動きを減らす設定でなければ、点滅が止まらずに続く                                    |
+| `NotFound_Actions` | ボタンの文言を日本語にする                             | `Return to Home`、`View History / Log`、`Open Playground` が英語である              |
