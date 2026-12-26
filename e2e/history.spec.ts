@@ -445,6 +445,26 @@ test.describe('グラフの線の演出', () => {
     });
   }
 
+  test('ソフト遷移で開いた経歴でも、再訪した経歴でも、下端で線を描き切る。', async ({
+    page,
+  }) => {
+    // 末尾の行が描き切る位置まで上がらない高さにして、遷移後の範囲の計算も確かめる。
+    await page.setViewportSize({ width: 1280, height: 1400 });
+    await gotoHydrated(page, '/');
+    await markDocument(page);
+
+    for (let visit = 0; visit < 2; visit += 1) {
+      await page.locator('header a[href="/history"]').first().click();
+      await expect(page).toHaveURL(/\/history\/?$/u);
+      await expect.poll(() => countAnimatedLines(page)).toBeGreaterThan(0);
+      await expect.poll(() => countUndrawnAtBottom(page)).toBe(0);
+
+      await page.locator('header a[href="/"]').first().click();
+      await expect(page.locator('#works')).toBeVisible();
+    }
+    expect(await hasDocumentMark(page)).toBe(true);
+  });
+
   test('ページ全体が収まる高さでは、スクロールせずに全部の線を描き切る。', async ({
     page,
   }) => {
