@@ -8,7 +8,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 /**
  * デスクトップ用のグラフを表示する幅のメディアクエリ。グラフの列の `sm:block` と同じ区切りにする。
- * これより狭い画面ではグラフが `display: none` のため、線の演出を作らない。
+ * これより狭い画面ではグラフが `display: none` のため、線の演出を作らず、グラフの点の代わりにモバイル用の点を脈動させる。
  */
 const GRAPH_VISIBLE_QUERY = '(min-width: 40rem)';
 
@@ -109,11 +109,9 @@ export function initTimelineMotion(container: HTMLElement): void {
         start: 'top 75%',
         once: true,
         onEnter: () => {
-          // 表示していないグラフの点には、tween を作らない。
-          if (
-            commitCircles.length > 0 &&
-            window.matchMedia(GRAPH_VISIBLE_QUERY).matches
-          ) {
+          // 表示している側の点にだけ tween を作る。グラフを出す幅ではグラフの点、狭い幅ではモバイル用の点である。
+          const isGraphVisible = window.matchMedia(GRAPH_VISIBLE_QUERY).matches;
+          if (commitCircles.length > 0 && isGraphVisible) {
             gsap.fromTo(
               commitCircles,
               { scale: 1.4, transformOrigin: 'center center' },
@@ -125,7 +123,7 @@ export function initTimelineMotion(container: HTMLElement): void {
               },
             );
           }
-          if (mobileDot) {
+          if (mobileDot && !isGraphVisible) {
             gsap.fromTo(
               mobileDot,
               { scale: 1.5 },

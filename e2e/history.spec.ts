@@ -265,6 +265,40 @@ test.describe('グラフの線の演出', () => {
   });
 });
 
+for (const { width, shown, hidden } of [
+  { width: 1280, shown: 'circle', hidden: 'mobile-dot' },
+  { width: 639, shown: 'mobile-dot', hidden: 'circle' },
+] as const) {
+  test(`幅 ${width}px では、表示している側の点だけが脈動する。`, async ({
+    page,
+  }) => {
+    // 点の脈動は、`style` か `transform` の属性の書き換えとして現れる。
+    await page.addInitScript(() => {
+      new MutationObserver((records) => {
+        for (const { target } of records) {
+          const element = target as Element;
+          if (element.matches('[data-animate="timeline-graph"] circle')) {
+            document.documentElement.dataset.circlePulsed = 'true';
+          }
+          if (element.matches('[data-animate="timeline-mobile-dot"]')) {
+            document.documentElement.dataset.mobileDotPulsed = 'true';
+          }
+        }
+      }).observe(document, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['style', 'transform'],
+      });
+    });
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/history');
+
+    const root = page.locator('html');
+    await expect(root).toHaveAttribute(`data-${shown}-pulsed`, 'true');
+    expect(await root.getAttribute(`data-${hidden}-pulsed`)).toBeNull();
+  });
+}
+
 /** 経歴のグラフと凡例の色の測定結果。 */
 interface GraphColors {
   /** ページの背景色。 */
