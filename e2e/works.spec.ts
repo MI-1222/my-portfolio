@@ -252,11 +252,19 @@ test.describe('制作物の絞り込み', () => {
     }
   });
 
-  test('選択中のボタンは、ほかのボタンと見た目が違う。', async ({ page }) => {
+  test('選択中のボタンは見た目が違い、ホバーしても変わらない。', async ({
+    page,
+  }) => {
     await gotoHydrated(page, '/');
-    /** ボタンの文字、背景、枠線の色と、文字の太さ。 */
+    /**
+     * ボタンの文字、背景、枠線の色と、文字の太さ。
+     * 色の遷移の途中の値を読まないよう、遷移の完了を待ってから 1 回だけ読む。
+     */
     const appearance = (category: Category): Promise<string[]> =>
-      filterButton(page, category).evaluate((element) => {
+      filterButton(page, category).evaluate(async (element) => {
+        await Promise.all(
+          element.getAnimations().map((animation) => animation.finished),
+        );
         const style = getComputedStyle(element);
         return [
           style.color,
@@ -271,12 +279,25 @@ test.describe('制作物の絞り込み', () => {
       expect(value).not.toBe(unselected[index]);
     }
 
-    await filterButton(page, second).click();
-    // ポインタを外し、ホバーの色を避ける。色の遷移の後の値を読む。
-    await page.mouse.move(0, 0);
+    // 選んでいないボタンは、ホバーで文字と枠線の色だけが変わる。
+    await filterButton(page, second).hover();
+    const hovered = await appearance(second);
+    expect(hovered[0]).not.toBe(unselected[0]);
+    expect(hovered[1]).toBe(unselected[1]);
+    expect(hovered[2]).not.toBe(unselected[2]);
+    expect(hovered[3]).toBe(unselected[3]);
 
-    await expect.poll(() => appearance(second)).toEqual(selected);
-    await expect.poll(() => appearance(all)).toEqual(unselected);
+    // 選び直した後は、前の選択の見た目が新しい選択に移る。
+    await filterButton(page, second).click();
+    await page.mouse.move(0, 0);
+    expect(await appearance(second)).toEqual(selected);
+    expect(await appearance(all)).toEqual(unselected);
+
+    // 選択が外れたボタンは、ホバーの色が戻る。
+    await filterButton(page, all).hover();
+    expect(await appearance(all)).toEqual(hovered);
+    await filterButton(page, second).hover();
+    expect(await appearance(second)).toEqual(selected);
   });
 
   test('ほかのページから移って入っても絞り込め、離れて戻ると選択が初期化される。', async ({
