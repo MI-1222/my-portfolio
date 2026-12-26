@@ -34,4 +34,13 @@ describe('Tailwind の走査の範囲', () => {
       );
     assert.deepEqual(outside, []);
   });
+
+  test('テストのファイルは走査から除く。', () => {
+    // テストの入力例のクラス名が、本番の CSS に出力されるのを防ぐ。
+    // 指定の中の `/**/` がコメントと一致するため、コメントを除く前の内容を読む。
+    assert.match(
+      readFileSync(globalCssUrl, 'utf8'),
+      /^@source not '\.\.\/\*\*\/\*\.test\.ts';$/mu,
+    );
+  });
 });
