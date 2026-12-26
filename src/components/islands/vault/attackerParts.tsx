@@ -4,6 +4,8 @@
 import type { ComponentChildren, JSX } from 'preact';
 import type { AttackId } from './assuranceMatrix';
 import { RelatedProperties } from './RelatedProperties';
+import { useRef } from 'preact/hooks';
+import { useFocusFallback } from '../useFocusFallback';
 
 /** 判定の種類。 */
 export type VerdictTone = 'blocked' | 'notBlocked' | 'pending';
@@ -107,7 +109,7 @@ interface AttackCardProps {
   readonly description: string;
   /** カードが扱う攻撃のうち、結果が表示されているもの。関係する保証の行を、カードの末尾に出す。 */
   readonly ranAttacks: readonly AttackId[];
-  /** 見出しの `id`。指定すると、見出しにフォーカスでき、他の場所からの移動の先になる。 */
+  /** 見出しの `id`。指定すると、他の場所からの移動の先になる。見出しは、指定の有無によらずフォーカスを受けられる。 */
   readonly headingId?: string;
   /** 追加のクラス。 */
   readonly class?: string;
@@ -128,14 +130,20 @@ export function AttackCard({
   class: extraClass = '',
   children,
 }: AttackCardProps): JSX.Element {
+  const cardRef = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  // 「元に戻す」のように、押すと消えるボタンがある。
+  useFocusFallback(cardRef, headingRef);
   return (
     <article
+      ref={cardRef}
       class={`min-w-0 space-y-3 rounded-lg border border-border-subtle bg-canvas/60 p-4 ${extraClass}`}
     >
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h4
+          ref={headingRef}
           id={headingId}
-          tabindex={headingId === undefined ? undefined : -1}
+          tabindex={-1}
           class="font-mono text-sm font-semibold text-text-primary"
         >
           {title}

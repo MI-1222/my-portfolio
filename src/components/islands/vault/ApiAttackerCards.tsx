@@ -30,6 +30,7 @@ import {
   type ApiAttacker,
 } from './useApiAttacker';
 import type { VaultPlayground } from './useVaultPlayground';
+import { unavailableButtonProps } from '../unavailableButton';
 
 /** 誤った秘密での解錠が、仕様の上で返す失敗の識別子。 */
 const AUTHENTICATION_FAILED = 'authenticationFailed';
@@ -72,8 +73,10 @@ function RunButton({
   return (
     <button
       type="button"
-      disabled={!attacker.ready || attacker.running !== undefined}
-      onClick={() => void attacker.run(attack)}
+      {...unavailableButtonProps(
+        !attacker.ready || attacker.running !== undefined,
+        () => void attacker.run(attack),
+      )}
       class={PRIMARY_BUTTON_CLASS}
     >
       {running ? '実行中…' : children}

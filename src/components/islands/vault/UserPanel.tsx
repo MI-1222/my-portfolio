@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
+import { unavailableButtonProps } from '../unavailableButton';
+import { useFocusFallback } from '../useFocusFallback';
 import { VAULT_FIELD_PROPS } from './fieldProps';
 import { USER_PANEL_HEADING_ID, type ReturnOrigin } from './panelNavigation';
 import {
@@ -56,7 +58,7 @@ const UNLOCK_SECRET_INPUT_PROPS = {
 } as const;
 
 /** 破棄を確定するボタンのクラス。取り返しがつかない操作のため、注意の色にする。 */
-const DESTRUCTIVE_BUTTON_CLASS = `${TOUCH_TARGET_CLASS} cursor-pointer rounded-md border border-accent-coral/60 bg-accent-coral/10 px-3 py-1.5 font-mono text-sm text-text-primary transition-colors hover:bg-accent-coral/20 disabled:cursor-not-allowed disabled:opacity-50`;
+const DESTRUCTIVE_BUTTON_CLASS = `${TOUCH_TARGET_CLASS} cursor-pointer rounded-md border border-accent-coral/60 bg-accent-coral/10 px-3 py-1.5 font-mono text-sm text-text-primary transition-colors hover:bg-accent-coral/20 aria-disabled:cursor-not-allowed aria-disabled:opacity-50`;
 
 interface DiscardControlProps {
   /** 実行中は、操作を受け付けない。 */
@@ -95,11 +97,10 @@ function DiscardControl({ busy, onDiscard }: DiscardControlProps): JSX.Element {
       <button
         ref={openerRef}
         type="button"
-        disabled={busy}
-        onClick={() => {
+        {...unavailableButtonProps(busy, () => {
           moved.current = true;
           setConfirming(true);
-        }}
+        })}
         class={SECONDARY_BUTTON_CLASS}
       >
         Vault を捨てて作り直す
@@ -130,9 +131,8 @@ function DiscardControl({ busy, onDiscard }: DiscardControlProps): JSX.Element {
         </button>
         <button
           type="button"
-          disabled={busy}
+          {...unavailableButtonProps(busy, onDiscard)}
           aria-describedby="vault-discard-warning"
-          onClick={onDiscard}
           class={DESTRUCTIVE_BUTTON_CLASS}
         >
           捨てる
@@ -169,6 +169,10 @@ export default function UserPanel({
   // リカバリーコードの確認の待ちは、実行中の表示にしない。
   const showBusy = busy && phase !== 'confirmRecovery';
   const [unlockMethod, setUnlockMethod] = useState<UnlockMethod>('password');
+  const sectionRef = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  // 作成、解錠、施錠などで画面が切り替わると、押したボタンは消える。
+  useFocusFallback(sectionRef, headingRef);
 
   const handleCreate = (event: Event): void => {
     event.preventDefault();
@@ -209,11 +213,13 @@ export default function UserPanel({
 
   return (
     <section
+      ref={sectionRef}
       class="space-y-5 rounded-xl border border-border-subtle bg-surface/80 p-5"
       aria-labelledby={USER_PANEL_HEADING_ID}
     >
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2
+          ref={headingRef}
           id={USER_PANEL_HEADING_ID}
           tabindex={-1}
           class="font-mono text-sm font-semibold tracking-wide text-text-primary"
@@ -255,7 +261,11 @@ export default function UserPanel({
               class={INPUT_CLASS}
             />
           </label>
-          <button type="submit" disabled={busy} class={PRIMARY_BUTTON_CLASS}>
+          <button
+            type="submit"
+            {...unavailableButtonProps(busy)}
+            class={PRIMARY_BUTTON_CLASS}
+          >
             作成
           </button>
         </form>
@@ -332,7 +342,11 @@ export default function UserPanel({
                 />
               )}
             </label>
-            <button type="submit" disabled={busy} class={PRIMARY_BUTTON_CLASS}>
+            <button
+              type="submit"
+              {...unavailableButtonProps(busy)}
+              class={PRIMARY_BUTTON_CLASS}
+            >
               解錠
             </button>
           </form>
@@ -348,16 +362,14 @@ export default function UserPanel({
           <div class="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              disabled={busy}
-              onClick={() => void playground.save()}
+              {...unavailableButtonProps(busy, () => void playground.save())}
               class={PRIMARY_BUTTON_CLASS}
             >
               保存
             </button>
             <button
               type="button"
-              disabled={busy}
-              onClick={() => void playground.lock()}
+              {...unavailableButtonProps(busy, () => void playground.lock())}
               class={SECONDARY_BUTTON_CLASS}
             >
               施錠
@@ -456,7 +468,11 @@ export default function UserPanel({
                 />
               </label>
             </div>
-            <button type="submit" disabled={busy} class={PRIMARY_BUTTON_CLASS}>
+            <button
+              type="submit"
+              {...unavailableButtonProps(busy)}
+              class={PRIMARY_BUTTON_CLASS}
+            >
               追加
             </button>
           </form>
