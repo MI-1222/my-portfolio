@@ -155,7 +155,7 @@ export function openMermaidModal(
   modalOverlay.innerHTML = `
     <div class="flex items-center justify-between border-b border-border-subtle pb-3 text-text-primary">
       <div class="flex items-center gap-2">
-        <span id="mermaid-modal-title" class="text-xs font-mono uppercase tracking-wider text-text-secondary">${title}</span>
+        <span id="mermaid-modal-title" class="text-xs font-mono uppercase tracking-wider text-text-secondary"></span>
       </div>
       <div class="flex items-center gap-2">
         <button
@@ -183,6 +183,12 @@ export function openMermaidModal(
       </div>
     </div>
   `;
+
+  // 見出しは、`<` や `&` がマークアップにならないよう、文字として入れる。
+  const titleElement = modalOverlay.querySelector('#mermaid-modal-title');
+  if (titleElement) {
+    titleElement.textContent = title;
+  }
 
   document.body.appendChild(modalOverlay);
 

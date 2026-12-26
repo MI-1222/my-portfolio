@@ -97,7 +97,12 @@ const renderMermaidInContainer = async (container: Element) => {
       }
     } else {
       console.error('Mermaid render error:', error);
-      target.innerHTML = `<pre class="font-mono text-xs text-accent-coral whitespace-pre-wrap">${code}</pre>`;
+      // 図のコードの `<` や `&` がマークアップにならないよう、文字として入れる。
+      const fallback = document.createElement('pre');
+      fallback.className =
+        'font-mono text-xs text-accent-coral whitespace-pre-wrap';
+      fallback.textContent = code;
+      target.replaceChildren(fallback);
       target.classList.remove('opacity-0');
       const placeholder = target.nextElementSibling;
       if (

@@ -108,6 +108,9 @@ test('経歴の図は、不透明になって表示され、「拡大」でモ�
 
   await frame.getByRole('button', { name: '拡大' }).click();
   await expect(page.locator('#mermaid-modal-svg-wrapper svg')).toBeVisible();
+  await expect(page.locator('#mermaid-modal-title')).toHaveText(
+    'Mermaid ダイアグラム',
+  );
 });
 
 test('ソフト遷移で経歴へ戻っても、図を描く。', async ({
@@ -156,4 +159,30 @@ test('行を開閉すると、高さの変化を `layout-change` で知らせる
     'data-layout-changes',
     '2',
   );
+});
+
+test('図の構文エラーの表示は、図のコードをマークアップではなく文字のまま出す。', async ({
+  page,
+  browserIssues,
+}) => {
+  browserIssues.ignore(/Mermaid render error/u);
+  // 経歴の図のコードを、描けない文字列に差し替えて配信する。属性の値は、読み込むと `code` になる。
+  const code = 'invalid <b>bold</b> &amp; x<y';
+  const attribute = code.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+  await page.route('**/history/', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(
+      /data-mermaid="[^"]*"/u,
+      () => `data-mermaid="${attribute}"`,
+    );
+    await route.fulfill({ response, body });
+  });
+  await page.goto('/history/');
+
+  const fallback = page.locator('.mermaid-container > pre');
+  await expect(fallback).toHaveText(code);
+  await expect(fallback.locator('*')).toHaveCount(0);
+  // 図の代わりに出す表示も、透明にせず、読み込み中の表示を残さない。
+  await expect(page.locator('.mermaid-container')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.mermaid-placeholder')).toHaveCount(0);
 });
