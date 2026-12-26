@@ -5,7 +5,13 @@
 import type { Locator, Page } from '@playwright/test';
 import { timelineCommits } from '../src/data/history';
 import type { TimelineCommitItem } from '../src/data/history';
-import { expect, test } from './fixtures';
+import {
+  expect,
+  gotoHydrated,
+  hasDocumentMark,
+  markDocument,
+  test,
+} from './fixtures';
 import { MOBILE_VIEWPORT } from './pageCases';
 
 /** コメントを持つコミット。 */
@@ -87,4 +93,67 @@ test('幅の狭い画面では、グラフの代わりに、行ごとの点を�
   await expect(
     page.locator('[data-animate="timeline-graph"]:visible'),
   ).toHaveCount(0);
+});
+
+test('経歴の図は、不透明になって表示され、「拡大」でモーダルを開ける。', async ({
+  page,
+}) => {
+  await page.goto('/history');
+  const frame = page.locator('[data-mermaid-frame]').first();
+
+  await expect(frame.locator('.mermaid-container > svg')).toBeVisible();
+  // 描画の前は透明にしているため、不透明になることも確かめる。
+  await expect(frame.locator('.mermaid-container')).toHaveCSS('opacity', '1');
+  await expect(frame.locator('.mermaid-placeholder')).toHaveCount(0);
+
+  await frame.getByRole('button', { name: '拡大' }).click();
+  await expect(page.locator('#mermaid-modal-svg-wrapper svg')).toBeVisible();
+});
+
+test('ソフト遷移で経歴へ戻っても、図を描く。', async ({
+  page,
+  browserIssues,
+}) => {
+  // ソフト遷移で Astro が差し込む `data:` の script は CSP に拒まれる。このテストの対象ではないため外す。
+  browserIssues.ignore(
+    /data:application\/javascript|script-src(-elem)? が data を拒否/u,
+  );
+  await gotoHydrated(page, '/history');
+  const svg = page.locator('.mermaid-container > svg');
+  await expect(svg).toBeVisible();
+  await markDocument(page);
+
+  await page.locator('header a[href="/"]').first().click();
+  // 経歴の URL も `/` で終わるため、パスの全体を比べる。
+  await expect(page).toHaveURL('/');
+  await page.goBack();
+
+  await expect(page).toHaveURL(/\/history/u);
+  await expect(svg).toBeVisible();
+  expect(await hasDocumentMark(page)).toBe(true);
+});
+
+test('行を開閉すると、高さの変化を `layout-change` で知らせる。', async ({
+  page,
+}) => {
+  await page.goto('/history');
+  await expect(page.locator('.mermaid-container > svg')).toBeVisible();
+  await page.evaluate(() => {
+    window.addEventListener('layout-change', () => {
+      const count = Number(document.body.dataset.layoutChanges ?? '0');
+      document.body.dataset.layoutChanges = String(count + 1);
+    });
+  });
+
+  const summary = page.locator('[data-animate="timeline-row"] summary').first();
+  await summary.click();
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-layout-changes',
+    '1',
+  );
+  await summary.click();
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-layout-changes',
+    '2',
+  );
 });
