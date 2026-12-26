@@ -91,4 +91,33 @@ describe('色のトークン', () => {
     );
     assert.deepEqual([...new Set(arbitraryClasses)], []);
   });
+
+  test('Mermaid の図の色の変数は、対応する色のトークンを参照する。', () => {
+    const declarations = [
+      ...readFileSync(
+        new URL('./global.css', import.meta.url),
+        'utf8',
+      ).matchAll(/(--pele-[a-z-]+):\s*([^;]+);/gu),
+    ]
+      .filter(
+        ([, name]) =>
+          !['--pele-bg', '--pele-font', '--pele-radius'].includes(name),
+      )
+      .map(([, name, value]) => `${name}: ${value}`);
+
+    // 変数の削除や名前の誤りは、`pele` の固定の既定色になるため、完全に一致することを確かめる。
+    assert.deepEqual(declarations, [
+      '--pele-fg: var(--color-text-primary)',
+      '--pele-muted: var(--color-text-secondary)',
+      '--pele-line: var(--color-accent-cyan)',
+      '--pele-surface: var(--color-surface)',
+      '--pele-surface-alt: var(--color-surface-subtle)',
+      '--pele-border: var(--color-border-subtle)',
+      '--pele-accent: var(--color-accent-cyan)',
+      '--pele-error: var(--color-error)',
+      // ライトの上書き。
+      '--pele-line: var(--color-accent-blue)',
+      '--pele-accent: var(--color-accent-blue)',
+    ]);
+  });
 });

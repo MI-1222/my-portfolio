@@ -112,19 +112,6 @@
   --color-error: oklch(70.4% 0.191 22.216);
   /* フォーカスの表示。不透明のまま使い、背景との 3:1 を保つ。 */
   --color-focus-ring: var(--color-accent-cyan);
-
-  /* Pele / Mermaid ダイアグラム テーマ変数。 */
-  --pele-bg: transparent;
-  --pele-fg: #f0f6fc;
-  --pele-muted: #8b949e;
-  --pele-line: #56d4dd;
-  --pele-surface: #161b22;
-  --pele-surface-alt: #21262d;
-  --pele-border: #30363d;
-  --pele-accent: #56d4dd;
-  --pele-font: var(--font-mono);
-  --pele-radius: 6px;
-  --pele-error: #f78166;
 }
 
 [data-theme='light'] {
@@ -151,19 +138,30 @@
   --color-accent-blue: #0a62c4;
   --color-error: #c71533;
   --color-focus-ring: var(--color-accent-cyan);
+}
 
-  /* Pele / Mermaid ダイアグラム テーマ変数。 */
+/*
+ * Pele / Mermaid の図の色。セマンティックトークンを参照し、テーマに追従する。
+ * テーマは `<html>` の `data-theme` で切り替わるため、`:root` の 1 か所の宣言で足りる。
+ */
+:root {
   --pele-bg: transparent;
-  --pele-fg: #1f2328;
-  --pele-muted: #656d76;
-  --pele-line: #0969da;
-  --pele-surface: #f6f8fa;
-  --pele-surface-alt: #eaeef2;
-  --pele-border: #d0d7de;
-  --pele-accent: #0969da;
+  --pele-fg: var(--color-text-primary);
+  --pele-muted: var(--color-text-secondary);
+  --pele-line: var(--color-accent-cyan);
+  --pele-surface: var(--color-surface);
+  --pele-surface-alt: var(--color-surface-subtle);
+  --pele-border: var(--color-border-subtle);
+  --pele-accent: var(--color-accent-cyan);
   --pele-font: var(--font-mono);
   --pele-radius: 6px;
-  --pele-error: #cf222e;
+  --pele-error: var(--color-error);
+}
+
+/* ライトの図の線と強調は、シアンではなく青にする。 */
+[data-theme='light'] {
+  --pele-line: var(--color-accent-blue);
+  --pele-accent: var(--color-accent-blue);
 }
 
 /* -------------------------------------------------------------------------- */

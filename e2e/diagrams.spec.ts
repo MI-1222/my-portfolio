@@ -13,8 +13,11 @@ import {
   hasDocumentMark,
   markDocument,
   test,
+  useStoredTheme,
 } from './fixtures';
+import { SOKUTO_DIAGRAM_COUNT, waitForMermaidRendered } from './mermaid';
 import { MOBILE_VIEWPORT } from './pageCases';
+import { THEMES } from '../src/scripts/theme';
 
 /** 単独のページとして開く図のパス。 */
 const DIAGRAM_PATHS: readonly string[] = [
@@ -808,3 +811,32 @@ test('記事の図の iframe は、`load` のリスナーを 1 つずつ持つ�
     await expect(iframe).toHaveAttribute('data-load-listeners', '1');
   }
 });
+
+/** テーマごとの、Mermaid の図の線に使うアクセント。 */
+const MERMAID_LINE_ACCENTS = { dark: 'cyan', light: 'blue' } as const;
+
+for (const theme of THEMES) {
+  test(`${theme} テーマで、記事の Mermaid の図の線の色は、アクセントのトークンと一致する。`, async ({
+    page,
+    context,
+  }) => {
+    await useStoredTheme(context, theme);
+    await page.goto(ARTICLE_PATH);
+    await waitForMermaidRendered(page, SOKUTO_DIAGRAM_COUNT);
+
+    const result = await page.evaluate((accent) => {
+      const probe = document.body.appendChild(document.createElement('span'));
+      probe.style.color = `var(--color-accent-${accent})`;
+      const token = getComputedStyle(probe).color;
+      probe.remove();
+      const strokes = [
+        ...document.querySelectorAll(
+          'article.prose .mermaid-rendered svg :is(path, line, polyline)',
+        ),
+      ].map((element) => getComputedStyle(element).stroke);
+      return { token, strokes: [...new Set(strokes)] };
+    }, MERMAID_LINE_ACCENTS[theme]);
+
+    expect(result.strokes).toContain(result.token);
+  });
+}
