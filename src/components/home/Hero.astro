@@ -5,6 +5,7 @@
  */
 import Container from '../common/Container.astro';
 import DotBackground from '../common/DotBackground.astro';
+import LinkButton from '../common/LinkButton.astro';
 import { profile } from '../../data/profile';
 ---
 
@@ -41,9 +42,10 @@ import { profile } from '../../data/profile';
 
       {/* 3. アクションボタン群。最初の画面に収まるように、ターミナルより上に置く。 */}
       <div class="flex flex-wrap items-center gap-3">
-        <a
+        <LinkButton
+          variant="primary"
           href="#works"
-          class="group inline-flex min-h-11 items-center gap-2 rounded-lg bg-text-primary px-5 py-2.5 font-mono text-sm font-semibold text-canvas transition-opacity hover:opacity-90"
+          class="group min-h-11 px-5 py-2.5 font-mono text-sm"
         >
           <span>Explore Works</span>
           <span
@@ -52,23 +54,25 @@ import { profile } from '../../data/profile';
           >
             ↓
           </span>
-        </a>
-        <a
+        </LinkButton>
+        <LinkButton
+          variant="secondary"
           href={profile.githubUrl}
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-subtle bg-surface px-5 py-2.5 font-mono text-sm font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-subtle"
+          class="min-h-11 px-5 py-2.5 font-mono text-sm"
         >
           <span>GitHub</span>
           <span aria-hidden="true">↗</span>
-        </a>
-        <a
+        </LinkButton>
+        <LinkButton
+          variant="secondary"
           href="/history"
-          class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-subtle bg-surface px-5 py-2.5 font-mono text-sm font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-subtle"
+          class="min-h-11 px-5 py-2.5 font-mono text-sm"
         >
           <span>History</span>
           <span aria-hidden="true">→</span>
-        </a>
+        </LinkButton>
       </div>
 
       {/* 4. 静的疑似ターミナルプロンプト (Zero JS / CSS 点滅カーソル)。 */}

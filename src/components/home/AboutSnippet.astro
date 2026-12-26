@@ -5,6 +5,7 @@
  */
 import Card from '../common/Card.astro';
 import Container from '../common/Container.astro';
+import LinkButton from '../common/LinkButton.astro';
 import { profile } from '../../data/profile';
 ---
 
@@ -62,13 +63,14 @@ import { profile } from '../../data/profile';
 
     {/* `/history` への導線リンク。 */}
     <div class="mt-8 flex justify-start">
-      <a
+      <LinkButton
+        variant="secondary"
         href="/history"
-        class="inline-flex items-center gap-2 rounded-lg border border-border-subtle bg-surface px-5 py-2.5 font-mono text-sm font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-subtle"
+        class="px-5 py-2.5 font-mono text-sm"
       >
         <span>View Full Commit History & Pull Requests</span>
         <span>→</span>
-      </a>
+      </LinkButton>
     </div>
   </Container>
 </section>

@@ -5,6 +5,7 @@
  */
 import Container from '../components/common/Container.astro';
 import DotBackground from '../components/common/DotBackground.astro';
+import LinkButton from '../components/common/LinkButton.astro';
 import { PLAYGROUND_INDEX_PATH } from '../data/playgrounds';
 import Layout from '../layouts/Layout.astro';
 ---
@@ -64,18 +65,12 @@ import Layout from '../layouts/Layout.astro';
         </div>
 
         <div class="mt-8 flex flex-wrap items-center gap-4 font-mono text-xs">
-          <a
-            href="/"
-            class="inline-flex items-center gap-2 rounded-lg bg-text-primary px-5 py-2.5 font-semibold text-canvas transition-opacity hover:opacity-90"
-          >
+          <LinkButton variant="primary" href="/" class="px-5 py-2.5">
             <span>← Return to Home</span>
-          </a>
-          <a
-            href="/history"
-            class="inline-flex items-center gap-2 rounded-lg border border-border-subtle bg-surface px-4 py-2.5 font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-subtle"
-          >
+          </LinkButton>
+          <LinkButton variant="secondary" href="/history" class="px-4 py-2.5">
             <span>View History / Log</span>
-          </a>
+          </LinkButton>
           <a
             href={PLAYGROUND_INDEX_PATH}
             data-astro-reload

@@ -1,0 +1,33 @@
+---
+/**
+ * ボタンの見た目を持つリンク。`primary` は塗りつぶし、`secondary` は枠だけにする。
+ * 余白と文字の大きさは、置く場所に合わせて `class` で指定する。`href` などの属性は `a` 要素へそのまま渡す。
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'a'> {
+  /** 見た目の種類。`primary` は画面で最も押してほしい操作、`secondary` は補助の操作に使う。 */
+  variant: 'primary' | 'secondary';
+}
+
+const { variant, class: className, ...rest } = Astro.props;
+
+/** 種類ごとの色と太さ。 */
+const variantClasses: Record<Props['variant'], string> = {
+  primary:
+    'bg-text-primary font-semibold text-canvas transition-opacity hover:opacity-90',
+  secondary:
+    'border border-border-subtle bg-surface font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-subtle',
+};
+---
+
+<a
+  class:list={[
+    'inline-flex items-center gap-2 rounded-lg',
+    variantClasses[variant],
+    className,
+  ]}
+  {...rest}
+>
+  <slot />
+</a>

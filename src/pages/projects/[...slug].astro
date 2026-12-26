@@ -8,6 +8,7 @@ import type { CollectionEntry } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import Container from '../../components/common/Container.astro';
 import DotBackground from '../../components/common/DotBackground.astro';
+import LinkButton from '../../components/common/LinkButton.astro';
 import ProjectHeader from '../../components/projects/ProjectHeader.astro';
 import ProjectLead from '../../components/projects/ProjectLead.astro';
 import ProjectLinks from '../../components/projects/ProjectLinks.astro';
@@ -338,11 +339,12 @@ if (props.kind === 'article') {
 
                 <div class="flex flex-wrap items-center gap-4 pt-2 font-mono text-xs">
                   {props.wipProject.githubUrl && (
-                    <a
+                    <LinkButton
+                      variant="primary"
                       href={props.wipProject.githubUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="inline-flex items-center gap-2 rounded-lg bg-text-primary px-5 py-2.5 font-semibold text-canvas transition-opacity hover:opacity-90"
+                      class="px-5 py-2.5"
                     >
                       <span class="size-4">
                         <GitHubIcon inverted />
@@ -351,14 +353,15 @@ if (props.kind === 'article') {
                       <span class="size-3">
                         <OpenInNewSvg />
                       </span>
-                    </a>
+                    </LinkButton>
                   )}
-                  <a
+                  <LinkButton
+                    variant="secondary"
                     href="/#works"
-                    class="inline-flex items-center gap-2 rounded-lg border border-border-subtle bg-surface px-4 py-2.5 font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-subtle"
+                    class="px-4 py-2.5"
                   >
                     <span>← Back to Index of Works</span>
-                  </a>
+                  </LinkButton>
                 </div>
               </div>
             </section>
