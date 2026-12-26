@@ -314,18 +314,14 @@ test.describe('幅 640px 以上は、従来の大きさのままである', () =
 test.describe('記事内の操作部のタップ対象', () => {
   test.use({ viewport: MOBILE_VIEWPORT });
 
-  test('Archify の図の「Open」と「Expand」が、44px 以上である。', async ({
-    page,
-  }) => {
+  test('Archify の図の「Open」が、44px 以上である。', async ({ page }) => {
     await page.goto('/projects/sokuto/');
 
     await expectTargetSizes(
-      page.locator(
-        '.archify-diagram-container a[target="_blank"], .archify-fullscreen-btn',
-      ),
+      page.locator('.archify-diagram-container a[target="_blank"]'),
       'Archify の操作',
-      // 2 つの図の、Open と Expand。
-      4,
+      // 2 つの図の Open。静止画を出すため、「Expand」は無い。
+      2,
     );
   });
 
@@ -393,11 +389,9 @@ test.describe('記事内の操作部は、タッチ端末では幅 640px 以上�
     );
     await expectTargetSizes(page.locator('.tab-trigger'), 'タブ', 2);
     await expectTargetSizes(
-      page.locator(
-        '.archify-diagram-container a[target="_blank"], .archify-fullscreen-btn',
-      ),
+      page.locator('.archify-diagram-container a[target="_blank"]'),
       'Archify の操作',
-      4,
+      2,
     );
 
     await page
@@ -423,7 +417,6 @@ test.describe('記事内の操作部は、幅 640px 以上のマウス操作で�
     const block = page.locator('article.prose .mermaid-block').first();
     const inlineTargets = [
       page.locator('.archify-diagram-container a[target="_blank"]').first(),
-      page.locator('.archify-fullscreen-btn').first(),
       block.getByRole('button', { name: 'コピー' }),
       block.getByRole('button', { name: '図とコードを切り替える' }),
       block.getByRole('button', { name: '拡大' }),
@@ -444,7 +437,11 @@ test.describe('記事内の操作部は、幅 640px 以上のマウス操作で�
     await page.setViewportSize({ width: 640, height: 800 });
 
     // 従来の大きさ (高さ 22〜32px) に戻る。44px 未満というだけでなく、広がりすぎてもいない。
-    for (const target of [...inlineTargets, ...modalTargets]) {
+    // 640px からは図の iframe を出すため、「Expand」も出る。
+    const expand = page.locator('.archify-fullscreen-btn').first();
+    // 表示の切り替えは script が行うため、出るのを待ってから測る。
+    await expect(expand).toBeVisible();
+    for (const target of [...inlineTargets, expand, ...modalTargets]) {
       const height = await heightOf(target);
       expect(height).toBeGreaterThanOrEqual(20);
       expect(height).toBeLessThanOrEqual(34);

@@ -95,7 +95,8 @@ function escapeRegExp(text: string): string {
  * ページを開き、応答の状態を確かめ、読み込みの後に進む処理の完了を待つ。
  *
  * 演出のモジュールや記事の図は、読み込みの後に非同期で読み込まれる。
- * 通信が止まるまで待ち、遅延読み込みの iframe (記事の図) は画面に入れて読み込ませる。
+ * 通信が止まるまで待ち、遅延読み込みの iframe と画像 (記事の図) は画面に入れて読み込ませる。
+ * 図は、画面の幅と入力の方式で iframe か静止画になるため、表示している方を対象にする。
  * これにより、それらの処理で起きたエラーも fixture の確認に含める。
  *
  * @param page 開くページ。
@@ -116,7 +117,19 @@ export async function openPage(
   const response = await page.goto(path, { waitUntil: 'networkidle' });
   expect(response?.status()).toBe(status);
 
-  for (const frame of await page.locator('iframe').all()) {
+  for (const image of await page.locator('img:visible').all()) {
+    await image.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        image.evaluate(
+          (element: HTMLImageElement) =>
+            element.complete && element.naturalWidth > 0,
+        ),
+      )
+      .toBe(true);
+  }
+
+  for (const frame of await page.locator('iframe:visible').all()) {
     await frame.scrollIntoViewIfNeeded();
     await expect
       .poll(() =>
