@@ -11,6 +11,11 @@ import {
   destroyCardInteractions,
 } from './cardInteractions';
 import { initTimelineMotion, destroyTimelineMotion } from './timelineMotion';
+import {
+  CARD_LIST_SELECTOR,
+  HERO_SELECTOR,
+  TIMELINE_SELECTOR,
+} from './targets';
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
@@ -39,24 +44,19 @@ export function initMotion(): void {
   window.addEventListener('layout-change', handleLayoutChange);
 
   currentContext = gsap.context(() => {
-    const heroContainer = document.querySelector<HTMLElement>(
-      '[data-animate="hero-container"]',
-    );
+    const heroContainer = document.querySelector<HTMLElement>(HERO_SELECTOR);
     if (heroContainer) {
       initHeroMotion(heroContainer);
     }
 
-    // トップの制作物の一覧か、Playground の目次のカードの一覧。どちらか 1 つだけがページにある。
-    const worksContainer = document.querySelector<HTMLElement>(
-      '#works, #works-grid-container, [data-animate="card-grid"]',
-    );
+    const worksContainer =
+      document.querySelector<HTMLElement>(CARD_LIST_SELECTOR);
     if (worksContainer) {
       initCardInteractions(worksContainer);
     }
 
-    const timelineContainer = document.querySelector<HTMLElement>(
-      '[data-animate="timeline-container"]',
-    );
+    const timelineContainer =
+      document.querySelector<HTMLElement>(TIMELINE_SELECTOR);
     if (timelineContainer) {
       initTimelineMotion(timelineContainer);
     }
