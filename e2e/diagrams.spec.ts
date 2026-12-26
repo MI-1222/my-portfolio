@@ -995,3 +995,22 @@ test.describe('記事に埋め込んだ Archify の図のテーマ', () => {
     await expect(diagramRoot).toHaveAttribute('data-theme', 'light');
   });
 });
+
+for (const theme of THEMES) {
+  test(`${theme} テーマで、図の全画面表示の背景はページの背景色である。`, async ({
+    page,
+    context,
+  }) => {
+    await useStoredTheme(context, theme);
+    await gotoHydrated(page, ARTICLE_PATH);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+
+    const container = page.locator('.archify-diagram-container').first();
+    await container.locator('.archify-fullscreen-btn').click();
+    await expect(container).toHaveClass(/is-fullscreen/);
+    const canvas = await page
+      .locator('body')
+      .evaluate((body) => getComputedStyle(body).backgroundColor);
+    await expect(container).toHaveCSS('background-color', canvas);
+  });
+}
