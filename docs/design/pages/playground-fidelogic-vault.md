@@ -5,7 +5,7 @@
 - **目的**: Vault を自分で作って攻撃し、何が防げて何が防げないかを、実際の結果と根拠で確かめてもらう
 - **最初に見せるもの**: 利用者のパネル。Vault が無い間は作成の欄 (`Vault_Create`)
 - **主な操作**: 作成、解錠、エントリの追加と保存、施錠を一通り行い、同じファイルを攻撃者として読み書きする
-- **実装の入口**: `src/pages/playground/fidelogic-vault.astro`。中身は `src/components/islands/vault/VaultPlayground.tsx`、操作と状態は `src/components/islands/vault/useVaultPlayground.ts`
+- **実装の入口**: `src/pages/playground/fidelogic-vault.astro`。見出しは `src/components/playground/PlaygroundHeader.astro`、中身は `src/components/islands/vault/VaultPlayground.tsx`、操作と状態は `src/components/islands/vault/useVaultPlayground.ts`
 
 ## 状態
 

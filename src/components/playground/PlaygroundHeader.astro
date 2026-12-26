@@ -1,0 +1,46 @@
+---
+/**
+ * 各 Playground のページの見出し。目次へ戻るリンク、段階の札、ページの題を出し、紹介文などはスロットで受ける。
+ */
+import { PLAYGROUND_INDEX_PATH } from '../../data/playgrounds';
+
+interface Props {
+  /** ページの題。 */
+  title: string;
+  /** 段階の札の文言。 */
+  releaseLabel: string;
+  /** 目次へ戻るリンクの文言。 */
+  backLabel: string;
+  /** 動かしている配布物の版。指定すると、札の左に出す。 */
+  version?: string;
+}
+
+const { title, releaseLabel, backLabel, version } = Astro.props;
+---
+
+<header class="space-y-3 pb-8">
+  <p class="font-mono text-xs">
+    <a
+      href={PLAYGROUND_INDEX_PATH}
+      class="text-text-muted transition-colors hover:text-text-primary"
+    >
+      ← {backLabel}
+    </a>
+  </p>
+  <div class="flex flex-wrap items-center gap-2.5">
+    <p class="font-mono text-xs text-accent-green">
+      PLAYGROUND //{version && ` v${version}`}
+    </p>
+    <span class="inline-flex items-center gap-1.5 rounded-full border border-accent-coral/50 bg-accent-coral/10 px-2.5 py-0.5 font-mono text-[11px] max-sm:text-xs font-semibold text-text-primary">
+      <span
+        class="inline-block size-1.5 shrink-0 rounded-full bg-accent-coral"
+        aria-hidden="true"
+      ></span>
+      {releaseLabel}
+    </span>
+  </div>
+  <h1 class="text-3xl font-extrabold tracking-tight text-text-primary sm:text-4xl">
+    {title}
+  </h1>
+  <slot />
+</header>
