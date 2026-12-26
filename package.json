@@ -25,12 +25,12 @@
     "deploy": "wrangler deploy"
   },
   "dependencies": {
-    "@astrojs/markdown-remark": "^7.3.10",
-    "@astrojs/mdx": "^8.1.6",
-    "@astrojs/preact": "^6.1.6",
-    "@astrojs/sitemap": "3.7.7",
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@astrojs/mdx": "^8.2.0",
+    "@astrojs/preact": "^6.1.7",
+    "@astrojs/sitemap": "3.7.8",
     "@tailwindcss/vite": "^4.3.5",
-    "astro": "^7.4.14",
+    "astro": "^7.5.2",
     "gsap": "^3.15.1",
     "katex": "^0.16.47",
     "pele": "^1.13.0",
@@ -42,17 +42,17 @@
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@axe-core/playwright": "4.14.1",
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.1",
     "@tailwindcss/typography": "^0.5.20",
-    "@types/node": "^22.20.7",
-    "eslint": "^10.16.0",
+    "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
     "eslint-plugin-astro": "^3.2.3",
     "eslint-plugin-tailwindcss": "^4.4.0",
-    "prettier": "3.10.2",
+    "prettier": "3.10.3",
     "prettier-plugin-astro": "1.1.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "typescript": "6.0.3",
-    "typescript-eslint": "^8.75.0",
-    "wrangler": "4.172.1"
+    "typescript-eslint": "^8.76.0",
+    "wrangler": "4.176.0"
   }
 }
