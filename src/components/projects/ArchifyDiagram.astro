@@ -69,10 +69,13 @@ const frameRatio = viewBox.height / viewBox.width;
 // 一意なコンポーネント ID を生成する。
 const componentId = `archify-diagram-${Math.random().toString(36).substring(2, 9)}`;
 
+// 配信では `.html` の URL が拡張子の無い URL へ転送されるため、ビルドした出力では先に除く。開発サーバーは拡張子が要る。
+const pageSrc = import.meta.env.PROD ? src.replace(/\.html$/, '') : src;
+
 // Archify 公式の埋め込みモードクエリ (?embed=1) を付加する。
 // 図は `theme` が無いと OS の設定に従うため、既定のテーマを渡す。表示の後は、下の script が今のテーマに合わせる。
-const query = src.includes('?') ? '&' : '?';
-const openSrc = `${src}${query}theme=${DEFAULT_THEME}`;
+const query = pageSrc.includes('?') ? '&' : '?';
+const openSrc = `${pageSrc}${query}theme=${DEFAULT_THEME}`;
 const embedSrc = `${openSrc}&embed=1`;
 ---
 
