@@ -1,0 +1,21 @@
+---
+/**
+ * 枠の背面に敷く、装飾のドット模様。
+ * 親の全体に重ねるため、親は `relative` を持つ必要がある。角丸の親では `overflow-hidden` で切り抜く。
+ * `-z-10` で背面に置くため、背景色を持つ親は重ね合わせコンテキスト (`backdrop-blur-*` や `isolate`) も必要である。無いと点が親の背景の裏に隠れる。
+ */
+interface Props {
+  /** 点の間隔 (`bg-size-*`) と濃さ (`opacity-*`) の CSS クラス。 */
+  class: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<div
+  class:list={[
+    'pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(var(--color-border-subtle)_1px,transparent_1px)]',
+    className,
+  ]}
+  aria-hidden="true"
+></div>

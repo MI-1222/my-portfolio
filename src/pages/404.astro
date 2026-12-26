@@ -4,6 +4,7 @@
  * 存在しないルートへのアクセス時にサイバーミニマル調のHUDエラー画面を表示する。
  */
 import Container from '../components/common/Container.astro';
+import DotBackground from '../components/common/DotBackground.astro';
 import { PLAYGROUND_INDEX_PATH } from '../data/playgrounds';
 import Layout from '../layouts/Layout.astro';
 ---
@@ -16,10 +17,7 @@ import Layout from '../layouts/Layout.astro';
   <div class="flex min-h-[calc(100vh-16rem)] items-center justify-center py-16 sm:py-24">
     <Container size="sm">
       <div class="relative overflow-hidden rounded-xl border border-border-subtle bg-surface/80 p-6 sm:p-10 shadow-2xl backdrop-blur-md">
-        <div
-          class="pointer-events-none absolute inset-0 -z-10 opacity-20 bg-[radial-gradient(var(--color-border-subtle)_1px,transparent_1px)] bg-size-[16px_16px]"
-          aria-hidden="true"
-        ></div>
+        <DotBackground class="bg-size-[16px_16px] opacity-20" />
 
         <div class="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle/80 pb-4 font-mono text-xs">
           <div class="flex items-center gap-2 text-accent-coral">
