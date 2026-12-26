@@ -8,7 +8,7 @@ import DotBackground from '../components/common/DotBackground.astro';
 import LinkButton from '../components/common/LinkButton.astro';
 import { PLAYGROUND_INDEX_PATH } from '../data/playgrounds';
 import Layout from '../layouts/Layout.astro';
-import { toPageTitle } from '../data/site';
+import { toPageTitle, HISTORY_PATH } from '../data/site';
 ---
 
 <Layout
@@ -69,7 +69,11 @@ import { toPageTitle } from '../data/site';
           <LinkButton variant="primary" href="/" class="px-5 py-2.5">
             <span>← Return to Home</span>
           </LinkButton>
-          <LinkButton variant="secondary" href="/history" class="px-4 py-2.5">
+          <LinkButton
+            variant="secondary"
+            href={HISTORY_PATH}
+            class="px-4 py-2.5"
+          >
             <span>View History / Log</span>
           </LinkButton>
           <a

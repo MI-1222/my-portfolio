@@ -1,6 +1,7 @@
 import type { JSX } from 'preact';
 import type { CommandDefinition, CommandContext } from '../types';
 import { categories, projects } from '../../../../data/projects';
+import { HISTORY_PATH } from '../../../../data/site';
 import { timelineCommits } from '../../../../data/history';
 import { profile } from '../../../../data/profile';
 import { skills, type SkillItem } from '../../../../data/skills';
@@ -364,7 +365,7 @@ export const contentCommands: CommandDefinition[] = [
                 class="cursor-pointer text-accent-cyan hover:underline"
                 onClick={() => {
                   context.closeTerminal();
-                  context.navigateTo('/history');
+                  context.navigateTo(HISTORY_PATH);
                 }}
               >
                 /history ページを開く →

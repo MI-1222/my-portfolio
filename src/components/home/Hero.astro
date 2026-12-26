@@ -7,6 +7,7 @@ import Container from '../common/Container.astro';
 import DotBackground from '../common/DotBackground.astro';
 import LinkButton from '../common/LinkButton.astro';
 import { profile } from '../../data/profile';
+import { HISTORY_PATH } from '../../data/site';
 ---
 
 <section
@@ -67,7 +68,7 @@ import { profile } from '../../data/profile';
         </LinkButton>
         <LinkButton
           variant="secondary"
-          href="/history"
+          href={HISTORY_PATH}
           class="min-h-11 px-5 py-2.5 font-mono text-sm"
         >
           <span>History</span>

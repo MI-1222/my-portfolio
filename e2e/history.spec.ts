@@ -468,7 +468,7 @@ test.describe('グラフの線の演出', () => {
     await markDocument(page);
 
     for (let visit = 0; visit < 2; visit += 1) {
-      await page.locator('header a[href="/history"]').first().click();
+      await page.locator('header a[href="/history/"]').first().click();
       await expect(page).toHaveURL(/\/history\/?$/u);
       await expect.poll(() => countAnimatedLines(page)).toBeGreaterThan(0);
       await expect.poll(() => countUndrawnAtBottom(page)).toBe(0);

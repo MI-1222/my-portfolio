@@ -7,6 +7,7 @@ import Card from '../common/Card.astro';
 import Container from '../common/Container.astro';
 import LinkButton from '../common/LinkButton.astro';
 import { profile } from '../../data/profile';
+import { HISTORY_PATH } from '../../data/site';
 ---
 
 <section class="border-b border-border-subtle py-16 sm:py-24">
@@ -65,7 +66,7 @@ import { profile } from '../../data/profile';
     <div class="mt-8 flex justify-start">
       <LinkButton
         variant="secondary"
-        href="/history"
+        href={HISTORY_PATH}
         class="px-5 py-2.5 font-mono text-sm"
       >
         <span>View Full Commit History & Pull Requests</span>

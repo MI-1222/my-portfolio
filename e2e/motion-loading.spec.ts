@@ -14,7 +14,7 @@ import { openPage, PAGES } from './pageCases';
 /** 演出の対象 (ヒーロー、カードの一覧、タイムライン) を持つページのパス。 */
 const TARGET_PATHS: ReadonlySet<string> = new Set([
   '/',
-  '/history',
+  '/history/',
   '/playground/',
 ]);
 

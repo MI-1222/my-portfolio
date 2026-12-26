@@ -5,6 +5,7 @@ import {
 } from '../../../data/playgrounds';
 import { projects } from '../../../data/projects';
 import { timelineCommits } from '../../../data/history';
+import { HISTORY_PATH } from '../../../data/site';
 import { getScrollBehavior } from '../../../scripts/reducedMotion';
 import { toggleTheme } from '../../../scripts/theme';
 import { resolveProjectDestination } from './projectDestination';
@@ -133,11 +134,11 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
         '経歴',
       ],
       action: () => {
-        handleNavigate('/history', closePalette);
+        handleNavigate(HISTORY_PATH, closePalette);
       },
       detail: {
         summary: 'Git コミットログ形式による開発・学習のタイムラインを表示。',
-        linkUrl: '/history',
+        linkUrl: HISTORY_PATH,
       },
     },
     {
@@ -240,7 +241,7 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
         commit.title,
       ],
       action: () => {
-        handleNavigate('/history', closePalette);
+        handleNavigate(HISTORY_PATH, closePalette);
       },
       detail: {
         summary: commit.context,
@@ -250,7 +251,7 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
           Branch: commit.branch,
           Type: commit.graphType,
         },
-        linkUrl: '/history',
+        linkUrl: HISTORY_PATH,
       },
     });
   }
@@ -336,7 +337,7 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
       categoryLabel: 'Quick Actions',
       keywords: ['whoami', 'profile', 'engineer', 'status', '経歴', '自己紹介'],
       action: () => {
-        handleNavigate('/history', closePalette);
+        handleNavigate(HISTORY_PATH, closePalette);
       },
       detail: {
         summary: '東京科学大学在学。低レイヤ、クラウド、Web基盤を中心に開発。',

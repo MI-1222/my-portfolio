@@ -3,6 +3,7 @@
  * 記事の末尾の、前後の記事へのナビゲーション。並びは公開日の新しい順で、`prevProject` が 1 つ新しい記事である。
  */
 import type { CollectionEntry } from 'astro:content';
+import { projectPath } from '../../data/projects';
 
 interface Props {
   /** 1 つ新しい記事。無ければ `null`。 */
@@ -25,7 +26,7 @@ const { prevProject, nextProject, followsLinks } = Astro.props;
 >
   {prevProject ? (
     <a
-      href={`/projects/${prevProject.id}`}
+      href={projectPath(prevProject.id)}
       class="group flex flex-col gap-1 rounded-lg border border-border-subtle bg-surface p-4 transition-colors hover:border-border-strong sm:max-w-[48%]"
     >
       <span class="text-text-muted transition-transform group-hover:-translate-x-1">
@@ -41,7 +42,7 @@ const { prevProject, nextProject, followsLinks } = Astro.props;
 
   {nextProject ? (
     <a
-      href={`/projects/${nextProject.id}`}
+      href={projectPath(nextProject.id)}
       class="group flex flex-col items-end gap-1 rounded-lg border border-border-subtle bg-surface p-4 transition-colors hover:border-border-strong sm:max-w-[48%]"
     >
       <span class="text-text-muted transition-transform group-hover:translate-x-1">

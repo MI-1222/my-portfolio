@@ -25,7 +25,7 @@ import {
   playgrounds,
 } from './playgrounds';
 import { profile } from './profile';
-import { extractProjectSlug, projects } from './projects';
+import { extractProjectSlug, projectPath, projects } from './projects';
 import { skills } from './skills';
 
 /** 記事の置き場所。`src/content.config.ts` の glob ローダーの `base` と同じである。 */
@@ -174,14 +174,14 @@ describe('制作物の一覧 (projects.ts)', () => {
     assert.deepEqual(empty, []);
   });
 
-  test('link は自身の記事のパス /projects/<id> を指す。', () => {
+  test('link は自身の記事のパス /projects/<id>/ を指す。', () => {
     // 記事ページは、記事のファイル名と同じ id の制作物を引く。link の slug が id と違うと、
-    // カードの遷移先と、記事ページが表示する制作物が食い違う。
+    // カードの遷移先と、記事ページが表示する制作物が食い違う。末尾の `/` が無いと、配信の転送を経る。
     const mismatched = projects
       .filter(
         (project) =>
           project.link !== undefined &&
-          extractProjectSlug(project.link) !== project.id,
+          project.link !== projectPath(project.id),
       )
       .map((project) => `${project.id}: ${project.link}`);
     assert.deepEqual(mismatched, []);

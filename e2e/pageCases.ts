@@ -66,7 +66,7 @@ export const linkedProjects = projects.flatMap((project) => {
 /** 検査するページの一覧。Playground のページだけが、分離される。 */
 export const PAGES: readonly PageCase[] = [
   { path: '/', status: 200, isolated: false },
-  { path: '/history', status: 200, isolated: false },
+  { path: '/history/', status: 200, isolated: false },
   ...linkedProjects.map(({ path, slug }) => ({
     path,
     status: 200,

@@ -41,7 +41,7 @@ test.describe('幅 320px', () => {
     page,
     browserIssues,
   }) => {
-    await openPage(page, pageCaseOf('/history'), browserIssues);
+    await openPage(page, pageCaseOf('/history/'), browserIssues);
 
     await expect(
       page.getByRole('link', { name: LONG_URL_LINK_PATTERN }).first(),
@@ -55,7 +55,7 @@ test.describe('幅 320px', () => {
   }) => {
     await openPage(
       page,
-      pageCaseOf('/projects/fidelogic-vault'),
+      pageCaseOf('/projects/fidelogic-vault/'),
       browserIssues,
     );
 
@@ -89,7 +89,7 @@ test.describe('幅 390px で、ルートの文字を 125% に拡大', () => {
     page,
     browserIssues,
   }) => {
-    await openPage(page, pageCaseOf('/history'), browserIssues);
+    await openPage(page, pageCaseOf('/history/'), browserIssues);
     await setRootFontScale(page, 125);
 
     await expect(
@@ -118,7 +118,7 @@ test.describe('幅 390px で、ルートの文字を 200% に拡大', () => {
 test.describe('幅 390px で、ルートの文字を 150% に拡大', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  for (const path of ['/projects/sokuto', '/projects/fidelogic-vault']) {
+  for (const path of ['/projects/sokuto/', '/projects/fidelogic-vault/']) {
     test(`${path} で、長いインラインコードが折り返され、はみ出さない。`, async ({
       page,
       browserIssues,

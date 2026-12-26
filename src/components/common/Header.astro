@@ -4,13 +4,14 @@
  * ブランドロゴ, ナビゲーション, 対話機能導線, テーマ切り替えボタン を含む。
  */
 import { PLAYGROUND_INDEX_PATH } from '../../data/playgrounds';
+import { HISTORY_PATH } from '../../data/site';
 import HamburgerMenu from '../svg/HamburgerMenu.astro';
 import Container from './Container.astro';
 import ThemeToggle from './ThemeToggle.astro';
 
 const currentPath = Astro.url.pathname;
 const isHistoryActive =
-  currentPath === '/history' || currentPath === '/history/';
+  currentPath === HISTORY_PATH || currentPath === HISTORY_PATH.slice(0, -1);
 const isPlaygroundActive = currentPath.startsWith('/playground');
 /** 目次そのものを開いているか。各 Playground のページでは、同じ区画にいることだけを伝える。 */
 const isPlaygroundIndex =
@@ -38,7 +39,7 @@ const navItems = [
   },
   {
     label: 'History',
-    href: '/history',
+    href: HISTORY_PATH,
     active: isHistoryActive,
     current: isHistoryActive ? 'page' : undefined,
     reload: false,

@@ -6,6 +6,9 @@
 /** 正とする公開オリジン。末尾のスラッシュを付けない。 */
 export const SITE_ORIGIN = 'https://mi-1222.com';
 
+/** 経歴のページのパス。末尾の `/` は、配信の転送を避けるために付ける。 */
+export const HISTORY_PATH = '/history/';
+
 /** OGP の `og:site_name` などに使うサイト名。 */
 export const SITE_NAME = 'MI-1222';
 

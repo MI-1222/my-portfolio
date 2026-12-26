@@ -1,4 +1,5 @@
 import type { CommandDefinition, CommandContext } from '../types';
+import { projectPath } from '../../../../data/projects';
 import {
   INITIAL_VAULT_SIM_STATE,
   simGetVaultEntry,
@@ -220,7 +221,7 @@ function renderVaultOverview(context: CommandContext): void {
               class="cursor-pointer text-accent-green hover:underline"
               onClick={() => {
                 context.closeTerminal();
-                context.navigateTo('/projects/fidelogic-vault');
+                context.navigateTo(projectPath('fidelogic-vault'));
               }}
             >
               記事を読む →
@@ -565,9 +566,9 @@ export const vaultCommands: CommandDefinition[] = [
       if (sub === 'article' || sub === '--article') {
         context.addLine({
           type: 'system',
-          text: 'Navigating to /projects/fidelogic-vault ...',
+          text: `Navigating to ${projectPath('fidelogic-vault')} ...`,
         });
-        context.navigateTo('/projects/fidelogic-vault');
+        context.navigateTo(projectPath('fidelogic-vault'));
         return;
       }
 

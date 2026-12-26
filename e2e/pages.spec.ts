@@ -139,7 +139,7 @@ test.describe('記事の実行ボタン', () => {
   /** ラベルが残っているとみなす、最小の幅。説明に押し潰されて幅 0 になる不具合の再発を検出する。 */
   const MIN_LABEL_WIDTH = 80;
   /** 実行ボタンを置く記事。説明の長さが異なる。 */
-  const ARTICLE_PATHS = ['/projects/sokuto', '/projects/fidelogic-vault'];
+  const ARTICLE_PATHS = ['/projects/sokuto/', '/projects/fidelogic-vault/'];
 
   for (const path of ARTICLE_PATHS) {
     const pageCase = PAGES.find((candidate) => candidate.path === path);
@@ -334,7 +334,7 @@ test.describe('記事の前後のナビゲーション', () => {
           await expect(link).toHaveCount(0);
           continue;
         }
-        await expect(link).toHaveAttribute('href', `/projects/${neighbor.id}`);
+        await expect(link).toHaveAttribute('href', `/projects/${neighbor.id}/`);
         await expect(link).toContainText(neighbor.title);
       }
     }
@@ -362,7 +362,7 @@ test.describe('準備中のページの本文', () => {
         elements.map((element) => element.getAttribute('href')),
       );
       expect([...hrefs].sort()).toEqual(
-        [...articleIds].map((id) => `/projects/${id}`).sort(),
+        [...articleIds].map((id) => `/projects/${id}/`).sort(),
       );
     });
   }
@@ -374,7 +374,7 @@ test.describe('記事の数式', () => {
     browserIssues,
   }) => {
     const pageCase = PAGES.find(
-      (candidate) => candidate.path === '/projects/sokuto',
+      (candidate) => candidate.path === '/projects/sokuto/',
     );
     if (pageCase === undefined) {
       throw new Error('/projects/sokuto が検査するページの一覧に無い。');

@@ -7,7 +7,11 @@ import DotBackground from '../common/DotBackground.astro';
 import LinkButton from '../common/LinkButton.astro';
 import GitHubIcon from '../svg/GitHubIcon.astro';
 import OpenInNewSvg from '../svg/OpenInNew.astro';
-import { requireProjectById, type ProjectItem } from '../../data/projects';
+import {
+  requireProjectById,
+  type ProjectItem,
+  projectPath,
+} from '../../data/projects';
 
 interface Props {
   /** URL のスラッグ。 */
@@ -100,7 +104,7 @@ const { slug, project, publishedArticles } = Astro.props;
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {publishedArticles.map((article) => (
           <a
-            href={`/projects/${article.id}`}
+            href={projectPath(article.id)}
             class="group flex flex-col justify-between gap-2 rounded-lg border border-border-subtle bg-surface p-5 transition-colors hover:border-border-strong"
           >
             <div class="space-y-1.5">
