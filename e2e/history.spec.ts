@@ -177,6 +177,36 @@ test('行は新しい順に並び、グラフの線は隣の行へつながる�
   }
 });
 
+test('閉じた行だけが、コミット文の下に日本語の題を出す。', async ({ page }) => {
+  await page.goto('/history');
+  const rows = page.locator('[data-animate="timeline-row"]');
+  await expect(rows.locator('[data-commit-title]')).toHaveText(
+    DISPLAYED_COMMITS.map((commit) => commit.title),
+  );
+
+  for (const [index, commit] of DISPLAYED_COMMITS.entries()) {
+    const title = rows.nth(index).locator('[data-commit-title]');
+    // 開いた行は、詳細に題の見出しがあるため、重ねて出さない。
+    await expect(title, commit.hash).toBeVisible({
+      visible: !commit.isDefaultOpen,
+    });
+  }
+
+  const index = DISPLAYED_COMMITS.findIndex((commit) => !commit.isDefaultOpen);
+  const row = rows.nth(index);
+  const title = row.locator('[data-commit-title]');
+  const messageBox = await row.locator('[data-commit-message]').boundingBox();
+  const titleBox = await title.boundingBox();
+  expect(titleBox?.y ?? Number.NaN).toBeGreaterThanOrEqual(
+    (messageBox?.y ?? Number.NaN) + (messageBox?.height ?? Number.NaN),
+  );
+
+  await row.locator('summary').click();
+  await expect(title).toBeHidden();
+  await row.locator('summary').click();
+  await expect(title).toBeVisible();
+});
+
 test('すべての行が、グラフの列に、コミットの点と通過するレーンの線を持つ。', async ({
   page,
 }) => {

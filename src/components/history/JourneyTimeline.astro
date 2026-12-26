@@ -84,7 +84,7 @@ const displayedCommits = [...timelineCommits].reverse();
             <details
               open={item.isDefaultOpen}
               class:list={[
-                'rounded-lg border bg-surface transition-colors',
+                'group/commit rounded-lg border bg-surface transition-colors',
                 item.isPrMerge
                   ? 'border-accent-purple/40 bg-surface/90 shadow-[0_0_12px_color-mix(in_srgb,var(--color-accent-purple)_6%,transparent)]'
                   : 'border-border-subtle hover:border-border-strong',
@@ -141,6 +141,14 @@ const displayedCommits = [...timelineCommits].reverse();
                     ]}
                   >
                     {item.commitMessage}
+                  </span>
+
+                  {/* 日本語の題。コミット文は英語のため、閉じたままでも中身が分かるように 2 行目に出す。開くと詳細の見出しに出るため隠す */}
+                  <span
+                    data-commit-title
+                    class="basis-full font-sans text-xs text-text-secondary wrap-anywhere group-open/commit:hidden"
+                  >
+                    {item.title}
                   </span>
                 </div>
 
