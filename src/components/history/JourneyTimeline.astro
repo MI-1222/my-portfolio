@@ -7,23 +7,12 @@
  * モバイルでは適応型の1本ラインドット表示。
  * HTML標準の <details> / <summary> を活用し、Zero JSでアコーディオン開閉を実現。
  */
+import { colorHex } from './branchColors';
 import CommitComments from './CommitComments.astro';
+import CommitGraph from './CommitGraph.astro';
 import InlineTokens from './InlineTokens.astro';
-import { timelineCommits, branchLanes } from '../../data/history';
-import {
-  getLaneX,
-  splitContext,
-  listLegendBranches,
-} from '../../utils/historyHelper';
-
-const colorHex: Record<string, string> = {
-  green: '#39d353',
-  cyan: '#56d4dd',
-  amber: '#e3b341',
-  coral: '#f78166',
-  blue: '#58a6ff',
-  purple: '#bc8cff',
-};
+import { timelineCommits } from '../../data/history';
+import { splitContext, listLegendBranches } from '../../utils/historyHelper';
 
 /**
  * ブランチの色ごとのバッジの配色。
@@ -59,170 +48,13 @@ const branchAccentStyles: Record<string, { badge: string }> = {
     {timelineCommits.map((item) => {
       const style =
         branchAccentStyles[item.branchAccent] || branchAccentStyles.green;
-      const commitX = getLaneX(item.commitLane);
-      const commitColor = colorHex[item.branchAccent] || colorHex.green;
 
       return (
         <div
           class="relative flex items-stretch group"
           data-animate="timeline-row"
         >
-          {/* ----------------------------------------------------------- */}
-          {/* デスクトップ用: マルチレーン SVG Git Graph (幅 126px)       */}
-          {/* ----------------------------------------------------------- */}
-          <div
-            class="hidden sm:block relative w-31.5 shrink-0 select-none"
-            aria-hidden="true"
-          >
-            <svg
-              class="absolute inset-0 size-full overflow-visible"
-              preserveAspectRatio="none"
-              data-animate="timeline-graph"
-            >
-              {/* 1. アクティブな全並走レーンの縦線・分岐線・合流線 */}
-              {item.activeLanes.map((laneIdx) => {
-                const laneDef = branchLanes.find((l) => l.lane === laneIdx);
-                const laneColor = laneDef?.colorHex || colorHex.green;
-                const lx = getLaneX(laneIdx);
-
-                // A: root コミット (始点)
-                if (item.graphType === 'root' && laneIdx === 0) {
-                  return (
-                    <line
-                      x1={lx}
-                      y1="22"
-                      x2={lx}
-                      y2="100%"
-                      stroke={laneColor}
-                      stroke-width="2"
-                    />
-                  );
-                }
-
-                // B: この行で分岐開始するレーン (fork)
-                if (item.graphType === 'fork' && item.commitLane === laneIdx) {
-                  const fromX = getLaneX(item.forkFromLane ?? 0);
-                  return (
-                    <g>
-                      {/* 分岐元からこのレーンへのベジェ曲線 */}
-                      <path
-                        d={`M ${fromX} 0 C ${fromX} 14, ${lx} 10, ${lx} 22`}
-                        fill="none"
-                        stroke={laneColor}
-                        stroke-width="2"
-                      />
-                      {/* 分岐点から下へ伸びる縦線 */}
-                      <line
-                        x1={lx}
-                        y1="22"
-                        x2={lx}
-                        y2="100%"
-                        stroke={laneColor}
-                        stroke-width="2"
-                      />
-                    </g>
-                  );
-                }
-
-                // C: この行で合流・終了するレーン (final-pr-merge)
-                if (
-                  item.graphType === 'final-pr-merge' &&
-                  item.mergeFromLane === laneIdx
-                ) {
-                  const toX = getLaneX(item.commitLane);
-                  return (
-                    <path
-                      d={`M ${lx} 0 C ${lx} 14, ${toX} 10, ${toX} 22`}
-                      fill="none"
-                      stroke={colorHex.purple}
-                      stroke-width="2"
-                    />
-                  );
-                }
-
-                // D: 途中のPRマージ (intermediate-pr-merge) の合流レーン
-                if (
-                  item.graphType === 'intermediate-pr-merge' &&
-                  item.mergeFromLane === laneIdx
-                ) {
-                  const toX = getLaneX(item.commitLane);
-                  return (
-                    <g>
-                      {/* 下へ継続通過する縦線 */}
-                      <line
-                        x1={lx}
-                        y1="0"
-                        x2={lx}
-                        y2="100%"
-                        stroke={laneColor}
-                        stroke-width="2"
-                      />
-                      {/* 合流先へのマージ曲線 */}
-                      <path
-                        d={`M ${lx} 0 C ${lx} 14, ${toX} 10, ${toX} 22`}
-                        fill="none"
-                        stroke={colorHex.purple}
-                        stroke-width="2"
-                      />
-                    </g>
-                  );
-                }
-
-                // E: 通常の通過レーン (上から下までストレートに並行通過)
-                // 最新のコミットのレーンも、続いているブランチとして下端まで伸ばす。
-                return (
-                  <line
-                    x1={lx}
-                    y1="0"
-                    x2={lx}
-                    y2="100%"
-                    stroke={laneColor}
-                    stroke-width="2"
-                  />
-                );
-              })}
-
-              {/* 2. コミットノードの描画 (commitLane の位置) */}
-              {item.isPrMerge ? (
-                <g>
-                  <circle
-                    cx={commitX}
-                    cy="22"
-                    r="6.5"
-                    fill="#0d1117"
-                    stroke={colorHex.purple}
-                    stroke-width="2.5"
-                  />
-                  <circle cx={commitX} cy="22" r="2.5" fill={colorHex.purple} />
-                </g>
-              ) : (
-                <circle
-                  cx={commitX}
-                  cy="22"
-                  r="4.5"
-                  fill="#0d1117"
-                  stroke={commitColor}
-                  stroke-width="2"
-                />
-              )}
-            </svg>
-          </div>
-
-          {/* ----------------------------------------------------------- */}
-          {/* モバイル用: レスポンシブ適応型 1本ライン + ノード           */}
-          {/* ----------------------------------------------------------- */}
-          <div
-            class="sm:hidden absolute left-2 inset-y-0 w-px bg-border-subtle"
-            aria-hidden="true"
-          />
-          <div
-            class="sm:hidden absolute left-2 top-4 size-2.5 -translate-x-1/2 rounded-full border border-canvas shadow-sm"
-            data-animate="timeline-mobile-dot"
-            style={{
-              backgroundColor: item.isPrMerge ? colorHex.purple : commitColor,
-            }}
-            aria-hidden="true"
-          />
+          <CommitGraph commit={item} />
 
           {/* ----------------------------------------------------------- */}
           {/* コミットカード本体 (アコーディオン)                         */}
