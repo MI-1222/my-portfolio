@@ -1,12 +1,16 @@
 /**
- * 経歴のブランチの色。キーは `branchAccent` の値である。
- * コミットの点、マージの曲線、凡例の点で使う。レーンの線の色は `data/history.ts` の `branchLanes` が持つ。
+ * 経歴のブランチの色。値はテーマのアクセントのトークン (`global.css`) を参照し、テーマに追従する。
  */
-export const colorHex: Record<string, string> = {
-  green: '#39d353',
-  cyan: '#56d4dd',
-  amber: '#e3b341',
-  coral: '#f78166',
-  blue: '#58a6ff',
-  purple: '#bc8cff',
-};
+import type { TimelineCommitItem } from '../../data/history';
+
+/**
+ * ブランチのアクセントの色を、CSS の値で返す。グラフの線と点、凡例の点の `style` に使う。
+ *
+ * @param accent ブランチの表示アクセント。
+ * @returns テーマのトークンを参照する `var()` の文字列。
+ */
+export function getBranchColor(
+  accent: TimelineCommitItem['branchAccent'],
+): string {
+  return `var(--color-accent-${accent})`;
+}

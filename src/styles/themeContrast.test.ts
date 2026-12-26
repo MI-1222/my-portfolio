@@ -51,6 +51,8 @@ const ACCENT_TOKENS = [
   'accent-green',
   'accent-coral',
   'accent-purple',
+  'accent-amber',
+  'accent-blue',
   'error',
 ] as const;
 

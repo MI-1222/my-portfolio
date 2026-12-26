@@ -10,7 +10,7 @@
 import { branchLanes } from '../../data/history';
 import type { TimelineCommitItem } from '../../data/history';
 import { getLaneX } from '../../utils/historyHelper';
-import { colorHex } from './branchColors';
+import { getBranchColor } from './branchColors';
 
 interface Props {
   /** 行に対応するコミット。 */
@@ -19,7 +19,9 @@ interface Props {
 
 const { commit } = Astro.props;
 const commitX = getLaneX(commit.commitLane);
-const commitColor = colorHex[commit.branchAccent] || colorHex.green;
+const commitColor = getBranchColor(commit.branchAccent);
+/** PR のマージの曲線と点の色。 */
+const mergeColor = getBranchColor('purple');
 ---
 
 {/* ----------------------------------------------------------- */}
@@ -37,7 +39,7 @@ const commitColor = colorHex[commit.branchAccent] || colorHex.green;
     {/* 1. アクティブな全並走レーンの縦線・分岐線・合流線 */}
     {commit.activeLanes.map((laneIdx) => {
       const laneDef = branchLanes.find((l) => l.lane === laneIdx);
-      const laneColor = laneDef?.colorHex || colorHex.green;
+      const laneColor = getBranchColor(laneDef?.accent ?? 'green');
       const lx = getLaneX(laneIdx);
 
       // A: root コミット (始点)
@@ -48,7 +50,7 @@ const commitColor = colorHex[commit.branchAccent] || colorHex.green;
             y1="22"
             x2={lx}
             y2="100%"
-            stroke={laneColor}
+            style={`stroke: ${laneColor}`}
             stroke-width="2"
           />
         );
@@ -63,7 +65,7 @@ const commitColor = colorHex[commit.branchAccent] || colorHex.green;
             <path
               d={`M ${fromX} 0 C ${fromX} 14, ${lx} 10, ${lx} 22`}
               fill="none"
-              stroke={laneColor}
+              style={`stroke: ${laneColor}`}
               stroke-width="2"
             />
             {/* 分岐点から下へ伸びる縦線 */}
@@ -72,7 +74,7 @@ const commitColor = colorHex[commit.branchAccent] || colorHex.green;
               y1="22"
               x2={lx}
               y2="100%"
-              stroke={laneColor}
+              style={`stroke: ${laneColor}`}
               stroke-width="2"
             />
           </g>
@@ -89,7 +91,7 @@ const commitColor = colorHex[commit.branchAccent] || colorHex.green;
           <path
             d={`M ${lx} 0 C ${lx} 14, ${toX} 10, ${toX} 22`}
             fill="none"
-            stroke={colorHex.purple}
+            style={`stroke: ${mergeColor}`}
             stroke-width="2"
           />
         );
@@ -109,14 +111,14 @@ const commitColor = colorHex[commit.branchAccent] || colorHex.green;
               y1="0"
               x2={lx}
               y2="100%"
-              stroke={laneColor}
+              style={`stroke: ${laneColor}`}
               stroke-width="2"
             />
             {/* 合流先へのマージ曲線 */}
             <path
               d={`M ${lx} 0 C ${lx} 14, ${toX} 10, ${toX} 22`}
               fill="none"
-              stroke={colorHex.purple}
+              style={`stroke: ${mergeColor}`}
               stroke-width="2"
             />
           </g>
@@ -131,7 +133,7 @@ const commitColor = colorHex[commit.branchAccent] || colorHex.green;
           y1="0"
           x2={lx}
           y2="100%"
-          stroke={laneColor}
+          style={`stroke: ${laneColor}`}
           stroke-width="2"
         />
       );
@@ -144,19 +146,19 @@ const commitColor = colorHex[commit.branchAccent] || colorHex.green;
           cx={commitX}
           cy="22"
           r="6.5"
-          fill="#0d1117"
-          stroke={colorHex.purple}
+          class="fill-canvas"
+          style={`stroke: ${mergeColor}`}
           stroke-width="2.5"
         />
-        <circle cx={commitX} cy="22" r="2.5" fill={colorHex.purple} />
+        <circle cx={commitX} cy="22" r="2.5" style={`fill: ${mergeColor}`} />
       </g>
     ) : (
       <circle
         cx={commitX}
         cy="22"
         r="4.5"
-        fill="#0d1117"
-        stroke={commitColor}
+        class="fill-canvas"
+        style={`stroke: ${commitColor}`}
         stroke-width="2"
       />
     )}
@@ -174,7 +176,7 @@ const commitColor = colorHex[commit.branchAccent] || colorHex.green;
   class="sm:hidden absolute left-2 top-4 size-2.5 -translate-x-1/2 rounded-full border border-canvas shadow-sm"
   data-animate="timeline-mobile-dot"
   style={{
-    backgroundColor: commit.isPrMerge ? colorHex.purple : commitColor,
+    backgroundColor: commit.isPrMerge ? mergeColor : commitColor,
   }}
   aria-hidden="true"
 />

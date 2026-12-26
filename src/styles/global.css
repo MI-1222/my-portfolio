@@ -27,6 +27,8 @@
   --color-accent-green: var(--color-accent-green);
   --color-accent-coral: var(--color-accent-coral);
   --color-accent-purple: var(--color-accent-purple);
+  --color-accent-amber: var(--color-accent-amber);
+  --color-accent-blue: var(--color-accent-blue);
   --color-error: var(--color-error);
   --color-focus-ring: var(--color-focus-ring);
   --color-canvas: var(--color-canvas);
@@ -104,6 +106,8 @@
   --color-accent-green: #39d353;
   --color-accent-coral: #f78166;
   --color-accent-purple: #bc8cff;
+  --color-accent-amber: #e3b341;
+  --color-accent-blue: #58a6ff;
   /* エラーの文字・枠・背景。Tailwind の red-400 と同じ値。 */
   --color-error: oklch(70.4% 0.191 22.216);
   /* フォーカスの表示。不透明のまま使い、背景との 3:1 を保つ。 */
@@ -143,6 +147,8 @@
   --color-accent-green: #03752e;
   --color-accent-coral: #ae3f32;
   --color-accent-purple: #7e4db3;
+  --color-accent-amber: #895b00;
+  --color-accent-blue: #0a62c4;
   --color-error: #c71533;
   --color-focus-ring: var(--color-accent-cyan);
 

@@ -5,12 +5,14 @@
 import type { Locator, Page } from '@playwright/test';
 import { timelineCommits } from '../src/data/history';
 import type { TimelineCommitItem } from '../src/data/history';
+import { THEMES } from '../src/scripts/theme';
 import {
   expect,
   gotoHydrated,
   hasDocumentMark,
   markDocument,
   test,
+  useStoredTheme,
 } from './fixtures';
 import { MOBILE_VIEWPORT } from './pageCases';
 
@@ -261,3 +263,107 @@ test.describe('グラフの線の演出', () => {
     await expect.poll(() => countAnimatedLines(page)).toBe(0);
   });
 });
+
+/** 経歴のグラフと凡例の色の測定結果。 */
+interface GraphColors {
+  /** ページの背景色。 */
+  canvas: string;
+  /** アクセントのトークンの解決値。 */
+  tokens: string[];
+  /** PR のマージに使うアクセントの解決値。 */
+  merge: string;
+  /** 線、点の枠、凡例の点、モバイルの点の色。 */
+  marks: string[];
+  /** 点の中の塗り。 */
+  ringFills: string[];
+  /** PR のマージの内側の点の塗り。 */
+  mergeDotFills: string[];
+}
+
+/**
+ * 色の相対輝度の比 (WCAG のコントラスト比) を返す。
+ *
+ * @param first `rgb(r, g, b)` の色。
+ * @param second `rgb(r, g, b)` の色。
+ * @returns コントラスト比。
+ */
+function contrastRatio(first: string, second: string): number {
+  const luminance = (color: string): number => {
+    const [red = 0, green = 0, blue = 0] = (color.match(/\d+/gu) ?? [])
+      .slice(0, 3)
+      .map((value) => {
+        const channel = Number(value) / 255;
+        return channel <= 0.04045
+          ? channel / 12.92
+          : ((channel + 0.055) / 1.055) ** 2.4;
+      });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const [dark = 0, light = 0] = [luminance(first), luminance(second)].sort(
+    (a, b) => a - b,
+  );
+  return (light + 0.05) / (dark + 0.05);
+}
+
+for (const theme of THEMES) {
+  test(`${theme} テーマで、グラフと凡例の色はアクセントのトークンと一致し、背景と 3:1 以上である。`, async ({
+    page,
+    context,
+  }) => {
+    await useStoredTheme(context, theme);
+    await page.goto('/history');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+
+    const colors = await page.evaluate((): GraphColors => {
+      const unique = (values: string[]): string[] => [...new Set(values)];
+      const computed = (
+        selector: string,
+        property: 'stroke' | 'fill' | 'backgroundColor',
+      ): string[] =>
+        unique(
+          [...document.querySelectorAll(selector)].map(
+            (element) => getComputedStyle(element)[property],
+          ),
+        );
+      const probe = document.body.appendChild(document.createElement('span'));
+      const resolve = (accent: string): string => {
+        probe.style.color = `var(--color-accent-${accent})`;
+        return getComputedStyle(probe).color;
+      };
+      const accents = ['green', 'cyan', 'amber', 'coral', 'blue', 'purple'];
+      const tokens = accents.map(resolve);
+      const merge = resolve('purple');
+      probe.remove();
+
+      const graph = '[data-animate="timeline-graph"]';
+      return {
+        canvas: getComputedStyle(document.body).backgroundColor,
+        tokens,
+        merge,
+        marks: unique([
+          ...computed(`${graph} :is(path, line)`, 'stroke'),
+          ...computed(`${graph} circle.fill-canvas`, 'stroke'),
+          ...computed('[data-legend-dot]', 'backgroundColor'),
+          ...computed(
+            '[data-animate="timeline-mobile-dot"]',
+            'backgroundColor',
+          ),
+        ]),
+        ringFills: computed(`${graph} circle.fill-canvas`, 'fill'),
+        mergeDotFills: computed(`${graph} circle:not(.fill-canvas)`, 'fill'),
+      };
+    });
+
+    expect(colors.marks.length).toBeGreaterThan(1);
+    for (const color of colors.marks) {
+      // 未定義の変数は `none` や透明になるため、トークンの色との一致で確かめる。
+      expect(colors.tokens).toContain(color);
+      expect(
+        contrastRatio(color, colors.canvas),
+        `${color} と ${colors.canvas}`,
+      ).toBeGreaterThanOrEqual(3);
+    }
+    expect(colors.ringFills).toEqual([colors.canvas]);
+    expect(colors.mergeDotFills).toEqual([colors.merge]);
+  });
+}

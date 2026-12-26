@@ -7,24 +7,36 @@
  * モバイルでは適応型の1本ラインドット表示。
  * HTML標準の <details> / <summary> を活用し、Zero JSでアコーディオン開閉を実現。
  */
-import { colorHex } from './branchColors';
+import { getBranchColor } from './branchColors';
 import CommitComments from './CommitComments.astro';
 import CommitGraph from './CommitGraph.astro';
 import InlineTokens from './InlineTokens.astro';
 import { timelineCommits } from '../../data/history';
+import type { TimelineCommitItem } from '../../data/history';
 import { splitContext, listLegendBranches } from '../../utils/historyHelper';
 
 /**
  * ブランチの色ごとのバッジの配色。
  * ブランチの色は枠と背景に限り、文字は両テーマで読めるよう `text-text-primary` にする。
  */
-const branchAccentStyles: Record<string, { badge: string }> = {
-  green: { badge: 'border-[#39d353]/30 bg-[#39d353]/10 text-text-primary' },
-  cyan: { badge: 'border-[#56d4dd]/30 bg-[#56d4dd]/10 text-text-primary' },
-  amber: { badge: 'border-[#e3b341]/30 bg-[#e3b341]/10 text-text-primary' },
-  coral: { badge: 'border-[#f78166]/30 bg-[#f78166]/10 text-text-primary' },
-  blue: { badge: 'border-[#58a6ff]/30 bg-[#58a6ff]/10 text-text-primary' },
-  purple: { badge: 'border-[#bc8cff]/30 bg-[#bc8cff]/10 text-text-primary' },
+const branchAccentStyles: Record<
+  TimelineCommitItem['branchAccent'],
+  { badge: string }
+> = {
+  green: {
+    badge: 'border-accent-green/30 bg-accent-green/10 text-text-primary',
+  },
+  cyan: { badge: 'border-accent-cyan/30 bg-accent-cyan/10 text-text-primary' },
+  amber: {
+    badge: 'border-accent-amber/30 bg-accent-amber/10 text-text-primary',
+  },
+  coral: {
+    badge: 'border-accent-coral/30 bg-accent-coral/10 text-text-primary',
+  },
+  blue: { badge: 'border-accent-blue/30 bg-accent-blue/10 text-text-primary' },
+  purple: {
+    badge: 'border-accent-purple/30 bg-accent-purple/10 text-text-primary',
+  },
 };
 ---
 
@@ -36,7 +48,8 @@ const branchAccentStyles: Record<string, { badge: string }> = {
       <span class="inline-flex items-center gap-1.5 rounded border border-border-subtle bg-surface px-2 py-0.5">
         <span
           class="size-2 rounded-full"
-          style={{ backgroundColor: colorHex[legend.accent] }}
+          data-legend-dot
+          style={{ backgroundColor: getBranchColor(legend.accent) }}
         />
         <span>{legend.name}</span>
       </span>
@@ -46,8 +59,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
   {/* Git Graph タイムラインコンテナ。 */}
   <div class="relative" data-animate="timeline-container">
     {timelineCommits.map((item) => {
-      const style =
-        branchAccentStyles[item.branchAccent] || branchAccentStyles.green;
+      const style = branchAccentStyles[item.branchAccent];
 
       return (
         <div
@@ -66,7 +78,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
               class:list={[
                 'rounded-lg border bg-surface transition-colors',
                 item.isPrMerge
-                  ? 'border-accent-purple/40 bg-surface/90 shadow-[0_0_12px_rgba(188,140,255,0.06)]'
+                  ? 'border-accent-purple/40 bg-surface/90 shadow-[0_0_12px_color-mix(in_srgb,var(--color-accent-purple)_6%,transparent)]'
                   : 'border-border-subtle hover:border-border-strong',
               ]}
             >
