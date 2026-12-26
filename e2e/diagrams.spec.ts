@@ -884,22 +884,17 @@ test.describe('記事に埋め込んだ Archify の図のテーマ', () => {
     await page.route(/\/_astro\/[^?]+\.js$/u, (route) =>
       route.fulfill({ contentType: 'text/javascript', body: '' }),
     );
-    const requested: string[] = [];
-    page.on('request', (request) => {
-      if (new URL(request.url()).pathname.startsWith('/diagrams/')) {
-        requested.push(request.url());
-      }
-    });
     await page.goto(ARTICLE_PATH);
 
     const container = page.locator('.archify-diagram-container').first();
-    await container.locator('iframe').scrollIntoViewIfNeeded();
+    const iframe = container.locator('iframe');
+    await iframe.scrollIntoViewIfNeeded();
+    // HTML の解析の区切り方によっては、書き換える前の URL の要求が出て取り消されるため、要求の有無は検査しない。
+    await expect(iframe).toHaveAttribute('src', /theme=light/u);
     // 図の配色は、親の script ではなく URL の `theme` で決まる。
     await expect(
       container.frameLocator('iframe').locator('html'),
     ).toHaveAttribute('data-theme', 'light');
-    expect(requested.length).toBeGreaterThan(0);
-    expect(requested.filter((url) => url.includes('theme=dark'))).toEqual([]);
     await expect(container.locator('.archify-open-link')).toHaveAttribute(
       'href',
       /theme=light/u,
