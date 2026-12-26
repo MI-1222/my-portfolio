@@ -3,6 +3,7 @@
  *
  * Tailwind は `@theme` に無い色のクラスを警告せず、CSS を出力しない。そのため、背景や文字の色が当たらないだけになる。
  * サイトのトークンの系統 (`canvas`、`surface`、`border`、`text`、`accent`、`error`、`focus`) で始まる名前だけを検査する。
+ * あわせて、テーマに追従しない任意値の HEX の色を禁じる。
  */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -24,12 +25,21 @@ const definedNames = new Set(
   [...themeBlock.matchAll(/--color-([a-z0-9-]+):/gu)].map(([, name]) => name),
 );
 
-/**
- * 色のユーティリティのクラス。前の文字で、CSS の変数名 (`--color-…`) の途中への一致を除く。
- * `border-t-` のように辺を指定する形も含む。
- */
-const COLOR_CLASS =
-  /(?<![\w-])(?:bg|text|border(?:-[trblxyse])?|outline|fill|stroke|ring(?:-offset)?|shadow|caret|accent|divide|decoration|from|via|to)-((?:canvas|surface|border|text|accent|error|focus)(?:-[a-zA-Z0-9]+)*)(?![\w-])/gu;
+/** 色を値に取るユーティリティの接頭辞。`border-t-` のように辺を指定する形も含む。 */
+const COLOR_PREFIX =
+  'bg|text|border(?:-[trblxyse])?|outline|fill|stroke|ring(?:-offset)?|(?:inset-|drop-|text-)?shadow|inset-ring|caret|accent|divide|decoration|from|via|to';
+
+/** 色のユーティリティのクラス。前の文字で、CSS の変数名 (`--color-…`) の途中への一致を除く。 */
+const COLOR_CLASS = new RegExp(
+  `(?<![\\w-])(?:${COLOR_PREFIX})-((?:canvas|surface|border|text|accent|error|focus)(?:-[a-zA-Z0-9]+)*)(?![\\w-])`,
+  'gu',
+);
+
+/** 色を任意値の HEX で指定するクラス。 */
+const ARBITRARY_HEX_CLASS = new RegExp(
+  `(?<![\\w-])(?:${COLOR_PREFIX})-\\[#[0-9a-fA-F]{3,8}\\]`,
+  'gu',
+);
 
 /** クラス名を書くファイルの、`src/` からの相対パス。テストは除く。 */
 const sourcePaths = readdirSync(sourceRoot, { recursive: true })
@@ -60,5 +70,25 @@ describe('色のトークン', () => {
       .filter(({ name }) => !definedNames.has(name))
       .map(({ path, className }) => `${path}: ${className}`);
     assert.deepEqual([...new Set(undefinedClasses)], []);
+  });
+
+  test('`src/` のクラスは、色を任意値の HEX で指定しない。', () => {
+    // 正規表現が壊れて、何も検出せずに成功するのを防ぐ。
+    assert.deepEqual(
+      'sm:bg-[#e3b341]/10 border-t-[#fff] bg-accent-amber'.match(
+        ARBITRARY_HEX_CLASS,
+      ),
+      ['bg-[#e3b341]', 'border-t-[#fff]'],
+    );
+
+    // 任意値の色は、テーマの切り替えに追従しない。
+    const arbitraryClasses = sourcePaths.flatMap((path) =>
+      [
+        ...readFileSync(new URL(path, sourceRoot), 'utf8').matchAll(
+          ARBITRARY_HEX_CLASS,
+        ),
+      ].map(([className]) => `${path}: ${className}`),
+    );
+    assert.deepEqual([...new Set(arbitraryClasses)], []);
   });
 });
