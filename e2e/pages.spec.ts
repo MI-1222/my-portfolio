@@ -297,6 +297,46 @@ test.describe('準備中のページの GitHub のボタン', () => {
   }
 });
 
+test.describe('記事の前後のナビゲーション', () => {
+  /** 記事の id、題、公開日。ページの側と同じく、公開日の新しい順に並べる。 */
+  const articles = [...articleIds]
+    .map((id) => {
+      const source = readFileSync(
+        new URL(`../src/content/projects/${id}.mdx`, import.meta.url),
+        'utf8',
+      );
+      const field = (key: string): string =>
+        new RegExp(`^${key}: '(.+)'$`, 'm').exec(source)?.[1] ?? '';
+      return { id, title: field('title'), publishedAt: field('publishedAt') };
+    })
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+
+  test('「前」は 1 つ新しい記事、「次」は 1 つ古い記事を、題を添えて指す。', async ({
+    page,
+  }) => {
+    const nav = page.getByRole('navigation', { name: '前後のナビゲーション' });
+
+    for (const [index, article] of articles.entries()) {
+      expect(article.title).not.toBe('');
+      await page.goto(`/projects/${article.id}`);
+      await expect(nav).toBeVisible();
+
+      for (const [label, neighbor] of [
+        ['PREV DOSSIER', articles[index - 1]],
+        ['NEXT DOSSIER', articles[index + 1]],
+      ] as const) {
+        const link = nav.getByRole('link', { name: label });
+        if (neighbor === undefined) {
+          await expect(link).toHaveCount(0);
+          continue;
+        }
+        await expect(link).toHaveAttribute('href', `/projects/${neighbor.id}`);
+        await expect(link).toContainText(neighbor.title);
+      }
+    }
+  });
+});
+
 test.describe('準備中のページの本文', () => {
   for (const { path, slug } of linkedProjects.filter(
     ({ slug }) => !articleIds.has(slug),

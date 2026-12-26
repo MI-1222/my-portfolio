@@ -1,0 +1,57 @@
+---
+/**
+ * 記事の末尾の、前後の記事へのナビゲーション。並びは公開日の新しい順で、`prevProject` が 1 つ新しい記事である。
+ */
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  /** 1 つ新しい記事。無ければ `null`。 */
+  prevProject: CollectionEntry<'projects'> | null;
+  /** 1 つ古い記事。無ければ `null`。 */
+  nextProject: CollectionEntry<'projects'> | null;
+  /** 直前にリンクの欄がある場合に `true`。欄との間が空きすぎないよう、上の余白を詰める。 */
+  followsLinks: boolean;
+}
+
+const { prevProject, nextProject, followsLinks } = Astro.props;
+---
+
+<nav
+  class:list={[
+    'flex flex-col gap-4 border-t border-border-subtle pt-8 font-mono text-xs sm:flex-row sm:items-center sm:justify-between',
+    followsLinks ? 'mt-8' : 'mt-16',
+  ]}
+  aria-label="前後のナビゲーション"
+>
+  {prevProject ? (
+    <a
+      href={`/projects/${prevProject.id}`}
+      class="group flex flex-col gap-1 rounded-lg border border-border-subtle bg-surface p-4 transition-colors hover:border-border-strong sm:max-w-[48%]"
+    >
+      <span class="text-text-muted transition-transform group-hover:-translate-x-1">
+        ← PREV DOSSIER
+      </span>
+      <span class="truncate font-sans font-bold text-text-primary group-hover:text-accent-cyan">
+        {prevProject.data.title}
+      </span>
+    </a>
+  ) : (
+    <div class="hidden sm:block" />
+  )}
+
+  {nextProject ? (
+    <a
+      href={`/projects/${nextProject.id}`}
+      class="group flex flex-col items-end gap-1 rounded-lg border border-border-subtle bg-surface p-4 transition-colors hover:border-border-strong sm:max-w-[48%]"
+    >
+      <span class="text-text-muted transition-transform group-hover:translate-x-1">
+        NEXT DOSSIER →
+      </span>
+      <span class="max-w-full truncate text-right font-sans font-bold text-text-primary group-hover:text-accent-cyan">
+        {nextProject.data.title}
+      </span>
+    </a>
+  ) : (
+    <div class="hidden sm:block" />
+  )}
+</nav>
