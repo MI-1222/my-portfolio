@@ -17,6 +17,12 @@ const SCRIPT_TIMEOUT_MS = 20_000;
 /** トークンの取得を待つ上限 (ミリ秒)。 */
 const TOKEN_TIMEOUT_MS = 90_000;
 
+/**
+ * フォーカスのある確認欄を取り除く直前に、描画先の要素へ送るイベントの名前。
+ * 取り除くとフォーカスは `body` へ外れるため、受けた側が、次に操作する要素へ移す。
+ */
+export const TURNSTILE_FOCUS_LOST_EVENT = 'turnstilefocuslost';
+
 /** 使う範囲の Turnstile の API。 */
 interface TurnstileApi {
   render(
@@ -93,6 +99,12 @@ export async function requestTurnstileToken(
   return new Promise<string>((resolve, reject) => {
     // 描画の最中にコールバックが呼ばれても扱えるよう、状態は 1 つの object に持つ。
     const state: { widgetId?: string; finished: boolean } = { finished: false };
+    const removeWidget = (widgetId: string): void => {
+      if (container.contains(document.activeElement)) {
+        container.dispatchEvent(new Event(TURNSTILE_FOCUS_LOST_EVENT));
+      }
+      turnstile.remove(widgetId);
+    };
     const finish = (settle: () => void): void => {
       if (state.finished) {
         return;
@@ -100,7 +112,7 @@ export async function requestTurnstileToken(
       state.finished = true;
       window.clearTimeout(timer);
       if (state.widgetId !== undefined) {
-        turnstile.remove(state.widgetId);
+        removeWidget(state.widgetId);
       }
       settle();
     };
@@ -120,7 +132,7 @@ export async function requestTurnstileToken(
     });
     // 描画の最中に結果が返った場合は、ここで取り除く。
     if (state.finished) {
-      turnstile.remove(state.widgetId);
+      removeWidget(state.widgetId);
     }
   });
 }

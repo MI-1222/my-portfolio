@@ -6,7 +6,10 @@
  * 操作は、フォーカスを置いて Enter を押すキーボードの経路で行う。
  */
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import precomputed from '../src/data/sokuto/precomputed.json' with { type: 'json' };
+import { samples } from '../src/data/sokuto/samples';
+import { expect, gotoHydrated, test } from './fixtures';
+import { pick, SOKUTO_PATH, startsWith } from './sokutoSteps';
 import {
   attackCard,
   createVault,
@@ -20,6 +23,59 @@ import {
 
 /** 鍵の導出 (Argon2id) を挟む表示を待つ時間。並列の実行では、既定の時間を超えることがある。 */
 const DERIVATION = { timeout: 20_000 } as const;
+
+/**
+ * ライブ推論の API と Turnstile を、代用の応答に差し替える。通信は Worker にも Cloudflare にも届かない。
+ *
+ * @param page 対象のページ。
+ * @param turnstile `window.turnstile` のメンバーを書いた、JavaScript の断片。
+ */
+async function routeLive(page: Page, turnstile: string): Promise<void> {
+  const sample = samples[0]!;
+  const entry = precomputed.results.find(
+    (item) =>
+      item.sampleId === sample.id &&
+      item.request.tier === 'tier1' &&
+      item.gatingMode === 'default',
+  )!;
+  let warmedUp = false;
+  await page.route('**/api/sokuto/status', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        turnstileSiteKey: '1x00000000000000000000AA',
+        session: warmedUp
+          ? { remainingJudges: 20, expiresAt: Date.now() + 600_000 }
+          : null,
+        instance: { phase: warmedUp ? 'ready' : 'cold' },
+        dailyJudgesExhausted: false,
+      }),
+    }),
+  );
+  await page.route('**/api/sokuto/warmup', (route) => {
+    warmedUp = true;
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ instance: { phase: 'ready' } }),
+    });
+  });
+  await page.route('**/api/sokuto/judge', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(entry.response),
+    }),
+  );
+  await page.route('https://challenges.cloudflare.com/**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/javascript',
+      body: `window.turnstile = { ${turnstile} };`,
+    }),
+  );
+}
 
 /** 要素にフォーカスを置いて、Enter で押す。 */
 async function activate(page: Page, target: Locator): Promise<void> {
@@ -224,5 +280,140 @@ test.describe('Vault の攻撃のカード', () => {
     await expect(dictionary.getByText(/中止しました/u)).toBeVisible();
     await expect(cancel).toBeDisabled();
     await expect(cancel).toBeFocused();
+  });
+});
+
+test.describe('sokuto の Playground', () => {
+  test.beforeEach(async ({ page }) => {
+    await gotoHydrated(page, SOKUTO_PATH);
+    await expect(page.getByText('事前計算の結果を表示中。')).toBeVisible();
+  });
+
+  test('ライブ推論の準備、質問の追加、判定の後も、押したボタンにフォーカスが残る。', async ({
+    page,
+  }) => {
+    // 確認欄は、描画の直後に成功する。
+    await routeLive(
+      page,
+      `render: (_container, options) => {
+        setTimeout(() => options.callback('test-token'), 0);
+        return 'widget';
+      },
+      remove: () => {},`,
+    );
+
+    await pick(page, startsWith('ライブ推論'));
+    const prepare = page.getByRole('button', { name: '実行の準備' });
+    await activate(page, prepare);
+    await expect(page.getByTestId('live-state')).toHaveText('準備完了');
+    await expect(prepare).toBeFocused();
+
+    const judge = page.getByRole('button', { name: '判定する' });
+    await activate(page, judge);
+    await expect(page.getByText('残りの判定:')).toContainText('19');
+    await expect(judge).toBeFocused();
+
+    const add = page.getByRole('button', { name: /^質問を追加/u });
+    const initial = Number(
+      /(\d+) \/ 3/u.exec((await add.textContent()) ?? '')?.[1],
+    );
+    for (let count = initial + 1; count <= 3; count += 1) {
+      await activate(page, add);
+      await expect(add).toContainText(`${count} / 3`);
+    }
+    await expect(add).toBeDisabled();
+    await expect(add).toBeFocused();
+  });
+
+  test('確認欄を操作して準備を済ませると、欄が消えた後のフォーカスは「実行の準備」にある。', async ({
+    page,
+  }) => {
+    // 確認欄の代わりに、押すと成功するボタンを置く。欄を取り除くと、ボタンも消える。
+    await routeLive(
+      page,
+      `render: (container, options) => {
+        const check = document.createElement('button');
+        check.type = 'button';
+        check.id = 'turnstile-stub';
+        check.textContent = '確認する';
+        check.addEventListener('click', () => options.callback('test-token'));
+        container.append(check);
+        return 'widget';
+      },
+      remove: () => document.getElementById('turnstile-stub')?.remove(),`,
+    );
+    await pick(page, startsWith('ライブ推論'));
+    const prepare = page.getByRole('button', { name: '実行の準備' });
+    await activate(page, prepare);
+
+    await activate(page, page.locator('#turnstile-stub'));
+
+    await expect(page.getByTestId('live-state')).toHaveText('準備完了');
+    await expect(prepare).toBeFocused();
+  });
+
+  test('WASM モードのモデルの削除の操作の後も、フォーカスは状態の欄にある。', async ({
+    page,
+  }) => {
+    await page.evaluate(async () => {
+      const response = await fetch('/demos/sokuto/0.4.0-beta.2/manifest.json');
+      const manifest = (await response.json()) as {
+        model: { files: { url: string }[] };
+      };
+      const cache = await caches.open('sokuto-wasm-model');
+      for (const file of manifest.model.files) {
+        await cache.put(file.url, new Response('dummy'));
+      }
+    });
+    await gotoHydrated(page, SOKUTO_PATH);
+    await pick(page, startsWith('WASM'));
+    await expect(page.getByTestId('wasm-download-note')).toContainText(
+      '保存されています',
+    );
+    const opener = page.getByRole('button', { name: '保存したモデルを削除' });
+    await activate(page, opener);
+    const cancel = page.getByRole('button', { name: 'やめる' });
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(opener).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await activate(page, page.getByRole('button', { name: '削除する' }));
+    await expect(page.getByTestId('wasm-download-note')).toContainText(
+      '取得します',
+    );
+    await expect(
+      page.getByRole('heading', { name: 'WASMモードの状態' }),
+    ).toBeFocused();
+  });
+
+  test('WASM モードの準備を始めると「中断する」に、中断すると準備のボタンに、フォーカスがある。', async ({
+    page,
+  }) => {
+    await pick(page, startsWith('WASM'));
+    const prepare = page.getByRole('button', { name: /^同意して準備する/u });
+    await activate(page, prepare);
+    const cancel = page.getByRole('button', { name: '中断する' });
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(prepare).toBeFocused();
+  });
+
+  test('WASM モードの配布物の確認をやり直した後も、フォーカスは状態の欄にある。', async ({
+    page,
+    browserIssues,
+  }) => {
+    browserIssues.ignore(/Failed to load resource/);
+    const manifest = '**/demos/sokuto/**/manifest.json';
+    await page.route(manifest, (route) => route.fulfill({ status: 500 }));
+    await pick(page, startsWith('WASM'));
+    const retry = page.getByRole('button', { name: 'もう一度確認する' });
+    await expect(retry).toBeVisible();
+    await page.unroute(manifest);
+    await activate(page, retry);
+    await expect(page.getByTestId('wasm-download-note')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'WASMモードの状態' }),
+    ).toBeFocused();
   });
 });

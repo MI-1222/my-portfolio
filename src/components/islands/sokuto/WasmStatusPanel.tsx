@@ -1,9 +1,11 @@
 import type { JSX } from 'preact';
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { WasmPhase } from '../../../lib/sokuto/wasmController';
 import { describeWasmProgress, formatBytes } from '../../../lib/sokuto/view';
 import { TOUCH_TARGET_CLASS } from './touchTarget';
 import type { WasmPlayground } from './useWasmPlayground';
+import { unavailableButtonProps } from '../unavailableButton';
+import { useFocusFallback } from '../useFocusFallback';
 
 /** 準備の状況ごとの表示。 */
 const PHASE_INFO: Readonly<
@@ -40,7 +42,7 @@ const PHASE_INFO: Readonly<
   },
 };
 
-const BUTTON_CLASS = `${TOUCH_TARGET_CLASS} inline-flex items-center rounded-lg border px-4 py-2 text-sm font-semibold text-text-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-50`;
+const BUTTON_CLASS = `${TOUCH_TARGET_CLASS} inline-flex items-center rounded-lg border px-4 py-2 text-sm font-semibold text-text-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring not-aria-disabled:cursor-pointer aria-disabled:cursor-not-allowed aria-disabled:opacity-50`;
 
 /** 準備の所要時間 (ミリ秒) を、秒の表示にする。 */
 function seconds(milliseconds: number): string {
@@ -75,14 +77,34 @@ export default function WasmStatusPanel({
     inspection.value.downloadBytes < inspection.value.totalBytes;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const deleting = wasm.deletion === 'deleting';
+  const sectionRef = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const openerRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  // 削除の確認を開閉した直後かの印。最初の描画では動かさない。
+  const moved = useRef(false);
+
+  // 確認を出したら「やめる」へ、閉じたら元のボタンへ移す。下の汎用の移動より先に実行する。
+  useLayoutEffect(() => {
+    if (!moved.current) {
+      return;
+    }
+    moved.current = false;
+    (confirmingDelete ? cancelRef : openerRef).current?.focus();
+  }, [confirmingDelete]);
+  // ほかに、確認のやり直しや準備の完了で、押したボタンが消える場合がある。
+  useFocusFallback(sectionRef, headingRef);
 
   return (
     <section
+      ref={sectionRef}
       class="min-w-0 space-y-3 rounded-xl border border-border-subtle bg-surface/80 p-5"
       aria-labelledby="sokuto-wasm-status-heading"
     >
       <h2
+        ref={headingRef}
         id="sokuto-wasm-status-heading"
+        tabindex={-1}
         class="font-mono text-sm font-semibold tracking-wide text-text-primary"
       >
         WASMモードの状態
@@ -255,9 +277,8 @@ export default function WasmStatusPanel({
           ) : (
             <button
               type="button"
-              disabled={!wasm.canPrepare}
-              onClick={wasm.prepare}
-              class={`${BUTTON_CLASS} border-accent-cyan bg-accent-cyan/10 enabled:hover:bg-accent-cyan/20`}
+              {...unavailableButtonProps(!wasm.canPrepare, wasm.prepare)}
+              class={`${BUTTON_CLASS} border-accent-cyan bg-accent-cyan/10 not-aria-disabled:hover:bg-accent-cyan/20`}
             >
               {cached
                 ? '準備する(保存済みのモデルを使う)'
@@ -293,18 +314,22 @@ export default function WasmStatusPanel({
               <div class="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  disabled={deleting}
-                  onClick={() => {
+                  {...unavailableButtonProps(deleting, () => {
+                    // 移す先は決めない。押したボタンが消えるため、状態の欄の見出しへ移る。
                     setConfirmingDelete(false);
                     wasm.deleteSavedModel();
-                  }}
-                  class={`${BUTTON_CLASS} border-accent-coral bg-accent-coral/10 enabled:hover:bg-accent-coral/20`}
+                  })}
+                  class={`${BUTTON_CLASS} border-accent-coral bg-accent-coral/10 not-aria-disabled:hover:bg-accent-coral/20`}
                 >
                   削除する
                 </button>
                 <button
+                  ref={cancelRef}
                   type="button"
-                  onClick={() => setConfirmingDelete(false)}
+                  onClick={() => {
+                    moved.current = true;
+                    setConfirmingDelete(false);
+                  }}
                   class={`${BUTTON_CLASS} border-border-subtle bg-surface hover:bg-surface-subtle`}
                 >
                   やめる
@@ -313,10 +338,13 @@ export default function WasmStatusPanel({
             </div>
           ) : (
             <button
+              ref={openerRef}
               type="button"
-              disabled={deleting}
-              onClick={() => setConfirmingDelete(true)}
-              class={`${BUTTON_CLASS} border-border-subtle bg-surface enabled:hover:bg-surface-subtle`}
+              {...unavailableButtonProps(deleting, () => {
+                moved.current = true;
+                setConfirmingDelete(true);
+              })}
+              class={`${BUTTON_CLASS} border-border-subtle bg-surface not-aria-disabled:hover:bg-surface-subtle`}
             >
               {deleting ? '削除しています…' : '保存したモデルを削除'}
             </button>
