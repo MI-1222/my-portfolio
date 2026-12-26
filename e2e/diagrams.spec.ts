@@ -825,6 +825,29 @@ for (const theme of THEMES) {
   });
 }
 
+test('ソフト遷移で記事を開くたびに、Mermaid の図を描く。', async ({
+  page,
+  browserIssues,
+}) => {
+  // ソフト遷移で Astro が差し込む `data:` の script は CSP に拒まれる。このテストの対象ではないため外す。
+  browserIssues.ignore(
+    /data:application\/javascript|script-src(-elem)? が data を拒否/u,
+  );
+  await gotoHydrated(page, '/');
+  await markDocument(page);
+
+  // 2 回目はモジュールが読み込み済みのため、`astro:page-load` の処理だけが描く。
+  for (let visit = 0; visit < 2; visit += 1) {
+    await page.locator('a[href^="/projects/sokuto"]').first().click();
+    await expect(page).toHaveURL(/\/projects\/sokuto/u);
+    await waitForMermaidRendered(page, SOKUTO_DIAGRAM_COUNT);
+    await page.locator('header a[href="/"]').first().click();
+    await expect(page).toHaveURL('/');
+  }
+
+  expect(await hasDocumentMark(page)).toBe(true);
+});
+
 test.describe('記事に埋め込んだ Archify の図のテーマ', () => {
   for (const theme of THEMES) {
     const osScheme = theme === 'dark' ? 'light' : 'dark';
