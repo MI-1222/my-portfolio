@@ -72,12 +72,7 @@ for (const { name, selector, command } of TRIGGERS) {
 
   test(`${name}は、ソフト遷移で記事を開き直しても、指定のコマンドを 1 回実行する。`, async ({
     page,
-    browserIssues,
   }) => {
-    // ソフト遷移で Astro が差し込む `data:` の script は CSP に拒まれる。このテストの対象ではないため外す。
-    browserIssues.ignore(
-      /data:application\/javascript|script-src(-elem)? が data を拒否/u,
-    );
     await gotoHydrated(page, '/');
     await markDocument(page);
     for (let visit = 0; visit < 2; visit += 1) {

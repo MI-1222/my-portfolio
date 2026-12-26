@@ -37,7 +37,7 @@ function trackMotionScripts(page: Page): () => Promise<boolean> {
   return async () => {
     const bodies = await Promise.all(
       requests.map(async (request) => {
-        // CSP が拒んだ要求には、応答が無い。
+        // 失敗した要求には、応答が無い。
         const response = await request.response();
         return response === null ? '' : response.text();
       }),
@@ -79,12 +79,7 @@ for (const idleCallback of [true, false]) {
   const environment = idleCallback ? '' : ' (`requestIdleCallback` が無い場合)';
   test(`対象の無いページから、ソフト遷移で対象のあるページを開くと、演出を始める${environment}。`, async ({
     page,
-    browserIssues,
   }) => {
-    // ソフト遷移で Astro が差し込む `data:` の script は CSP に拒まれる。このテストの対象ではないため外す。
-    browserIssues.ignore(
-      /data:application\/javascript|script-src(-elem)? が data を拒否/u,
-    );
     // 演出は、ヒーローの疑似ターミナルの style を書き換える。終わると消すため、書き換えた事実を残す。
     await page.addInitScript((keepIdleCallback) => {
       if (!keepIdleCallback) {

@@ -89,6 +89,10 @@ for (const theme of THEMES) {
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         await expect(page.locator('h1').first()).toBeVisible();
         await expect(page).toHaveTitle(/\S/);
+        // inline の module スクリプトがあると、Astro がソフト遷移で `data:` のスクリプトを差し込み、CSP に拒まれる。
+        await expect(
+          page.locator('script[type="module"]:not([src])'),
+        ).toHaveCount(0);
         expect(await page.evaluate(() => window.crossOriginIsolated)).toBe(
           pageCase.isolated,
         );

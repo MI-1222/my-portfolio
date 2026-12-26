@@ -319,14 +319,7 @@ test('経歴の図は、不透明になって表示され、「拡大」でモ�
   );
 });
 
-test('ソフト遷移で経歴へ戻っても、図を描く。', async ({
-  page,
-  browserIssues,
-}) => {
-  // ソフト遷移で Astro が差し込む `data:` の script は CSP に拒まれる。このテストの対象ではないため外す。
-  browserIssues.ignore(
-    /data:application\/javascript|script-src(-elem)? が data を拒否/u,
-  );
+test('ソフト遷移で経歴へ戻っても、図を描く。', async ({ page }) => {
   await gotoHydrated(page, '/history');
   const svg = page.locator('.mermaid-container > svg');
   await expect(svg).toBeVisible();

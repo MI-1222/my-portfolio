@@ -25,21 +25,6 @@ import {
 import { articleIds, PAGES } from './pageCases';
 import { expectTargetSizes } from './targetSizes';
 
-/**
- * クライアントのページ遷移で inline の module スクリプトを持つページに初めて移ると、Astro が差し込む data: のスクリプトが CSP に拒まれる。
- * 一覧の不具合ではないため、この 2 件は確認の対象から外す。
- *
- * @param browserIssues ブラウザのエラーの記録。
- */
-function ignoreDataScriptViolation(browserIssues: {
-  ignore: (pattern: RegExp) => void;
-}): void {
-  browserIssues.ignore(
-    /Loading the script 'data:application\/javascript,' violates/,
-  );
-  browserIssues.ignore(/^csp: script-src-elem が data を拒否/);
-}
-
 /** 絞り込みのボタンの群。 */
 function filters(page: Page): Locator {
   return page.getByRole('group', { name: '制作物の技術領域フィルタ' });
@@ -302,9 +287,7 @@ test.describe('制作物の絞り込み', () => {
 
   test('ほかのページから移って入っても絞り込め、離れて戻ると選択が初期化される。', async ({
     page,
-    browserIssues,
   }) => {
-    ignoreDataScriptViolation(browserIssues);
     await gotoHydrated(page, '/history');
     await markDocument(page);
 
@@ -386,9 +369,7 @@ test.describe('制作物のカードの行き先', () => {
 
   test('看板でない制作物の行は、名前の位置を押すと `link` のページへ移る。', async ({
     page,
-    browserIssues,
   }) => {
-    ignoreDataScriptViolation(browserIssues);
     const target = projects.find(
       (project) => !project.featured && project.link !== undefined,
     );

@@ -44,5 +44,11 @@ export default defineConfig({
   ],
   vite: {
     plugins: [tailwindcss()],
+    build: {
+      // 小さいスクリプトも外部ファイルにする。inline の module スクリプトがあると、`ClientRouter` が `data:` のスクリプトを差し込み、CSP に拒まれる。
+      // スクリプト以外のアセットは `undefined` を返し、既定の大きさで判定させる。
+      assetsInlineLimit: (filePath) =>
+        filePath.endsWith('.js') ? false : undefined,
+    },
   },
 });

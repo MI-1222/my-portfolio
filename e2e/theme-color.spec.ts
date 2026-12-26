@@ -33,13 +33,7 @@ test('保存値が無ければ、ダークの色になり、切り替えると�
 test('保存値がライトなら、読み込んだ直後と、ページの遷移の後も、ライトの色になる。', async ({
   page,
   context,
-  browserIssues,
 }) => {
-  // クライアントのページ遷移で Astro が差し込む data: のスクリプトは、CSP に拒まれる。画面の色とは別の問題のため外す。
-  browserIssues.ignore(
-    /Loading the script 'data:application\/javascript,' violates/,
-  );
-  browserIssues.ignore(/^csp: script-src-elem が data を拒否/);
   await useStoredTheme(context, 'light');
   await gotoHydrated(page, '/');
   await expect(themeColor(page)).toHaveAttribute('content', THEME_COLORS.light);
