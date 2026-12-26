@@ -5,6 +5,7 @@
  * 幅 640px 以上では、複数のレーンの線、分岐と合流の曲線、コミットの点を SVG で描く。
  * 行は新しい順に上から並ぶ (`git log --graph` と同じ向き)。そのため、分岐の曲線は点から下の分岐元へ、
  * 合流の曲線は点から下の合流元へ伸びる。
+ * 色は Git のグラフにそろえ、PR のマージでも、点はそのコミットのブランチの色、曲線は合流元のブランチの色にする。
  * それより狭い画面では、1 本の線と点だけを出す。最初のコミットの行では、線を点で止める。
  * 線は行の下端まで伸びるため、行の要素は `relative` な `flex` で `items-stretch` にする。
  * モバイルの線と点は行の左端に重なるため、隣の要素に左の余白を取る。
@@ -22,8 +23,6 @@ interface Props {
 const { commit } = Astro.props;
 const commitX = getLaneX(commit.commitLane);
 const commitColor = getBranchColor(commit.branchAccent);
-/** PR のマージの曲線と点の色。 */
-const mergeColor = getBranchColor('purple');
 
 /**
  * 点から別のレーンへ下る曲線の `d`。点の高さ (22) から始め、行き先のレーンには高さ 44 で接する。
@@ -106,7 +105,7 @@ const curveDown = (fromX: number, toX: number): string =>
             <path
               d={curveDown(toX, lx)}
               fill="none"
-              style={`stroke: ${mergeColor}`}
+              style={`stroke: ${laneColor}`}
               stroke-width="2"
             />
             {/* 合流元のブランチの、古いコミットへ続く縦線 */}
@@ -143,7 +142,7 @@ const curveDown = (fromX: number, toX: number): string =>
             <path
               d={curveDown(toX, lx)}
               fill="none"
-              style={`stroke: ${mergeColor}`}
+              style={`stroke: ${laneColor}`}
               stroke-width="2"
             />
           </g>
@@ -172,10 +171,10 @@ const curveDown = (fromX: number, toX: number): string =>
           cy="22"
           r="6.5"
           class="fill-canvas"
-          style={`stroke: ${mergeColor}`}
+          style={`stroke: ${commitColor}`}
           stroke-width="2.5"
         />
-        <circle cx={commitX} cy="22" r="2.5" style={`fill: ${mergeColor}`} />
+        <circle cx={commitX} cy="22" r="2.5" style={`fill: ${commitColor}`} />
       </g>
     ) : (
       <circle
@@ -204,8 +203,6 @@ const curveDown = (fromX: number, toX: number): string =>
 <div
   class="sm:hidden absolute left-2 top-4 size-2.5 -translate-x-1/2 rounded-full border border-canvas shadow-sm"
   data-animate="timeline-mobile-dot"
-  style={{
-    backgroundColor: commit.isPrMerge ? mergeColor : commitColor,
-  }}
+  style={{ backgroundColor: commitColor }}
   aria-hidden="true"
 />

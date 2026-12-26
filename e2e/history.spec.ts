@@ -3,7 +3,7 @@
  * 幅の狭い画面での読みやすさは `history-mobile.spec.ts` が扱う。
  */
 import type { Locator, Page } from '@playwright/test';
-import { timelineCommits } from '../src/data/history';
+import { branchLanes, timelineCommits } from '../src/data/history';
 import type { TimelineCommitItem } from '../src/data/history';
 import { THEMES } from '../src/scripts/theme';
 import { getLaneX } from '../src/utils/historyHelper';
@@ -590,20 +590,60 @@ for (const { width, shown, hidden } of [
   });
 }
 
+test('点はそのコミットのブランチの色で、PR のマージの曲線は合流元のブランチの色である。', async ({
+  page,
+}) => {
+  await page.goto('/history');
+  const resolve = (accent: string): Promise<string> =>
+    page.evaluate((name) => {
+      const probe = document.body.appendChild(document.createElement('span'));
+      probe.style.color = `var(--color-accent-${name})`;
+      const { color } = getComputedStyle(probe);
+      probe.remove();
+      return color;
+    }, accent);
+  const rows = page.locator('[data-animate="timeline-row"]');
+  const graph = '[data-animate="timeline-graph"]';
+  expect(DISPLAYED_COMMITS.some((commit) => commit.isPrMerge)).toBe(true);
+
+  for (const [index, commit] of DISPLAYED_COMMITS.entries()) {
+    const row = rows.nth(index);
+    const ownColor = await resolve(commit.branchAccent);
+    await expect(
+      row.locator(`${graph} circle.fill-canvas`),
+      commit.hash,
+    ).toHaveCSS('stroke', ownColor);
+    await expect(
+      row.locator('[data-animate="timeline-mobile-dot"]'),
+      commit.hash,
+    ).toHaveCSS('background-color', ownColor);
+    if (!commit.isPrMerge) {
+      continue;
+    }
+
+    await expect(row.locator(`${graph} circle:not(.fill-canvas)`)).toHaveCSS(
+      'fill',
+      ownColor,
+    );
+    const source = branchLanes.find(
+      (lane) => lane.lane === commit.mergeFromLane,
+    );
+    const sourceColor = await resolve(source?.accent ?? '');
+    expect(sourceColor, commit.hash).not.toBe(ownColor);
+    await expect(row.locator(`${graph} path`)).toHaveCSS('stroke', sourceColor);
+  }
+});
+
 /** 経歴のグラフと凡例の色の測定結果。 */
 interface GraphColors {
   /** ページの背景色。 */
   canvas: string;
   /** アクセントのトークンの解決値。 */
   tokens: string[];
-  /** PR のマージに使うアクセントの解決値。 */
-  merge: string;
   /** 線、点の枠、凡例の点、モバイルの点の色。 */
   marks: string[];
   /** 点の中の塗り。 */
   ringFills: string[];
-  /** PR のマージの内側の点の塗り。 */
-  mergeDotFills: string[];
 }
 
 /**
@@ -658,17 +698,16 @@ for (const theme of THEMES) {
       };
       const accents = ['green', 'cyan', 'amber', 'coral', 'blue', 'purple'];
       const tokens = accents.map(resolve);
-      const merge = resolve('purple');
       probe.remove();
 
       const graph = '[data-animate="timeline-graph"]';
       return {
         canvas: getComputedStyle(document.body).backgroundColor,
         tokens,
-        merge,
         marks: unique([
           ...computed(`${graph} :is(path, line)`, 'stroke'),
           ...computed(`${graph} circle.fill-canvas`, 'stroke'),
+          ...computed(`${graph} circle:not(.fill-canvas)`, 'fill'),
           ...computed('[data-legend-dot]', 'backgroundColor'),
           ...computed(
             '[data-animate="timeline-mobile-dot"]',
@@ -676,7 +715,6 @@ for (const theme of THEMES) {
           ),
         ]),
         ringFills: computed(`${graph} circle.fill-canvas`, 'fill'),
-        mergeDotFills: computed(`${graph} circle:not(.fill-canvas)`, 'fill'),
       };
     });
 
@@ -690,6 +728,5 @@ for (const theme of THEMES) {
       ).toBeGreaterThanOrEqual(3);
     }
     expect(colors.ringFills).toEqual([colors.canvas]);
-    expect(colors.mergeDotFills).toEqual([colors.merge]);
   });
 }
