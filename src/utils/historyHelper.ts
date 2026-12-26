@@ -325,3 +325,28 @@ export const listLegendBranches = (
   );
   return Array.from(accentByBranch, ([name, accent]) => ({ name, accent }));
 };
+
+/** 図の定義の中の、題の行。 */
+const DIAGRAM_TITLE_LINE = /^[ \t]*title[ \t]+(.+?)[ \t]*(?:\n|$)/m;
+
+/**
+ * レーダーチャート (`radar-beta`) の定義から `title` の行を取り出す。
+ *
+ * 経歴の図は、幅の狭い画面では横にスクロールするため、図の中の題は切れる。
+ * 題を図の外の HTML に出すために使う。
+ * ほかの種類の図は、`title` で始まる行が題とは限らないため、そのまま返す。
+ *
+ * @param source 図の定義。
+ * @returns 題 (無ければ `undefined`) と、題の行を除いた定義。
+ */
+export const extractDiagramTitle = (
+  source: string,
+): { title: string | undefined; source: string } => {
+  const match = source.trimStart().startsWith('radar-beta')
+    ? DIAGRAM_TITLE_LINE.exec(source)
+    : null;
+  if (!match) {
+    return { title: undefined, source };
+  }
+  return { title: match[1], source: source.replace(DIAGRAM_TITLE_LINE, '') };
+};

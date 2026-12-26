@@ -110,8 +110,9 @@ test('経歴の図は、不透明になって表示され、「拡大」でモ�
 
   await frame.getByRole('button', { name: '拡大' }).click();
   await expect(page.locator('#mermaid-modal-svg-wrapper svg')).toBeVisible();
+  // 見出しは、図の外に出した題になる。
   await expect(page.locator('#mermaid-modal-title')).toHaveText(
-    'Mermaid ダイアグラム',
+    '2次試験の得点率（%）',
   );
 });
 

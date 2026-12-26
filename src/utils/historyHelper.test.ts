@@ -4,6 +4,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  extractDiagramTitle,
   formatTimelineSummary,
   getIdenticonColors,
   getIdenticonData,
@@ -342,5 +343,37 @@ describe('tokenizeInline', () => {
       { type: 'text', content: '1 行目\n2 行目' },
     ]);
     assert.deepEqual(tokenizeInline(''), []);
+  });
+});
+
+describe('図の定義からの題の取り出し', () => {
+  it('title の行を取り出し、残りの定義を返す。', () => {
+    assert.deepEqual(
+      extractDiagramTitle('radar-beta\n  title 得点率（%）\n  max 100'),
+      { title: '得点率（%）', source: 'radar-beta\n  max 100' },
+    );
+  });
+
+  it('題が改行の無い最終行にあっても取り出す。', () => {
+    assert.deepEqual(extractDiagramTitle('radar-beta\n  title 得点率'), {
+      title: '得点率',
+      source: 'radar-beta\n',
+    });
+  });
+
+  it('title の行が無い定義は、そのまま返す。', () => {
+    const source = 'radar-beta\n  axis a["得点の title 一覧"]';
+    assert.deepEqual(extractDiagramTitle(source), {
+      title: undefined,
+      source,
+    });
+  });
+
+  it('レーダーチャート以外の定義は、title で始まる行も残す。', () => {
+    const source = 'flowchart LR\n  title --> B';
+    assert.deepEqual(extractDiagramTitle(source), {
+      title: undefined,
+      source,
+    });
   });
 });

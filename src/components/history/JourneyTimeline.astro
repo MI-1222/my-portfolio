@@ -13,7 +13,11 @@ import CommitGraph from './CommitGraph.astro';
 import InlineTokens from './InlineTokens.astro';
 import { timelineCommits } from '../../data/history';
 import type { TimelineCommitItem } from '../../data/history';
-import { splitContext, listLegendBranches } from '../../utils/historyHelper';
+import {
+  extractDiagramTitle,
+  splitContext,
+  listLegendBranches,
+} from '../../utils/historyHelper';
 
 /**
  * ブランチの色ごとのバッジの配色。
@@ -169,6 +173,7 @@ const branchAccentStyles: Record<
                           );
                         }
                         if (segment.type === 'mermaid') {
+                          const diagram = extractDiagramTitle(segment.content);
                           return (
                             <div
                               class="my-3 w-fit max-w-full rounded border border-border-subtle bg-surface-subtle"
@@ -191,6 +196,15 @@ const branchAccentStyles: Record<
                                   拡大
                                 </button>
                               </div>
+                              {/* 図の中の題は横のスクロールで切れるため、折り返せる HTML で出す。拡大モーダルの見出しにも使う */}
+                              {diagram.title && (
+                                <p
+                                  class="px-3 pt-3 text-center font-bold text-text-primary sm:px-4"
+                                  data-mermaid-title
+                                >
+                                  {diagram.title}
+                                </p>
+                              )}
                               {/* 幅の狭い画面では、図に最小幅を付けてこの中で横にスクロールさせる。キーボードでもスクロールできるよう、スクロールしない幅でも常にフォーカスを受け取る。続きの端の薄れは、描画後に script が付ける */}
                               <div
                                 data-mermaid-scroll
@@ -201,7 +215,7 @@ const branchAccentStyles: Record<
                               >
                                 <div
                                   class="mermaid-container flex justify-center-safe opacity-0 transition-opacity duration-300"
-                                  data-mermaid={segment.content}
+                                  data-mermaid={diagram.source}
                                 />
                                 <div class="mermaid-placeholder flex items-center justify-center py-6 font-mono text-xs text-text-secondary">
                                   <span class="inline-block size-2 animate-pulse rounded-full bg-accent-cyan mr-2" />

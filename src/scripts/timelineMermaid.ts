@@ -44,7 +44,13 @@ const enableZoom = (target: HTMLElement, svgMarkup: string) => {
     '[data-mermaid-zoom]',
   );
   if (!toolbar || !zoomButton) return;
-  zoomButton.addEventListener('click', () => openMermaidModal(svgMarkup));
+  // 図の外に出した題を、モーダルの見出しにする。題が無い図は、既定の見出しになる。
+  const title = frame
+    ?.querySelector('[data-mermaid-title]')
+    ?.textContent?.trim();
+  zoomButton.addEventListener('click', () =>
+    openMermaidModal(svgMarkup, title || undefined),
+  );
   toolbar.hidden = false;
 };
 
