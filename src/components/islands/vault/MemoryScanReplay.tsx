@@ -14,6 +14,7 @@ import {
 import { SCAN_RECORD } from './memoryScanRecord';
 import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from './panelStyles';
 import { ScrollRegion } from './ScrollRegion';
+import { unavailableButtonProps } from '../unavailableButton';
 
 /** 再生で、次の行を出すまでの間隔 (ミリ秒)。画面の演出の速さで、テストの所要時間とは関係しない。 */
 const REPLAY_INTERVAL_MS = 140;
@@ -240,24 +241,21 @@ export default function MemoryScanReplay({
         <button
           type="button"
           class={PRIMARY_BUTTON_CLASS}
-          disabled={playing}
-          onClick={play}
+          {...unavailableButtonProps(playing, play)}
         >
           {finished ? '最初から再生' : '再生'}
         </button>
         <button
           type="button"
           class={SECONDARY_BUTTON_CLASS}
-          disabled={finished}
-          onClick={showAll}
+          {...unavailableButtonProps(finished, showAll)}
         >
           全行を表示
         </button>
         <button
           type="button"
           class={SECONDARY_BUTTON_CLASS}
-          disabled={step === 0}
-          onClick={reset}
+          {...unavailableButtonProps(step === 0, reset)}
         >
           Clear
         </button>

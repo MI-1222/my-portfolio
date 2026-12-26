@@ -95,6 +95,23 @@ export default function TerminalModal(): JSX.Element | null {
     [inputRef],
   );
 
+  /**
+   * 丸いボタンと Quick のチップから、コマンドを実行する。実行中は受け付けない。
+   * `clear` のように待ちの無いコマンドは、処理中の表示を経ないためフォーカスが戻らない。処理の完了を待って入力欄へ移す。
+   * タッチ端末では移さない (画面キーボードが、求めていないのに出るため)。
+   */
+  const runFromButton = (command: string): void => {
+    if (isBusy) {
+      return;
+    }
+    void runCommand(command).then(() => {
+      // 移動などでターミナルが閉じた場合は、入力欄が無く、何もしない。
+      if (!isTouchPrimaryInput()) {
+        inputRef.current?.focus();
+      }
+    });
+  };
+
   /** モーダル背景クリックで閉じる。 */
   const handleBackdropClick = useCallback(
     (e: TargetedMouseEvent<HTMLDivElement>) => {
@@ -155,11 +172,7 @@ export default function TerminalModal(): JSX.Element | null {
             <button
               type="button"
               aria-disabled={isBusy}
-              onClick={() => {
-                if (!isBusy) {
-                  void runCommand('clear');
-                }
-              }}
+              onClick={() => runFromButton('clear')}
               class="relative size-3 rounded-full bg-yellow-500/80 transition-colors before:absolute before:-inset-1.5 hover:bg-yellow-500 aria-disabled:opacity-50"
               aria-label="画面を消去する"
               title="Clear"
@@ -372,11 +385,7 @@ export default function TerminalModal(): JSX.Element | null {
               key={chip.label}
               type="button"
               aria-disabled={isBusy}
-              onClick={() => {
-                if (!isBusy) {
-                  void runCommand(chip.command);
-                }
-              }}
+              onClick={() => runFromButton(chip.command)}
               class={`${CHIP_CLASS} ${TOUCH_TARGET_CLASS}`}
             >
               {chip.label}

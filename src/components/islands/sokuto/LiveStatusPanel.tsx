@@ -1,9 +1,11 @@
 import type { JSX } from 'preact';
-import { useRef } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import type { LiveControllerState } from '../../../lib/sokuto/liveController';
 import { liveErrorMessage } from '../../../lib/sokuto/liveController';
+import { TURNSTILE_FOCUS_LOST_EVENT } from '../../../lib/sokuto/turnstileWidget';
 import { LIVE_STATE_INFO } from '../../../lib/sokuto/view';
 import { TOUCH_TARGET_CLASS } from './touchTarget';
+import { unavailableButtonProps } from '../unavailableButton';
 
 /** 状態の色の系統ごとの、点のクラス。 */
 const TONE_DOT: Readonly<
@@ -59,6 +61,16 @@ export default function LiveStatusPanel({
   onPrepare,
 }: LiveStatusPanelProps): JSX.Element {
   const challengeRef = useRef<HTMLDivElement>(null);
+  const prepareRef = useRef<HTMLButtonElement>(null);
+  // 確認欄を操作した後は欄ごと消えるため、「実行の準備」へ戻す。
+  useEffect(() => {
+    const slot = challengeRef.current;
+    const restore = (): void => {
+      prepareRef.current?.focus({ preventScroll: true });
+    };
+    slot?.addEventListener(TURNSTILE_FOCUS_LOST_EVENT, restore);
+    return () => slot?.removeEventListener(TURNSTILE_FOCUS_LOST_EVENT, restore);
+  }, []);
   const info = LIVE_STATE_INFO[controller.live];
   const preparing = controller.busy === 'preparing';
   const canPrepare =
@@ -108,14 +120,14 @@ export default function LiveStatusPanel({
       )}
       <div ref={challengeRef} class="min-h-0" data-testid="turnstile-slot" />
       <button
+        ref={prepareRef}
         type="button"
-        disabled={!canPrepare}
-        onClick={() => {
+        {...unavailableButtonProps(!canPrepare, () => {
           if (challengeRef.current !== null) {
             onPrepare(challengeRef.current);
           }
-        }}
-        class={`${TOUCH_TARGET_CLASS} inline-flex items-center rounded-lg border border-accent-cyan bg-accent-cyan/10 px-4 py-2 text-sm font-semibold text-text-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring enabled:cursor-pointer enabled:hover:bg-accent-cyan/20 disabled:cursor-not-allowed disabled:opacity-50`}
+        })}
+        class={`${TOUCH_TARGET_CLASS} inline-flex items-center rounded-lg border border-accent-cyan bg-accent-cyan/10 px-4 py-2 text-sm font-semibold text-text-primary transition-colors not-aria-disabled:cursor-pointer not-aria-disabled:hover:bg-accent-cyan/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-50`}
       >
         {preparing ? '確認しています…' : '実行の準備'}
       </button>

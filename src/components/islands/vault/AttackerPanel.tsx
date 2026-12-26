@@ -18,7 +18,8 @@ import {
   SECONDARY_BUTTON_CLASS,
 } from './panelStyles';
 import MemoryScanReplay from './MemoryScanReplay';
-import type { ReturnOrigin } from './panelNavigation';
+import { scrollToHeading, type ReturnOrigin } from './panelNavigation';
+import { stickyTopInset } from './stickyInset';
 import { ScrollRegion } from './ScrollRegion';
 import { useApiAttacker, type ApiAttacker } from './useApiAttacker';
 import { useFileAttacker, type FileAttacker } from './useFileAttacker';
@@ -28,6 +29,7 @@ import type {
   VaultPlayground,
 } from './useVaultPlayground';
 import type { VaultMetadata } from './vaultSdk';
+import { unavailableButtonProps } from '../unavailableButton';
 
 /** ファイルを持ち出した者の段階の説明。JSX の改行が空白になるため、文字列で持つ。 */
 const FILE_ATTACKER_INTRO =
@@ -223,8 +225,7 @@ function MetadataCard({ playground, attacker }: CardProps): JSX.Element {
     >
       <button
         type="button"
-        disabled={!loaded}
-        onClick={attacker.readMetadata}
+        {...unavailableButtonProps(!loaded, attacker.readMetadata)}
         class={PRIMARY_BUTTON_CLASS}
       >
         読み取る
@@ -337,6 +338,23 @@ function UnlockAfterOverwrite({
   );
 }
 
+/**
+ * 保管先を書き換える直前に、カードの見出しへフォーカスを移す。
+ * 書き換えの後は押したボタンが使えなくなり、結果と次の操作はボタンより下に出る。
+ * 見出しが画面の上か、固定した部品の裏にある場合は、その直下まで画面を移す。
+ */
+function focusCardHeading(headingId: string): void {
+  const heading = document.getElementById(headingId);
+  if (heading === null) {
+    return;
+  }
+  if (heading.getBoundingClientRect().top < stickyTopInset()) {
+    scrollToHeading(headingId);
+    return;
+  }
+  heading.focus({ preventScroll: true });
+}
+
 /** 書き換えを元に戻すボタンと、書き換えの状況。 */
 function OverwriteStatus({
   playground,
@@ -367,8 +385,10 @@ function OverwriteStatus({
       {overwriteInEffect ? (
         <button
           type="button"
-          disabled={playground.phase !== 'locked' || playground.busy}
-          onClick={attacker.restore}
+          {...unavailableButtonProps(
+            playground.phase !== 'locked' || playground.busy,
+            attacker.restore,
+          )}
           class={SECONDARY_BUTTON_CLASS}
         >
           元に戻す
@@ -447,15 +467,26 @@ function TamperCard({
         </select>
         <button
           type="button"
-          disabled={blockedReason !== undefined || !selected}
-          onClick={() => selected && attacker.tamper(selected)}
+          aria-describedby={blockedReason ? 'attack-tamper-blocked' : undefined}
+          {...unavailableButtonProps(
+            blockedReason !== undefined || !selected,
+            () => {
+              if (selected) {
+                focusCardHeading(WRITE_CARD_HEADING_IDS.tamper);
+                attacker.tamper(selected);
+              }
+            },
+          )}
           class={PRIMARY_BUTTON_CLASS}
         >
           改ざんする
         </button>
       </div>
       {blockedReason && (
-        <p class="font-sans text-[11px] text-text-muted max-sm:text-xs">
+        <p
+          id="attack-tamper-blocked"
+          class="font-sans text-[11px] text-text-muted max-sm:text-xs"
+        >
           {blockedReason}
         </p>
       )}
@@ -570,8 +601,18 @@ function RollbackCard({
           </select>
           <button
             type="button"
-            disabled={blockedReason !== undefined || !selected}
-            onClick={() => selected && attacker.rollback(selected)}
+            aria-describedby={
+              blockedReason ? 'attack-rollback-blocked' : undefined
+            }
+            {...unavailableButtonProps(
+              blockedReason !== undefined || !selected,
+              () => {
+                if (selected) {
+                  focusCardHeading(WRITE_CARD_HEADING_IDS.rollback);
+                  attacker.rollback(selected);
+                }
+              },
+            )}
             class={PRIMARY_BUTTON_CLASS}
           >
             置き換える
@@ -579,7 +620,10 @@ function RollbackCard({
         </div>
       )}
       {blockedReason && (comparable === undefined || candidates.length > 0) && (
-        <p class="font-sans text-[11px] text-text-muted max-sm:text-xs">
+        <p
+          id="attack-rollback-blocked"
+          class="font-sans text-[11px] text-text-muted max-sm:text-xs"
+        >
           {blockedReason}
         </p>
       )}
@@ -685,16 +729,17 @@ function DictionaryCard({ playground, attacker }: CardProps): JSX.Element {
       <div class="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          disabled={!canStart}
-          onClick={() => void attacker.runDictionary(candidates)}
+          {...unavailableButtonProps(
+            !canStart,
+            () => void attacker.runDictionary(candidates),
+          )}
           class={PRIMARY_BUTTON_CLASS}
         >
           {candidates.length} 件を試す
         </button>
         <button
           type="button"
-          disabled={!running}
-          onClick={attacker.cancelDictionary}
+          {...unavailableButtonProps(!running, attacker.cancelDictionary)}
           class={SECONDARY_BUTTON_CLASS}
         >
           中止

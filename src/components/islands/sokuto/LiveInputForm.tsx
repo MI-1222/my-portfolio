@@ -7,6 +7,7 @@ import { SOKUTO_INPUT_LIMITS } from '../../../lib/sokuto/request';
 import type { QuestionType, SokutoSample } from '../../../lib/sokuto/types';
 import SelectField from './SelectField';
 import { TOUCH_TARGET_CLASS } from './touchTarget';
+import { unavailableButtonProps } from '../unavailableButton';
 
 /** 質問の種類の選択肢。 */
 const TYPE_OPTIONS: readonly { value: QuestionType; label: string }[] = [
@@ -43,7 +44,7 @@ const FIELD_CLASS =
 const TEXTAREA_CLASS = `${FIELD_CLASS} field-sizing-content max-h-96`;
 
 /** ボタンの共通のクラス。 */
-const BUTTON_CLASS = `${TOUCH_TARGET_CLASS} inline-flex items-center rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-primary transition-colors enabled:hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-50`;
+const BUTTON_CLASS = `${TOUCH_TARGET_CLASS} inline-flex items-center rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-primary transition-colors not-aria-disabled:hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring not-aria-disabled:cursor-pointer aria-disabled:cursor-not-allowed aria-disabled:opacity-50`;
 
 /** 文字数 (コードポイント)。 */
 function countChars(text: string): number {
@@ -309,8 +310,7 @@ export default function LiveInputForm({
         <button
           type="button"
           class={BUTTON_CLASS}
-          disabled={!canAddQuestion}
-          onClick={onAddQuestion}
+          {...unavailableButtonProps(!canAddQuestion, onAddQuestion)}
         >
           質問を追加({draft.questions.length} / {limits.maxQuestions})
         </button>
@@ -335,9 +335,8 @@ export default function LiveInputForm({
 
       <button
         type="button"
-        disabled={!canJudge}
-        onClick={onJudge}
-        class={`${TOUCH_TARGET_CLASS} inline-flex items-center rounded-lg border border-accent-green bg-accent-green/10 px-4 py-2 text-sm font-semibold text-text-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring enabled:cursor-pointer enabled:hover:bg-accent-green/20 disabled:cursor-not-allowed disabled:opacity-50`}
+        {...unavailableButtonProps(!canJudge, onJudge)}
+        class={`${TOUCH_TARGET_CLASS} inline-flex items-center rounded-lg border border-accent-green bg-accent-green/10 px-4 py-2 text-sm font-semibold text-text-primary transition-colors not-aria-disabled:cursor-pointer not-aria-disabled:hover:bg-accent-green/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-50`}
       >
         {judging ? '判定しています…' : '判定する'}
       </button>
