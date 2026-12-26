@@ -186,3 +186,78 @@ test('図の構文エラーの表示は、図のコードをマークアップ�
   await expect(page.locator('.mermaid-container')).toHaveCSS('opacity', '1');
   await expect(page.locator('.mermaid-placeholder')).toHaveCount(0);
 });
+
+test.describe('グラフの線の演出', () => {
+  /** グラフの線 (縦線と曲線)。 */
+  const GRAPH_LINES = '[data-animate="timeline-graph"] :is(path, line)';
+
+  /**
+   * 演出が付いた線の数を返す。演出を付けた線は、`pathLength` か破線の指定を持つ。
+   *
+   * @param page 経歴を開いたページ。
+   * @returns 演出の指定が残っている線の数。
+   */
+  const countAnimatedLines = (page: Page): Promise<number> =>
+    page
+      .locator(GRAPH_LINES)
+      .evaluateAll(
+        (lines) =>
+          lines.filter(
+            (line) =>
+              line.hasAttribute('pathLength') ||
+              (line as SVGElement).style.strokeDasharray !== '',
+          ).length,
+      );
+
+  test('グラフを出さない幅では作らず、出す幅では全部の線を描き切り、狭めると外す。', async ({
+    page,
+  }) => {
+    // 演出は空き時間に読み込まれる。画面内の行のモバイルの点が脈動したことで、初期化の完了を知る。
+    await page.addInitScript(() => {
+      new MutationObserver((records) => {
+        for (const { target } of records) {
+          if (
+            target instanceof HTMLElement &&
+            target.dataset.animate === 'timeline-mobile-dot'
+          ) {
+            document.documentElement.dataset.motionStarted = 'true';
+          }
+        }
+      }).observe(document, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['style'],
+      });
+    });
+    await page.setViewportSize({ width: 639, height: 900 });
+    await page.goto('/history');
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-motion-started',
+      'true',
+    );
+    const lineCount = await page.locator(GRAPH_LINES).count();
+    expect(lineCount).toBeGreaterThan(0);
+    expect(await countAnimatedLines(page)).toBe(0);
+
+    // 区切りの 640px 以上では、全部の行が画面に収まる高さにして、線が最後まで伸びることを確かめる。
+    await page.setViewportSize({ width: 640, height: 20_000 });
+    await expect.poll(() => countAnimatedLines(page)).toBe(lineCount);
+    await expect
+      .poll(() =>
+        page
+          .locator(GRAPH_LINES)
+          .evaluateAll(
+            (lines) =>
+              lines.filter(
+                (line) =>
+                  Number.parseFloat(getComputedStyle(line).strokeDashoffset) !==
+                  0,
+              ).length,
+          ),
+      )
+      .toBe(0);
+
+    await page.setViewportSize({ width: 639, height: 900 });
+    await expect.poll(() => countAnimatedLines(page)).toBe(0);
+  });
+});
