@@ -141,7 +141,6 @@ Rustクレート間の依存は `sokuto-core` → `sokuto-pipeline` → `sokuto-
   src="/diagrams/sokuto/architecture-wasm-boundary.html"
   title="sokuto 全体アーキテクチャとクレート / Wasm 実行境界"
   subtitle="Python 学習・ONNX 配布バンドルから Rust 推論コア (一方向依存) と sokuto-wasm (ブラウザ前後処理境界) への分離"
-  height="680px"
 />
 
 ### 2.2 バックボーン転換とINT8量子化の罠
@@ -445,7 +444,6 @@ Banking77-ja の `K=32` (上位20件絞り込み込み)で測った Tier 2 正�
   src="/diagrams/sokuto/composite-routing-and-dag.html"
   title="sokuto 複合推論制御: 2系統の粗密探索とインプロセスDAG実行器"
   subtitle="語彙絞り込み (K>30) / Soft-Beam階層ルーター (要mapping) と、静的検証・ショートサーキットを備えたDAG制御フロー"
-  height="860px"
 />
 
 | 検証項目 (現行 HEAD / 配布モデル)                | 測定条件・対象                                                                    |              実測値 / 現状              | 補足・未達要因                              |

@@ -1014,3 +1014,58 @@ for (const theme of THEMES) {
     await expect(container).toHaveCSS('background-color', canvas);
   });
 }
+
+test.describe('記事に埋め込んだ Archify の図の枠の高さ', () => {
+  for (const width of [320, MOBILE_VIEWPORT.width, 768, 1280]) {
+    for (const [path, diagramCount] of [
+      [ARTICLE_PATH, 2],
+      ['/projects/fidelogic-vault/', 1],
+    ] as const) {
+      test(`幅 ${width}px の ${path}: 枠の高さは図の高さと一致し、図の下に空白が無い。`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await gotoHydrated(page, path);
+
+        const iframes = page.locator('.archify-iframe');
+        await expect(iframes).toHaveCount(diagramCount);
+        for (const iframe of await iframes.all()) {
+          await iframe.scrollIntoViewIfNeeded();
+          // 図の中身の下端と、枠の下端の差。図が読み込まれる前は、大きな値にする。
+          await expect
+            .poll(() =>
+              iframe.evaluate((element) => {
+                const frame = element as HTMLIFrameElement;
+                const holder =
+                  frame.contentDocument?.querySelector('.diagram-container');
+                if (!holder) {
+                  return Number.POSITIVE_INFINITY;
+                }
+                const rest =
+                  frame.clientHeight - holder.getBoundingClientRect().bottom;
+                // 負の値は、図が枠からはみ出して切れることを示す。
+                return rest < -0.5 ? Number.POSITIVE_INFINITY : rest;
+              }),
+            )
+            .toBeLessThanOrEqual(1.5);
+          expect(
+            await iframe.evaluate((element) => {
+              const root = (element as HTMLIFrameElement).contentDocument
+                ?.documentElement;
+              return root ? root.scrollHeight - root.clientHeight : -1;
+            }),
+          ).toBe(0);
+          // iframe を包む枠にも、空白が無い。
+          expect(
+            await iframe.evaluate((element) => {
+              const wrapper = element.parentElement as HTMLElement;
+              return (
+                wrapper.clientHeight - (element as HTMLElement).offsetHeight
+              );
+            }),
+          ).toBeLessThanOrEqual(1);
+        }
+      });
+    }
+  }
+});

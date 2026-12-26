@@ -1,8 +1,11 @@
 ---
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import Fullscreen from '../svg/Fullscreen.astro';
 import FullscreenExit from '../svg/FullscreenExit.astro';
 import OpenInNew from '../svg/OpenInNew.astro';
 import { DEFAULT_THEME } from '../../scripts/theme';
+import { parseDiagramViewBox } from '../../utils/diagramViewBox';
 
 /**
  * Archify インタラクティブ図埋め込みコンポーネント。
@@ -17,10 +20,6 @@ interface Props {
   title: string;
   /** 補足サブタイトル(省略可能)。 */
   subtitle?: string;
-  /** デフォルトの埋め込み高さ(CSS 単位。デフォルト: '680px')。 */
-  height?: string;
-  /** 最低保証高さ(CSS 単位。デフォルト: '480px')。 */
-  minHeight?: string;
   /**
    * 下部に表示するキャプション・操作説明(省略可能)。
    * 既定の文言はマウスでの操作を説明するため、幅の狭い画面 (`sm` 未満) とタッチ端末では隠し、代わりに `mobileNotice` を出す。
@@ -46,14 +45,19 @@ const {
   src,
   title,
   subtitle,
-  height = '680px',
-  minHeight = '480px',
   caption = '※ 図内のノードをクリックすると、つながる要素が強調されます。同じノードをもう一度クリックすると戻ります。クリックで図が拡大した場合は、余白をドラッグして移動できます。補足があるノードは、マウスを重ねると表示されます。',
   mobileNotice = 'タッチ操作では、この図を自由に拡大縮小したり動かしたりできません。「Open」で別タブに開くと、拡大縮小のボタンが使えます。PCでの閲覧を推奨します。',
   badge = 'ARCHIFY // INTERACTIVE',
   allowFullscreen = true,
   openInNewTab = true,
 } = Astro.props;
+
+// 枠の高さは、図の `viewBox` の縦横比から決める。固定の高さでは、図の下に空白が残る。
+// ビルドはプロジェクトの直下で実行するため、`public/` はそこから辿る。
+const viewBox = parseDiagramViewBox(
+  await readFile(join(process.cwd(), 'public', src), 'utf8'),
+);
+const frameRatio = viewBox.height / viewBox.width;
 
 // 一意なコンポーネント ID を生成する。
 const componentId = `archify-diagram-${Math.random().toString(36).substring(2, 9)}`;
@@ -133,15 +137,19 @@ const embedSrc = `${openSrc}&embed=1`;
     </div>
   </div>
 
-  {/* iframe 埋め込みラッパー */}
+  {/*
+    iframe 埋め込みラッパー。高さは iframe に合わせる。
+    iframe の高さは、図の表示の幅 (枠の幅から、埋め込みモードの左右 8px の余白を引いた幅) に縦横比を掛け、上下の余白を足した値。
+    iframe の表示領域は端数が切り捨てられ、中身が 1px はみ出すことがあるため、1px を足す。
+  */}
   <div
-    class="archify-frame-wrapper relative w-full overflow-hidden bg-canvas/50 h-80 sm:h-(--desktop-height) min-h-65 sm:min-h-(--desktop-min-height)"
-    style={`--desktop-height: ${height}; --desktop-min-height: ${minHeight};`}
+    class="archify-frame-wrapper relative w-full overflow-hidden bg-canvas/50 @container"
+    style={`--frame-ratio: ${frameRatio};`}
   >
     <iframe
       src={embedSrc}
       title={title}
-      class="archify-iframe size-full border-0"
+      class="archify-iframe block w-full h-[calc((100cqw-16px)*var(--frame-ratio)+17px)] border-0"
       loading="lazy"
       allow="fullscreen"
     ></iframe>
@@ -247,8 +255,12 @@ const embedSrc = `${openSrc}&embed=1`;
 
   :global(.archify-diagram-container.is-fullscreen .archify-frame-wrapper) {
     flex: 1 1 0;
-    height: auto !important;
-    min-height: 0 !important;
+    min-height: 0;
+  }
+
+  /* 全画面では、縦横比ではなく、残りの高さいっぱいに広げる。 */
+  :global(.archify-diagram-container.is-fullscreen .archify-iframe) {
+    height: 100%;
   }
 </style>
 
