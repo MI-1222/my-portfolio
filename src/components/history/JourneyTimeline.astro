@@ -7,12 +7,12 @@
  * モバイルでは適応型の1本ラインドット表示。
  * HTML標準の <details> / <summary> を活用し、Zero JSでアコーディオン開閉を実現。
  */
+import InlineTokens from './InlineTokens.astro';
 import { timelineCommits, branchLanes } from '../../data/history';
 import { profile } from '../../data/profile';
 import {
   getLaneX,
   splitContext,
-  tokenizeInline,
   parseCommentBlocks,
   getIdenticonData,
   listLegendBranches,
@@ -27,13 +27,6 @@ const identiconOuterSize = IDENTICON_GRID_SIZE + IDENTICON_PADDING * 2;
 const identiconCellSize = IDENTICON_GRID_SIZE / 5;
 /** identicon の viewBox。マス目の左上を原点に置き、周りに余白を取る。 */
 const identiconViewBox = `${-IDENTICON_PADDING} ${-IDENTICON_PADDING} ${identiconOuterSize} ${identiconOuterSize}`;
-
-/**
- * 本文の中のリンクのクラス。
- * 長い URL は語の区切りが無いため、`wrap-anywhere` (`overflow-wrap: anywhere`) で折り返さないと、幅の狭い画面や文字の拡大で横にはみ出す。
- */
-const inlineLinkClass =
-  'text-accent-cyan underline underline-offset-2 wrap-anywhere hover:opacity-80';
 
 const colorHex: Record<string, string> = {
   green: '#39d353',
@@ -339,28 +332,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                         if (segment.type === 'text') {
                           return (
                             <p class="whitespace-pre-line leading-relaxed">
-                              {tokenizeInline(segment.content).map((token) => {
-                                if (token.type === 'link') {
-                                  return (
-                                    <a
-                                      href={token.href}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      class:list={inlineLinkClass}
-                                    >
-                                      {token.content}
-                                    </a>
-                                  );
-                                }
-                                if (token.type === 'code') {
-                                  return (
-                                    <code class="rounded border border-border-subtle bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] max-sm:text-xs text-accent-cyan">
-                                      {token.content}
-                                    </code>
-                                  );
-                                }
-                                return token.content;
-                              })}
+                              <InlineTokens text={segment.content} />
                             </p>
                           );
                         }
@@ -489,28 +461,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                                     <ul class="list-disc pl-5 space-y-1 marker:text-text-muted">
                                       {block.lines.map((line) => (
                                         <li>
-                                          {tokenizeInline(line).map((token) => {
-                                            if (token.type === 'link') {
-                                              return (
-                                                <a
-                                                  href={token.href}
-                                                  target="_blank"
-                                                  rel="noopener noreferrer"
-                                                  class:list={inlineLinkClass}
-                                                >
-                                                  {token.content}
-                                                </a>
-                                              );
-                                            }
-                                            if (token.type === 'code') {
-                                              return (
-                                                <code class="rounded border border-border-subtle bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] max-sm:text-xs text-accent-cyan">
-                                                  {token.content}
-                                                </code>
-                                              );
-                                            }
-                                            return token.content;
-                                          })}
+                                          <InlineTokens text={line} />
                                         </li>
                                       ))}
                                     </ul>
@@ -521,28 +472,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                                     <blockquote class="border-l-3 border-border-strong bg-surface-subtle/50 py-1.5 pl-3 rounded-r text-text-secondary my-1.5">
                                       {block.lines.map((line) => (
                                         <p class="leading-relaxed">
-                                          {tokenizeInline(line).map((token) => {
-                                            if (token.type === 'link') {
-                                              return (
-                                                <a
-                                                  href={token.href}
-                                                  target="_blank"
-                                                  rel="noopener noreferrer"
-                                                  class:list={inlineLinkClass}
-                                                >
-                                                  {token.content}
-                                                </a>
-                                              );
-                                            }
-                                            if (token.type === 'code') {
-                                              return (
-                                                <code class="rounded border border-border-subtle bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] max-sm:text-xs text-accent-cyan">
-                                                  {token.content}
-                                                </code>
-                                              );
-                                            }
-                                            return token.content;
-                                          })}
+                                          <InlineTokens text={line} />
                                         </p>
                                       ))}
                                     </blockquote>
@@ -552,28 +482,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                                   <p class="whitespace-pre-line leading-relaxed">
                                     {block.lines.map((line) => (
                                       <span>
-                                        {tokenizeInline(line).map((token) => {
-                                          if (token.type === 'link') {
-                                            return (
-                                              <a
-                                                href={token.href}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                class:list={inlineLinkClass}
-                                              >
-                                                {token.content}
-                                              </a>
-                                            );
-                                          }
-                                          if (token.type === 'code') {
-                                            return (
-                                              <code class="rounded border border-border-subtle bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] max-sm:text-xs text-accent-cyan">
-                                                {token.content}
-                                              </code>
-                                            );
-                                          }
-                                          return token.content;
-                                        })}
+                                        <InlineTokens text={line} />
                                       </span>
                                     ))}
                                   </p>

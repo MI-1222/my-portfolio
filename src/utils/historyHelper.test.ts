@@ -12,6 +12,7 @@ import {
   IDENTICON_PADDING,
   listLegendBranches,
   resolveCommentAuthor,
+  tokenizeInline,
 } from './historyHelper';
 
 /** テスト用のサイトの持ち主のハンドル名。 */
@@ -296,5 +297,50 @@ describe('listLegendBranches', () => {
 
   it('コミットが無いときは、空の配列を返す。', () => {
     assert.deepEqual(listLegendBranches([]), []);
+  });
+});
+
+describe('tokenizeInline', () => {
+  it('URL とインラインコードを、前後の平文と分けて順に返す。', () => {
+    assert.deepEqual(
+      tokenizeInline('参考: https://example.com/a と `code` の例。'),
+      [
+        { type: 'text', content: '参考: ' },
+        {
+          type: 'link',
+          content: 'https://example.com/a',
+          href: 'https://example.com/a',
+        },
+        { type: 'text', content: ' と ' },
+        { type: 'code', content: 'code' },
+        { type: 'text', content: ' の例。' },
+      ],
+    );
+  });
+
+  it('先頭と末尾のトークンや、隣り合うトークンの間に、空の平文を作らない。', () => {
+    assert.deepEqual(tokenizeInline('`a``b`'), [
+      { type: 'code', content: 'a' },
+      { type: 'code', content: 'b' },
+    ]);
+  });
+
+  it('URL は、閉じ括弧と空白の手前で終わる。', () => {
+    assert.deepEqual(tokenizeInline('(http://example.com )'), [
+      { type: 'text', content: '(' },
+      {
+        type: 'link',
+        content: 'http://example.com',
+        href: 'http://example.com',
+      },
+      { type: 'text', content: ' )' },
+    ]);
+  });
+
+  it('改行は平文に残り、空の文字列は空の配列になる。', () => {
+    assert.deepEqual(tokenizeInline('1 行目\n2 行目'), [
+      { type: 'text', content: '1 行目\n2 行目' },
+    ]);
+    assert.deepEqual(tokenizeInline(''), []);
   });
 });
