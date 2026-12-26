@@ -297,6 +297,33 @@ test.describe('準備中のページの GitHub のボタン', () => {
   }
 });
 
+test.describe('準備中のページの本文', () => {
+  for (const { path, slug } of linkedProjects.filter(
+    ({ slug }) => !articleIds.has(slug),
+  )) {
+    test(`${path} に、そのページの案内と、公開中の記事すべてへのリンクが出る。`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+
+      await expect(
+        page.getByRole('region', { name: '記事準備中の案内' }),
+      ).toContainText(`cat /projects/${slug}.mdx`);
+      const links = page
+        .getByRole('region', { name: '公開中の技術解説記事' })
+        .getByRole('link');
+      expect(articleIds.size).toBeGreaterThan(0);
+      await expect(links).toHaveCount(articleIds.size);
+      const hrefs = await links.evaluateAll((elements) =>
+        elements.map((element) => element.getAttribute('href')),
+      );
+      expect([...hrefs].sort()).toEqual(
+        [...articleIds].map((id) => `/projects/${id}`).sort(),
+      );
+    });
+  }
+});
+
 test.describe('記事の数式', () => {
   test('添字と分子分母の文字が、数式の本文より小さく表示される。', async ({
     page,
