@@ -17,7 +17,7 @@ const MODAL_OVERLAY_ID = 'mermaid-modal';
  * 図の枠の操作ボタンと、拡大モーダルのボタンに付ける。文字を中央に置くため、`inline-flex` と合わせる。
  */
 const TOUCH_TARGET_CLASS =
-  'inline-flex items-center justify-center max-sm:min-h-11 max-sm:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11';
+  'inline-flex items-center justify-center touch-target';
 
 /** 拡大モーダルで、図を画面に収める (全体表示) ときに、図の包みへ付けるクラス。 */
 const FIT_CLASSES = [
