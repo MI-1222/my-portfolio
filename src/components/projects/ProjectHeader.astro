@@ -4,6 +4,7 @@
  * システムステータス、定量的メトリクス、CLI連携コマンドを提示する。
  */
 import ProjectLinks from './ProjectLinks.astro';
+import StatusDot from '../common/StatusDot.astro';
 import type {
   EngineeringMetric,
   ProjectAccent,
@@ -64,14 +65,6 @@ function formatDate(date: Date): string {
   return `${y}.${m}.${d}`;
 }
 
-/** ステータス別の配色マッピング。 */
-const statusColorMap = {
-  OSS: 'bg-accent-green text-accent-green',
-  RESEARCH: 'bg-accent-purple text-accent-purple',
-  INTERNAL: 'bg-text-muted text-text-muted',
-  PLANNING: 'bg-accent-coral text-accent-coral',
-};
-
 /** アクセントカラー別の境界線と文字色のマッピング。 */
 const accentBorderMap = {
   cyan: 'border-accent-cyan/30 text-accent-cyan',
@@ -113,12 +106,7 @@ const displayDate = updatedAt || publishedAt;
         {categoryLabel}
       </span>
       <span class="inline-flex items-center gap-1.5 rounded border border-border-subtle bg-surface px-2 py-0.5 text-text-secondary">
-        <span
-          class:list={[
-            'h-1.5 w-1.5 rounded-full',
-            statusColorMap[status].split(' ')[0],
-          ]}
-        ></span>
+        <StatusDot status={status} />
         <span>{status}</span>
       </span>
       {verifiedVersions.length > 0 && (
