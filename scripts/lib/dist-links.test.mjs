@@ -321,7 +321,7 @@ describe('findBrokenLinks', () => {
     const { pages, files } = createDist(
       {
         'index.html':
-          '<a href="/history">h</a><a href="#works">w</a><section id="works"></section>' +
+          '<a href="/history/">h</a><a href="#works">w</a><section id="works"></section>' +
           '<img src="/favicon.svg"><a href="https://example.com/x">e</a>',
         'history/index.html': '<a href="/#works">w</a><a href="../">top</a>',
       },
@@ -345,13 +345,13 @@ describe('findBrokenLinks', () => {
 
   test('移動先にアンカーが無い参照を `missing-anchor` として返す。', () => {
     const { pages, files } = createDist({
-      'index.html': '<a href="/history#nope">x</a><a href="#also-nope">y</a>',
+      'index.html': '<a href="/history/#nope">x</a><a href="#also-nope">y</a>',
       'history/index.html': '<h2 id="yes">h</h2>',
     });
     assert.deepEqual(findBrokenLinks(pages, files), [
       {
         page: 'index.html',
-        reference: '/history#nope',
+        reference: '/history/#nope',
         reason: 'missing-anchor',
       },
       { page: 'index.html', reference: '#also-nope', reason: 'missing-anchor' },
@@ -402,6 +402,8 @@ describe('findBrokenLinks', () => {
       'foo.html': '<h2 id="a">a</h2>',
     });
     assert.deepEqual(findBrokenLinks(pages, files), [
+      // `.html` のページは末尾の `/` が無い URL で配信されるため、移動先があっても転送になる。
+      { page: 'index.html', reference: '/foo/#a', reason: 'redirect' },
       { page: 'index.html', reference: '/foo/#b', reason: 'missing-anchor' },
     ]);
   });
@@ -420,6 +422,43 @@ describe('findBrokenLinks', () => {
         reason: 'missing-anchor',
       },
     ]);
+  });
+
+  test('配信の転送を経る参照を `redirect` として返す。', () => {
+    const { pages, files } = createDist({
+      'index.html':
+        '<a href="/history">a</a><a href="/diagrams/x.html?embed=1">b</a>' +
+        '<iframe data-src="/diagrams/x.html"></iframe><a href="/index.html">c</a>' +
+        '<a href="/history/index.html">d</a>',
+      'history/index.html': '',
+      'diagrams/x.html': '',
+    });
+    assert.deepEqual(
+      findBrokenLinks(pages, files).map(({ reference, reason }) => [
+        reference,
+        reason,
+      ]),
+      [
+        ['/history', 'redirect'],
+        ['/diagrams/x.html?embed=1', 'redirect'],
+        ['/diagrams/x.html', 'redirect'],
+        ['/index.html', 'redirect'],
+        ['/history/index.html', 'redirect'],
+      ],
+    );
+  });
+
+  test('転送を経ないパスと、同じページの中を指す参照は返さない。', () => {
+    const { pages, files } = createDist({
+      'index.html':
+        '<a href="/history/">a</a><a href="/diagrams/x">b</a><a href="/both">c</a>',
+      'both.html': '',
+      'both/index.html': '',
+      'history/index.html': '',
+      'diagrams/x.html':
+        '<h2 id="a">a</h2><a href="#a">a</a><a href=" #a">s</a><a href="?q=1">q</a>',
+    });
+    assert.deepEqual(findBrokenLinks(pages, files), []);
   });
 
   test('`#` だけの参照はアンカーを検査しない。', () => {
