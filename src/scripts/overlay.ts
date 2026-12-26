@@ -332,6 +332,26 @@ function createBrowserScrollLockEnvironment(): ScrollLockEnvironment {
   };
 }
 
+/**
+ * 閉じた `<details>` の中の要素は表示されず、フォーカスを移せない。そのときは、開閉の `<summary>` を返す。
+ * ヘッダーのメニューは、パレットやターミナルを開くと閉じるため、中の要素は戻り先にできない。
+ * 入れ子の場合は、表示されている最も内側の `<summary>` になるよう、外側の閉じた要素までたどる。
+ */
+function visibleFocusTarget(node: HTMLElement): HTMLElement {
+  let target = node;
+  for (
+    let details = node.closest('details:not([open])');
+    details !== null;
+    details = details.parentElement?.closest('details:not([open])') ?? null
+  ) {
+    const summary = details.querySelector<HTMLElement>(':scope > summary');
+    if (summary !== null && !summary.contains(node)) {
+      target = summary;
+    }
+  }
+  return target;
+}
+
 /** ブラウザの `document` に結び付けた、重なりの環境を作る。 */
 function createBrowserOverlayStackEnvironment(): OverlayStackEnvironment<Element> {
   return {
@@ -350,7 +370,7 @@ function createBrowserOverlayStackEnvironment(): OverlayStackEnvironment<Element
         node.closest('[inert]') === null
       ) {
         // 戻す先は開く前に画面にあった要素のため、スクロールさせない。
-        node.focus({ preventScroll: true });
+        visibleFocusTarget(node).focus({ preventScroll: true });
       }
     },
   };

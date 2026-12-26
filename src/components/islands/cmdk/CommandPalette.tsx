@@ -245,7 +245,11 @@ export default function CommandPalette(): JSX.Element | null {
           {query && (
             <button
               type="button"
-              onClick={() => updateQuery('')}
+              onClick={() => {
+                updateQuery('');
+                // このボタンは、検索語が空になると消える。
+                inputRef.current?.focus();
+              }}
               class="rounded px-1.5 py-0.5 font-mono text-xs text-text-muted hover:bg-surface-subtle hover:text-text-primary"
             >
               Clear

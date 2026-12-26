@@ -10,6 +10,7 @@ import precomputed from '../src/data/sokuto/precomputed.json' with { type: 'json
 import { samples } from '../src/data/sokuto/samples';
 import { expect, gotoHydrated, test } from './fixtures';
 import { pick, SOKUTO_PATH, startsWith } from './sokutoSteps';
+import { terminal, terminalInput, terminalTrigger } from './terminalSteps';
 import {
   attackCard,
   createVault,
@@ -415,5 +416,56 @@ test.describe('sokuto の Playground', () => {
     await expect(
       page.getByRole('heading', { name: 'WASMモードの状態' }),
     ).toBeFocused();
+  });
+});
+
+test.describe('重ねて開く画面', () => {
+  test('パレットの Clear を押すと、検索欄にフォーカスが戻る。', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, '/');
+    await page.keyboard.press('Control+k');
+    const palette = page.getByRole('dialog', { name: 'コマンドパレット' });
+    const input = palette.getByRole('combobox');
+    await expect(input).toBeFocused();
+    await input.fill('history');
+    await activate(page, palette.getByRole('button', { name: 'Clear' }));
+    await expect(input).toHaveValue('');
+    await expect(input).toBeFocused();
+  });
+
+  for (const name of ['clear', '画面を消去する']) {
+    test(`ターミナルの「${name}」を押した後は、入力欄にフォーカスがある。`, async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await terminalTrigger(page).click();
+      await expect(terminalInput(page)).toBeFocused();
+      await activate(
+        page,
+        terminal(page).getByRole('button', { name, exact: true }),
+      );
+      await expect(terminalInput(page)).toBeFocused();
+    });
+  }
+
+  test('メニューの中にフォーカスがある状態でパレットを開くと、閉じた後は開閉ボタンへ戻る。', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoHydrated(page, '/');
+    const banner = page.getByRole('banner');
+    const toggle = banner.locator('details[data-mobile-menu] > summary');
+    await toggle.click();
+    await banner
+      .locator('details[data-mobile-menu]')
+      .getByRole('link', { name: 'History' })
+      .focus();
+    await page.keyboard.press('Control+k');
+    const palette = page.getByRole('dialog', { name: 'コマンドパレット' });
+    await expect(palette.getByRole('combobox')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(palette).toBeHidden();
+    await expect(toggle).toBeFocused();
   });
 });
