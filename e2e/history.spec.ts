@@ -207,6 +207,27 @@ test('閉じた行だけが、コミット文の下に日本語の題を出す�
   await expect(title).toBeVisible();
 });
 
+test('行の矢印は、開いている間だけ下を向く。', async ({ page }) => {
+  await page.goto('/history');
+  const rows = page.locator('[data-animate="timeline-row"]');
+  // 初めから開いている行も含めて、読み込んだ時点の向きを確かめる。
+  expect(DISPLAYED_COMMITS.some((commit) => commit.isDefaultOpen)).toBe(true);
+  for (const [index, commit] of DISPLAYED_COMMITS.entries()) {
+    await expect(
+      rows.nth(index).locator('summary > div').last(),
+      commit.hash,
+    ).toHaveCSS('rotate', commit.isDefaultOpen ? '90deg' : 'none');
+  }
+
+  const index = DISPLAYED_COMMITS.findIndex((commit) => !commit.isDefaultOpen);
+  const row = rows.nth(index);
+  const arrow = row.locator('summary > div').last();
+  await row.locator('summary').click();
+  await expect(arrow).toHaveCSS('rotate', '90deg');
+  await row.locator('summary').click();
+  await expect(arrow).toHaveCSS('rotate', 'none');
+});
+
 test('すべての行が、グラフの列に、コミットの点と通過するレーンの線を持つ。', async ({
   page,
 }) => {
