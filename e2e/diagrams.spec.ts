@@ -17,7 +17,11 @@ import {
 } from './fixtures';
 import { SOKUTO_DIAGRAM_COUNT, waitForMermaidRendered } from './mermaid';
 import { MOBILE_VIEWPORT } from './pageCases';
-import { THEMES } from '../src/scripts/theme';
+import {
+  THEME_ATTRIBUTE,
+  THEME_CHANGE_EVENT,
+  THEMES,
+} from '../src/scripts/theme';
 
 /** 単独のページとして開く図のパス。 */
 const DIAGRAM_PATHS: readonly string[] = [
@@ -840,3 +844,154 @@ for (const theme of THEMES) {
     expect(result.strokes).toContain(result.token);
   });
 }
+
+test.describe('記事に埋め込んだ Archify の図のテーマ', () => {
+  for (const theme of THEMES) {
+    const osScheme = theme === 'dark' ? 'light' : 'dark';
+
+    test(`サイトが ${theme}、OS が ${osScheme} でも、図と「Open」のリンクはサイトのテーマになる。`, async ({
+      page,
+      context,
+    }) => {
+      await useStoredTheme(context, theme);
+      await page.emulateMedia({ colorScheme: osScheme });
+      await gotoHydrated(page, ARTICLE_PATH);
+
+      const container = page.locator('.archify-diagram-container').first();
+      const iframe = container.locator('iframe');
+      await expect(iframe).toHaveAttribute(
+        'src',
+        new RegExp(`theme=${theme}`, 'u'),
+      );
+      await expect(container.locator('.archify-open-link')).toHaveAttribute(
+        'href',
+        new RegExp(`theme=${theme}`, 'u'),
+      );
+      await iframe.scrollIntoViewIfNeeded();
+      await expect(
+        container.frameLocator('iframe').locator('html'),
+      ).toHaveAttribute('data-theme', theme);
+    });
+  }
+
+  test('モジュールの script が動く前でも、ライトの閲覧者の図はライトの URL で読み込まれる。', async ({
+    page,
+    context,
+  }) => {
+    await useStoredTheme(context, 'light');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    // モジュールの script を空にして、HTML の解析中に動く script だけを残す。
+    await page.route(/\/_astro\/[^?]+\.js$/u, (route) =>
+      route.fulfill({ contentType: 'text/javascript', body: '' }),
+    );
+    const requested: string[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname.startsWith('/diagrams/')) {
+        requested.push(request.url());
+      }
+    });
+    await page.goto(ARTICLE_PATH);
+
+    const container = page.locator('.archify-diagram-container').first();
+    await container.locator('iframe').scrollIntoViewIfNeeded();
+    // 図の配色は、親の script ではなく URL の `theme` で決まる。
+    await expect(
+      container.frameLocator('iframe').locator('html'),
+    ).toHaveAttribute('data-theme', 'light');
+    expect(requested.length).toBeGreaterThan(0);
+    expect(requested.filter((url) => url.includes('theme=dark'))).toEqual([]);
+    await expect(container.locator('.archify-open-link')).toHaveAttribute(
+      'href',
+      /theme=light/u,
+    );
+  });
+
+  test('図の読み込みの途中でテーマを切り替えても、図は切り替え後のテーマになる。', async ({
+    page,
+  }) => {
+    let release = (): void => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(/\/diagrams\//u, async (route) => {
+      await released;
+      await route.continue();
+    });
+    // 図の読み込みを止めている間は `load` が起きないため、DOM の解析の完了までを待つ。
+    await page.goto(ARTICLE_PATH, { waitUntil: 'domcontentloaded' });
+
+    const container = page.locator('.archify-diagram-container').first();
+    const iframe = container.locator('iframe');
+    await expect(iframe).toHaveAttribute('data-initialized', 'true');
+    await iframe.scrollIntoViewIfNeeded();
+    // ヘッダーのボタンは `load` の後に動くため、切り替えと同じ通知を直接送る。
+    await page.evaluate(
+      ([attribute, eventName]) => {
+        document.documentElement.setAttribute(attribute, 'light');
+        document.dispatchEvent(new Event(eventName));
+      },
+      [THEME_ATTRIBUTE, THEME_CHANGE_EVENT] as const,
+    );
+    await expect(iframe).toHaveAttribute('src', /theme=light/u);
+    release();
+    await expect(
+      container.frameLocator('iframe').locator('html'),
+    ).toHaveAttribute('data-theme', 'light');
+  });
+
+  test('ソフト遷移で開いた記事の図も、サイトのテーマになる。', async ({
+    page,
+    context,
+    browserIssues,
+  }) => {
+    // ソフト遷移で Astro が差し込む `data:` の script は CSP に拒まれる。このテストの対象ではないため外す。
+    browserIssues.ignore(
+      /data:application\/javascript|script-src(-elem)? が data を拒否/u,
+    );
+    await useStoredTheme(context, 'light');
+    await gotoHydrated(page, '/');
+    await markDocument(page);
+    await page.locator('a[href^="/projects/fidelogic-vault"]').first().click();
+    await expect(page).toHaveURL(/\/projects\/fidelogic-vault/u);
+    expect(await hasDocumentMark(page)).toBe(true);
+
+    const container = page.locator('.archify-diagram-container').first();
+    await container.locator('iframe').scrollIntoViewIfNeeded();
+    await expect(
+      container.frameLocator('iframe').locator('html'),
+    ).toHaveAttribute('data-theme', 'light');
+    await expect(container.locator('.archify-open-link')).toHaveAttribute(
+      'href',
+      /theme=light/u,
+    );
+  });
+
+  test('サイトのテーマを切り替えると、表示中の図も読み込み直さずに切り替わる。', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, ARTICLE_PATH);
+    const container = page.locator('.archify-diagram-container').first();
+    const iframe = container.locator('iframe');
+    const diagramRoot = container.frameLocator('iframe').locator('html');
+    await iframe.scrollIntoViewIfNeeded();
+    await expect(diagramRoot.locator('.diagram-container')).toBeVisible();
+    await expect(diagramRoot).toHaveAttribute('data-theme', 'dark');
+    await diagramRoot.evaluate((element) => {
+      element.setAttribute('data-e2e-mark', 'true');
+    });
+
+    await page.locator('#theme-toggle').click();
+    await expect(diagramRoot).toHaveAttribute('data-theme', 'light');
+    await expect(diagramRoot).toHaveAttribute('data-e2e-mark', 'true');
+    await expect(container.locator('.archify-open-link')).toHaveAttribute(
+      'href',
+      /theme=light/u,
+    );
+
+    // OS の設定が変わっても、図はサイトのテーマのままである。
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(diagramRoot).toHaveAttribute('data-theme', 'light');
+  });
+});

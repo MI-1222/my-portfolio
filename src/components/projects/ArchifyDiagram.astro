@@ -2,6 +2,7 @@
 import Fullscreen from '../svg/Fullscreen.astro';
 import FullscreenExit from '../svg/FullscreenExit.astro';
 import OpenInNew from '../svg/OpenInNew.astro';
+import { DEFAULT_THEME } from '../../scripts/theme';
 
 /**
  * Archify インタラクティブ図埋め込みコンポーネント。
@@ -58,7 +59,10 @@ const {
 const componentId = `archify-diagram-${Math.random().toString(36).substring(2, 9)}`;
 
 // Archify 公式の埋め込みモードクエリ (?embed=1) を付加する。
-const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
+// 図は `theme` が無いと OS の設定に従うため、既定のテーマを渡す。表示の後は、下の script が今のテーマに合わせる。
+const query = src.includes('?') ? '&' : '?';
+const openSrc = `${src}${query}theme=${DEFAULT_THEME}`;
+const embedSrc = `${openSrc}&embed=1`;
 ---
 
 <div
@@ -96,7 +100,7 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
 
       {openInNewTab && (
         <a
-          href={src}
+          href={openSrc}
           target="_blank"
           rel="noopener noreferrer"
           class="archify-open-link relative inline-flex items-center gap-1 rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-[10px] max-sm:text-xs text-text-muted transition-colors hover:border-accent-cyan/50 hover:text-accent-cyan max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:border-accent-cyan/40 max-sm:bg-accent-cyan/10 max-sm:font-semibold max-sm:text-accent-cyan max-sm:hover:bg-accent-cyan/20 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center pointer-coarse:border-accent-cyan/40 pointer-coarse:bg-accent-cyan/10 pointer-coarse:font-semibold pointer-coarse:text-accent-cyan pointer-coarse:hover:bg-accent-cyan/20"
@@ -141,6 +145,34 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
       loading="lazy"
       allow="fullscreen"
     ></iframe>
+    {/*
+      遅延読み込みの図は、下のモジュールの script より先に読み込みが始まることがある。
+      通常の読み込みでは、HTML の解析中に、図と「Open」の URL の `theme` を今のテーマにする (テーマは `<head>` の script が `<html>` に当てている)。
+      ソフト遷移でこの script が実行されない場合は、下のモジュールの同期が合わせる。
+    */}
+    <script is:inline>
+      (() => {
+        const frame = document.currentScript.previousElementSibling;
+        const link = frame
+          .closest('.archify-diagram-container')
+          .querySelector('.archify-open-link');
+        const theme = document.documentElement.getAttribute('data-theme');
+        for (const [element, name] of [
+          [frame, 'src'],
+          [link, 'href'],
+        ]) {
+          const url = element?.getAttribute(name);
+          const themedUrl = url?.replace(
+            /theme=(?:dark|light)/,
+            `theme=${theme}`,
+          );
+          // 同じ値を設定すると図が読み込み直されるため、変わるときだけ書き換える。
+          if (themedUrl !== url) {
+            element.setAttribute(name, themedUrl);
+          }
+        }
+      })();
+    </script>
   </div>
 
   {/* フッター・キャプション */}
@@ -226,6 +258,7 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
     handleDismissKeydown,
     openOverlay,
   } from '../../scripts/overlay';
+  import { getCurrentTheme, THEME_CHANGE_EVENT } from '../../scripts/theme';
 
   /**
    * 全画面表示をオーバーレイの共通モジュールに登録するときの ID を返す。図ごとに別の ID にする。
@@ -316,6 +349,51 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
   }
 
   /**
+   * 図の URL の `theme` を、今のサイトのテーマにする。
+   *
+   * @param url 図の URL。サイト内の絶対パス。
+   * @returns `theme` を差し替えたパスとクエリ。
+   */
+  function withSiteTheme(url: string): string {
+    const parsed = new URL(url, window.location.href);
+    parsed.searchParams.set('theme', getCurrentTheme());
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  }
+
+  /**
+   * すべての図と「Open」のリンクを、今のサイトのテーマに合わせる。
+   *
+   * 図は同一オリジンのため、読み込んだ図は `data-theme` を直接書き換え、読み込み直さない。
+   * 読み込み前の図は URL を書き換え、別のテーマで描かれるのを避ける。
+   */
+  function syncArchifyTheme(): void {
+    document
+      .querySelectorAll<HTMLAnchorElement>('.archify-open-link')
+      .forEach((link) => {
+        link.setAttribute(
+          'href',
+          withSiteTheme(link.getAttribute('href') ?? ''),
+        );
+      });
+
+    document
+      .querySelectorAll<HTMLIFrameElement>('.archify-iframe')
+      .forEach((iframe) => {
+        const doc = iframe.contentDocument;
+        if (doc && doc.URL !== 'about:blank') {
+          // 読み込みの途中の文書には、ルート要素が無いことがある。その場合は読み込みの完了時に合わせる。
+          doc.documentElement?.setAttribute('data-theme', getCurrentTheme());
+          return;
+        }
+        const src = iframe.getAttribute('src') ?? '';
+        const themedSrc = withSiteTheme(src);
+        if (themedSrc !== src) {
+          iframe.setAttribute('src', themedSrc);
+        }
+      });
+  }
+
+  /**
    * iframe 内の埋め込み最適化と自動スケール再計算を発火し、図の中の Esc を受ける。
    */
   function setupArchifyEmbedOptimization(): void {
@@ -347,6 +425,11 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
           // 確実に embed 属性が付与されるよう補強する。
           doc.documentElement.setAttribute('data-embed', 'true');
 
+          // 読み込みの間にテーマが切り替わった場合や、図が読み込み直された場合に合わせる。
+          if (doc.URL !== 'about:blank') {
+            doc.documentElement.setAttribute('data-theme', getCurrentTheme());
+          }
+
           // キャンバスの自動 Fit-to-view 再計算を発火させる。
           requestAnimationFrame(() => {
             iframe.contentWindow?.dispatchEvent(new Event('resize'));
@@ -373,8 +456,10 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
   function initArchifyComponents(): void {
     setupArchifyFullscreen();
     setupArchifyEmbedOptimization();
+    syncArchifyTheme();
   }
 
   initArchifyComponents();
   document.addEventListener('astro:page-load', initArchifyComponents);
+  document.addEventListener(THEME_CHANGE_EVENT, syncArchifyTheme);
 </script>
