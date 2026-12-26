@@ -5,7 +5,7 @@
 - **目的**: なぜ作り、何を判断し、どこで失敗したかを読んでもらい、GitHub か Playground で確かめてもらう
 - **最初に見せるもの**: 題 (`Article_Title`) と、作った理由と判断の要点 (`Article_Lead`)。準備中のページでは、記事がまだ無いこと (`Article_Notice`)
 - **主な操作**: 本文を読み進める。準備中のページでは、次の行き先を選ぶ
-- **実装の入口**: `src/pages/projects/[...slug].astro`。中身は `src/components/projects/` の部品、記事は `src/content/projects/` の MDX、本文の書式は `src/styles/global.css`。分類、タグ、指標など、トップと共通の情報は `src/data/projects.ts`
+- **実装の入口**: `src/pages/projects/[...slug].astro`。中身は `src/components/projects/` の部品、記事は `src/content/projects/` の MDX、本文の書式は `src/styles/prose.css`。分類、タグ、指標など、トップと共通の情報は `src/data/projects.ts`
 
 ## 状態
 

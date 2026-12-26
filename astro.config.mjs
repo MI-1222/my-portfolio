@@ -22,7 +22,7 @@ export default defineConfig({
       // 数式のブロックと表を、キーボードでもスクロールできる領域にする。表は枠で包み、幅の狭い画面でページ全体を横に広げないようにする。
       rehypePlugins: [rehypeKatex, rehypeMathScroll, rehypeTableScroll],
     }),
-    // 両テーマの色を CSS 変数 (--shiki-light / --shiki-dark) で出力し、global.css で data-theme に応じて切り替える。
+    // 両テーマの色を CSS 変数 (--shiki-light / --shiki-dark) で出力し、prose.css で data-theme に応じて切り替える。
     // どちらも、コードブロックの背景 (--color-surface) の上で全トークンが 4.5:1 以上になるテーマである。
     shikiConfig: {
       themes: {
