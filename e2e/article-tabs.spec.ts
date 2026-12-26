@@ -143,5 +143,60 @@ for (const path of ARTICLE_PATHS) {
       await expectSelectedTab(set, 1);
       await expect(set.tabs[1]!).toBeFocused();
     });
+
+    test('Home で最初のタブ、End で最後のタブに、選択とフォーカスが移る。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, path);
+      const set = await firstTabs(page);
+      const last = set.tabs.length - 1;
+      await set.tabs[0]!.focus();
+
+      // 端でもう一度押しても動かない (隣へ移る矢印キーとは違う)。
+      for (const [key, selected] of [
+        ['End', last],
+        ['End', last],
+        ['Home', 0],
+        ['Home', 0],
+      ] as const) {
+        await page.keyboard.press(key);
+        await expectSelectedTab(set, selected);
+        await expect(set.tabs[selected]!).toBeFocused();
+      }
+    });
+
+    test('修飾キーを伴う矢印キーと Home / End は、ブラウザに任せる。', async ({
+      page,
+    }) => {
+      await gotoHydrated(page, path);
+      const set = await firstTabs(page);
+
+      // 取り消されなかったキーは、ブラウザの「戻る」やページの先頭への移動に使われる。
+      const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+      /** キーを 1 回ずつ送り、取り消された (ブラウザに渡らない) キーを返す。 */
+      const preventedKeys = (modifier: string | null): Promise<string[]> =>
+        set.tabs[0]!.evaluate(
+          (element, { keys, modifier }) =>
+            keys.filter(
+              (key) =>
+                !element.dispatchEvent(
+                  new KeyboardEvent('keydown', {
+                    key,
+                    ...(modifier && { [modifier]: true }),
+                    bubbles: true,
+                    cancelable: true,
+                  }),
+                ),
+            ),
+          { keys, modifier },
+        );
+
+      for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey']) {
+        expect(await preventedKeys(modifier)).toEqual([]);
+      }
+      await expectSelectedTab(set, 0);
+      // 修飾キーが無ければ、ページがスクロールしないように取り消す。
+      expect(await preventedKeys(null)).toEqual(keys);
+    });
   });
 }

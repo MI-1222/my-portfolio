@@ -154,13 +154,21 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
           }
         });
 
-        // 左右矢印キーによるナビゲーション。
+        // 左右の矢印キーと Home / End キーによるナビゲーション。
         trigger.addEventListener('keydown', (e: KeyboardEvent) => {
+          // 修飾キーを伴う操作 (Alt + 左の「戻る」、Ctrl + End など) は、ブラウザに任せる。
+          if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) {
+            return;
+          }
           let nextIdx: number | null = null;
           if (e.key === 'ArrowRight') {
             nextIdx = (idx + 1) % triggers.length;
           } else if (e.key === 'ArrowLeft') {
             nextIdx = (idx - 1 + triggers.length) % triggers.length;
+          } else if (e.key === 'Home') {
+            nextIdx = 0;
+          } else if (e.key === 'End') {
+            nextIdx = triggers.length - 1;
           }
 
           if (nextIdx !== null) {
