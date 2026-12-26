@@ -321,6 +321,7 @@ const embedSrc = `${openSrc}&embed=1`;
 </style>
 
 <script>
+  import { bindOnce } from '../../scripts/bindOnce';
   import {
     closeOverlay,
     handleDismissKeydown,
@@ -387,16 +388,7 @@ const embedSrc = `${openSrc}&embed=1`;
 
   /** 全画面表示切り替えロジックを設定する。 */
   function setupArchifyFullscreen(): void {
-    const buttons = document.querySelectorAll<HTMLButtonElement>(
-      '.archify-fullscreen-btn',
-    );
-
-    buttons.forEach((btn) => {
-      if (btn.dataset.initialized === 'true') {
-        return;
-      }
-      btn.dataset.initialized = 'true';
-
+    bindOnce<HTMLButtonElement>('.archify-fullscreen-btn', (btn) => {
       btn.addEventListener('click', () => {
         const targetId = btn.dataset.target;
         if (!targetId) {
@@ -533,16 +525,7 @@ const embedSrc = `${openSrc}&embed=1`;
    * iframe 内の埋め込み最適化と自動スケール再計算を発火し、図の中の Esc を受ける。
    */
   function setupArchifyEmbedOptimization(): void {
-    const iframes =
-      document.querySelectorAll<HTMLIFrameElement>('.archify-iframe');
-
-    iframes.forEach((iframe) => {
-      // ページを開くと、直接の呼び出しと `astro:page-load` の 2 回呼ばれるため、登録は 1 回にする。
-      if (iframe.dataset.initialized === 'true') {
-        return;
-      }
-      iframe.dataset.initialized = 'true';
-
+    bindOnce<HTMLIFrameElement>('.archify-iframe', (iframe) => {
       /** iframe 内部へスタイルを注入しリサイズを発火する処理。 */
       const applyOptimization = () => {
         try {

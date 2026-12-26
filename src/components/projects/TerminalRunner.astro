@@ -63,20 +63,12 @@ const displayLabel = label ?? `$ ${command}`;
 </div>
 
 <script>
+  import { bindOnce } from '../../scripts/bindOnce';
   import { dispatchOpenTerminal } from '../../scripts/dispatchOpenTerminal';
 
   /** ターミナル実行ボタンのクリックイベントを設定する。 */
   function setupTerminalRunners(): void {
-    const buttons = document.querySelectorAll<HTMLButtonElement>(
-      '.terminal-runner-btn',
-    );
-    buttons.forEach((btn) => {
-      // 多重登録を防止する。
-      if (btn.dataset.initialized === 'true') {
-        return;
-      }
-      btn.dataset.initialized = 'true';
-
+    bindOnce<HTMLButtonElement>('.terminal-runner-btn', (btn) => {
       btn.addEventListener('click', () => {
         const cmd = btn.dataset.command;
         if (!cmd) {

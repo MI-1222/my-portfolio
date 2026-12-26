@@ -115,18 +115,11 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
 </style>
 
 <script>
+  import { bindOnce } from '../../scripts/bindOnce';
+
   /** タブ切り替えのクリックおよびキーボード操作を設定する。 */
   function setupInteractiveTabs(): void {
-    const containers = document.querySelectorAll<HTMLElement>(
-      '.interactive-tabs-container',
-    );
-
-    containers.forEach((container) => {
-      if (container.dataset.initialized === 'true') {
-        return;
-      }
-      container.dataset.initialized = 'true';
-
+    bindOnce<HTMLElement>('.interactive-tabs-container', (container) => {
       const triggers =
         container.querySelectorAll<HTMLButtonElement>('.tab-trigger');
       const panels = container.querySelectorAll<HTMLElement>('.tab-panel');

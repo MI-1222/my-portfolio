@@ -67,29 +67,20 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
 )}
 
 <script>
+  import { bindOnce } from '../../scripts/bindOnce';
+
   /** 目次のリンクを選んだら閉じ、移動した先の本文を見せる。別タブで開く操作 (修飾キー付きのクリック) では閉じない。 */
   function setupMobileToc(): void {
-    document
-      .querySelectorAll<HTMLDetailsElement>('details.mobile-toc')
-      .forEach((details) => {
-        if (details.dataset.initialized === 'true') {
+    bindOnce<HTMLDetailsElement>('details.mobile-toc', (details) => {
+      details.addEventListener('click', (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
           return;
         }
-        details.dataset.initialized = 'true';
-        details.addEventListener('click', (event) => {
-          if (
-            event.metaKey ||
-            event.ctrlKey ||
-            event.shiftKey ||
-            event.altKey
-          ) {
-            return;
-          }
-          if ((event.target as Element).closest('a[href^="#"]')) {
-            details.open = false;
-          }
-        });
+        if ((event.target as Element).closest('a[href^="#"]')) {
+          details.open = false;
+        }
       });
+    });
   }
 
   setupMobileToc();
