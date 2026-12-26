@@ -1,13 +1,26 @@
 ---
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import Fullscreen from '../svg/Fullscreen.astro';
 import FullscreenExit from '../svg/FullscreenExit.astro';
 import OpenInNew from '../svg/OpenInNew.astro';
+import {
+  diagramImagePath,
+  IMAGE_THEMES,
+} from '../../../scripts/lib/diagram-images.mjs';
+import { DEFAULT_THEME } from '../../scripts/theme';
+import { DIAGRAM_STATIC_QUERY } from '../../utils/diagramDisplay';
+import { parseDiagramViewBox } from '../../utils/diagramViewBox';
 
 /**
  * Archify インタラクティブ図埋め込みコンポーネント。
  * スタンドアロン HTML として出力された Archify 図を安全に iframe 埋め込みし、
  * タイトルバー、全画面展開トグル、別タブ閲覧リンク、
  * および公式 embed モード(?embed=1)による自動全幅化・最適スケール再計算を提供する。
+ *
+ * 幅の狭い画面とタッチ端末 ({@link DIAGRAM_STATIC_QUERY}) では、iframe を読み込まず、
+ * 図の隣に生成した静止画 (`<図>.<テーマ>.svg`) を出し、全画面展開トグルは出さない。
+ * script が無効な場合も、静止画を出す。
  */
 interface Props {
   /** 埋め込み対象となる Archify HTML ファイルの公開 URL パス。 */
@@ -16,20 +29,14 @@ interface Props {
   title: string;
   /** 補足サブタイトル(省略可能)。 */
   subtitle?: string;
-  /** デフォルトの埋め込み高さ(CSS 単位。デフォルト: '680px')。 */
-  height?: string;
-  /** 最低保証高さ(CSS 単位。デフォルト: '480px')。 */
-  minHeight?: string;
   /**
    * 下部に表示するキャプション・操作説明(省略可能)。
-   * 既定の文言はマウスでの操作を説明するため、幅の狭い画面 (`sm` 未満) とタッチ端末では隠し、代わりに `mobileNotice` を出す。
+   * 既定の文言はマウスでの操作を説明するため、iframe を出すときだけ表示し、静止画のときは代わりに `mobileNotice` を出す。
    */
   caption?: string;
   /**
-   * 幅の狭い画面 (`sm` 未満) とタッチ端末にだけ、図の下に出す注記。
-   * 埋め込んだ図は、タッチでは自由に拡大縮小も移動もできず、文字も小さくなる。
-   * 図の枠の幅が 720px を超える場合は、ノードのタップで拡大することがあるが、指のドラッグでは少ししか動かない。
-   * そのため、別タブで開く導線 (「Open」) と、PC での閲覧を案内する。
+   * 静止画を出すときにだけ、図の下に出す注記。
+   * 静止画では操作できないため、別タブで開く導線 (「Open」) と、PC での閲覧を案内する。
    * 空文字を渡すと出さない。
    */
   mobileNotice?: string;
@@ -45,30 +52,37 @@ const {
   src,
   title,
   subtitle,
-  height = '680px',
-  minHeight = '480px',
   caption = '※ 図内のノードをクリックすると、つながる要素が強調されます。同じノードをもう一度クリックすると戻ります。クリックで図が拡大した場合は、余白をドラッグして移動できます。補足があるノードは、マウスを重ねると表示されます。',
-  mobileNotice = 'タッチ操作では、この図を自由に拡大縮小したり動かしたりできません。「Open」で別タブに開くと、拡大縮小のボタンが使えます。PCでの閲覧を推奨します。',
+  mobileNotice = 'ここでは静止画を表示しています。「Open」で別タブに開くと、拡大縮小のボタンが使えます。PCでの閲覧を推奨します。',
   badge = 'ARCHIFY // INTERACTIVE',
   allowFullscreen = true,
   openInNewTab = true,
 } = Astro.props;
 
+// 枠の高さは、図の `viewBox` の縦横比から決める。固定の高さでは、図の下に空白が残る。
+// ビルドはプロジェクトの直下で実行するため、`public/` はそこから辿る。
+const viewBox = parseDiagramViewBox(
+  await readFile(join(process.cwd(), 'public', src), 'utf8'),
+);
+const frameRatio = viewBox.height / viewBox.width;
+
 // 一意なコンポーネント ID を生成する。
 const componentId = `archify-diagram-${Math.random().toString(36).substring(2, 9)}`;
 
 // Archify 公式の埋め込みモードクエリ (?embed=1) を付加する。
-const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
+// 図は `theme` が無いと OS の設定に従うため、既定のテーマを渡す。表示の後は、下の script が今のテーマに合わせる。
+const query = src.includes('?') ? '&' : '?';
+const openSrc = `${src}${query}theme=${DEFAULT_THEME}`;
+const embedSrc = `${openSrc}&embed=1`;
 ---
 
 <div
-  class:list={[
-    'archify-diagram-container my-8 not-prose w-full rounded-xl border border-border-subtle bg-surface/90 shadow-lg backdrop-blur-sm transition-all duration-200',
-  ]}
+  class="archify-diagram-container my-8 not-prose w-full rounded-xl border border-border-subtle bg-surface/90 shadow-lg backdrop-blur-sm transition-all duration-200"
   id={componentId}
+  data-static-query={DIAGRAM_STATIC_QUERY}
 >
   {/*
-    ヘッダーバー: タイトル・バッジ・操作ボタン。幅 640px 未満とタッチ端末では、操作ボタンを 44px 以上にする。
+    ヘッダーバー: タイトル・バッジ・操作ボタン。幅 640px 未満とタッチ端末では、「Open」を 44px 以上にする。
     通常表示では、タイトルが中身の幅を取り、長い副題があれば操作部が下の段へ折り返す。全画面表示では、下の style でタイトルが残りの幅を取る。
   */}
   <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle/80 bg-surface-subtle/50 px-4 py-3">
@@ -92,13 +106,13 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
-      <span class="rounded border border-accent-cyan/30 bg-accent-cyan/10 px-2 py-0.5 font-mono text-[10px] max-sm:text-xs font-semibold text-accent-cyan">
+      <span class="archify-badge rounded border border-accent-cyan/30 bg-accent-cyan/10 px-2 py-0.5 font-mono text-[10px] max-sm:text-xs font-semibold text-accent-cyan">
         {badge}
       </span>
 
       {openInNewTab && (
         <a
-          href={src}
+          href={openSrc}
           target="_blank"
           rel="noopener noreferrer"
           class="archify-open-link relative inline-flex items-center gap-1 rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-[10px] max-sm:text-xs text-text-muted transition-colors hover:border-accent-cyan/50 hover:text-accent-cyan max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:border-accent-cyan/40 max-sm:bg-accent-cyan/10 max-sm:font-semibold max-sm:text-accent-cyan max-sm:hover:bg-accent-cyan/20 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center pointer-coarse:border-accent-cyan/40 pointer-coarse:bg-accent-cyan/10 pointer-coarse:font-semibold pointer-coarse:text-accent-cyan pointer-coarse:hover:bg-accent-cyan/20"
@@ -106,7 +120,7 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
         >
           {/*
             名前は見える文字 (Open) と、見えない補足から作る (WCAG 2.5.3)。
-            埋め込んだ図はタッチで自由に操作できず、完全版は別タブにしか無いため、幅の狭い画面とタッチ端末では強調する。
+            幅の狭い画面とタッチ端末では静止画を出し、操作できる図は別タブにしか無いため、強調する。
           */}
           <OpenInNew class="size-3" ariaHidden={true} />
           <span>Open</span>
@@ -117,44 +131,95 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
       {allowFullscreen && (
         <button
           type="button"
-          class="archify-fullscreen-btn relative inline-flex items-center gap-1 rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-[10px] max-sm:text-xs text-text-muted transition-colors hover:border-accent-cyan/50 hover:text-accent-cyan max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center"
+          class="archify-fullscreen-btn relative inline-flex items-center gap-1 rounded border border-border-subtle bg-surface px-2 py-1 font-mono text-[10px] max-sm:text-xs text-text-muted transition-colors hover:border-accent-cyan/50 hover:text-accent-cyan"
           data-target={componentId}
           title="全画面表示を切り替える。"
         >
           {/* 名前は見える文字と見えない補足から作り、全画面の状態に合わせて両方を差し替える。状態は名前の違いで伝え、`aria-pressed` は付けない。 */}
           <Fullscreen class="size-3 expand-icon" ariaHidden={true} />
           <FullscreenExit class="size-3 collapse-icon" ariaHidden={true} />
-          <span class="btn-text sr-only sm:not-sr-only">Expand</span>
+          <span class="btn-text">Expand</span>
           <span class="btn-description sr-only">全画面表示にする</span>
         </button>
       )}
     </div>
   </div>
 
-  {/* iframe 埋め込みラッパー */}
+  {/*
+    図の表示の枠。iframe か静止画のどちらかを出し、高さは中身に合わせる。
+    iframe の高さは、図の表示の幅 (枠の幅から、埋め込みモードの左右 8px の余白を引いた幅) に縦横比を掛け、上下の余白を足した値。
+    iframe の表示領域は端数が切り捨てられ、中身が 1px はみ出すことがあるため、1px を足す。
+  */}
   <div
-    class="archify-frame-wrapper relative w-full overflow-hidden bg-canvas/50 h-80 sm:h-(--desktop-height) min-h-65 sm:min-h-(--desktop-min-height)"
-    style={`--desktop-height: ${height}; --desktop-min-height: ${minHeight};`}
+    class="archify-frame-wrapper relative w-full overflow-hidden bg-canvas/50 @container"
+    style={`--frame-ratio: ${frameRatio};`}
   >
+    {/* `src` は、iframe を出す環境でだけ script が設定する。静止画の環境で図の HTML を読み込まないためである。 */}
     <iframe
-      src={embedSrc}
+      data-src={embedSrc}
       title={title}
-      class="archify-iframe size-full border-0"
+      class="archify-iframe block w-full h-[calc((100cqw-16px)*var(--frame-ratio)+17px)] border-0"
       loading="lazy"
       allow="fullscreen"
     ></iframe>
+    {/*
+      下のモジュールの script が動くのを待たずに、HTML の解析中に表示の形を決める。
+      静止画より前に置くのは、画像の遅延読み込みが始まる前に、画像を非表示にするためである。
+      iframe を出す環境では `data-mode` を付けて `src` を設定する。テーマは `<head>` の script が `<html>` に当てている。
+      同じ内容の inline script は、1 回実行すると、以後のソフト遷移では実行されない。その場合は、下のモジュールが差し替えの直後に同じことをする。
+    */}
+    <script is:inline>
+      (() => {
+        const theme = document.documentElement.getAttribute('data-theme');
+        const withTheme = (url) =>
+          url.replace(/theme=(?:dark|light)/, `theme=${theme}`);
+        // ソフト遷移では同じ内容の script が 1 回しか実行されないため、ここまでに DOM にあるすべての図を処理する。
+        for (const container of document.querySelectorAll(
+          '.archify-diagram-container',
+        )) {
+          const link = container.querySelector('.archify-open-link');
+          if (link) {
+            link.setAttribute('href', withTheme(link.getAttribute('href')));
+          }
+          const frame = container.querySelector('.archify-iframe');
+          if (
+            frame &&
+            !frame.hasAttribute('src') &&
+            !window.matchMedia(container.dataset.staticQuery).matches
+          ) {
+            container.dataset.mode = 'interactive';
+            frame.setAttribute('src', withTheme(frame.dataset.src));
+          }
+        }
+      })();
+    </script>
+    {/* 静止画。サイトのテーマの方だけを CSS で表示する。script が有効なら、表示していない画像は遅延読み込みのため取得されない。 */}
+    {IMAGE_THEMES.map((theme) => (
+      <img
+        src={diagramImagePath(src, theme)}
+        alt={title}
+        width={viewBox.width}
+        height={viewBox.height}
+        class:list={[
+          'archify-image block h-auto w-full',
+          `archify-image-${theme}`,
+        ]}
+        loading="lazy"
+        decoding="async"
+      />
+    ))}
   </div>
 
   {/* フッター・キャプション */}
   {(caption || mobileNotice) && (
     <div class="border-t border-border-subtle/60 bg-surface/40 px-4 py-1">
       {mobileNotice && (
-        <p class="archify-mobile-notice font-sans text-[11px] max-sm:text-xs text-text-secondary leading-relaxed my-0.5 hidden max-sm:block pointer-coarse:block">
+        <p class="archify-mobile-notice font-sans text-[11px] max-sm:text-xs text-text-secondary leading-relaxed my-0.5">
           {mobileNotice}
         </p>
       )}
       {caption && (
-        <p class="archify-caption font-sans text-[11px] max-sm:text-xs text-text-muted leading-relaxed my-0.5 max-sm:hidden pointer-coarse:hidden">
+        <p class="archify-caption font-sans text-[11px] max-sm:text-xs text-text-muted leading-relaxed my-0.5">
           {caption}
         </p>
       )}
@@ -163,6 +228,35 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
 </div>
 
 <style>
+  /*
+   * 表示の形の出し分け。`data-mode="interactive"` は、script が iframe を出す環境でだけ付ける。
+   * 付いていない場合 (静止画の環境と、script が無効な場合) は、iframe を前提にした要素を隠す。
+   */
+  :global(
+    .archify-diagram-container:not([data-mode='interactive'])
+      :is(
+        .archify-iframe,
+        .archify-fullscreen-btn,
+        .archify-badge,
+        .archify-caption
+      )
+  ) {
+    display: none !important;
+  }
+
+  :global(
+    .archify-diagram-container[data-mode='interactive']
+      :is(.archify-image, .archify-mobile-notice)
+  ) {
+    display: none !important;
+  }
+
+  /* 静止画は、サイトのテーマの方だけを出す。 */
+  :global(html[data-theme='light'] .archify-image-dark),
+  :global(html:not([data-theme='light']) .archify-image-light) {
+    display: none !important;
+  }
+
   /* アイコンの表示・非表示制御 */
   :global(.archify-diagram-container .collapse-icon) {
     display: none !important;
@@ -198,7 +292,7 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
     width: 100vw !important;
     height: 100dvh !important;
     max-width: none !important;
-    background: #0a0d14 !important;
+    background: var(--color-canvas) !important;
     left: 0 !important;
     right: 0 !important;
   }
@@ -217,8 +311,12 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
 
   :global(.archify-diagram-container.is-fullscreen .archify-frame-wrapper) {
     flex: 1 1 0;
-    height: auto !important;
-    min-height: 0 !important;
+    min-height: 0;
+  }
+
+  /* 全画面では、縦横比ではなく、残りの高さいっぱいに広げる。 */
+  :global(.archify-diagram-container.is-fullscreen .archify-iframe) {
+    height: 100%;
   }
 </style>
 
@@ -228,6 +326,8 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
     handleDismissKeydown,
     openOverlay,
   } from '../../scripts/overlay';
+  import { getCurrentTheme, THEME_CHANGE_EVENT } from '../../scripts/theme';
+  import { DIAGRAM_STATIC_QUERY } from '../../utils/diagramDisplay';
 
   /**
    * 全画面表示をオーバーレイの共通モジュールに登録するときの ID を返す。図ごとに別の ID にする。
@@ -318,6 +418,118 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
   }
 
   /**
+   * 図の URL の `theme` を、今のサイトのテーマにする。
+   *
+   * @param url 図の URL。サイト内の絶対パス。
+   * @returns `theme` を差し替えたパスとクエリ。
+   */
+  function withSiteTheme(url: string): string {
+    const parsed = new URL(url, window.location.href);
+    parsed.searchParams.set('theme', getCurrentTheme());
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  }
+
+  /**
+   * すべての図の表示の形 (iframe か静止画) を、今の画面の幅と入力の方式に合わせる。
+   *
+   * iframe を出す図には `src` を設定する。一度読み込んだ iframe は、静止画に切り替えても残し、戻ったときに使う。
+   * 静止画には全画面の切り替えが無いため、全画面の表示中に静止画へ切り替える場合は、全画面を終える。
+   */
+  function syncArchifyMode(): void {
+    document
+      .querySelectorAll<HTMLElement>('.archify-diagram-container')
+      .forEach((container) => {
+        if (window.matchMedia(DIAGRAM_STATIC_QUERY).matches) {
+          const button = container.querySelector<HTMLButtonElement>(
+            '.archify-fullscreen-btn',
+          );
+          const wasFullscreen =
+            button !== null && container.classList.contains('is-fullscreen');
+          if (wasFullscreen) {
+            setFullscreen(container, button, false);
+          }
+          delete container.dataset.mode;
+          // 全画面を終えるとフォーカスは「Expand」に戻るが、そのボタンは隠れるため、「Open」へ移す。
+          if (wasFullscreen) {
+            container
+              .querySelector<HTMLAnchorElement>('.archify-open-link')
+              ?.focus({ preventScroll: true });
+          }
+          return;
+        }
+        container.dataset.mode = 'interactive';
+        const iframe =
+          container.querySelector<HTMLIFrameElement>('.archify-iframe');
+        if (iframe && !iframe.getAttribute('src')) {
+          iframe.setAttribute('src', withSiteTheme(iframe.dataset.src ?? ''));
+        }
+      });
+  }
+
+  /**
+   * すべての図と「Open」のリンクを、今のサイトのテーマに合わせる。
+   *
+   * 図は同一オリジンのため、読み込んだ図は `data-theme` を直接書き換え、読み込み直さない。
+   * 読み込み前の図は URL を書き換え、別のテーマで描かれるのを避ける。
+   */
+  function syncArchifyTheme(): void {
+    document
+      .querySelectorAll<HTMLAnchorElement>('.archify-open-link')
+      .forEach((link) => {
+        link.setAttribute(
+          'href',
+          withSiteTheme(link.getAttribute('href') ?? ''),
+        );
+      });
+
+    document
+      .querySelectorAll<HTMLIFrameElement>('.archify-iframe')
+      .forEach((iframe) => {
+        const doc = iframe.contentDocument;
+        if (doc && doc.URL !== 'about:blank') {
+          // 読み込みの途中の文書には、ルート要素が無いことがある。その場合は読み込みの完了時に合わせる。
+          doc.documentElement?.setAttribute('data-theme', getCurrentTheme());
+          return;
+        }
+        const src = iframe.getAttribute('src');
+        // 静止画の環境では `src` が無い。空の URL にテーマを足すと、記事自身を読み込んでしまう。
+        if (src === null) {
+          return;
+        }
+        const themedSrc = withSiteTheme(src);
+        if (themedSrc !== src) {
+          iframe.setAttribute('src', themedSrc);
+        }
+      });
+  }
+
+  /**
+   * 図が枠より高い場合に、縦横比を保って全体が収まるスタイルを、図の文書に足す。
+   *
+   * 埋め込みモードの図は幅いっぱいに広がり、はみ出した分は切れるため、横長の画面の全画面表示で下側が見えなくなる。
+   * 通常の表示では枠の高さが図に合うため、このスタイルは効かない。
+   * Archify の図の構造 (`.diagram-container` の直下の SVG) に依存する。
+   *
+   * @param doc 図の文書。
+   */
+  function fitDiagramToFrame(doc: Document): void {
+    const styleId = 'portfolio-fit-height';
+    const viewBox = doc.querySelector<SVGSVGElement>('.diagram-container > svg')
+      ?.viewBox.baseVal;
+    if (!viewBox?.height || doc.getElementById(styleId)) {
+      return;
+    }
+    const style = doc.createElement('style');
+    style.id = styleId;
+    // 左右と同じく、上下の余白の 1rem を引く。
+    style.textContent = `html[data-embed='true'] .diagram-container > svg {
+      width: min(100%, calc((100vh - 1rem) * ${viewBox.width / viewBox.height}));
+      margin-inline: auto;
+    }`;
+    doc.head.append(style);
+  }
+
+  /**
    * iframe 内の埋め込み最適化と自動スケール再計算を発火し、図の中の Esc を受ける。
    */
   function setupArchifyEmbedOptimization(): void {
@@ -325,6 +537,12 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
       document.querySelectorAll<HTMLIFrameElement>('.archify-iframe');
 
     iframes.forEach((iframe) => {
+      // ページを開くと、直接の呼び出しと `astro:page-load` の 2 回呼ばれるため、登録は 1 回にする。
+      if (iframe.dataset.initialized === 'true') {
+        return;
+      }
+      iframe.dataset.initialized = 'true';
+
       /** iframe 内部へスタイルを注入しリサイズを発火する処理。 */
       const applyOptimization = () => {
         try {
@@ -342,6 +560,12 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
 
           // 確実に embed 属性が付与されるよう補強する。
           doc.documentElement.setAttribute('data-embed', 'true');
+
+          // 読み込みの間にテーマが切り替わった場合や、図が読み込み直された場合に合わせる。
+          if (doc.URL !== 'about:blank') {
+            doc.documentElement.setAttribute('data-theme', getCurrentTheme());
+            fitDiagramToFrame(doc);
+          }
 
           // キャンバスの自動 Fit-to-view 再計算を発火させる。
           requestAnimationFrame(() => {
@@ -367,10 +591,18 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
 
   /** 各種セットアップの初期化とページ遷移バインドを行う。 */
   function initArchifyComponents(): void {
+    syncArchifyMode();
     setupArchifyFullscreen();
     setupArchifyEmbedOptimization();
+    syncArchifyTheme();
   }
 
   initArchifyComponents();
+  // ソフト遷移では、差し替えた DOM が描画される前に表示の形を決める。テーマは、先に登録した `Layout` の処理が当てている。
+  document.addEventListener('astro:after-swap', syncArchifyMode);
   document.addEventListener('astro:page-load', initArchifyComponents);
+  document.addEventListener(THEME_CHANGE_EVENT, syncArchifyTheme);
+  window
+    .matchMedia(DIAGRAM_STATIC_QUERY)
+    .addEventListener('change', syncArchifyMode);
 </script>

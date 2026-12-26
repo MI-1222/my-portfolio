@@ -1,0 +1,138 @@
+---
+/**
+ * 経歴の 1 件のコミットに付く、GitHub 風のコメントの一覧。
+ * 見出し (件数) と、コメントごとのカードを描く。コメントが無いコミットでは、呼び出し側で描かない。
+ */
+import type { TimelineComment } from '../../data/history';
+import { profile } from '../../data/profile';
+import {
+  getIdenticonData,
+  IDENTICON_GRID_SIZE,
+  IDENTICON_PADDING,
+  parseCommentBlocks,
+  resolveCommentAuthor,
+} from '../../utils/historyHelper';
+import InlineTokens from './InlineTokens.astro';
+
+interface Props {
+  /** 表示するコメント。 */
+  comments: readonly TimelineComment[];
+  /** コメントに日時が無いときに使う、コミットの日時。 */
+  commitTimestamp: string;
+}
+
+const { comments, commitTimestamp } = Astro.props;
+
+/** identicon の SVG の一辺 (余白を含む)。 */
+const identiconOuterSize = IDENTICON_GRID_SIZE + IDENTICON_PADDING * 2;
+/** identicon の 1 マスの一辺。マス目は 5×5 である。 */
+const identiconCellSize = IDENTICON_GRID_SIZE / 5;
+/** identicon の viewBox。マス目の左上を原点に置き、周りに余白を取る。 */
+const identiconViewBox = `${-IDENTICON_PADDING} ${-IDENTICON_PADDING} ${identiconOuterSize} ${identiconOuterSize}`;
+---
+
+<div class="space-y-2.5 pt-3 border-t border-border-subtle/50">
+  {/* セクションタイトル: Comments (件数) */}
+  <div class="flex items-center gap-1.5 font-sans">
+    <span class="text-xs font-semibold text-text-primary">Comments</span>
+    <span class="inline-flex items-center justify-center rounded-full bg-surface-subtle border border-border-subtle px-1.5 py-px text-[10px] max-sm:text-xs font-mono font-medium text-text-secondary">
+      {comments.length}
+    </span>
+  </div>
+
+  {/* コメントカード一覧 */}
+  <div class="space-y-3">
+    {comments.map((comment) => {
+      const { author, badge: commentBadge } = resolveCommentAuthor(
+        comment,
+        profile.handle,
+      );
+      const commentIdenticon = getIdenticonData(author);
+      const commentTime = comment.timestamp || commitTimestamp;
+
+      return (
+        <div class="rounded-md border border-border-subtle bg-surface overflow-hidden shadow-xs">
+          {/* コメントヘッダー (GitHubデザイン) */}
+          <div class="flex items-center justify-between border-b border-border-subtle bg-surface-subtle/70 px-3 py-1.5 text-xs">
+            <div class="flex items-center gap-2">
+              {/* 幾何学Identiconアバター。丸く切り抜くため、マス目の周りに余白を取る。 */}
+              <svg
+                class="size-4.5 rounded-full overflow-hidden shrink-0 border border-border-subtle/40"
+                viewBox={identiconViewBox}
+                aria-hidden="true"
+              >
+                <rect
+                  x={-IDENTICON_PADDING}
+                  y={-IDENTICON_PADDING}
+                  width={identiconOuterSize}
+                  height={identiconOuterSize}
+                  fill={commentIdenticon.bgColor}
+                />
+                {commentIdenticon.cells.map(([col, row]) => (
+                  <rect
+                    x={col * identiconCellSize}
+                    y={row * identiconCellSize}
+                    width={identiconCellSize}
+                    height={identiconCellSize}
+                    fill={commentIdenticon.fgColor}
+                  />
+                ))}
+              </svg>
+              {/* ユーザー名 & 投稿日付 */}
+              <span class="font-semibold text-text-primary">{author}</span>
+              <span class="text-[11px] max-sm:text-xs text-text-secondary font-mono">
+                {commentTime}
+              </span>
+            </div>
+
+            {/* 書き手のバッジ。持ち主以外の書き手には、データで指定しない限り付けない。 */}
+            {commentBadge && (
+              <div class="flex items-center gap-2">
+                <span class="rounded-full border border-border-subtle px-2 py-0.5 text-[10px] max-sm:text-xs font-medium text-text-secondary">
+                  {commentBadge}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* コメント本文 */}
+          <div class="p-3 text-xs leading-relaxed text-text-secondary space-y-2 font-sans">
+            {parseCommentBlocks(comment.body).map((block) => {
+              if (block.type === 'list') {
+                return (
+                  <ul class="list-disc pl-5 space-y-1 marker:text-text-muted">
+                    {block.lines.map((line) => (
+                      <li>
+                        <InlineTokens text={line} />
+                      </li>
+                    ))}
+                  </ul>
+                );
+              }
+              if (block.type === 'quote') {
+                return (
+                  <blockquote class="border-l-3 border-border-strong bg-surface-subtle/50 py-1.5 pl-3 rounded-r text-text-secondary my-1.5">
+                    {block.lines.map((line) => (
+                      <p class="leading-relaxed">
+                        <InlineTokens text={line} />
+                      </p>
+                    ))}
+                  </blockquote>
+                );
+              }
+              return (
+                <p class="whitespace-pre-line leading-relaxed">
+                  {block.lines.map((line) => (
+                    <span>
+                      <InlineTokens text={line} />
+                    </span>
+                  ))}
+                </p>
+              );
+            })}
+          </div>
+        </div>
+      );
+    })}
+  </div>
+</div>

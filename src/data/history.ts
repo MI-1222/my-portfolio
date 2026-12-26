@@ -34,7 +34,6 @@ export interface BranchLaneDef {
   id: string;
   name: string;
   lane: number;
-  colorHex: string;
   accent: 'green' | 'cyan' | 'coral' | 'amber' | 'blue' | 'purple';
 }
 
@@ -42,40 +41,35 @@ export interface BranchLaneDef {
  * 全ブランチレーンの定義マッピング。
  */
 export const branchLanes: BranchLaneDef[] = [
-  { id: 'main', name: 'main', lane: 0, colorHex: '#39d353', accent: 'green' },
+  { id: 'main', name: 'main', lane: 0, accent: 'green' },
   {
     id: 'math',
     name: 'feat/math',
     lane: 1,
-    colorHex: '#56d4dd',
     accent: 'cyan',
   },
   {
     id: 'cert',
     name: 'feat/certifications',
     lane: 2,
-    colorHex: '#e3b341',
     accent: 'amber',
   },
   {
     id: 'web-dx',
     name: 'feat/web-dx',
     lane: 3,
-    colorHex: '#f78166',
     accent: 'coral',
   },
   {
     id: 'systems',
     name: 'feat/systems',
     lane: 4,
-    colorHex: '#58a6ff',
     accent: 'blue',
   },
   {
     id: 'theory',
     name: 'feat/theory',
     lane: 5,
-    colorHex: '#bc8cff',
     accent: 'purple',
   },
 ];
@@ -151,6 +145,7 @@ export const historyProfile: HistoryProfile = {
 /**
  * Gitコミットログタイムラインデータ。
  * 複数の未マージブランチが長期間にわたり並行して並走する本格的なGit Network Graph。
+ * 配列は古い順に並べ、新しいコミットは末尾に足す。`/history` は逆順 (新しい順) に表示する。
  */
 export const timelineCommits: TimelineCommitItem[] = [
   // --------------------------------------------------------------------------

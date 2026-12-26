@@ -245,7 +245,32 @@ for (const theme of THEMES) {
     });
   });
 
-  test(`${theme} テーマで、Mermaid の図をコードの表示にした記事の WCAG の違反は、既知の 1 種類だけである。`, async ({
+  test(`${theme} テーマで、原寸表示の Mermaid の拡大モーダルに、WCAG の違反が無い。`, async ({
+    page,
+    context,
+    browserIssues,
+  }) => {
+    await useStoredTheme(context, theme);
+    ignoreAxePreload(browserIssues);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize(MOBILE_VIEWPORT);
+    await page.goto('/projects/sokuto/');
+    await waitForMermaidRendered(page, SOKUTO_DIAGRAM_COUNT);
+    await page
+      .locator('article.prose .mermaid-block')
+      .first()
+      .getByRole('button', { name: '拡大' })
+      .click();
+    await page.locator('#mermaid-modal-fit-btn').click();
+    await expect(page.locator('#mermaid-modal-scroll-area')).toHaveAttribute(
+      'tabindex',
+      '0',
+    );
+
+    expect(await findViolations(page)).toEqual([]);
+  });
+
+  test(`${theme} テーマで、Mermaid の図をコードの表示にした記事に、WCAG の違反が無い。`, async ({
     page,
     context,
     browserIssues,
@@ -267,21 +292,10 @@ for (const theme of THEMES) {
       page.getByRole('button', { name: '図に切り替え' }),
     ).toHaveCount(SOKUTO_DIAGRAM_COUNT);
 
-    // コードの表示の枠は、横にスクロールするが、キーボードのフォーカスを受けない。
-    // 違反になるのは、中身が横にあふれている枠である。
-    const codeFrame = '.mermaid-block > div:has(> pre)';
-    const overflowing = await page
-      .locator(codeFrame)
-      .evaluateAll(
-        (frames) =>
-          frames.filter((frame) => frame.scrollWidth > frame.clientWidth)
-            .length,
-      );
-    expect(overflowing).toBeGreaterThan(0);
-    await expectOnlyKnownViolation(page, {
-      rule: 'scrollable-region-focusable',
-      selector: codeFrame,
-      count: overflowing,
-    });
+    // 横にあふれているコードの枠が、フォーカスを受けるリージョンになっている。
+    const regions = page.getByRole('region', { name: 'Mermaid の図のコード' });
+    await expect(regions.first()).toHaveAttribute('tabindex', '0');
+
+    expect(await findViolations(page)).toEqual([]);
   });
 }

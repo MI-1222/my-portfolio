@@ -4,6 +4,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  extractDiagramTitle,
+  getLineDrawRange,
   formatTimelineSummary,
   getIdenticonColors,
   getIdenticonData,
@@ -12,6 +14,7 @@ import {
   IDENTICON_PADDING,
   listLegendBranches,
   resolveCommentAuthor,
+  tokenizeInline,
 } from './historyHelper';
 
 /** テスト用のサイトの持ち主のハンドル名。 */
@@ -296,5 +299,113 @@ describe('listLegendBranches', () => {
 
   it('コミットが無いときは、空の配列を返す。', () => {
     assert.deepEqual(listLegendBranches([]), []);
+  });
+});
+
+describe('tokenizeInline', () => {
+  it('URL とインラインコードを、前後の平文と分けて順に返す。', () => {
+    assert.deepEqual(
+      tokenizeInline('参考: https://example.com/a と `code` の例。'),
+      [
+        { type: 'text', content: '参考: ' },
+        {
+          type: 'link',
+          content: 'https://example.com/a',
+          href: 'https://example.com/a',
+        },
+        { type: 'text', content: ' と ' },
+        { type: 'code', content: 'code' },
+        { type: 'text', content: ' の例。' },
+      ],
+    );
+  });
+
+  it('先頭と末尾のトークンや、隣り合うトークンの間に、空の平文を作らない。', () => {
+    assert.deepEqual(tokenizeInline('`a``b`'), [
+      { type: 'code', content: 'a' },
+      { type: 'code', content: 'b' },
+    ]);
+  });
+
+  it('URL は、閉じ括弧と空白の手前で終わる。', () => {
+    assert.deepEqual(tokenizeInline('(http://example.com )'), [
+      { type: 'text', content: '(' },
+      {
+        type: 'link',
+        content: 'http://example.com',
+        href: 'http://example.com',
+      },
+      { type: 'text', content: ' )' },
+    ]);
+  });
+
+  it('改行は平文に残り、空の文字列は空の配列になる。', () => {
+    assert.deepEqual(tokenizeInline('1 行目\n2 行目'), [
+      { type: 'text', content: '1 行目\n2 行目' },
+    ]);
+    assert.deepEqual(tokenizeInline(''), []);
+  });
+});
+
+describe('図の定義からの題の取り出し', () => {
+  it('title の行を取り出し、残りの定義を返す。', () => {
+    assert.deepEqual(
+      extractDiagramTitle('radar-beta\n  title 得点率（%）\n  max 100'),
+      { title: '得点率（%）', source: 'radar-beta\n  max 100' },
+    );
+  });
+
+  it('題が改行の無い最終行にあっても取り出す。', () => {
+    assert.deepEqual(extractDiagramTitle('radar-beta\n  title 得点率'), {
+      title: '得点率',
+      source: 'radar-beta\n',
+    });
+  });
+
+  it('title の行が無い定義は、そのまま返す。', () => {
+    const source = 'radar-beta\n  axis a["得点の title 一覧"]';
+    assert.deepEqual(extractDiagramTitle(source), {
+      title: undefined,
+      source,
+    });
+  });
+
+  it('レーダーチャート以外の定義は、title で始まる行も残す。', () => {
+    const source = 'flowchart LR\n  title --> B';
+    assert.deepEqual(extractDiagramTitle(source), {
+      title: undefined,
+      source,
+    });
+  });
+});
+
+describe('グラフの線を伸ばすスクロールの範囲', () => {
+  /** 画面の高さ 1000 の場合の範囲を返す。 */
+  const range = (rowTop: number, maxScroll: number) =>
+    getLineDrawRange(rowTop, 1000, maxScroll);
+
+  it('行の上端が画面の 85% に来る位置から、55% に来る位置までで伸ばす。', () => {
+    assert.deepEqual(range(2000, 5000), { start: 1150, end: 1450 });
+  });
+
+  it('55% まで上がらない行は、ページの下端で伸ばし切る。', () => {
+    assert.deepEqual(range(4600, 3900), { start: 3600, end: 3900 });
+  });
+
+  it('85% にも届かない行は、下端の手前から伸ばし始める。', () => {
+    assert.deepEqual(range(4900, 3900), { start: 3600, end: 3900 });
+  });
+
+  it('終了の位置がちょうど先頭になる行も、終了を負の値にする。', () => {
+    assert.deepEqual(range(550, 3900), { start: -301, end: -1 });
+  });
+
+  it('スクロールできない高さのページでは、先頭より手前で伸ばし切っている。', () => {
+    // `ScrollTrigger` は終了の `0` を指定なしとみなすため、負の値にする。
+    for (const rowTop of [500, 550, 800]) {
+      const { start, end } = range(rowTop, 0);
+      assert.ok(start < end, `${rowTop}: ${start} < ${end}`);
+      assert.ok(end < 0, `${rowTop}: end: ${end}`);
+    }
   });
 });

@@ -1,0 +1,208 @@
+---
+/**
+ * 経歴の 1 件のコミットの行の、Git のグラフの列。
+ *
+ * 幅 640px 以上では、複数のレーンの線、分岐と合流の曲線、コミットの点を SVG で描く。
+ * 行は新しい順に上から並ぶ (`git log --graph` と同じ向き)。そのため、分岐の曲線は点から下の分岐元へ、
+ * 合流の曲線は点から下の合流元へ伸びる。
+ * 色は Git のグラフにそろえ、PR のマージでも、点はそのコミットのブランチの色、曲線は合流元のブランチの色にする。
+ * それより狭い画面では、1 本の線と点だけを出す。最初のコミットの行では、線を点で止める。
+ * 線は行の下端まで伸びるため、行の要素は `relative` な `flex` で `items-stretch` にする。
+ * モバイルの線と点は行の左端に重なるため、隣の要素に左の余白を取る。
+ */
+import { branchLanes } from '../../data/history';
+import type { TimelineCommitItem } from '../../data/history';
+import { getLaneX } from '../../utils/historyHelper';
+import { getBranchColor } from './branchColors';
+
+interface Props {
+  /** 行に対応するコミット。 */
+  commit: TimelineCommitItem;
+}
+
+const { commit } = Astro.props;
+const commitX = getLaneX(commit.commitLane);
+const commitColor = getBranchColor(commit.branchAccent);
+
+/**
+ * 点から別のレーンへ下る曲線の `d`。点の高さ (22) から始め、行き先のレーンには高さ 44 で接する。
+ * 行の高さは 44px 以上あるため、曲線は行からはみ出さない。
+ *
+ * @param fromX 点のある側の x 座標。
+ * @param toX 曲線の行き先のレーンの x 座標。
+ * @returns SVG の path の `d`。
+ */
+const curveDown = (fromX: number, toX: number): string =>
+  `M ${fromX} 22 C ${fromX} 34, ${toX} 30, ${toX} 44`;
+---
+
+{/* ----------------------------------------------------------- */}
+{/* デスクトップ用: マルチレーン SVG Git Graph (幅 126px)       */}
+{/* ----------------------------------------------------------- */}
+<div
+  class="hidden sm:block relative w-31.5 shrink-0 select-none"
+  aria-hidden="true"
+>
+  <svg
+    class="absolute inset-0 size-full overflow-visible"
+    preserveAspectRatio="none"
+    data-animate="timeline-graph"
+  >
+    {/* 1. アクティブな全並走レーンの縦線・分岐線・合流線 */}
+    {commit.activeLanes.map((laneIdx) => {
+      const laneDef = branchLanes.find((l) => l.lane === laneIdx);
+      const laneColor = getBranchColor(laneDef?.accent ?? 'green');
+      const lx = getLaneX(laneIdx);
+
+      // A: root コミット (最初のコミット)。上の新しいコミットからの線を、点で止める。
+      if (commit.graphType === 'root' && laneIdx === 0) {
+        return (
+          <line
+            x1={lx}
+            y1="0"
+            x2={lx}
+            y2="22"
+            style={`stroke: ${laneColor}`}
+            stroke-width="2"
+          />
+        );
+      }
+
+      // B: この行で分岐開始するレーン (fork)
+      if (commit.graphType === 'fork' && commit.commitLane === laneIdx) {
+        const fromX = getLaneX(commit.forkFromLane ?? 0);
+        return (
+          <g>
+            {/* 上の新しいコミットから、このレーンの点までの縦線 */}
+            <line
+              x1={lx}
+              y1="0"
+              x2={lx}
+              y2="22"
+              style={`stroke: ${laneColor}`}
+              stroke-width="2"
+            />
+            {/* 点から分岐元のレーンへ下るベジェ曲線 */}
+            <path
+              d={curveDown(lx, fromX)}
+              fill="none"
+              style={`stroke: ${laneColor}`}
+              stroke-width="2"
+            />
+          </g>
+        );
+      }
+
+      // C: この行で合流・終了するレーン (final-pr-merge)
+      if (
+        commit.graphType === 'final-pr-merge' &&
+        commit.mergeFromLane === laneIdx
+      ) {
+        const toX = getLaneX(commit.commitLane);
+        return (
+          <g>
+            {/* マージの点から、合流元のレーンへ下る曲線 */}
+            <path
+              d={curveDown(toX, lx)}
+              fill="none"
+              style={`stroke: ${laneColor}`}
+              stroke-width="2"
+            />
+            {/* 合流元のブランチの、古いコミットへ続く縦線 */}
+            <line
+              x1={lx}
+              y1="44"
+              x2={lx}
+              y2="100%"
+              style={`stroke: ${laneColor}`}
+              stroke-width="2"
+            />
+          </g>
+        );
+      }
+
+      // D: 途中のPRマージ (intermediate-pr-merge) の合流レーン
+      if (
+        commit.graphType === 'intermediate-pr-merge' &&
+        commit.mergeFromLane === laneIdx
+      ) {
+        const toX = getLaneX(commit.commitLane);
+        return (
+          <g>
+            {/* 上下へ継続通過する縦線 */}
+            <line
+              x1={lx}
+              y1="0"
+              x2={lx}
+              y2="100%"
+              style={`stroke: ${laneColor}`}
+              stroke-width="2"
+            />
+            {/* マージの点から、合流元のレーンへ下る曲線 */}
+            <path
+              d={curveDown(toX, lx)}
+              fill="none"
+              style={`stroke: ${laneColor}`}
+              stroke-width="2"
+            />
+          </g>
+        );
+      }
+
+      // E: 通常の通過レーン (上から下までストレートに並行通過)
+      // いちばん上の行では、続いているブランチの線が上端まで伸びる。
+      return (
+        <line
+          x1={lx}
+          y1="0"
+          x2={lx}
+          y2="100%"
+          style={`stroke: ${laneColor}`}
+          stroke-width="2"
+        />
+      );
+    })}
+
+    {/* 2. コミットノードの描画 (commitLane の位置) */}
+    {commit.isPrMerge ? (
+      <g>
+        <circle
+          cx={commitX}
+          cy="22"
+          r="6.5"
+          class="fill-canvas"
+          style={`stroke: ${commitColor}`}
+          stroke-width="2.5"
+        />
+        <circle cx={commitX} cy="22" r="2.5" style={`fill: ${commitColor}`} />
+      </g>
+    ) : (
+      <circle
+        cx={commitX}
+        cy="22"
+        r="4.5"
+        class="fill-canvas"
+        style={`stroke: ${commitColor}`}
+        stroke-width="2"
+      />
+    )}
+  </svg>
+</div>
+
+{/* ----------------------------------------------------------- */}
+{/* モバイル用: レスポンシブ適応型 1本ライン + ノード           */}
+{/* ----------------------------------------------------------- */}
+<div
+  class:list={[
+    'sm:hidden absolute left-2 top-0 w-px bg-border-subtle',
+    commit.graphType === 'root' ? 'h-5' : 'bottom-0',
+  ]}
+  data-timeline-mobile-line
+  aria-hidden="true"
+/>
+<div
+  class="sm:hidden absolute left-2 top-4 size-2.5 -translate-x-1/2 rounded-full border border-canvas shadow-sm"
+  data-animate="timeline-mobile-dot"
+  style={{ backgroundColor: commitColor }}
+  aria-hidden="true"
+/>

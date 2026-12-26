@@ -3,59 +3,49 @@
  * 開発タイムラインコンポーネント。
  * インラインSVGマルチレーン方式により、複数の未マージブランチが並行して並走する
  * 本格的なGit Network Graphを描画する。
+ * 直近の活動を先に読めるよう、`git log` と同じく新しい順に上から並べる。
  * デスクトップでは最大6レーン(main, math, cert, web-dx, systems, theory)の並走・分岐・マージ曲線を表示。
  * モバイルでは適応型の1本ラインドット表示。
  * HTML標準の <details> / <summary> を活用し、Zero JSでアコーディオン開閉を実現。
  */
-import { timelineCommits, branchLanes } from '../../data/history';
-import { profile } from '../../data/profile';
+import { getBranchColor } from './branchColors';
+import CommitComments from './CommitComments.astro';
+import CommitGraph from './CommitGraph.astro';
+import InlineTokens from './InlineTokens.astro';
+import { timelineCommits } from '../../data/history';
+import type { TimelineCommitItem } from '../../data/history';
 import {
-  getLaneX,
+  extractDiagramTitle,
   splitContext,
-  tokenizeInline,
-  parseCommentBlocks,
-  getIdenticonData,
   listLegendBranches,
-  IDENTICON_GRID_SIZE,
-  IDENTICON_PADDING,
-  resolveCommentAuthor,
 } from '../../utils/historyHelper';
-
-/** identicon の SVG の一辺 (余白を含む)。 */
-const identiconOuterSize = IDENTICON_GRID_SIZE + IDENTICON_PADDING * 2;
-/** identicon の 1 マスの一辺。マス目は 5×5 である。 */
-const identiconCellSize = IDENTICON_GRID_SIZE / 5;
-/** identicon の viewBox。マス目の左上を原点に置き、周りに余白を取る。 */
-const identiconViewBox = `${-IDENTICON_PADDING} ${-IDENTICON_PADDING} ${identiconOuterSize} ${identiconOuterSize}`;
-
-/**
- * 本文の中のリンクのクラス。
- * 長い URL は語の区切りが無いため、`wrap-anywhere` (`overflow-wrap: anywhere`) で折り返さないと、幅の狭い画面や文字の拡大で横にはみ出す。
- */
-const inlineLinkClass =
-  'text-accent-cyan underline underline-offset-2 wrap-anywhere hover:opacity-80';
-
-const colorHex: Record<string, string> = {
-  green: '#39d353',
-  cyan: '#56d4dd',
-  amber: '#e3b341',
-  coral: '#f78166',
-  blue: '#58a6ff',
-  purple: '#bc8cff',
-};
 
 /**
  * ブランチの色ごとのバッジの配色。
  * ブランチの色は枠と背景に限り、文字は両テーマで読めるよう `text-text-primary` にする。
  */
-const branchAccentStyles: Record<string, { badge: string }> = {
-  green: { badge: 'border-[#39d353]/30 bg-[#39d353]/10 text-text-primary' },
-  cyan: { badge: 'border-[#56d4dd]/30 bg-[#56d4dd]/10 text-text-primary' },
-  amber: { badge: 'border-[#e3b341]/30 bg-[#e3b341]/10 text-text-primary' },
-  coral: { badge: 'border-[#f78166]/30 bg-[#f78166]/10 text-text-primary' },
-  blue: { badge: 'border-[#58a6ff]/30 bg-[#58a6ff]/10 text-text-primary' },
-  purple: { badge: 'border-[#bc8cff]/30 bg-[#bc8cff]/10 text-text-primary' },
+const branchAccentStyles: Record<
+  TimelineCommitItem['branchAccent'],
+  { badge: string }
+> = {
+  green: {
+    badge: 'border-accent-green/30 bg-accent-green/10 text-text-primary',
+  },
+  cyan: { badge: 'border-accent-cyan/30 bg-accent-cyan/10 text-text-primary' },
+  amber: {
+    badge: 'border-accent-amber/30 bg-accent-amber/10 text-text-primary',
+  },
+  coral: {
+    badge: 'border-accent-coral/30 bg-accent-coral/10 text-text-primary',
+  },
+  blue: { badge: 'border-accent-blue/30 bg-accent-blue/10 text-text-primary' },
+  purple: {
+    badge: 'border-accent-purple/30 bg-accent-purple/10 text-text-primary',
+  },
 };
+
+/** 表示の順 (新しい順) のコミット。データは古い順に並ぶ。 */
+const displayedCommits = [...timelineCommits].reverse();
 ---
 
 <section class="py-6 sm:py-10">
@@ -66,7 +56,8 @@ const branchAccentStyles: Record<string, { badge: string }> = {
       <span class="inline-flex items-center gap-1.5 rounded border border-border-subtle bg-surface px-2 py-0.5">
         <span
           class="size-2 rounded-full"
-          style={{ backgroundColor: colorHex[legend.accent] }}
+          data-legend-dot
+          style={{ backgroundColor: getBranchColor(legend.accent) }}
         />
         <span>{legend.name}</span>
       </span>
@@ -75,173 +66,15 @@ const branchAccentStyles: Record<string, { badge: string }> = {
 
   {/* Git Graph タイムラインコンテナ。 */}
   <div class="relative" data-animate="timeline-container">
-    {timelineCommits.map((item) => {
-      const style =
-        branchAccentStyles[item.branchAccent] || branchAccentStyles.green;
-      const commitX = getLaneX(item.commitLane);
-      const commitColor = colorHex[item.branchAccent] || colorHex.green;
+    {displayedCommits.map((item) => {
+      const style = branchAccentStyles[item.branchAccent];
 
       return (
         <div
           class="relative flex items-stretch group"
           data-animate="timeline-row"
         >
-          {/* ----------------------------------------------------------- */}
-          {/* デスクトップ用: マルチレーン SVG Git Graph (幅 126px)       */}
-          {/* ----------------------------------------------------------- */}
-          <div
-            class="hidden sm:block relative w-31.5 shrink-0 select-none"
-            aria-hidden="true"
-          >
-            <svg
-              class="absolute inset-0 size-full overflow-visible"
-              preserveAspectRatio="none"
-              data-animate="timeline-graph"
-            >
-              {/* 1. アクティブな全並走レーンの縦線・分岐線・合流線 */}
-              {item.activeLanes.map((laneIdx) => {
-                const laneDef = branchLanes.find((l) => l.lane === laneIdx);
-                const laneColor = laneDef?.colorHex || colorHex.green;
-                const lx = getLaneX(laneIdx);
-
-                // A: root コミット (始点)
-                if (item.graphType === 'root' && laneIdx === 0) {
-                  return (
-                    <line
-                      x1={lx}
-                      y1="22"
-                      x2={lx}
-                      y2="100%"
-                      stroke={laneColor}
-                      stroke-width="2"
-                    />
-                  );
-                }
-
-                // B: この行で分岐開始するレーン (fork)
-                if (item.graphType === 'fork' && item.commitLane === laneIdx) {
-                  const fromX = getLaneX(item.forkFromLane ?? 0);
-                  return (
-                    <g>
-                      {/* 分岐元からこのレーンへのベジェ曲線 */}
-                      <path
-                        d={`M ${fromX} 0 C ${fromX} 14, ${lx} 10, ${lx} 22`}
-                        fill="none"
-                        stroke={laneColor}
-                        stroke-width="2"
-                      />
-                      {/* 分岐点から下へ伸びる縦線 */}
-                      <line
-                        x1={lx}
-                        y1="22"
-                        x2={lx}
-                        y2="100%"
-                        stroke={laneColor}
-                        stroke-width="2"
-                      />
-                    </g>
-                  );
-                }
-
-                // C: この行で合流・終了するレーン (final-pr-merge)
-                if (
-                  item.graphType === 'final-pr-merge' &&
-                  item.mergeFromLane === laneIdx
-                ) {
-                  const toX = getLaneX(item.commitLane);
-                  return (
-                    <path
-                      d={`M ${lx} 0 C ${lx} 14, ${toX} 10, ${toX} 22`}
-                      fill="none"
-                      stroke={colorHex.purple}
-                      stroke-width="2"
-                    />
-                  );
-                }
-
-                // D: 途中のPRマージ (intermediate-pr-merge) の合流レーン
-                if (
-                  item.graphType === 'intermediate-pr-merge' &&
-                  item.mergeFromLane === laneIdx
-                ) {
-                  const toX = getLaneX(item.commitLane);
-                  return (
-                    <g>
-                      {/* 下へ継続通過する縦線 */}
-                      <line
-                        x1={lx}
-                        y1="0"
-                        x2={lx}
-                        y2="100%"
-                        stroke={laneColor}
-                        stroke-width="2"
-                      />
-                      {/* 合流先へのマージ曲線 */}
-                      <path
-                        d={`M ${lx} 0 C ${lx} 14, ${toX} 10, ${toX} 22`}
-                        fill="none"
-                        stroke={colorHex.purple}
-                        stroke-width="2"
-                      />
-                    </g>
-                  );
-                }
-
-                // E: 通常の通過レーン (上から下までストレートに並行通過)
-                // 最新のコミットのレーンも、続いているブランチとして下端まで伸ばす。
-                return (
-                  <line
-                    x1={lx}
-                    y1="0"
-                    x2={lx}
-                    y2="100%"
-                    stroke={laneColor}
-                    stroke-width="2"
-                  />
-                );
-              })}
-
-              {/* 2. コミットノードの描画 (commitLane の位置) */}
-              {item.isPrMerge ? (
-                <g>
-                  <circle
-                    cx={commitX}
-                    cy="22"
-                    r="6.5"
-                    fill="#0d1117"
-                    stroke={colorHex.purple}
-                    stroke-width="2.5"
-                  />
-                  <circle cx={commitX} cy="22" r="2.5" fill={colorHex.purple} />
-                </g>
-              ) : (
-                <circle
-                  cx={commitX}
-                  cy="22"
-                  r="4.5"
-                  fill="#0d1117"
-                  stroke={commitColor}
-                  stroke-width="2"
-                />
-              )}
-            </svg>
-          </div>
-
-          {/* ----------------------------------------------------------- */}
-          {/* モバイル用: レスポンシブ適応型 1本ライン + ノード           */}
-          {/* ----------------------------------------------------------- */}
-          <div
-            class="sm:hidden absolute left-2 inset-y-0 w-px bg-border-subtle"
-            aria-hidden="true"
-          />
-          <div
-            class="sm:hidden absolute left-2 top-4 size-2.5 -translate-x-1/2 rounded-full border border-canvas shadow-sm"
-            data-animate="timeline-mobile-dot"
-            style={{
-              backgroundColor: item.isPrMerge ? colorHex.purple : commitColor,
-            }}
-            aria-hidden="true"
-          />
+          <CommitGraph commit={item} />
 
           {/* ----------------------------------------------------------- */}
           {/* コミットカード本体 (アコーディオン)                         */}
@@ -251,9 +84,9 @@ const branchAccentStyles: Record<string, { badge: string }> = {
             <details
               open={item.isDefaultOpen}
               class:list={[
-                'rounded-lg border bg-surface transition-colors',
+                'group/commit rounded-lg border bg-surface transition-colors',
                 item.isPrMerge
-                  ? 'border-accent-purple/40 bg-surface/90 shadow-[0_0_12px_rgba(188,140,255,0.06)]'
+                  ? 'border-accent-purple/40 bg-surface/90 shadow-[0_0_12px_color-mix(in_srgb,var(--color-accent-purple)_6%,transparent)]'
                   : 'border-border-subtle hover:border-border-strong',
               ]}
             >
@@ -309,10 +142,18 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                   >
                     {item.commitMessage}
                   </span>
+
+                  {/* 日本語の題。コミット文は英語のため、閉じたままでも中身が分かるように 2 行目に出す。開くと詳細の見出しに出るため隠す */}
+                  <span
+                    data-commit-title
+                    class="basis-full font-sans text-xs text-text-secondary wrap-anywhere group-open/commit:hidden"
+                  >
+                    {item.title}
+                  </span>
                 </div>
 
                 {/* 展開インジケーター矢印 */}
-                <div class="flex shrink-0 items-center text-text-muted transition-transform duration-200 group-open:rotate-90">
+                <div class="flex shrink-0 items-center text-text-muted transition-transform duration-200 group-open/commit:rotate-90">
                   <span class="font-mono text-xs">▸</span>
                 </div>
               </summary>
@@ -339,32 +180,12 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                         if (segment.type === 'text') {
                           return (
                             <p class="whitespace-pre-line leading-relaxed">
-                              {tokenizeInline(segment.content).map((token) => {
-                                if (token.type === 'link') {
-                                  return (
-                                    <a
-                                      href={token.href}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      class:list={inlineLinkClass}
-                                    >
-                                      {token.content}
-                                    </a>
-                                  );
-                                }
-                                if (token.type === 'code') {
-                                  return (
-                                    <code class="rounded border border-border-subtle bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] max-sm:text-xs text-accent-cyan">
-                                      {token.content}
-                                    </code>
-                                  );
-                                }
-                                return token.content;
-                              })}
+                              <InlineTokens text={segment.content} />
                             </p>
                           );
                         }
                         if (segment.type === 'mermaid') {
+                          const diagram = extractDiagramTitle(segment.content);
                           return (
                             <div
                               class="my-3 w-fit max-w-full rounded border border-border-subtle bg-surface-subtle"
@@ -387,6 +208,15 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                                   拡大
                                 </button>
                               </div>
+                              {/* 図の中の題は横のスクロールで切れるため、折り返せる HTML で出す。拡大モーダルの見出しにも使う */}
+                              {diagram.title && (
+                                <p
+                                  class="px-3 pt-3 text-center font-bold text-text-primary sm:px-4"
+                                  data-mermaid-title
+                                >
+                                  {diagram.title}
+                                </p>
+                              )}
                               {/* 幅の狭い画面では、図に最小幅を付けてこの中で横にスクロールさせる。キーボードでもスクロールできるよう、スクロールしない幅でも常にフォーカスを受け取る。続きの端の薄れは、描画後に script が付ける */}
                               <div
                                 data-mermaid-scroll
@@ -397,7 +227,7 @@ const branchAccentStyles: Record<string, { badge: string }> = {
                               >
                                 <div
                                   class="mermaid-container flex justify-center-safe opacity-0 transition-opacity duration-300"
-                                  data-mermaid={segment.content}
+                                  data-mermaid={diagram.source}
                                 />
                                 <div class="mermaid-placeholder flex items-center justify-center py-6 font-mono text-xs text-text-secondary">
                                   <span class="inline-block size-2 animate-pulse rounded-full bg-accent-cyan mr-2" />
@@ -415,176 +245,10 @@ const branchAccentStyles: Record<string, { badge: string }> = {
 
                 {/* GitHub風コメントセクション */}
                 {item.comments && item.comments.length > 0 && (
-                  <div class="space-y-2.5 pt-3 border-t border-border-subtle/50">
-                    {/* セクションタイトル: Comments (件数) */}
-                    <div class="flex items-center gap-1.5 font-sans">
-                      <span class="text-xs font-semibold text-text-primary">
-                        Comments
-                      </span>
-                      <span class="inline-flex items-center justify-center rounded-full bg-surface-subtle border border-border-subtle px-1.5 py-px text-[10px] max-sm:text-xs font-mono font-medium text-text-secondary">
-                        {item.comments.length}
-                      </span>
-                    </div>
-
-                    {/* コメントカード一覧 */}
-                    <div class="space-y-3">
-                      {item.comments.map((comment) => {
-                        const { author, badge: commentBadge } =
-                          resolveCommentAuthor(comment, profile.handle);
-                        const commentIdenticon = getIdenticonData(author);
-                        const commentTime = comment.timestamp || item.timestamp;
-
-                        return (
-                          <div class="rounded-md border border-border-subtle bg-surface overflow-hidden shadow-xs">
-                            {/* コメントヘッダー (GitHubデザイン) */}
-                            <div class="flex items-center justify-between border-b border-border-subtle bg-surface-subtle/70 px-3 py-1.5 text-xs">
-                              <div class="flex items-center gap-2">
-                                {/* 幾何学Identiconアバター。丸く切り抜くため、マス目の周りに余白を取る。 */}
-                                <svg
-                                  class="size-4.5 rounded-full overflow-hidden shrink-0 border border-border-subtle/40"
-                                  viewBox={identiconViewBox}
-                                  aria-hidden="true"
-                                >
-                                  <rect
-                                    x={-IDENTICON_PADDING}
-                                    y={-IDENTICON_PADDING}
-                                    width={identiconOuterSize}
-                                    height={identiconOuterSize}
-                                    fill={commentIdenticon.bgColor}
-                                  />
-                                  {commentIdenticon.cells.map(([col, row]) => (
-                                    <rect
-                                      x={col * identiconCellSize}
-                                      y={row * identiconCellSize}
-                                      width={identiconCellSize}
-                                      height={identiconCellSize}
-                                      fill={commentIdenticon.fgColor}
-                                    />
-                                  ))}
-                                </svg>
-                                {/* ユーザー名 & 投稿日付 */}
-                                <span class="font-semibold text-text-primary">
-                                  {author}
-                                </span>
-                                <span class="text-[11px] max-sm:text-xs text-text-secondary font-mono">
-                                  {commentTime}
-                                </span>
-                              </div>
-
-                              {/* 書き手のバッジ。持ち主以外の書き手には、データで指定しない限り付けない。 */}
-                              {commentBadge && (
-                                <div class="flex items-center gap-2">
-                                  <span class="rounded-full border border-border-subtle px-2 py-0.5 text-[10px] max-sm:text-xs font-medium text-text-secondary">
-                                    {commentBadge}
-                                  </span>
-                                </div>
-                              )}
-                            </div>
-
-                            {/* コメント本文 */}
-                            <div class="p-3 text-xs leading-relaxed text-text-secondary space-y-2 font-sans">
-                              {parseCommentBlocks(comment.body).map((block) => {
-                                if (block.type === 'list') {
-                                  return (
-                                    <ul class="list-disc pl-5 space-y-1 marker:text-text-muted">
-                                      {block.lines.map((line) => (
-                                        <li>
-                                          {tokenizeInline(line).map((token) => {
-                                            if (token.type === 'link') {
-                                              return (
-                                                <a
-                                                  href={token.href}
-                                                  target="_blank"
-                                                  rel="noopener noreferrer"
-                                                  class:list={inlineLinkClass}
-                                                >
-                                                  {token.content}
-                                                </a>
-                                              );
-                                            }
-                                            if (token.type === 'code') {
-                                              return (
-                                                <code class="rounded border border-border-subtle bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] max-sm:text-xs text-accent-cyan">
-                                                  {token.content}
-                                                </code>
-                                              );
-                                            }
-                                            return token.content;
-                                          })}
-                                        </li>
-                                      ))}
-                                    </ul>
-                                  );
-                                }
-                                if (block.type === 'quote') {
-                                  return (
-                                    <blockquote class="border-l-3 border-border-strong bg-surface-subtle/50 py-1.5 pl-3 rounded-r text-text-secondary my-1.5">
-                                      {block.lines.map((line) => (
-                                        <p class="leading-relaxed">
-                                          {tokenizeInline(line).map((token) => {
-                                            if (token.type === 'link') {
-                                              return (
-                                                <a
-                                                  href={token.href}
-                                                  target="_blank"
-                                                  rel="noopener noreferrer"
-                                                  class:list={inlineLinkClass}
-                                                >
-                                                  {token.content}
-                                                </a>
-                                              );
-                                            }
-                                            if (token.type === 'code') {
-                                              return (
-                                                <code class="rounded border border-border-subtle bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] max-sm:text-xs text-accent-cyan">
-                                                  {token.content}
-                                                </code>
-                                              );
-                                            }
-                                            return token.content;
-                                          })}
-                                        </p>
-                                      ))}
-                                    </blockquote>
-                                  );
-                                }
-                                return (
-                                  <p class="whitespace-pre-line leading-relaxed">
-                                    {block.lines.map((line) => (
-                                      <span>
-                                        {tokenizeInline(line).map((token) => {
-                                          if (token.type === 'link') {
-                                            return (
-                                              <a
-                                                href={token.href}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                class:list={inlineLinkClass}
-                                              >
-                                                {token.content}
-                                              </a>
-                                            );
-                                          }
-                                          if (token.type === 'code') {
-                                            return (
-                                              <code class="rounded border border-border-subtle bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] max-sm:text-xs text-accent-cyan">
-                                                {token.content}
-                                              </code>
-                                            );
-                                          }
-                                          return token.content;
-                                        })}
-                                      </span>
-                                    ))}
-                                  </p>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  <CommitComments
+                    comments={item.comments}
+                    commitTimestamp={item.timestamp}
+                  />
                 )}
               </div>
             </details>
@@ -596,142 +260,5 @@ const branchAccentStyles: Record<string, { badge: string }> = {
 </section>
 
 <script>
-  import { openMermaidModal, renderMermaidToSvg } from '../../lib/mermaid';
-  import { attachScrollFade } from '../../scripts/scrollFade';
-
-  /**
-   * 図を原寸から縮める下限の比率。
-   *
-   * 幅の狭い画面では、図はこの比率の幅より小さくならず、枠の中で横にスクロールする。
-   * `pele` の 14px の文字は 10.5px より小さくならない。
-   */
-  const MIN_DIAGRAM_SCALE = 0.75;
-
-  /**
-   * 描画した SVG に、原寸の幅から求めた最小幅を付ける。
-   *
-   * `pele` の SVG は `max-width: 100%` で枠の幅まで縮むため、下限を付けて文字が読めなくなるのを防ぐ。
-   * 原寸に比率を掛けるため、原寸の小さい図を引き伸ばすことはない。
-   *
-   * @param svg 描画した SVG 要素。
-   */
-  const applyMinimumWidth = (svg: SVGSVGElement) => {
-    const naturalWidth = svg.viewBox.baseVal?.width ?? 0;
-    if (naturalWidth <= 0) return;
-    svg.style.minWidth = `${Math.round(naturalWidth * MIN_DIAGRAM_SCALE)}px`;
-  };
-
-  /**
-   * 図の枠のツールバーを表示し、拡大ボタンで拡大モーダルを開くようにする。
-   *
-   * ツールバーは描画に成功したときだけ表示する。
-   *
-   * @param target 描画した `.mermaid-container` 要素。
-   * @param svgMarkup 拡大モーダルに渡す SVG のマークアップ。
-   */
-  const enableZoom = (target: HTMLElement, svgMarkup: string) => {
-    const frame = target.closest('[data-mermaid-frame]');
-    const toolbar = frame?.querySelector<HTMLElement>('[data-mermaid-toolbar]');
-    const zoomButton = frame?.querySelector<HTMLButtonElement>(
-      '[data-mermaid-zoom]',
-    );
-    if (!toolbar || !zoomButton) return;
-    zoomButton.addEventListener('click', () => openMermaidModal(svgMarkup));
-    toolbar.hidden = false;
-  };
-
-  /**
-   * 行の高さが変わったことを、`window` の `layout-change` で演出のモジュールに伝える。
-   *
-   * 受け取った側は `ScrollTrigger.refresh()` で、下の行の演出の開始位置を計算し直す。
-   */
-  const notifyLayoutChange = () => {
-    window.dispatchEvent(new CustomEvent('layout-change'));
-  };
-
-  /**
-   * 指定コンテナ内の未描画Mermaid要素を描画する。
-   *
-   * @param container 親要素。
-   */
-  const renderMermaidInContainer = async (container: Element) => {
-    const targets = container.querySelectorAll<HTMLElement>(
-      '.mermaid-container:not([data-rendered])',
-    );
-    if (targets.length === 0) return;
-
-    for (const target of targets) {
-      // 一覧を取った後の await の間に、別の呼び出しが描き始めた要素を飛ばす。
-      if (target.hasAttribute('data-rendered')) continue;
-
-      const code = target.dataset.mermaid;
-      if (!code) continue;
-
-      target.setAttribute('data-rendered', 'true');
-
-      const { svg, error } = await renderMermaidToSvg(code);
-      if (svg) {
-        target.innerHTML = svg;
-        const svgElement = target.querySelector<SVGSVGElement>(':scope > svg');
-        if (svgElement) applyMinimumWidth(svgElement);
-        enableZoom(target, svg);
-        const scrollArea = target.closest<HTMLElement>('[data-mermaid-scroll]');
-        if (scrollArea) {
-          attachScrollFade(scrollArea, 'Mermaid の図', { keepRegion: true });
-        }
-        target.classList.remove('opacity-0');
-        const placeholder = target.nextElementSibling;
-        if (
-          placeholder &&
-          placeholder.classList.contains('mermaid-placeholder')
-        ) {
-          placeholder.remove();
-        }
-      } else {
-        console.error('Mermaid render error:', error);
-        target.innerHTML = `<pre class="font-mono text-xs text-accent-coral whitespace-pre-wrap">${code}</pre>`;
-        target.classList.remove('opacity-0');
-        const placeholder = target.nextElementSibling;
-        if (
-          placeholder &&
-          placeholder.classList.contains('mermaid-placeholder')
-        ) {
-          placeholder.remove();
-        }
-      }
-      // 図か構文エラーの表示に置き換わり、行の高さが変わったことを伝える。
-      notifyLayoutChange();
-    }
-  };
-
-  /**
-   * 開いている details 内の未描画の Mermaid を描画する。
-   *
-   * モジュールのスクリプトは 1 回しか実行されないため、ClientRouter で
-   * 戻ったときにも描画するよう `astro:page-load` からも呼ぶ。
-   * 多重描画は `renderMermaidInContainer` の `data-rendered` で防ぐ。
-   */
-  const renderOpenDetails = () => {
-    document.querySelectorAll('details[open]').forEach((details) => {
-      renderMermaidInContainer(details);
-    });
-  };
-
-  renderOpenDetails();
-  document.addEventListener('astro:page-load', renderOpenDetails);
-
-  // details の開閉のイベントリスナーを設定。開閉で行の高さが変わったことを伝え、開いたときは図を描く。
-  // document に付くため遷移後も残り、モジュールの実行と同じく 1 回だけ登録する。
-  document.addEventListener(
-    'toggle',
-    (event) => {
-      const target = event.target as HTMLDetailsElement;
-      if (!target || target.tagName !== 'DETAILS') return;
-      notifyLayoutChange();
-      if (target.open) {
-        renderMermaidInContainer(target);
-      }
-    },
-    true,
-  );
+  import '../../scripts/timelineMermaid';
 </script>

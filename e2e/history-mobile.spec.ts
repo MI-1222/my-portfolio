@@ -9,6 +9,9 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOBILE_VIEWPORT } from './pageCases';
 
+/** 経歴のレーダーチャートの題。 */
+const RADAR_TITLE = '2次試験の得点率（%）';
+
 /** 図の枠の測定結果。 */
 interface FrameMetrics {
   /** SVG の原寸の幅 (`viewBox` の幅)。 */
@@ -274,3 +277,22 @@ test.describe('経歴のコミットメッセージ', () => {
     expect(result.outOfSummary).toBe(0);
   });
 });
+
+for (const width of [320, 375, 390]) {
+  test(`幅 ${width}px で、レーダーチャートの題の全体が画面に入る。`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 812 });
+    await openRenderedFrame(page);
+    const title = page.getByText(RADAR_TITLE, { exact: true });
+    // 図の枠を横にスクロールしないで見えることを確かめるため、ページだけを縦にスクロールする。
+    await title.evaluate((element) => {
+      window.scrollTo(
+        0,
+        element.getBoundingClientRect().top + window.scrollY - 200,
+      );
+    });
+
+    await expect(title).toBeInViewport({ ratio: 1 });
+  });
+}
