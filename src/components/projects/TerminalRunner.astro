@@ -63,6 +63,8 @@ const displayLabel = label ?? `$ ${command}`;
 </div>
 
 <script>
+  import { dispatchOpenTerminal } from '../../scripts/dispatchOpenTerminal';
+
   /** ターミナル実行ボタンのクリックイベントを設定する。 */
   function setupTerminalRunners(): void {
     const buttons = document.querySelectorAll<HTMLButtonElement>(
@@ -80,11 +82,7 @@ const displayLabel = label ?? `$ ${command}`;
         if (!cmd) {
           return;
         }
-        window.dispatchEvent(
-          new CustomEvent('open-terminal', {
-            detail: { command: cmd },
-          }),
-        );
+        dispatchOpenTerminal(cmd);
       });
     });
   }

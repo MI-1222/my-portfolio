@@ -169,6 +169,8 @@ const navItems = [
 </header>
 
 <script>
+  import { dispatchOpenTerminal } from '../../scripts/dispatchOpenTerminal';
+
   /** 幅の狭い画面のメニュー (`<details>`)。 */
   const MENU_SELECTOR = 'details[data-mobile-menu]';
 
@@ -177,7 +179,7 @@ const navItems = [
     const termBtn = document.getElementById('btn-terminal-trigger');
 
     termBtn?.addEventListener('click', () => {
-      window.dispatchEvent(new CustomEvent('open-terminal'));
+      dispatchOpenTerminal();
     });
 
     for (const cmdkBtn of document.querySelectorAll('[data-open-cmdk]')) {

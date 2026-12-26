@@ -8,6 +8,7 @@ import { timelineCommits } from '../../../data/history';
 import { getScrollBehavior } from '../../../scripts/reducedMotion';
 import { toggleTheme } from '../../../scripts/theme';
 import { resolveProjectDestination } from './projectDestination';
+import { dispatchOpenTerminal } from '../../../scripts/dispatchOpenTerminal';
 
 /** コマンドアイテムのカテゴリ種別。 */
 export type CommandCategory = 'navigation' | 'projects' | 'history' | 'actions';
@@ -275,7 +276,7 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
       ],
       action: () => {
         closePalette();
-        window.dispatchEvent(new CustomEvent('open-terminal'));
+        dispatchOpenTerminal();
       },
       detail: {
         summary: '対話型ターミナルモーダルを起動してコマンドライン操作を行う。',

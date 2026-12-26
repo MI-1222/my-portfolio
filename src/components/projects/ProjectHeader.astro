@@ -167,6 +167,8 @@ const displayDate = updatedAt || publishedAt;
 </header>
 
 <script>
+  import { dispatchOpenTerminal } from '../../scripts/dispatchOpenTerminal';
+
   /** ターミナル実行ボタンのクリックイベントを設定する。 */
   function setupCliButton(): void {
     const btn = document.getElementById('run-cli-command-btn');
@@ -177,11 +179,7 @@ const displayDate = updatedAt || publishedAt;
     btn.addEventListener('click', () => {
       const command = btn.getAttribute('data-command');
       if (command) {
-        window.dispatchEvent(
-          new CustomEvent('open-terminal', {
-            detail: { command },
-          }),
-        );
+        dispatchOpenTerminal(command);
       }
     });
   }
