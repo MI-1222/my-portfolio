@@ -3,7 +3,7 @@
  *
  * Tailwind は `@theme` に無い色のクラスを警告せず、CSS を出力しない。そのため、背景や文字の色が当たらないだけになる。
  * サイトのトークンの系統 (`canvas`、`surface`、`border`、`text`、`accent`、`error`、`focus`) で始まる名前だけを検査する。
- * あわせて、テーマに追従しない任意値の HEX の色を禁じる。
+ * あわせて、テーマに追従しない、任意値に直接書いた色の値を禁じる。
  */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -35,9 +35,9 @@ const COLOR_CLASS = new RegExp(
   'gu',
 );
 
-/** 色を任意値の HEX で指定するクラス。 */
-const ARBITRARY_HEX_CLASS = new RegExp(
-  `(?<![\\w-])(?:${COLOR_PREFIX})-\\[#[0-9a-fA-F]{3,8}\\]`,
+/** 任意値の中に、固定の色 (HEX、`rgb()`、`hsl()`、`oklch()`、`oklab()`) を持つクラス。 */
+const FIXED_COLOR_CLASS = new RegExp(
+  `(?<![\\w-])(?:${COLOR_PREFIX})-\\[[^\\]\\s]*?(?:#[0-9a-fA-F]{3,8}(?![0-9a-fA-F])|(?:(?:rgb|hsl)a?|oklch|oklab)\\()[^\\]\\s]*\\]`,
   'gu',
 );
 
@@ -72,24 +72,36 @@ describe('色のトークン', () => {
     assert.deepEqual([...new Set(undefinedClasses)], []);
   });
 
-  test('`src/` のクラスは、色を任意値の HEX で指定しない。', () => {
+  test('`src/` のクラスは、任意値で色の値を直接指定しない。', () => {
     // 正規表現が壊れて、何も検出せずに成功するのを防ぐ。
     assert.deepEqual(
-      'sm:bg-[#e3b341]/10 border-t-[#fff] bg-accent-amber'.match(
-        ARBITRARY_HEX_CLASS,
-      ),
-      ['bg-[#e3b341]', 'border-t-[#fff]'],
+      [
+        'sm:bg-[#e3b341]/10 border-t-[#fff] bg-accent-amber',
+        'hover:shadow-[0_0_8px_rgba(1,2,3,0.4)]',
+        'text-[rgb(1,2,3)] fill-[hsl(1_2%_3%)] stroke-[oklch(70%_0.1_20)]',
+        'shadow-[0_0_8px_color-mix(in_srgb,var(--color-accent-cyan)_8%,transparent)]',
+      ]
+        .join(' ')
+        .match(FIXED_COLOR_CLASS),
+      [
+        'bg-[#e3b341]',
+        'border-t-[#fff]',
+        'shadow-[0_0_8px_rgba(1,2,3,0.4)]',
+        'text-[rgb(1,2,3)]',
+        'fill-[hsl(1_2%_3%)]',
+        'stroke-[oklch(70%_0.1_20)]',
+      ],
     );
 
-    // 任意値の色は、テーマの切り替えに追従しない。
-    const arbitraryClasses = sourcePaths.flatMap((path) =>
+    // 固定の色は、テーマの切り替えに追従しない。
+    const fixedColorClasses = sourcePaths.flatMap((path) =>
       [
         ...readFileSync(new URL(path, sourceRoot), 'utf8').matchAll(
-          ARBITRARY_HEX_CLASS,
+          FIXED_COLOR_CLASS,
         ),
       ].map(([className]) => `${path}: ${className}`),
     );
-    assert.deepEqual([...new Set(arbitraryClasses)], []);
+    assert.deepEqual([...new Set(fixedColorClasses)], []);
   });
 
   test('Mermaid の図の色の変数は、対応する色のトークンを参照する。', () => {

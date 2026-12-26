@@ -28,13 +28,13 @@ const {
 
 /** 各アクセントカラーに対応するホバースタイルクラス。 */
 const accentHoverClasses: Record<NonNullable<Props['accent']>, string> = {
-  cyan: 'hover:border-accent-cyan/50 hover:shadow-[0_0_15px_rgba(86,212,221,0.08)]',
+  cyan: 'hover:border-accent-cyan/50 hover:shadow-[0_0_15px_color-mix(in_srgb,var(--color-accent-cyan)_8%,transparent)]',
   green:
-    'hover:border-accent-green/50 hover:shadow-[0_0_15px_rgba(57,211,83,0.08)]',
+    'hover:border-accent-green/50 hover:shadow-[0_0_15px_color-mix(in_srgb,var(--color-accent-green)_8%,transparent)]',
   coral:
-    'hover:border-accent-coral/50 hover:shadow-[0_0_15px_rgba(247,129,102,0.08)]',
+    'hover:border-accent-coral/50 hover:shadow-[0_0_15px_color-mix(in_srgb,var(--color-accent-coral)_8%,transparent)]',
   purple:
-    'hover:border-accent-purple/50 hover:shadow-[0_0_15px_rgba(188,140,255,0.08)]',
+    'hover:border-accent-purple/50 hover:shadow-[0_0_15px_color-mix(in_srgb,var(--color-accent-purple)_8%,transparent)]',
   none: '',
 };
 
