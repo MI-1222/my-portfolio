@@ -625,10 +625,6 @@
   outline-offset: 2px;
 }
 
-.mermaid-block .mermaid-rendered.hidden {
-  display: none !important;
-}
-
 .mermaid-block .mermaid-rendered svg {
   max-width: 100%;
   height: auto;

@@ -5,17 +5,13 @@ import { renderMermaidElement } from '../lib/mermaid';
 
 /** 記事内の Mermaid コードブロックを Pele コンポーネントへ置換描画する。 */
 async function renderArticleMermaidCharts(): Promise<void> {
-  const codeBlocks = document.querySelectorAll<HTMLElement>(
-    'article.prose pre[data-language="mermaid"], article.prose pre.mermaid, article.prose pre code.language-mermaid',
+  // Shiki は、言語を指定したコードブロックを `pre[data-language]` として出力する。
+  const codeBlocks = document.querySelectorAll<HTMLPreElement>(
+    'article.prose pre[data-language="mermaid"]',
   );
-  if (codeBlocks.length === 0) {
-    return;
-  }
 
-  for (const block of Array.from(codeBlocks)) {
-    const pre =
-      block.tagName.toLowerCase() === 'pre' ? block : block.closest('pre');
-    if (!pre || pre.dataset.mermaidRendered === 'true') {
+  for (const pre of Array.from(codeBlocks)) {
+    if (pre.dataset.mermaidRendered === 'true') {
       continue;
     }
     pre.dataset.mermaidRendered = 'true';

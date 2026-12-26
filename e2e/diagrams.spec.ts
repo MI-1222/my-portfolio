@@ -825,6 +825,31 @@ for (const theme of THEMES) {
   });
 }
 
+test('Mermaid の図は、ボタンを押すたびに図かコードの片方だけを表示する。', async ({
+  page,
+}) => {
+  await gotoHydrated(page, ARTICLE_PATH);
+  await waitForMermaidRendered(page, SOKUTO_DIAGRAM_COUNT);
+  const block = page.locator('article.prose .mermaid-block').first();
+  const diagram = block.locator('.mermaid-rendered');
+  const code = block.locator('pre');
+  await expect(diagram).toBeVisible();
+  await expect(diagram).toHaveCSS('display', 'flex');
+  await expect(code).toBeHidden();
+
+  await block.getByRole('button', { name: '図とコードを切り替える' }).click();
+  await expect(diagram).toBeHidden();
+  await expect(code).toBeVisible();
+
+  await block.getByRole('button', { name: '図に切り替え' }).click();
+  await expect(diagram).toBeVisible();
+  await expect(diagram).toHaveCSS('display', 'flex');
+  await expect(code).toBeHidden();
+  await expect(
+    block.getByRole('button', { name: '図とコードを切り替える' }),
+  ).toBeVisible();
+});
+
 test('ソフト遷移で記事を開くたびに、Mermaid の図を描く。', async ({
   page,
   browserIssues,
