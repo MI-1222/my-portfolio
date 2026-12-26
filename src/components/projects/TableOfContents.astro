@@ -59,7 +59,7 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
           <a
             href={`#${heading.slug}`}
             data-toc-link={heading.slug}
-            class="block py-1 text-text-secondary transition-colors hover:text-text-primary border-l-2 border-transparent pl-2"
+            class="block border-l-2 border-transparent py-1 pl-2 text-text-secondary transition-colors hover:text-text-primary aria-[current=location]:border-accent-cyan aria-[current=location]:font-semibold aria-[current=location]:text-accent-cyan aria-[current=location]:hover:text-text-primary"
           >
             {heading.text}
           </a>
@@ -103,27 +103,17 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
     }
 
     /**
-     * 指定された見出しに対応するリンクをアクティブ状態に更新する。
+     * 指定された見出しに対応するリンクだけに、現在の章の印 (`aria-current`) を付ける。
+     * 見た目は `aria-current` のバリアントが付ける。
      *
      * @param activeId ハイライト対象の見出し ID。
      */
     function setActiveLink(activeId: string): void {
       for (const link of links) {
-        const id = link.getAttribute('data-toc-link');
-        if (id === activeId) {
-          link.classList.add(
-            'text-accent-cyan',
-            'font-semibold',
-            'border-accent-cyan',
-          );
-          link.classList.remove('text-text-secondary', 'border-transparent');
+        if (link.getAttribute('data-toc-link') === activeId) {
+          link.setAttribute('aria-current', 'location');
         } else {
-          link.classList.remove(
-            'text-accent-cyan',
-            'font-semibold',
-            'border-accent-cyan',
-          );
-          link.classList.add('text-text-secondary', 'border-transparent');
+          link.removeAttribute('aria-current');
         }
       }
     }
