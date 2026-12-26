@@ -3,7 +3,9 @@
  * 経歴の 1 件のコミットの行の、Git のグラフの列。
  *
  * 幅 640px 以上では、複数のレーンの線、分岐と合流の曲線、コミットの点を SVG で描く。
- * それより狭い画面では、1 本の線と点だけを出す。
+ * 行は新しい順に上から並ぶ (`git log --graph` と同じ向き)。そのため、分岐の曲線は点から下の分岐元へ、
+ * 合流の曲線は点から下の合流元へ伸びる。
+ * それより狭い画面では、1 本の線と点だけを出す。最初のコミットの行では、線を点で止める。
  * 線は行の下端まで伸びるため、行の要素は `relative` な `flex` で `items-stretch` にする。
  * モバイルの線と点は行の左端に重なるため、隣の要素に左の余白を取る。
  */
@@ -22,6 +24,17 @@ const commitX = getLaneX(commit.commitLane);
 const commitColor = getBranchColor(commit.branchAccent);
 /** PR のマージの曲線と点の色。 */
 const mergeColor = getBranchColor('purple');
+
+/**
+ * 点から別のレーンへ下る曲線の `d`。点の高さ (22) から始め、行き先のレーンには高さ 44 で接する。
+ * 行の高さは 44px 以上あるため、曲線は行からはみ出さない。
+ *
+ * @param fromX 点のある側の x 座標。
+ * @param toX 曲線の行き先のレーンの x 座標。
+ * @returns SVG の path の `d`。
+ */
+const curveDown = (fromX: number, toX: number): string =>
+  `M ${fromX} 22 C ${fromX} 34, ${toX} 30, ${toX} 44`;
 ---
 
 {/* ----------------------------------------------------------- */}
@@ -42,14 +55,14 @@ const mergeColor = getBranchColor('purple');
       const laneColor = getBranchColor(laneDef?.accent ?? 'green');
       const lx = getLaneX(laneIdx);
 
-      // A: root コミット (始点)
+      // A: root コミット (最初のコミット)。上の新しいコミットからの線を、点で止める。
       if (commit.graphType === 'root' && laneIdx === 0) {
         return (
           <line
             x1={lx}
-            y1="22"
+            y1="0"
             x2={lx}
-            y2="100%"
+            y2="22"
             style={`stroke: ${laneColor}`}
             stroke-width="2"
           />
@@ -61,19 +74,19 @@ const mergeColor = getBranchColor('purple');
         const fromX = getLaneX(commit.forkFromLane ?? 0);
         return (
           <g>
-            {/* 分岐元からこのレーンへのベジェ曲線 */}
-            <path
-              d={`M ${fromX} 0 C ${fromX} 14, ${lx} 10, ${lx} 22`}
-              fill="none"
+            {/* 上の新しいコミットから、このレーンの点までの縦線 */}
+            <line
+              x1={lx}
+              y1="0"
+              x2={lx}
+              y2="22"
               style={`stroke: ${laneColor}`}
               stroke-width="2"
             />
-            {/* 分岐点から下へ伸びる縦線 */}
-            <line
-              x1={lx}
-              y1="22"
-              x2={lx}
-              y2="100%"
+            {/* 点から分岐元のレーンへ下るベジェ曲線 */}
+            <path
+              d={curveDown(lx, fromX)}
+              fill="none"
               style={`stroke: ${laneColor}`}
               stroke-width="2"
             />
@@ -88,12 +101,24 @@ const mergeColor = getBranchColor('purple');
       ) {
         const toX = getLaneX(commit.commitLane);
         return (
-          <path
-            d={`M ${lx} 0 C ${lx} 14, ${toX} 10, ${toX} 22`}
-            fill="none"
-            style={`stroke: ${mergeColor}`}
-            stroke-width="2"
-          />
+          <g>
+            {/* マージの点から、合流元のレーンへ下る曲線 */}
+            <path
+              d={curveDown(toX, lx)}
+              fill="none"
+              style={`stroke: ${mergeColor}`}
+              stroke-width="2"
+            />
+            {/* 合流元のブランチの、古いコミットへ続く縦線 */}
+            <line
+              x1={lx}
+              y1="44"
+              x2={lx}
+              y2="100%"
+              style={`stroke: ${laneColor}`}
+              stroke-width="2"
+            />
+          </g>
         );
       }
 
@@ -105,7 +130,7 @@ const mergeColor = getBranchColor('purple');
         const toX = getLaneX(commit.commitLane);
         return (
           <g>
-            {/* 下へ継続通過する縦線 */}
+            {/* 上下へ継続通過する縦線 */}
             <line
               x1={lx}
               y1="0"
@@ -114,9 +139,9 @@ const mergeColor = getBranchColor('purple');
               style={`stroke: ${laneColor}`}
               stroke-width="2"
             />
-            {/* 合流先へのマージ曲線 */}
+            {/* マージの点から、合流元のレーンへ下る曲線 */}
             <path
-              d={`M ${lx} 0 C ${lx} 14, ${toX} 10, ${toX} 22`}
+              d={curveDown(toX, lx)}
               fill="none"
               style={`stroke: ${mergeColor}`}
               stroke-width="2"
@@ -126,7 +151,7 @@ const mergeColor = getBranchColor('purple');
       }
 
       // E: 通常の通過レーン (上から下までストレートに並行通過)
-      // 最新のコミットのレーンも、続いているブランチとして下端まで伸ばす。
+      // いちばん上の行では、続いているブランチの線が上端まで伸びる。
       return (
         <line
           x1={lx}
@@ -169,7 +194,11 @@ const mergeColor = getBranchColor('purple');
 {/* モバイル用: レスポンシブ適応型 1本ライン + ノード           */}
 {/* ----------------------------------------------------------- */}
 <div
-  class="sm:hidden absolute left-2 inset-y-0 w-px bg-border-subtle"
+  class:list={[
+    'sm:hidden absolute left-2 top-0 w-px bg-border-subtle',
+    commit.graphType === 'root' ? 'h-5' : 'bottom-0',
+  ]}
+  data-timeline-mobile-line
   aria-hidden="true"
 />
 <div

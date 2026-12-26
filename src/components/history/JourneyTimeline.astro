@@ -3,6 +3,7 @@
  * 開発タイムラインコンポーネント。
  * インラインSVGマルチレーン方式により、複数の未マージブランチが並行して並走する
  * 本格的なGit Network Graphを描画する。
+ * 直近の活動を先に読めるよう、`git log` と同じく新しい順に上から並べる。
  * デスクトップでは最大6レーン(main, math, cert, web-dx, systems, theory)の並走・分岐・マージ曲線を表示。
  * モバイルでは適応型の1本ラインドット表示。
  * HTML標準の <details> / <summary> を活用し、Zero JSでアコーディオン開閉を実現。
@@ -42,6 +43,9 @@ const branchAccentStyles: Record<
     badge: 'border-accent-purple/30 bg-accent-purple/10 text-text-primary',
   },
 };
+
+/** 表示の順 (新しい順) のコミット。データは古い順に並ぶ。 */
+const displayedCommits = [...timelineCommits].reverse();
 ---
 
 <section class="py-6 sm:py-10">
@@ -62,7 +66,7 @@ const branchAccentStyles: Record<
 
   {/* Git Graph タイムラインコンテナ。 */}
   <div class="relative" data-animate="timeline-container">
-    {timelineCommits.map((item) => {
+    {displayedCommits.map((item) => {
       const style = branchAccentStyles[item.branchAccent];
 
       return (

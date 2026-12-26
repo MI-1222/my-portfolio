@@ -350,3 +350,32 @@ export const extractDiagramTitle = (
   }
   return { title: match[1], source: source.replace(DIAGRAM_TITLE_LINE, '') };
 };
+
+/** 線を伸ばし始める時と伸ばし切る時の、画面の高さに対する行の上端の位置の比。 */
+const DRAW_START_RATIO = 0.85;
+const DRAW_END_RATIO = 0.55;
+
+/**
+ * グラフの 1 行の線を伸ばす、スクロール位置の範囲を返す。
+ *
+ * 行の上端が画面の高さの 85% に来る位置から伸ばし始め、55% に来る位置で伸ばし切る。
+ * 末尾の行は、ページの下端まで送っても 55% まで上がらないことがある。
+ * その場合は下端で伸ばし切り、伸ばし始めは同じ長さだけ手前にする。
+ * `ScrollTrigger` は終了の `0` を指定なしとみなすため、スクロールできないページでは終了を `-1` にする。
+ *
+ * @param rowTop 行の上端の、文書の先頭からの位置 (px)。
+ * @param viewportHeight 画面の高さ (px)。
+ * @param maxScroll スクロールできる最大の位置 (px)。
+ * @returns 伸ばし始めと伸ばし切りのスクロール位置 (px)。負の値は、ページの先頭より手前を表す。
+ */
+export const getLineDrawRange = (
+  rowTop: number,
+  viewportHeight: number,
+  maxScroll: number,
+): { start: number; end: number } => {
+  const startOffset = viewportHeight * DRAW_START_RATIO;
+  const endOffset = viewportHeight * DRAW_END_RATIO;
+  const end = Math.min(rowTop - endOffset, maxScroll) || -1;
+  const start = Math.min(rowTop - startOffset, end - (startOffset - endOffset));
+  return { start, end };
+};

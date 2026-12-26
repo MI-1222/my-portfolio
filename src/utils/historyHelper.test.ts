@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   extractDiagramTitle,
+  getLineDrawRange,
   formatTimelineSummary,
   getIdenticonColors,
   getIdenticonData,
@@ -375,5 +376,32 @@ describe('図の定義からの題の取り出し', () => {
       title: undefined,
       source,
     });
+  });
+});
+
+describe('グラフの線を伸ばすスクロールの範囲', () => {
+  /** 画面の高さ 1000 の場合の範囲を返す。 */
+  const range = (rowTop: number, maxScroll: number) =>
+    getLineDrawRange(rowTop, 1000, maxScroll);
+
+  it('行の上端が画面の 85% に来る位置から、55% に来る位置までで伸ばす。', () => {
+    assert.deepEqual(range(2000, 5000), { start: 1150, end: 1450 });
+  });
+
+  it('55% まで上がらない行は、ページの下端で伸ばし切る。', () => {
+    assert.deepEqual(range(4600, 3900), { start: 3600, end: 3900 });
+  });
+
+  it('85% にも届かない行は、下端の手前から伸ばし始める。', () => {
+    assert.deepEqual(range(4900, 3900), { start: 3600, end: 3900 });
+  });
+
+  it('スクロールできない高さのページでは、先頭より手前で伸ばし切っている。', () => {
+    // `ScrollTrigger` は終了の `0` を指定なしとみなすため、負の値にする。
+    for (const rowTop of [500, 550, 800]) {
+      const { start, end } = range(rowTop, 0);
+      assert.ok(start < end, `${rowTop}: ${start} < ${end}`);
+      assert.ok(end < 0, `${rowTop}: end: ${end}`);
+    }
   });
 });

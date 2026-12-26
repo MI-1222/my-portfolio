@@ -6,6 +6,7 @@ import type { Locator, Page } from '@playwright/test';
 import { timelineCommits } from '../src/data/history';
 import type { TimelineCommitItem } from '../src/data/history';
 import { THEMES } from '../src/scripts/theme';
+import { getLaneX } from '../src/utils/historyHelper';
 import {
   expect,
   gotoHydrated,
@@ -62,6 +63,120 @@ test('コメントのある行は、件数と同じ数のカードを、書き�
   }
 });
 
+/** ページに出る順 (新しい順) のコミット。データは古い順に並ぶ。 */
+const DISPLAYED_COMMITS = [...timelineCommits].reverse();
+
+/** 1 行のグラフで、線が行の上下の端に届く x 座標と、途中で終わる端の接続の状態。 */
+interface RowGraphEnds {
+  /** 上端 (`y = 0`) に届く線の x 座標。 */
+  top: number[];
+  /** 下端 (`y = 100%`) に届く線の x 座標。 */
+  bottom: number[];
+  /** 点にも縦線にもつながっていない端の座標。 */
+  loose: string[];
+  /** 曲線ごとの、始点と終点の座標。 */
+  curves: string[];
+}
+
+/**
+ * 行に描くはずの曲線を、データから作る。新しい順の並びでは、分岐も合流も、行の点から下の別のレーンへ向かう。
+ *
+ * @param commit 行のコミット。
+ * @returns 始点と終点の座標の一覧。
+ */
+function expectedCurves(commit: TimelineCommitItem): string[] {
+  const otherLane =
+    commit.graphType === 'fork' ? commit.forkFromLane : commit.mergeFromLane;
+  return otherLane === undefined
+    ? []
+    : [`${getLaneX(commit.commitLane)},22 ${getLaneX(otherLane)},44`];
+}
+
+test('行は新しい順に並び、グラフの線は隣の行へつながる。', async ({ page }) => {
+  await page.goto('/history');
+
+  const rows = page.locator('[data-animate="timeline-row"]');
+  await expect(rows.locator('[data-commit-message]')).toHaveText(
+    DISPLAYED_COMMITS.map((commit) => commit.commitMessage),
+  );
+
+  const graphs = await rows.evaluateAll((elements): RowGraphEnds[] =>
+    elements.map((row) => {
+      // 行には、ブランチのアイコンなど別の SVG もあるため、グラフの中だけを読む。
+      const graph = '[data-animate="timeline-graph"]';
+      const read = (element: Element, name: string): number =>
+        element.getAttribute(name) === '100%'
+          ? Number.POSITIVE_INFINITY
+          : Number(element.getAttribute(name));
+      const lines = [...row.querySelectorAll(`${graph} line`)].map((line) => ({
+        x: read(line, 'x1'),
+        from: read(line, 'y1'),
+        to: read(line, 'y2'),
+      }));
+      const curves = [...row.querySelectorAll(`${graph} path`)].map((path) => {
+        // `M x0 y0 C ... x3 y3` の始点と終点を取り出す。
+        const numbers = (path.getAttribute('d')?.match(/[\d.]+/gu) ?? []).map(
+          Number,
+        );
+        return {
+          start: { x: numbers[0] ?? NaN, y: numbers[1] ?? NaN },
+          end: { x: numbers.at(-2) ?? NaN, y: numbers.at(-1) ?? NaN },
+        };
+      });
+      const nodes = [...row.querySelectorAll(`${graph} circle`)].map(
+        (circle) => `${circle.getAttribute('cx')},${circle.getAttribute('cy')}`,
+      );
+      const ends = [
+        ...lines.flatMap((line) => [
+          { x: line.x, y: line.from },
+          { x: line.x, y: line.to },
+        ]),
+        ...curves.flatMap((curve) => [curve.start, curve.end]),
+      ];
+      const unique = (values: number[]): number[] =>
+        [...new Set(values)].sort((a, b) => a - b);
+      return {
+        curves: curves.map(
+          ({ start, end }) => `${start.x},${start.y} ${end.x},${end.y}`,
+        ),
+        top: unique(ends.filter((end) => end.y === 0).map((end) => end.x)),
+        bottom: unique(
+          ends
+            .filter((end) => end.y === Number.POSITIVE_INFINITY)
+            .map((end) => end.x),
+        ),
+        loose: ends
+          .filter((end) => end.y !== 0 && end.y !== Number.POSITIVE_INFINITY)
+          .filter(
+            (end) =>
+              !nodes.includes(`${end.x},${end.y}`) &&
+              !lines.some(
+                (line) =>
+                  line.x === end.x && line.from < end.y && end.y < line.to,
+              ) &&
+              // 曲線の終点から、同じ座標の縦線が始まる場合もつながっている。
+              !(
+                curves.some(
+                  (curve) => curve.end.x === end.x && curve.end.y === end.y,
+                ) &&
+                lines.some((line) => line.x === end.x && line.from === end.y)
+              ),
+          )
+          .map((end) => `${end.x},${end.y}`),
+      };
+    }),
+  );
+
+  for (const [index, graph] of graphs.entries()) {
+    const commit = DISPLAYED_COMMITS[index] as TimelineCommitItem;
+    expect(graph.curves, `${index} 行目の曲線`).toEqual(expectedCurves(commit));
+    expect(graph.loose, `${index} 行目の端`).toEqual([]);
+    const next = graphs[index + 1];
+    // 最後の行 (最初のコミット) は、下へ続く線を持たない。
+    expect(graph.bottom, `${index} 行目と次の行`).toEqual(next?.top ?? []);
+  }
+});
+
 test('すべての行が、グラフの列に、コミットの点と通過するレーンの線を持つ。', async ({
   page,
 }) => {
@@ -69,7 +184,7 @@ test('すべての行が、グラフの列に、コミットの点と通過す�
 
   const rows = page.locator('[data-animate="timeline-row"]');
   await expect(rows).toHaveCount(timelineCommits.length);
-  for (const [index, commit] of timelineCommits.entries()) {
+  for (const [index, commit] of DISPLAYED_COMMITS.entries()) {
     const graph = rows.nth(index).locator('[data-animate="timeline-graph"]');
     await expect(graph).toBeVisible();
     // PR のマージは、二重の円で描く。
@@ -81,6 +196,43 @@ test('すべての行が、グラフの列に、コミットの点と通過す�
       rows.nth(index).locator('[data-animate="timeline-mobile-dot"]'),
     ).toBeHidden();
   }
+});
+
+test('幅の狭い画面では、縦の線が最初のコミットの点で止まる。', async ({
+  page,
+}) => {
+  await page.setViewportSize(MOBILE_VIEWPORT);
+  await page.goto('/history');
+
+  const row = page.locator('[data-animate="timeline-row"]').last();
+  const line = await row.locator('[data-timeline-mobile-line]').boundingBox();
+  const dot = await row
+    .locator('[data-animate="timeline-mobile-dot"]')
+    .boundingBox();
+  expect(line).not.toBeNull();
+  expect(dot).not.toBeNull();
+  const lineBottom = (line?.y ?? 0) + (line?.height ?? 0);
+  expect(lineBottom).toBeGreaterThanOrEqual(dot?.y ?? Number.NaN);
+  expect(lineBottom).toBeLessThanOrEqual(
+    (dot?.y ?? Number.NaN) + (dot?.height ?? Number.NaN),
+  );
+
+  // ほかの行の線は、行の下端まで伸びて、次の行へつながる。
+  const gaps = await page
+    .locator('[data-animate="timeline-row"]')
+    .evaluateAll((rows) =>
+      rows.slice(0, -1).map((element) => {
+        const mobileLine = element.querySelector(
+          '[data-timeline-mobile-line]',
+        ) as Element;
+        return Math.abs(
+          element.getBoundingClientRect().bottom -
+            mobileLine.getBoundingClientRect().bottom,
+        );
+      }),
+    );
+  expect(gaps.length).toBeGreaterThan(0);
+  expect(Math.max(...gaps)).toBeLessThan(1);
 });
 
 test('幅の狭い画面では、グラフの代わりに、行ごとの点を出す。', async ({
@@ -211,6 +363,74 @@ test.describe('グラフの線の演出', () => {
               (line as SVGElement).style.strokeDasharray !== '',
           ).length,
       );
+
+  /**
+   * 描き切っていない線の数を返す。
+   *
+   * @param page 経歴を開いたページ。
+   * @returns 破線のずらしが残っている線の数。
+   */
+  const countUndrawnLines = (page: Page): Promise<number> =>
+    page
+      .locator(GRAPH_LINES)
+      .evaluateAll(
+        (lines) =>
+          lines.filter(
+            (line) =>
+              Number.parseFloat(getComputedStyle(line).strokeDashoffset) !== 0,
+          ).length,
+      );
+
+  /**
+   * ページの下端まで送り、描き切っていない線の数を返す。
+   *
+   * @param page 経歴を開いたページ。
+   * @returns 破線のずらしが残っている線の数。
+   */
+  const countUndrawnAtBottom = async (page: Page): Promise<number> => {
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight),
+    );
+    return countUndrawnLines(page);
+  };
+
+  for (const closed of [false, true]) {
+    const state = closed ? '全部の行を閉じた後でも' : '初期の開閉のまま';
+    test(`${state}、ページの下端まで送ると末尾の行の線も描き切る。`, async ({
+      page,
+    }) => {
+      // 縦に長い画面では、末尾の短い行が、描き切る位置まで上がらない。
+      await page.setViewportSize({ width: 1280, height: 1400 });
+      await page.goto('/history');
+      await expect.poll(() => countAnimatedLines(page)).toBeGreaterThan(0);
+      if (closed) {
+        await page.locator('main details').evaluateAll((rows) => {
+          for (const row of rows) {
+            (row as HTMLDetailsElement).open = false;
+          }
+        });
+      }
+
+      await expect.poll(() => countUndrawnAtBottom(page)).toBe(0);
+    });
+  }
+
+  test('ページ全体が収まる高さでは、スクロールせずに全部の線を描き切る。', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('/history');
+    await expect(page.locator('.mermaid-container > svg')).toBeVisible();
+    const pageHeight = await page.evaluate(
+      () => document.documentElement.scrollHeight,
+    );
+    expect(pageHeight).toBeGreaterThan(720);
+
+    // 末尾の行が、描き切る位置 (画面の高さの 55%) より下に残る高さにする。
+    await page.setViewportSize({ width: 1280, height: pageHeight + 100 });
+    await expect.poll(() => countAnimatedLines(page)).toBeGreaterThan(0);
+    await expect.poll(() => countUndrawnLines(page)).toBe(0);
+  });
 
   test('グラフを出さない幅では作らず、出す幅では全部の線を描き切り、狭めると外す。', async ({
     page,

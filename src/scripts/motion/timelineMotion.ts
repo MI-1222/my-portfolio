@@ -5,6 +5,7 @@
  */
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { getLineDrawRange } from '../../utils/historyHelper';
 
 /**
  * デスクトップ用のグラフを表示する幅のメディアクエリ。グラフの列の `sm:block` と同じ区切りにする。
@@ -56,6 +57,13 @@ export function initTimelineMotion(container: HTMLElement): void {
     const animatedLines: SVGGeometryElement[] = [];
 
     rows.forEach((row) => {
+      /** 行の線を伸ばすスクロールの範囲。`ScrollTrigger` が計算し直すたびに測る。 */
+      const drawRange = () =>
+        getLineDrawRange(
+          row.getBoundingClientRect().top + window.scrollY,
+          window.innerHeight,
+          ScrollTrigger.maxScroll(window),
+        );
       const lines = row.querySelectorAll<SVGGeometryElement>(
         '[data-animate="timeline-graph"] :is(path, line)',
       );
@@ -73,8 +81,8 @@ export function initTimelineMotion(container: HTMLElement): void {
           ease: 'none',
           scrollTrigger: {
             trigger: row,
-            start: 'top 85%',
-            end: 'top 55%',
+            start: () => drawRange().start,
+            end: () => drawRange().end,
             scrub: 0.3,
           },
         });

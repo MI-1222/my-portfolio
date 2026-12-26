@@ -145,6 +145,7 @@ export const historyProfile: HistoryProfile = {
 /**
  * Gitコミットログタイムラインデータ。
  * 複数の未マージブランチが長期間にわたり並行して並走する本格的なGit Network Graph。
+ * 配列は古い順に並べ、新しいコミットは末尾に足す。`/history` は逆順 (新しい順) に表示する。
  */
 export const timelineCommits: TimelineCommitItem[] = [
   // --------------------------------------------------------------------------
