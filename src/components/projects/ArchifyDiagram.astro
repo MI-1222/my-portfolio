@@ -323,6 +323,12 @@ const embedSrc = src.includes('?') ? `${src}&embed=1` : `${src}?embed=1`;
       document.querySelectorAll<HTMLIFrameElement>('.archify-iframe');
 
     iframes.forEach((iframe) => {
+      // ページを開くと、直接の呼び出しと `astro:page-load` の 2 回呼ばれるため、登録は 1 回にする。
+      if (iframe.dataset.initialized === 'true') {
+        return;
+      }
+      iframe.dataset.initialized = 'true';
+
       /** iframe 内部へスタイルを注入しリサイズを発火する処理。 */
       const applyOptimization = () => {
         try {

@@ -778,3 +778,33 @@ test.describe('単独で開いた Archify の図 (幅の狭い画面)', () => {
     });
   });
 });
+
+test('記事の図の iframe は、`load` のリスナーを 1 つずつ持つ。', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const counts = new WeakMap<EventTarget, number>();
+    const original = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function (
+      this: EventTarget,
+      type,
+      listener,
+      options,
+    ) {
+      if (type === 'load' && this instanceof HTMLIFrameElement) {
+        const count = (counts.get(this) ?? 0) + 1;
+        counts.set(this, count);
+        this.dataset.loadListeners = String(count);
+      }
+      original.call(this, type, listener, options);
+    };
+  });
+  // `astro:page-load` でも初期化するため、その後で数える。
+  await gotoHydrated(page, ARTICLE_PATH);
+
+  const iframes = page.locator('.archify-iframe');
+  expect(await iframes.count()).toBeGreaterThan(0);
+  for (const iframe of await iframes.all()) {
+    await expect(iframe).toHaveAttribute('data-load-listeners', '1');
+  }
+});
