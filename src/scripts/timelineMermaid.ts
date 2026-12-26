@@ -64,6 +64,19 @@ const notifyLayoutChange = () => {
 };
 
 /**
+ * 図か構文エラーの表示に置き換わった `.mermaid-container` を見せ、読み込み中の表示を取り除く。
+ *
+ * @param target 描画した `.mermaid-container` 要素。
+ */
+const revealDiagram = (target: HTMLElement) => {
+  target.classList.remove('opacity-0');
+  const placeholder = target.nextElementSibling;
+  if (placeholder?.classList.contains('mermaid-placeholder')) {
+    placeholder.remove();
+  }
+};
+
+/**
  * 指定コンテナ内の未描画Mermaid要素を描画する。
  *
  * @param container 親要素。
@@ -93,14 +106,6 @@ const renderMermaidInContainer = async (container: Element) => {
       if (scrollArea) {
         attachScrollFade(scrollArea, 'Mermaid の図', { keepRegion: true });
       }
-      target.classList.remove('opacity-0');
-      const placeholder = target.nextElementSibling;
-      if (
-        placeholder &&
-        placeholder.classList.contains('mermaid-placeholder')
-      ) {
-        placeholder.remove();
-      }
     } else {
       console.error('Mermaid render error:', error);
       // 図のコードの `<` や `&` がマークアップにならないよう、文字として入れる。
@@ -109,15 +114,8 @@ const renderMermaidInContainer = async (container: Element) => {
         'font-mono text-xs text-accent-coral whitespace-pre-wrap';
       fallback.textContent = code;
       target.replaceChildren(fallback);
-      target.classList.remove('opacity-0');
-      const placeholder = target.nextElementSibling;
-      if (
-        placeholder &&
-        placeholder.classList.contains('mermaid-placeholder')
-      ) {
-        placeholder.remove();
-      }
     }
+    revealDiagram(target);
     // 図か構文エラーの表示に置き換わり、行の高さが変わったことを伝える。
     notifyLayoutChange();
   }
