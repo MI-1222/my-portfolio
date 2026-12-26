@@ -7,6 +7,7 @@
  */
 
 import { closeOverlay, openOverlay } from '../../scripts/overlay';
+import { attachScrollableRegion } from '../../scripts/scrollFade';
 
 /** オーバーレイの共通モジュールに登録する、拡大モーダルの ID。 */
 const MODAL_OVERLAY_ID = 'mermaid-modal';
@@ -29,6 +30,13 @@ const FIT_CLASSES = [
 
 /** 拡大モーダルで、図を原寸で見せるときに、図の包みへ付けるクラス。 */
 const ACTUAL_SIZE_CLASSES = ['[&>svg]:max-w-none', '[&>svg]:h-auto'] as const;
+
+/** コードの表示の枠が、スクロールできるあいだのリージョンの名前。 */
+const CODE_REGION_LABEL = 'Mermaid の図のコード';
+
+/** コードの表示の枠のクラス。外側の図の枠が中身を切り取るため、フォーカスの輪郭線は内側に描く。 */
+const CODE_FRAME_CLASS =
+  'p-4 overflow-x-auto bg-surface/80 focus-visible:-outline-offset-2';
 
 /** 同一Mermaidコードの再パースを抑止するメモリ内SVGキャッシュ。 */
 const svgCache = new Map<string, string>();
@@ -177,7 +185,7 @@ export function openMermaidModal(
         </button>
       </div>
     </div>
-    <div id="mermaid-modal-scroll-area" class="flex-1 overflow-auto p-4 flex overscroll-contain">
+    <div id="mermaid-modal-scroll-area" class="flex-1 overflow-auto p-4 flex overscroll-contain focus-visible:-outline-offset-2">
       <div id="mermaid-modal-svg-wrapper" class="m-auto p-2 sm:p-6 transition-all duration-150 [&>svg]:max-w-full [&>svg]:max-h-[80vh] [&>svg]:w-auto [&>svg]:h-auto [&>svg]:object-contain">
         ${svgMarkup}
       </div>
@@ -247,6 +255,14 @@ export function openMermaidModal(
     isActualSize = !isActualSize;
     applyDisplayMode(isActualSize);
   });
+
+  // 原寸表示で図がはみ出すあいだは、キーボードでも領域に届いてスクロールできるようにする。
+  const scrollArea = modalOverlay.querySelector<HTMLElement>(
+    '#mermaid-modal-scroll-area',
+  );
+  if (scrollArea) {
+    attachScrollableRegion(scrollArea, 'Mermaid の図');
+  }
 
   modalOverlay.addEventListener('click', (e) => {
     if (e.target === modalOverlay) {
@@ -357,12 +373,13 @@ export async function renderMermaidElement(
 
     /** フォールバック用の原本コードコンテナ。 */
     const rawContainer = document.createElement('div');
-    rawContainer.className = 'p-4 overflow-x-auto bg-surface/80';
+    rawContainer.className = CODE_FRAME_CLASS;
     const pre = document.createElement('pre');
     pre.className = 'font-mono text-xs text-text-secondary';
     pre.textContent = trimmed;
     rawContainer.appendChild(pre);
     container.appendChild(rawContainer);
+    attachScrollableRegion(rawContainer, CODE_REGION_LABEL);
   } else {
     /** 描画されたSVGを展開するコンテナ要素。 */
     const renderedArea = document.createElement('div');
@@ -373,13 +390,15 @@ export async function renderMermaidElement(
 
     /** トグル表示用の原本コードコンテナ要素。 */
     const codeArea = document.createElement('div');
-    codeArea.className = 'hidden p-4 overflow-x-auto bg-surface/80';
+    codeArea.className = `hidden ${CODE_FRAME_CLASS}`;
     codeArea.style.display = 'none';
     const pre = document.createElement('pre');
     pre.className = 'font-mono text-xs text-text-secondary';
     pre.textContent = trimmed;
     codeArea.appendChild(pre);
     container.appendChild(codeArea);
+    // 隠している間は大きさが無く、表示に切り替えたときに判定し直される。
+    attachScrollableRegion(codeArea, CODE_REGION_LABEL);
 
     let isShowingCode = false;
     toggleCodeBtn?.addEventListener('click', () => {

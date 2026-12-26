@@ -291,3 +291,82 @@ test.describe('Mermaid の拡大モーダルの既定の倍率', () => {
     expect(fitted.svgWidth).toBeLessThanOrEqual(fitted.areaClientWidth);
   });
 });
+
+test.describe('Mermaid の拡大モーダルのキーボード操作', () => {
+  test.use({ viewport: MOBILE_VIEWPORT });
+
+  test('原寸表示では、図の領域に Tab で届き、矢印キーでスクロールできる。', async ({
+    page,
+  }) => {
+    await openFirstModal(page);
+    const area = page.locator('#mermaid-modal-scroll-area');
+    // 全体表示は画面に収まるため、フォーカスの停止位置にしない。
+    await expect(area).not.toHaveAttribute('tabindex');
+
+    await page.locator('#mermaid-modal-fit-btn').click();
+    await expect(area).toHaveAttribute('tabindex', '0');
+    await expect(area).toHaveRole('region');
+    await expect(area).toHaveAccessibleName('Mermaid の図');
+
+    await page.locator('#mermaid-modal-close-btn').focus();
+    await page.keyboard.press('Tab');
+    await expect(area).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect
+      .poll(() => area.evaluate((element) => element.scrollLeft))
+      .toBeGreaterThan(0);
+
+    await page.locator('#mermaid-modal-fit-btn').click();
+    await expect(area).not.toHaveAttribute('tabindex');
+  });
+});
+
+test('縦にだけはみ出す原寸表示でも、図の領域に Tab で届き、矢印キーでスクロールできる。', async ({
+  page,
+}) => {
+  // 経歴のレーダーチャートは、低い画面の原寸表示で、縦にだけはみ出す。
+  await page.setViewportSize({ width: 1280, height: 360 });
+  await page.goto('/history');
+  await page
+    .locator('[data-mermaid-frame]')
+    .first()
+    .getByRole('button', { name: '拡大' })
+    .click();
+  await page.locator('#mermaid-modal-fit-btn').click();
+
+  const area = page.locator('#mermaid-modal-scroll-area');
+  await expect(area).toHaveAttribute('tabindex', '0');
+  expect(
+    await area.evaluate((element) => element.scrollWidth - element.clientWidth),
+  ).toBeLessThanOrEqual(1);
+  await page.locator('#mermaid-modal-close-btn').focus();
+  await page.keyboard.press('Tab');
+  await expect(area).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect
+    .poll(() => area.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(0);
+});
+
+test('コードの表示の枠は、矢印キーでスクロールでき、図に戻すと停止位置でなくなる。', async ({
+  page,
+}) => {
+  await page.setViewportSize(MOBILE_VIEWPORT);
+  await gotoRenderedArticle(page);
+  const block = page.locator('article.prose .mermaid-block').first();
+  const frame = page
+    .locator('article.prose .mermaid-block > div:has(> pre)')
+    .first();
+  await expect(frame).not.toHaveAttribute('tabindex');
+
+  await block.getByRole('button', { name: '図とコードを切り替える' }).click();
+  await expect(frame).toHaveAttribute('tabindex', '0');
+  await frame.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect
+    .poll(() => frame.evaluate((element) => element.scrollLeft))
+    .toBeGreaterThan(0);
+
+  await block.getByRole('button', { name: '図に切り替え' }).click();
+  await expect(frame).not.toHaveAttribute('tabindex');
+});

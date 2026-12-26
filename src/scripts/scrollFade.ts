@@ -9,11 +9,76 @@
  * 枠に中身が収まらず、スクロールできるあいだは、キーボードでも枠に届いてスクロールできるよう、
  * フォーカスを受け取るリージョンにもする (WCAG の `scrollable-region-focusable`)。
  * 枠に常にリージョンの属性を付けておく場合は、`keepRegion` を指定して、属性の付け外しを止められる。
+ *
+ * 端の薄れが要らず、縦にもスクロールする枠 (拡大モーダルなど) には、`attachScrollableRegion` を使う。
  */
 import { resolveScrollEdges } from '../lib/scrollEdges';
 
 /** 続きが隠れる差を、スクロールできると見なさないための許容 (px)。小数の丸めを吸収する。 */
 const SCROLLABLE_TOLERANCE_PX = 1;
+
+/**
+ * 枠がスクロールできるあいだだけ、フォーカスを受け取る名前つきのリージョンにする。
+ *
+ * @param element 対象の枠。
+ * @param label リージョンの名前。
+ * @param isScrollable 枠に中身が収まらず、スクロールできるか。
+ */
+function toggleRegion(
+  element: HTMLElement,
+  label: string,
+  isScrollable: boolean,
+): void {
+  if (isScrollable) {
+    element.setAttribute('role', 'region');
+    element.setAttribute('aria-label', label);
+    element.tabIndex = 0;
+  } else {
+    element.removeAttribute('role');
+    element.removeAttribute('aria-label');
+    element.removeAttribute('tabindex');
+  }
+}
+
+/**
+ * 枠と、その子の大きさが変わるたびに `update` を呼ぶ。
+ * 中身の大きさ (SVG や表示の切り替え) が後から変わっても追えるようにする。最初の 1 回もここで呼ぶ。
+ *
+ * @param element 対象の枠。
+ * @param update 大きさに合わせて表示を更新する処理。
+ * @returns 監視をやめる関数。
+ */
+function observeSize(element: HTMLElement, update: () => void): () => void {
+  update();
+  const observer = new ResizeObserver(update);
+  observer.observe(element);
+  for (const child of Array.from(element.children)) {
+    observer.observe(child);
+  }
+  return () => observer.disconnect();
+}
+
+/**
+ * 縦か横にスクロールできるあいだだけ、枠をフォーカスを受け取るリージョンにし続ける。
+ * 端の薄れは付けない。
+ *
+ * @param element 対象の枠。監視は、枠と、呼んだ時点の子の大きさである。
+ * @param label 枠がスクロールできるあいだ、リージョンの名前に使う文。
+ * @returns 追跡をやめる関数。枠ごと取り除く場合は、呼ばなくてよい。
+ */
+export function attachScrollableRegion(
+  element: HTMLElement,
+  label: string,
+): () => void {
+  return observeSize(element, () => {
+    toggleRegion(
+      element,
+      label,
+      element.scrollWidth > element.clientWidth + SCROLLABLE_TOLERANCE_PX ||
+        element.scrollHeight > element.clientHeight + SCROLLABLE_TOLERANCE_PX,
+    );
+  });
+}
 
 /**
  * 枠の左右の端の薄れを、スクロールと大きさの変化に合わせて更新し続ける。
@@ -41,30 +106,18 @@ export function attachScrollFade(
     if (options.keepRegion === true) {
       return;
     }
-    const isScrollable =
-      element.scrollWidth > element.clientWidth + SCROLLABLE_TOLERANCE_PX;
-    if (isScrollable) {
-      element.setAttribute('role', 'region');
-      element.setAttribute('aria-label', label);
-      element.tabIndex = 0;
-    } else {
-      element.removeAttribute('role');
-      element.removeAttribute('aria-label');
-      element.removeAttribute('tabindex');
-    }
+    toggleRegion(
+      element,
+      label,
+      element.scrollWidth > element.clientWidth + SCROLLABLE_TOLERANCE_PX,
+    );
   };
 
-  update();
   element.addEventListener('scroll', update, { passive: true });
-  const observer = new ResizeObserver(update);
-  observer.observe(element);
-  // 枠の中身 (SVG の大きさ) が後から変わっても追えるよう、子の大きさも見る。
-  for (const child of Array.from(element.children)) {
-    observer.observe(child);
-  }
+  const stopObserving = observeSize(element, update);
 
   return () => {
     element.removeEventListener('scroll', update);
-    observer.disconnect();
+    stopObserving();
   };
 }
