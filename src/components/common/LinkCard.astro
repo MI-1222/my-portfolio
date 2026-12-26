@@ -1,0 +1,51 @@
+---
+/**
+ * 全体がリンクになるカードの骨格。全体に重ねるリンク、上段 (`meta`)、本文、区切り線の下の下段 (`footer`) を持つ。
+ *
+ * 下段などに置く別のリンクは、`relative z-10` で全体のリンクより手前に出す。
+ */
+import Card from './Card.astro';
+import type { ProjectAccent } from '../../data/projects';
+
+interface Props {
+  /** 全体のリンク先。省略すると、リンクを重ねない。 */
+  href?: string;
+  /** 全体のリンクの名前 (`aria-label`)。`href` が無い場合は使わない。 */
+  linkLabel: string;
+  /** アクセントカラー。ホバーの枠と光の色になる。 */
+  accent: ProjectAccent;
+  /** 追加の CSS クラス名。 */
+  class?: string;
+  /** GSAP 等のスクリプト連携用データ属性。 */
+  dataAnimate?: string;
+}
+
+const { href, linkLabel, accent, class: className, dataAnimate } = Astro.props;
+---
+
+<Card
+  as="article"
+  interactive={true}
+  accent={accent}
+  dataAnimate={dataAnimate}
+  class:list={['relative flex h-full flex-col justify-between', className]}
+>
+  {href && (
+    <a
+      href={href}
+      class="absolute inset-0 z-0 rounded-lg"
+      aria-label={linkLabel}
+    />
+  )}
+
+  <div>
+    <div class="mb-3 flex items-center justify-between gap-2 font-mono text-[11px] max-sm:text-xs">
+      <slot name="meta" />
+    </div>
+    <slot />
+  </div>
+
+  <div class="mt-5 border-t border-border-subtle pt-3">
+    <slot name="footer" />
+  </div>
+</Card>
