@@ -1055,6 +1055,22 @@ test.describe('記事に埋め込んだ Archify の図の枠の高さ', () => {
               return root ? root.scrollHeight - root.clientHeight : -1;
             }),
           ).toBe(0);
+          // 全体を収めるスタイルを足した後も、通常の表示では図が幅いっぱいになる。
+          await expect
+            .poll(() =>
+              iframe.evaluate((element) => {
+                const frame = element as HTMLIFrameElement;
+                const doc = frame.contentDocument;
+                const svg = doc?.querySelector('.diagram-container > svg');
+                if (!svg || !doc?.getElementById('portfolio-fit-height')) {
+                  return Number.POSITIVE_INFINITY;
+                }
+                return Math.abs(
+                  frame.clientWidth - 16 - svg.getBoundingClientRect().width,
+                );
+              }),
+            )
+            .toBeLessThanOrEqual(1);
           // iframe を包む枠にも、空白が無い。
           expect(
             await iframe.evaluate((element) => {
@@ -1067,5 +1083,65 @@ test.describe('記事に埋め込んだ Archify の図の枠の高さ', () => {
         }
       });
     }
+  }
+});
+
+test.describe('全画面の Archify の図の収まり', () => {
+  for (const { width, height } of [
+    { width: 1280, height: 720 },
+    { width: 844, height: 390 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`${width}x${height}: 図の全体が、縦横比を保って枠の内に収まる。`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await gotoHydrated(page, ARTICLE_PATH);
+
+      const container = page.locator('.archify-diagram-container').first();
+      await container.locator('iframe').scrollIntoViewIfNeeded();
+      await expect(
+        container.frameLocator('iframe').locator('.diagram-container > svg'),
+      ).toBeVisible();
+      await container.locator('.archify-fullscreen-btn').click();
+      await expect(container).toHaveClass(/is-fullscreen/);
+
+      // 図の下端と右端の、枠からのはみ出し。縦横比は、表示の寸法と `viewBox` の差で確かめる。
+      await expect
+        .poll(() =>
+          container.locator('iframe').evaluate((element) => {
+            const frame = element as HTMLIFrameElement;
+            const svg = frame.contentDocument?.querySelector<SVGSVGElement>(
+              '.diagram-container > svg',
+            );
+            if (!svg) {
+              return null;
+            }
+            const box = svg.getBoundingClientRect();
+            const viewBox = svg.viewBox.baseVal;
+            return {
+              isBottomInside: box.bottom <= frame.clientHeight + 0.5,
+              isRightInside: box.right <= frame.clientWidth + 0.5,
+              keepsRatio:
+                Math.abs(
+                  box.width / box.height - viewBox.width / viewBox.height,
+                ) < 0.01,
+              isCentered:
+                Math.abs(box.left - (frame.clientWidth - box.right)) <= 1,
+              // 左右か上下の 8px の余白を除いて、枠いっぱいになる。
+              fillsFrame:
+                Math.abs(box.width - (frame.clientWidth - 16)) <= 1.5 ||
+                Math.abs(box.height - (frame.clientHeight - 16)) <= 1.5,
+            };
+          }),
+        )
+        .toEqual({
+          isBottomInside: true,
+          isRightInside: true,
+          keepsRatio: true,
+          isCentered: true,
+          fillsFrame: true,
+        });
+    });
   }
 });

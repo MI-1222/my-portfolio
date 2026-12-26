@@ -406,6 +406,32 @@ const embedSrc = `${openSrc}&embed=1`;
   }
 
   /**
+   * 図が枠より高い場合に、縦横比を保って全体が収まるスタイルを、図の文書に足す。
+   *
+   * 埋め込みモードの図は幅いっぱいに広がり、はみ出した分は切れるため、横長の画面の全画面表示で下側が見えなくなる。
+   * 通常の表示では枠の高さが図に合うため、このスタイルは効かない。
+   * Archify の図の構造 (`.diagram-container` の直下の SVG) に依存する。
+   *
+   * @param doc 図の文書。
+   */
+  function fitDiagramToFrame(doc: Document): void {
+    const styleId = 'portfolio-fit-height';
+    const viewBox = doc.querySelector<SVGSVGElement>('.diagram-container > svg')
+      ?.viewBox.baseVal;
+    if (!viewBox?.height || doc.getElementById(styleId)) {
+      return;
+    }
+    const style = doc.createElement('style');
+    style.id = styleId;
+    // 左右と同じく、上下の余白の 1rem を引く。
+    style.textContent = `html[data-embed='true'] .diagram-container > svg {
+      width: min(100%, calc((100vh - 1rem) * ${viewBox.width / viewBox.height}));
+      margin-inline: auto;
+    }`;
+    doc.head.append(style);
+  }
+
+  /**
    * iframe 内の埋め込み最適化と自動スケール再計算を発火し、図の中の Esc を受ける。
    */
   function setupArchifyEmbedOptimization(): void {
@@ -440,6 +466,7 @@ const embedSrc = `${openSrc}&embed=1`;
           // 読み込みの間にテーマが切り替わった場合や、図が読み込み直された場合に合わせる。
           if (doc.URL !== 'about:blank') {
             doc.documentElement.setAttribute('data-theme', getCurrentTheme());
+            fitDiagramToFrame(doc);
           }
 
           // キャンバスの自動 Fit-to-view 再計算を発火させる。
