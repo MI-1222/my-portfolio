@@ -8,13 +8,14 @@ import Container from '../../components/common/Container.astro';
 import Layout from '../../layouts/Layout.astro';
 import { historyProfile, timelineCommits } from '../../data/history';
 import { formatTimelineSummary } from '../../utils/historyHelper';
+import { toPageTitle } from '../../data/site';
 
 /** ヘッダーに出す、経歴のデータから数えたコミットと PR の件数。 */
 const timelineSummary = formatTimelineSummary(timelineCommits);
 ---
 
 <Layout
-  title="History | MI-1222 - Commit History & Pull Requests"
+  title={`${toPageTitle('History')} - Commit History & Pull Requests`}
   description={`${historyProfile.affiliation}。これまでの学習や個人開発の歩みをまとめたコミット履歴と Pull Request の記録。`}
 >
   <Container size="default" class="py-10 sm:py-16">

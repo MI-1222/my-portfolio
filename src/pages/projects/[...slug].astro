@@ -22,7 +22,7 @@ import {
   type ProjectItem,
 } from '../../data/projects';
 import { profile } from '../../data/profile';
-import { OG_IMAGE, SITE_NAME, SITE_ORIGIN } from '../../data/site';
+import { OG_IMAGE, SITE_NAME, SITE_ORIGIN, toPageTitle } from '../../data/site';
 import { toAbsoluteUrl, toCanonicalUrl } from '../../lib/seo/pageUrl';
 import {
   buildBreadcrumbJsonLd,
@@ -122,8 +122,8 @@ const renderedArticle =
   props.kind === 'article' ? await render(props.project) : null;
 
 const pageTitle = isWip
-  ? `${props.wipProject.title} (準備中) | MI-1222`
-  : `${props.project.data.title} | MI-1222`;
+  ? toPageTitle(`${props.wipProject.title} (準備中)`)
+  : toPageTitle(props.project.data.title);
 
 // 記事の末尾に、GitHub かデモへの導線を出すか。
 const hasProjectLinks =

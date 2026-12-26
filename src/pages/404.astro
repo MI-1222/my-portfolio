@@ -8,10 +8,11 @@ import DotBackground from '../components/common/DotBackground.astro';
 import LinkButton from '../components/common/LinkButton.astro';
 import { PLAYGROUND_INDEX_PATH } from '../data/playgrounds';
 import Layout from '../layouts/Layout.astro';
+import { toPageTitle } from '../data/site';
 ---
 
 <Layout
-  title="404: Route Not Found | MI-1222"
+  title={toPageTitle('404: Route Not Found')}
   description="指定されたリソースまたはパスが見つかりませんでした。"
   noindex
 >

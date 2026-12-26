@@ -9,6 +9,16 @@ export const SITE_ORIGIN = 'https://mi-1222.com';
 /** OGP の `og:site_name` などに使うサイト名。 */
 export const SITE_NAME = 'MI-1222';
 
+/**
+ * ページの `<title>` を作る。ページ名の後ろに、サイト名を添える。
+ *
+ * @param pageName ページ名。
+ * @returns `<ページ名> | <サイト名>` の形の文字列。
+ */
+export function toPageTitle(pageName: string): string {
+  return `${pageName} | ${SITE_NAME}`;
+}
+
 /** OGP の `og:locale` に使う言語と地域。 */
 export const SITE_LOCALE = 'ja_JP';
 

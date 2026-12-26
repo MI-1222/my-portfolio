@@ -12,6 +12,7 @@ import SokutoPlayground from '../../components/islands/sokuto/SokutoPlayground';
 import { requirePlaygroundById } from '../../data/playgrounds';
 import { requireProjectById } from '../../data/projects';
 import Layout from '../../layouts/Layout.astro';
+import { toPageTitle } from '../../data/site';
 
 /** 目次のカードと同じ、段階の表示。 */
 const { releaseLabel, projectId } = requirePlaygroundById('sokuto');
@@ -21,7 +22,7 @@ const articleLink = requireProjectById(projectId).link;
 ---
 
 <Layout
-  title="sokuto Playground | MI-1222"
+  title={toPageTitle('sokuto Playground')}
   description="sokutoの判定を、想定内, 境界, 想定外 の例文で見比べられます。既定では手元で推論した結果を再生し、ライブ推論では入力した文を Cloud Run へ送って Tier 1 を判定し、WASMではブラウザの中で Tier 1 を判定します。確率, ゲーティングの経路, OOD, エネルギー を示します。"
 >
   <Container size="default" class="py-10 sm:py-16">

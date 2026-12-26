@@ -11,6 +11,7 @@ import LinkCard from '../../components/common/LinkCard.astro';
 import { playgroundPath, playgrounds } from '../../data/playgrounds';
 import { requireProjectById } from '../../data/projects';
 import Layout from '../../layouts/Layout.astro';
+import { toPageTitle } from '../../data/site';
 
 /** カードに出す Playground と、題材の制作物の記事へのリンク。 */
 const cards = playgrounds.map((playground) => ({
@@ -21,7 +22,7 @@ const cards = playgrounds.map((playground) => ({
 ---
 
 <Layout
-  title="Playground | MI-1222"
+  title={toPageTitle('Playground')}
   description="制作物の一部を、ブラウザの中で実際に動かして確かめられるページの一覧です。"
 >
   <section class="py-10 sm:py-16">

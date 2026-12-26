@@ -10,13 +10,14 @@ import VaultPlayground from '../../components/islands/vault/VaultPlayground';
 import { VAULT_SDK_VERSION } from '../../components/islands/vault/vaultSdk';
 import { requirePlaygroundById } from '../../data/playgrounds';
 import Layout from '../../layouts/Layout.astro';
+import { toPageTitle } from '../../data/site';
 
 /** 目次のカードと同じ、段階の表示。 */
 const { releaseLabel } = requirePlaygroundById('fidelogic-vault');
 ---
 
 <Layout
-  title="fidelogic-vault Playground | MI-1222"
+  title={toPageTitle('fidelogic-vault Playground')}
   description="fidelogic-vault の SDK と Wasm をブラウザの中で動かし、Vault の作成、解錠、保存、施錠と、ファイルのバイト列を確かめられます。"
 >
   <Container size="default" class="py-10 sm:py-16">
