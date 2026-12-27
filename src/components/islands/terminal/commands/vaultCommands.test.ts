@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { executeCommand } from './registry';
 import { resetVaultSession } from './vaultCommands';
 import { vaultFigures } from '../../../../data/projects';
+import { VAULT_SDK_VERSION } from '../../vault/vaultSdk';
 import {
   clickButton,
   createTestContext,
@@ -94,6 +95,15 @@ describe('案内と遷移', () => {
     const scope = singleText(await run('fv scope'));
     assert.ok(scope.includes(`監査済み${auditedTheorems}定理`));
     assert.ok(scope.includes(`${rustTests}件`));
+  });
+
+  it('概要、監査の再生、保証範囲は、配布している SDK の版を表示する。', async () => {
+    for (const input of ['fv', 'fv audit', 'fv scope']) {
+      const output = (await run(input)).lines
+        .map((line) => line.text)
+        .join('\n');
+      assert.ok(output.includes(`v${VAULT_SDK_VERSION}`), input);
+    }
   });
 
   it('scope、--scope、matrix は、同じ保証範囲を出す。', async () => {

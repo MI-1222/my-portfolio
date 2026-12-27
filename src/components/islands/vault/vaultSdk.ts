@@ -4,11 +4,13 @@
  * 配布物は `public/demos/` に平置きしてあり、バンドルせずに、ページと同じオリジンから実行時に読み込む。
  * 型定義 (`.d.ts`) は、Release の配布物にはあるが、サイトの `public/demos/` には置いていないため、この Playground が使う範囲だけを、ここに書き写している。
  * SDK の版を上げるときは、{@link VAULT_SDK_VERSION} と、ここの型を SDK の公開の型に合わせて直す。
+ * 版の表示と文書の URL は定数に追従するため、次の手書きの内容も新しい版に合わせて見直す。
+ * `projects.ts` の `vaultFigures` と `Verified Target`、ターミナルの監査の再生 (`vaultCommands.tsx`)、保証マトリクスの表 (`assuranceMatrix.ts`)。
  */
 
 /**
  * 配布物の SDK の版 (先頭の `v` を含まない)。
- * 配布物のパスと、Playground のページに表示する版の両方をここから導く。
+ * 配布物のパス、Playground のページとターミナルに表示する版、保証の範囲の文書の URL を、ここから導く。
  */
 export const VAULT_SDK_VERSION = '0.2.0-beta.1';
 

@@ -201,6 +201,14 @@ describe('制作物の一覧 (projects.ts)', () => {
     assert.deepEqual(malformed, []);
   });
 
+  test('fidelogic-vault の監査の対象の版 (Verified Target) は、配布している SDK の版と一致する。', () => {
+    // ターミナルは SDK の版を表示し、監査の値は指標と同じ定数を使う。版を上げるときに、値の見直しを漏らさないようにする。
+    const target = projects
+      .find((project) => project.id === 'fidelogic-vault')
+      ?.metrics?.find((metric) => metric.label === 'Verified Target');
+    assert.equal(target?.value, `v${VAULT_SDK_VERSION}`);
+  });
+
   test('非公開の制作物は githubUrl を持たない。', () => {
     // カードは isPublic を見ずに GitHub へのリンクを出すため、非公開のリポジトリでは閲覧者に 404 を見せる。
     const exposed = projects

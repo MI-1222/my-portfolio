@@ -14,6 +14,7 @@ import {
   type VaultSimError,
   type VaultSimState,
 } from './vaultSimulator';
+import { VAULT_SDK_VERSION } from '../../vault/vaultSdk';
 
 /** ターミナルセッション内で保持する擬似 Vault の現在状態。 */
 let vaultSessionState: VaultSimState = INITIAL_VAULT_SIM_STATE;
@@ -26,6 +27,9 @@ let vaultSessionState: VaultSimState = INITIAL_VAULT_SIM_STATE;
 export function resetVaultSession(): void {
   vaultSessionState = INITIAL_VAULT_SIM_STATE;
 }
+
+/** 表示する版。配布している SDK の版に、監査の値と同じ形の `v` を付ける。 */
+const VERSION_LABEL = `v${VAULT_SDK_VERSION}`;
 
 /** Playground ページの URL。 */
 const PLAYGROUND_URL = '/playground/fidelogic-vault/';
@@ -98,7 +102,7 @@ function renderVaultOverview(context: CommandContext): void {
               fidelogic-vault
             </span>
             <span class="ml-2 text-[11px] text-text-muted">
-              (alias: fv) // v0.2.0-beta.1
+              {`(alias: fv) // ${VERSION_LABEL}`}
             </span>
           </div>
           <span class="rounded border border-accent-cyan/40 bg-accent-cyan/10 px-1.5 py-0.5 text-[10px] text-accent-cyan">
@@ -238,7 +242,7 @@ async function runAuditReplay(context: CommandContext): Promise<void> {
   try {
     context.addLine({
       type: 'system',
-      text: '[SIMULATION REPLAY] Replaying fidelogic-vault v0.2.0-beta.1 CI audit summary...',
+      text: `[SIMULATION REPLAY] Replaying fidelogic-vault ${VERSION_LABEL} CI audit summary...`,
     });
 
     await context.wait(180);
@@ -328,7 +332,7 @@ async function runAuditReplay(context: CommandContext): Promise<void> {
       node: (
         <div class="my-1 space-y-1 rounded border border-border-subtle bg-surface/70 p-2 font-mono text-xs">
           <div class="font-bold text-accent-cyan">
-            CI Audit Summary (v0.2.0-beta.1):
+            {`CI Audit Summary (${VERSION_LABEL}):`}
           </div>
           <div class="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
             <div>
@@ -379,7 +383,7 @@ function renderAssuranceScope(context: CommandContext): void {
     node: (
       <div class="my-1 space-y-2.5 rounded border border-border-subtle bg-surface/60 p-3 font-mono text-xs">
         <div class="font-bold text-accent-cyan">
-          信頼の 4 層と「保証しないこと」の境界 (v0.2.0-beta.1)
+          {`信頼の 4 層と「保証しないこと」の境界 (${VERSION_LABEL})`}
         </div>
 
         <div class="space-y-1 text-[11px]">
