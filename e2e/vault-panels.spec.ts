@@ -5,7 +5,7 @@
  */
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
-import { STICKY_HEADER_HEIGHT } from '../src/components/islands/vault/hexReveal';
+import { STICKY_HEADER_HEIGHT } from '../src/lib/stickyHeader';
 import { expect, ignoreAxePreload, test } from './fixtures';
 import { expectTargetSizes } from './targetSizes';
 import {

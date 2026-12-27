@@ -8,7 +8,6 @@ import {
   INPUT_CLASS,
   PRIMARY_BUTTON_CLASS,
   SECONDARY_BUTTON_CLASS,
-  TOUCH_TARGET_CLASS,
 } from './panelStyles';
 import type { EntryFields } from './vaultSdk';
 import type {
@@ -58,7 +57,8 @@ const UNLOCK_SECRET_INPUT_PROPS = {
 } as const;
 
 /** 破棄を確定するボタンのクラス。取り返しがつかない操作のため、注意の色にする。 */
-const DESTRUCTIVE_BUTTON_CLASS = `${TOUCH_TARGET_CLASS} cursor-pointer rounded-md border border-accent-coral/60 bg-accent-coral/10 px-3 py-1.5 font-mono text-sm text-text-primary transition-colors hover:bg-accent-coral/20 aria-disabled:cursor-not-allowed aria-disabled:opacity-50`;
+const DESTRUCTIVE_BUTTON_CLASS =
+  'touch-target-h cursor-pointer rounded-md border border-accent-coral/60 bg-accent-coral/10 px-3 py-1.5 font-mono text-sm text-text-primary transition-colors hover:bg-accent-coral/20 aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
 
 interface DiscardControlProps {
   /** 実行中は、操作を受け付けない。 */
@@ -310,7 +310,7 @@ export default function UserPanel({
                   type="button"
                   aria-pressed={unlockMethod === method}
                   onClick={() => setUnlockMethod(method)}
-                  class={`${TOUCH_TARGET_CLASS} cursor-pointer rounded px-2.5 py-1 transition-colors ${
+                  class={`touch-target-h cursor-pointer rounded px-2.5 py-1 transition-colors ${
                     unlockMethod === method
                       ? 'bg-surface-subtle text-text-primary'
                       : 'text-text-muted hover:text-text-secondary'

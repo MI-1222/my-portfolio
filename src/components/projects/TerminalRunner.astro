@@ -64,7 +64,7 @@ const displayLabel = label ?? `$ ${command}`;
 
 <script>
   import { bindOnce } from '../../scripts/bindOnce';
-  import { dispatchOpenTerminal } from '../../scripts/dispatchOpenTerminal';
+  import { dispatchOpenTerminal } from '../../scripts/overlayEvents';
 
   /** ターミナル実行ボタンのクリックイベントを設定する。 */
   function setupTerminalRunners(): void {

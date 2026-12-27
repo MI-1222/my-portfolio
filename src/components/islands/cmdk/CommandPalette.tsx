@@ -11,6 +11,11 @@ import { buildCommandItems } from './commandItems';
 import { filterItems } from './commandFilter';
 import { isPaletteShortcut, resolvePaletteKey } from './paletteKeys';
 import { closeOverlay, openOverlay } from '../../../scripts/overlay';
+import {
+  dispatchCloseTerminal,
+  OVERLAY_EVENTS,
+} from '../../../scripts/overlayEvents';
+import { useOpenState } from '../useOpenState';
 
 /** オーバーレイの共通モジュールに登録する、パレットの ID。 */
 const OVERLAY_ID = 'command-palette';
@@ -23,7 +28,7 @@ const OVERLAY_ID = 'command-palette';
  */
 export default function CommandPalette(): JSX.Element | null {
   /** パレットが開いているかどうか。 */
-  const [isOpen, setIsOpen] = useState(false);
+  const { isOpen, isOpenRef, setOpen } = useOpenState();
   /** 検索入力クエリ。 */
   const [query, setQuery] = useState('');
   /** 選択中アイテムのインデックス番号。 */
@@ -40,20 +45,20 @@ export default function CommandPalette(): JSX.Element | null {
 
   /** パレットを閉じる。 */
   const closePalette = useCallback((): void => {
-    setIsOpen(false);
+    setOpen(false);
     setQuery('');
     setSelectedIndex(0);
-  }, []);
+  }, [setOpen]);
 
   /** パレットを開く。 */
   const openPalette = useCallback((): void => {
-    window.dispatchEvent(new CustomEvent('close-terminal'));
-    setIsOpen(true);
+    dispatchCloseTerminal();
+    setOpen(true);
     setSelectedIndex(0);
     setTimeout(() => {
       inputRef.current?.focus();
     }, 50);
-  }, []);
+  }, [setOpen]);
 
   const allItems = useMemo(
     () => buildCommandItems(closePalette),
@@ -70,13 +75,11 @@ export default function CommandPalette(): JSX.Element | null {
     const handleGlobalKeyDown = (event: KeyboardEvent): void => {
       if (isPaletteShortcut(event)) {
         event.preventDefault();
-        if (isOpen) {
-          setIsOpen(false);
-          return;
+        if (isOpenRef.current) {
+          closePalette();
+        } else {
+          openPalette();
         }
-        window.dispatchEvent(new CustomEvent('close-terminal'));
-        setIsOpen(true);
-        setTimeout(() => inputRef.current?.focus(), 50);
       }
     };
 
@@ -96,19 +99,34 @@ export default function CommandPalette(): JSX.Element | null {
     };
 
     window.addEventListener('keydown', handleGlobalKeyDown);
-    window.addEventListener('open-cmdk', handleCustomOpen);
-    window.addEventListener('close-cmdk', handleCustomClose);
-    window.addEventListener('open-terminal', handleCustomClose);
+    window.addEventListener(
+      OVERLAY_EVENTS.openCommandPalette,
+      handleCustomOpen,
+    );
+    window.addEventListener(
+      OVERLAY_EVENTS.closeCommandPalette,
+      handleCustomClose,
+    );
+    window.addEventListener(OVERLAY_EVENTS.openTerminal, handleCustomClose);
     document.addEventListener('astro:before-swap', handleBeforeSwap);
 
     return () => {
       window.removeEventListener('keydown', handleGlobalKeyDown);
-      window.removeEventListener('open-cmdk', handleCustomOpen);
-      window.removeEventListener('close-cmdk', handleCustomClose);
-      window.removeEventListener('open-terminal', handleCustomClose);
+      window.removeEventListener(
+        OVERLAY_EVENTS.openCommandPalette,
+        handleCustomOpen,
+      );
+      window.removeEventListener(
+        OVERLAY_EVENTS.closeCommandPalette,
+        handleCustomClose,
+      );
+      window.removeEventListener(
+        OVERLAY_EVENTS.openTerminal,
+        handleCustomClose,
+      );
       document.removeEventListener('astro:before-swap', handleBeforeSwap);
     };
-  }, [closePalette, openPalette, isOpen]);
+  }, [closePalette, openPalette, isOpenRef]);
 
   /**
    * 開いている間だけオーバーレイとして登録する。背景のスクロールのロック、外側の `inert`、Esc で閉じること、閉じたときのフォーカスの復帰を共通モジュールが行う。
@@ -250,7 +268,7 @@ export default function CommandPalette(): JSX.Element | null {
                 // このボタンは、検索語が空になると消える。
                 inputRef.current?.focus();
               }}
-              class="rounded px-1.5 py-0.5 font-mono text-xs text-text-muted hover:bg-surface-subtle hover:text-text-primary"
+              class="inline-flex touch-target shrink-0 items-center justify-center rounded px-1.5 py-0.5 font-mono text-xs text-text-muted hover:bg-surface-subtle hover:text-text-primary"
             >
               Clear
             </button>
@@ -415,9 +433,12 @@ export default function CommandPalette(): JSX.Element | null {
 
                 <div class="mt-auto pt-2">
                   <div class="flex items-center justify-between text-[11px] text-text-muted">
-                    <span>Press ↵ to execute</span>
+                    {/* Enter キーの案内は、フッターと同じく、ホバーできる環境だけに出す。 */}
+                    <span class="hidden [@media(hover:hover)]:inline">
+                      Press ↵ to execute
+                    </span>
                     {selectedItem.detail?.linkUrl && (
-                      <span class="text-accent-cyan">
+                      <span class="ml-auto text-accent-cyan">
                         {selectedItem.detail.linkUrl}
                       </span>
                     )}

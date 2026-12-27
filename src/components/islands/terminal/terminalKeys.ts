@@ -19,6 +19,8 @@ export interface KeyLike {
   readonly altKey: boolean;
   /** Shift キーが押されているか。 */
   readonly shiftKey: boolean;
+  /** 修飾キーの状態を返す (`KeyboardEvent.getModifierState`)。AltGr の判定に使う。 */
+  readonly getModifierState: (modifier: 'AltGraph') => boolean;
 }
 
 /** イベントの対象のうち、文字の入力欄かどうかの判定に使う部分。 */
@@ -89,7 +91,14 @@ export function resolveGlobalShortcut(
     !event.altKey &&
     event.key === '`';
 
-  if ((isCtrlOrMeta && isBackquoteOrAt) || isAltT || isBareBackquote) {
+  // AltGr で文字を打つと Ctrl と Alt が押された扱いになる環境があるため、修飾キーの組み合わせとみなさない。
+  // `AltGraph` だけでは判定しない。macOS の Firefox は、Option を押しただけでも有効になる。
+  // Firefox は Ctrl と Alt の同時押しでも有効にするため、Ctrl+Alt を含む組み合わせは開閉しない。
+  const isAltGrInput = event.ctrlKey && event.getModifierState('AltGraph');
+  const isModifierShortcut =
+    !isAltGrInput && ((isCtrlOrMeta && isBackquoteOrAt) || isAltT);
+
+  if (isModifierShortcut || isBareBackquote) {
     return 'toggleTerminal';
   }
   return null;

@@ -6,7 +6,7 @@
  * モバイルのキーボードに関わる入力欄の属性を実ブラウザで検査する。
  */
 import type { Locator, Page } from '@playwright/test';
-import { playgroundPath } from '../src/data/playgrounds';
+import { playgroundPath, playgrounds } from '../src/data/playgrounds';
 import {
   expect,
   gotoHydrated,
@@ -63,6 +63,31 @@ test.describe('コマンドパレット', () => {
     await expect(palette(page)).toBeHidden();
   });
 
+  test('Ctrl+K で閉じて開き直すと、検索語と選択の位置が初期状態に戻る。', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, '/');
+    await page.keyboard.press('Control+k');
+    await expect(paletteInput(page)).toBeFocused();
+    await paletteInput(page).fill('a');
+    await paletteInput(page).press('ArrowDown');
+    // 選択が、初期状態の先頭の候補から動いたことを確かめる。
+    await expect(paletteInput(page)).not.toHaveAttribute(
+      'aria-activedescendant',
+      'nav-home',
+    );
+
+    await page.keyboard.press('Control+k');
+    await expect(palette(page)).toBeHidden();
+    await page.keyboard.press('Control+k');
+
+    await expect(paletteInput(page)).toHaveValue('');
+    await expect(paletteInput(page)).toHaveAttribute(
+      'aria-activedescendant',
+      'nav-home',
+    );
+  });
+
   test('ヘッダーのボタンで開ける。', async ({ page }) => {
     await gotoHydrated(page, '/');
 
@@ -111,6 +136,36 @@ test.describe('コマンドパレット', () => {
     }
   });
 
+  for (const playground of playgrounds) {
+    test(`${playground.title} は、検索語と題名で見つかり、開ける。`, async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await page.keyboard.press('Control+k');
+
+      for (const keyword of playground.searchKeywords) {
+        await paletteInput(page).fill(keyword);
+        await expect(
+          palette(page).locator(`[id="nav-playground-${playground.id}"]`),
+        ).toBeVisible();
+      }
+
+      await paletteInput(page).fill(playground.title);
+      await expect(paletteInput(page)).toHaveAttribute(
+        'aria-activedescendant',
+        `nav-playground-${playground.id}`,
+      );
+      await expect(
+        palette(page).getByText(playground.paletteSummary),
+      ).toBeVisible();
+      await paletteInput(page).press('Enter');
+
+      await expect(page).toHaveURL(
+        new RegExp(`${playgroundPath(playground.id)}$`),
+      );
+    });
+  }
+
   test('↓ で選択が次の候補へ移る。', async ({ page }) => {
     await gotoHydrated(page, '/');
     await page.keyboard.press('Control+k');
@@ -148,13 +203,65 @@ test.describe('コマンドパレット', () => {
     await page.keyboard.press('Control+k');
     await expect(palette(page)).toBeVisible();
     await expect(terminal(page)).toBeHidden();
-    // 利用者が操作できる状態 (検索欄にフォーカスが移った後) で、次のキーを押す。
-    // ターミナルのキーの購読は描画の後に登録し直されるため、閉じた直後の同じフレームのキーは、閉じる前の状態で判定される。
-    await expect(paletteInput(page)).toBeFocused();
 
+    // 閉じた直後のキーも、今の開閉の状態で判定する。待ちを入れずに次のキーを押す。
     await page.keyboard.press('Control+Backquote');
     await expect(terminal(page)).toBeVisible();
     await expect(palette(page)).toBeHidden();
+  });
+
+  test('ヘッダーなどからパレットを開くイベントでも、ターミナルが閉じる。', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, '/');
+    await terminalTrigger(page).click();
+    await expect(terminalInput(page)).toBeFocused();
+
+    // ターミナルを開いている間はヘッダーを押せないため、ボタンと同じイベントを直接発行する。
+    await page.evaluate(() => window.dispatchEvent(new Event('open-cmdk')));
+
+    await expect(palette(page)).toBeVisible();
+    await expect(terminal(page)).toBeHidden();
+  });
+
+  test('開閉した直後の、待ちを入れないキーも取りこぼさない。', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, '/');
+
+    // 再描画は済み、`useEffect` はまだ走っていない時点で次のキーを発行する。マイクロタスクを 1 つ挟むだけで待たない。
+    const opened = await page.evaluate(async () => {
+      const results: string[] = [];
+      const press = async (key: string, code: string) => {
+        window.dispatchEvent(
+          new KeyboardEvent('keydown', { key, code, ctrlKey: true }),
+        );
+        await Promise.resolve();
+        const dialogs = document.querySelectorAll('[role="dialog"]');
+        results.push(
+          Array.from(dialogs, (dialog) =>
+            dialog.getAttribute('aria-label'),
+          ).join(),
+        );
+      };
+      await press('k', 'KeyK');
+      await press('k', 'KeyK');
+      await press('k', 'KeyK');
+      await press('`', 'Backquote');
+      await press('`', 'Backquote');
+      await press('`', 'Backquote');
+      return results;
+    });
+
+    // 1 回ごとに、直前の状態を反転する (パレットとターミナルは、同時には開かない)。
+    expect(opened).toEqual([
+      'コマンドパレット',
+      '',
+      'コマンドパレット',
+      'Interactive Terminal',
+      '',
+      'Interactive Terminal',
+    ]);
   });
 
   test('Playground へ移ると、文書を読み込み直してオリジンが分離される。', async ({
@@ -167,7 +274,7 @@ test.describe('コマンドパレット', () => {
     await paletteInput(page).fill('fidelogic-vault Playground');
     await expect(paletteInput(page)).toHaveAttribute(
       'aria-activedescendant',
-      'nav-playground',
+      'nav-playground-fidelogic-vault',
     );
     await paletteInput(page).press('Enter');
 
@@ -294,10 +401,22 @@ test.describe('パレットを閉じる操作', () => {
     await expect(
       palette(page).locator('kbd', { hasText: 'ESC' }),
     ).toBeVisible();
+    await expect(palette(page).getByText('Press ↵ to execute')).toBeVisible();
     await closeButton(page).click();
 
     await expect(palette(page)).toBeHidden();
   });
+
+  /** 検索語を消すボタンが 44px 以上で、押すと消えることを確かめる。 */
+  async function expectClearButton(page: Page): Promise<void> {
+    await paletteInput(page).fill('a');
+    const clearButton = palette(page).getByRole('button', { name: 'Clear' });
+    const box = await layoutSize(clearButton);
+    expect(box.width).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
+    expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
+    await clearButton.click();
+    await expect(paletteInput(page)).toHaveValue('');
+  }
 
   test.describe('幅 390px のタッチ端末', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
@@ -317,6 +436,11 @@ test.describe('パレットを閉じる操作', () => {
 
       await expect(palette(page)).toBeHidden();
     });
+
+    test('検索語を消すボタンも 44px 以上。', async ({ page }) => {
+      await openPalette(page);
+      await expectClearButton(page);
+    });
   });
 
   test.describe('幅 1024px のタッチ端末 (iPad の横向きなど)', () => {
@@ -332,6 +456,18 @@ test.describe('パレットを閉じる操作', () => {
       expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
       await expect(palette(page).locator('kbd:visible')).toHaveCount(0);
     });
+
+    test('検索語を消すボタンは 44px 以上で、Enter キーの案内は出ない。', async ({
+      page,
+    }) => {
+      await openPalette(page);
+      // 詳細の欄が出る幅でも、物理キーが無い端末では Enter キーを案内しない。
+      await expect(palette(page).getByText('Press ↵ to execute')).toHaveCount(
+        1,
+      );
+      await expect(palette(page).getByText('Press ↵ to execute')).toBeHidden();
+      await expectClearButton(page);
+    });
   });
 
   test.describe('幅 640px の境界 (マウス操作)', () => {
@@ -344,8 +480,14 @@ test.describe('パレットを閉じる操作', () => {
       expect(Math.min(narrow.width, narrow.height)).toBeGreaterThanOrEqual(
         MIN_TARGET_SIZE,
       );
+      await paletteInput(page).fill('a');
+      const clearButton = palette(page).getByRole('button', { name: 'Clear' });
+      const narrowClear = await layoutSize(clearButton);
+      expect(narrowClear.height).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
 
       await page.setViewportSize({ width: 640, height: 800 });
+      const wideClear = await layoutSize(clearButton);
+      expect(wideClear.height).toBeLessThan(MIN_TARGET_SIZE);
 
       expect(await layoutSize(closeButton(page))).toEqual({
         width: 28,

@@ -527,3 +527,49 @@ test.describe('タッチ端末でのターミナルのフォーカス', () => {
     });
   });
 });
+
+test.describe('物理キーの案内', () => {
+  /** ターミナルを開き、`help` の一覧を出す。 */
+  async function openHelp(page: Page): Promise<void> {
+    await gotoHydrated(page, '/');
+    await terminalTrigger(page).click();
+    await page
+      .getByRole('dialog', { name: 'Interactive Terminal' })
+      .getByRole('button', { name: 'help', exact: true })
+      .click();
+    await expect(terminalLog(page)).toContainText('利用可能なコマンド一覧');
+  }
+
+  test.describe('マウスとキーボードの環境', () => {
+    test.use({ viewport: { width: 1024, height: 768 } });
+
+    test('ヘッダーと help の一覧で、キーを案内する。', async ({ page }) => {
+      await openHelp(page);
+
+      await expect(terminal(page).getByText('Esc to exit')).toBeVisible();
+      for (const hint of ['(Ctrl+L)', '(Esc)']) {
+        await expect(terminalLog(page)).toContainText(hint, {
+          useInnerText: true,
+        });
+      }
+    });
+  });
+
+  test.describe('幅 1024px のタッチ端末', () => {
+    test.use({ viewport: { width: 1024, height: 768 }, hasTouch: true });
+
+    test('ヘッダーと help の一覧で、物理キーを案内しない。', async ({
+      page,
+    }) => {
+      await openHelp(page);
+
+      await expect(terminal(page).getByText('Esc to exit')).toBeHidden();
+      for (const hint of ['(Ctrl+L)', '(Esc)']) {
+        await expect(terminalLog(page)).not.toContainText(hint, {
+          useInnerText: true,
+        });
+      }
+      await expect(terminalLog(page)).toContainText('画面ログの消去');
+    });
+  });
+});

@@ -3,8 +3,8 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { executeCommand } from './registry';
-import { VIRTUAL_FILES } from '../virtualFs';
+import { allCommands, collectAliases, executeCommand } from './registry';
+import { readVirtualFile, VIRTUAL_FILES } from '../virtualFs';
 import {
   createTestContext,
   type TestContextRecord,
@@ -58,9 +58,45 @@ describe('cat', () => {
       const { lines } = await run(`cat ${name}`);
       assert.equal(lines.length, 1);
       assert.equal(lines[0].type, 'output');
-      assert.equal(lines[0].text, VIRTUAL_FILES[name].content);
+      assert.equal(
+        lines[0].text,
+        readVirtualFile(VIRTUAL_FILES[name], allCommands),
+      );
     });
   }
+
+  it('.mishrc のエイリアスの行は、登録済みのエイリアスと一致する。', async () => {
+    const { lines } = await run('cat .mishrc');
+    const aliasLines = lines[0].text
+      .split('\n')
+      .filter((line) => line.startsWith('alias '));
+
+    assert.deepEqual(
+      aliasLines,
+      collectAliases(allCommands).map(
+        ({ alias, target }) => `alias ${alias}='${target}'`,
+      ),
+    );
+    assert.ok(aliasLines.includes("alias fv='fidelogic-vault'"));
+  });
+
+  it('.mishrc のエイリアスの行は、渡したコマンド一覧から作る。', () => {
+    const content = readVirtualFile(VIRTUAL_FILES['.mishrc'], [
+      {
+        name: 'sample',
+        aliases: ['s1', 's2'],
+        description: '',
+        usage: 'sample',
+        handler: () => {},
+      },
+    ]);
+
+    assert.ok(
+      content.includes("alias s1='sample'\nalias s2='sample'\n"),
+      content,
+    );
+    assert.ok(!content.includes('alias fv='), content);
+  });
 
   it('引数が無ければ、使い方のエラーを出す。', async () => {
     const { lines } = await run('cat');

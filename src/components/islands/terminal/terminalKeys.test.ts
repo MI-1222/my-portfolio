@@ -29,7 +29,25 @@ function key(
   code: string,
   modifiers: Partial<Modifiers> = {},
 ): KeyLike {
-  return { key: keyValue, code, ...NO_MODIFIERS, ...modifiers };
+  return {
+    key: keyValue,
+    code,
+    ...NO_MODIFIERS,
+    ...modifiers,
+    getModifierState: () => false,
+  };
+}
+
+/** `AltGraph` の状態が有効なキーを組み立てる。 */
+function altGraphKey(
+  keyValue: string,
+  code: string,
+  modifiers: Partial<Modifiers> = {},
+): KeyLike {
+  return {
+    ...key(keyValue, code, modifiers),
+    getModifierState: (modifier) => modifier === 'AltGraph',
+  };
 }
 
 /** 入力欄のキーを組み立てる。 */
@@ -150,6 +168,30 @@ describe('resolveGlobalShortcut', () => {
       event: key('`', 'Backquote', { altKey: true }),
       target: BODY,
       expected: null,
+    },
+    {
+      name: 'AltGr で打つ @ (Ctrl と Alt が押された扱い) では何もしない',
+      event: altGraphKey('@', 'KeyQ', { ctrlKey: true, altKey: true }),
+      target: { tagName: 'INPUT' },
+      expected: null,
+    },
+    {
+      name: 'AltGr で打つ ~ では何もしない',
+      event: altGraphKey('~', 'BracketRight', { ctrlKey: true, altKey: true }),
+      target: BODY,
+      expected: null,
+    },
+    {
+      name: 'AltGr+T で打つ文字では何もしない',
+      event: altGraphKey('ŧ', 'KeyT', { ctrlKey: true, altKey: true }),
+      target: BODY,
+      expected: null,
+    },
+    {
+      name: 'Option で AltGraph が有効になる環境 (macOS の Firefox) の Option+T はターミナル',
+      event: altGraphKey('†', 'KeyT', { altKey: true }),
+      target: BODY,
+      expected: 'toggleTerminal',
     },
     {
       name: 'Ctrl と、key だけが @ のキー (US 配列の Shift+2) はターミナル',

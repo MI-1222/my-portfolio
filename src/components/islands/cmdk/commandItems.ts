@@ -2,14 +2,16 @@ import { navigate } from 'astro:transitions/client';
 import {
   PLAYGROUND_INDEX_PATH,
   playgroundPath,
+  playgrounds,
 } from '../../../data/playgrounds';
 import { projects } from '../../../data/projects';
 import { timelineCommits } from '../../../data/history';
 import { HISTORY_PATH } from '../../../data/site';
+import { profile } from '../../../data/profile';
 import { getScrollBehavior } from '../../../scripts/reducedMotion';
 import { toggleTheme } from '../../../scripts/theme';
 import { resolveProjectDestination } from './projectDestination';
-import { dispatchOpenTerminal } from '../../../scripts/dispatchOpenTerminal';
+import { dispatchOpenTerminal } from '../../../scripts/overlayEvents';
 
 /** コマンドアイテムのカテゴリ種別。 */
 export type CommandCategory = 'navigation' | 'projects' | 'history' | 'actions';
@@ -166,32 +168,35 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
         linkUrl: PLAYGROUND_INDEX_PATH,
       },
     },
-    {
-      id: 'nav-playground',
-      title: 'fidelogic-vault Playground へ移動',
-      subtitle: `Interactive Wasm Sandbox (${playgroundPath('fidelogic-vault')})`,
+  );
+
+  for (const playground of playgrounds) {
+    const path = playgroundPath(playground.id);
+    items.push({
+      id: `nav-playground-${playground.id}`,
+      title: `${playground.title} へ移動`,
+      subtitle: `${playground.paletteLabel} (${path})`,
       category: 'navigation',
       categoryLabel: 'Navigation',
       keywords: [
         'playground',
         'demo',
         'sandbox',
-        'wasm',
-        'fidelogic-vault',
         '実験場',
         'デモ',
+        playground.id,
+        ...playground.searchKeywords,
       ],
       action: () => {
         closePalette();
-        window.location.assign(playgroundPath('fidelogic-vault'));
+        window.location.assign(path);
       },
       detail: {
-        summary:
-          'ブラウザ上で vault.wasm を動かし、暗号化操作, L1/L2の攻撃の実行, L3の記録の再生 を体験。',
-        linkUrl: playgroundPath('fidelogic-vault'),
+        summary: playground.paletteSummary,
+        linkUrl: path,
       },
-    },
-  );
+    });
+  }
 
   for (const project of projects) {
     const destination = resolveProjectDestination(project);
@@ -320,22 +325,18 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
     {
       id: 'action-open-github',
       title: '> GitHub を開く',
-      subtitle: 'Open GitHub Profile (github.com/MI-1222)',
+      subtitle: `Open GitHub Profile (${profile.githubUrl.replace('https://', '')})`,
       category: 'actions',
       categoryLabel: 'Quick Actions',
       keywords: ['github', 'profile', 'repository', 'oss', 'git', 'ギットハブ'],
       isExternal: true,
       action: () => {
         closePalette();
-        window.open(
-          'https://github.com/MI-1222',
-          '_blank',
-          'noopener,noreferrer',
-        );
+        window.open(profile.githubUrl, '_blank', 'noopener,noreferrer');
       },
       detail: {
         summary: 'GitHub プロフィールページを新規タブで表示。',
-        linkUrl: 'https://github.com/MI-1222',
+        linkUrl: profile.githubUrl,
       },
     },
     {
@@ -349,11 +350,11 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
         handleNavigate(HISTORY_PATH, closePalette);
       },
       detail: {
-        summary: '東京科学大学在学。低レイヤ、クラウド、Web基盤を中心に開発。',
+        summary: `${profile.affiliation}。${profile.focusAreas.join('、')}を中心に開発。`,
         meta: {
-          Handle: 'MI-1222',
-          Affiliation: 'Institute of Science Tokyo',
-          Focus: 'Systems, Cloud, Web',
+          Handle: profile.handle,
+          Affiliation: profile.affiliationEn,
+          Focus: profile.focusAreasEn.join(', '),
         },
       },
     },

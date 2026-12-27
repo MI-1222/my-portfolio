@@ -3,7 +3,8 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { needsRevealExplanation, STICKY_HEADER_HEIGHT } from './hexReveal';
+import { needsRevealExplanation } from './hexReveal';
+import { STICKY_HEADER_HEIGHT } from '../../../lib/stickyHeader';
 
 const VIEWPORT = 342;
 

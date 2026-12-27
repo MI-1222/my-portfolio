@@ -12,13 +12,9 @@ interface QuickChip {
 }
 
 /**
- * 幅 640px 未満とタッチ端末で、タップ対象を 44px 以上にするクラス。
- * チップは見た目が小さく、隣り合うため、幅と高さの両方に最小の大きさを置く。
+ * Quick の帯のボタンに共通する、見た目のクラス。
+ * タップ対象にする場合は `touch-target` を併記する。チップは小さく隣り合うため、高さだけでなく幅も広げる。
  */
-const TOUCH_TARGET_CLASS =
-  'max-sm:min-h-11 max-sm:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11';
-
-/** Quick の帯のボタンに共通する、見た目のクラス。 */
 const CHIP_CLASS =
   'shrink-0 cursor-pointer rounded border border-border-subtle bg-surface px-2 py-0.5 font-mono text-[11px] transition-colors hover:border-accent-green/40 hover:bg-surface-subtle hover:text-accent-green aria-disabled:opacity-50';
 
@@ -191,7 +187,7 @@ export default function TerminalModal(): JSX.Element | null {
           </div>
 
           <div class="flex items-center gap-2">
-            <span class="hidden rounded border border-border-subtle px-1.5 py-0.5 text-[11px] text-text-muted sm:inline-block">
+            <span class="hidden rounded border border-border-subtle px-1.5 py-0.5 text-[11px] text-text-muted sm:inline-block pointer-coarse:hidden">
               Esc to exit
             </span>
             <button
@@ -346,7 +342,7 @@ export default function TerminalModal(): JSX.Element | null {
                 inputRef.current?.focus();
               }
             }}
-            class={`hidden pointer-coarse:block ${CHIP_CLASS} ${TOUCH_TARGET_CLASS}`}
+            class={`hidden pointer-coarse:block ${CHIP_CLASS} touch-target`}
           >
             Tab
           </button>
@@ -361,7 +357,7 @@ export default function TerminalModal(): JSX.Element | null {
                 inputRef.current?.focus();
               }
             }}
-            class={`hidden pointer-coarse:block ${CHIP_CLASS} ${TOUCH_TARGET_CLASS}`}
+            class={`hidden pointer-coarse:block ${CHIP_CLASS} touch-target`}
           >
             ↑
           </button>
@@ -376,7 +372,7 @@ export default function TerminalModal(): JSX.Element | null {
                 inputRef.current?.focus();
               }
             }}
-            class={`hidden pointer-coarse:block ${CHIP_CLASS} ${TOUCH_TARGET_CLASS}`}
+            class={`hidden pointer-coarse:block ${CHIP_CLASS} touch-target`}
           >
             ↓
           </button>
@@ -386,7 +382,7 @@ export default function TerminalModal(): JSX.Element | null {
               type="button"
               aria-disabled={isBusy}
               onClick={() => runFromButton(chip.command)}
-              class={`${CHIP_CLASS} ${TOUCH_TARGET_CLASS}`}
+              class={`${CHIP_CLASS} touch-target`}
             >
               {chip.label}
             </button>

@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { executeCommand } from './registry';
 import { NEOFETCH_LOGO } from './neofetch';
+import { sokutoFigures } from '../../../../data/projects';
+import { profile } from '../../../../data/profile';
 import {
   createTestContext,
   runWithMockTimers,
@@ -84,7 +86,11 @@ describe('待ちを含む演出のコマンド', () => {
 
   it('sokuto は、benchmark と --bench でも同じ記録を出す。', async () => {
     const plain = await run('sokuto');
-    for (const input of ['sokuto benchmark', 'sokuto --bench']) {
+    for (const input of [
+      'sokuto benchmark',
+      'sokuto --bench',
+      'sokuto BENCHMARK',
+    ]) {
       const record = await run(input);
       assert.deepEqual(
         record.lines.map(({ text }) => text),
@@ -94,6 +100,24 @@ describe('待ちを含む演出のコマンド', () => {
     }
   });
 
+  for (const [input, argument] of [
+    ['sokuto unknown', 'unknown'],
+    ['sokuto --help', '--help'],
+    ['sokuto benchmark extra', 'extra'],
+    ['sokuto --bench benchmark', 'benchmark'],
+    ['sokuto ""', ''],
+  ]) {
+    it(`${input} は、記録を出さずに引数のエラーを出す。`, async () => {
+      const record = await run(input);
+
+      assert.equal(record.lines.length, 1);
+      assert.equal(record.lines[0].type, 'error');
+      assert.ok(record.lines[0].text.includes(`'${argument}'`));
+      assert.ok(record.lines[0].text.includes('sokuto [benchmark | --bench]'));
+      assert.deepEqual(record.busyChanges, []);
+    });
+  }
+
   it('sokuto は、記録の再現であることと、測定の値と限界を出す。', async () => {
     const { lines } = await run('sokuto');
     const output = lines.map(({ text }) => text).join('\n');
@@ -101,6 +125,29 @@ describe('待ちを含む演出のコマンド', () => {
     for (const value of ['12.88 ms', '23.47 ms', '278.4 MiB', '27.2%']) {
       assert.ok(output.includes(value), value);
     }
+  });
+
+  it('sokuto の指標は、制作物の一覧と同じ値を、Tier 1、Tier 2 の順に出す。', async () => {
+    const { lines } = await run('sokuto');
+    const output = lines.map(({ text }) => text).join('\n');
+    const { int8ModelMib, choiceP50Ms, choiceAccuracy, adaptiveEce } =
+      sokutoFigures;
+    assert.ok(
+      output.includes(
+        `Tier 1 (130M) ${int8ModelMib.tier1} MiB | Tier 2 (310M) ${int8ModelMib.tier2} MiB`,
+      ),
+    );
+    assert.match(
+      output,
+      new RegExp(
+        `${choiceP50Ms.tier1} ms \\(77\\.6 dec/s\\)\\s*${choiceP50Ms.tier2} ms \\(42\\.6 dec/s\\)`,
+      ),
+    );
+    assert.ok(
+      output.includes(
+        `accuracy ${choiceAccuracy.tier1}% / ${choiceAccuracy.tier2}%, Adaptive ECE ${adaptiveEce.tier1}% / ${adaptiveEce.tier2}%`,
+      ),
+    );
   });
 
   it('sokuto は、撤回済みの値を出さない。', async () => {
@@ -172,6 +219,16 @@ describe('curl', () => {
     const { lines } = await run('curl');
     assert.equal(lines[0].type, 'error');
     assert.match(lines[0].text, /Could not resolve host: unknown/);
+  });
+});
+
+describe('curl resume の内容', () => {
+  it('所属、関心領域、主要言語、資格は、プロフィールの値を出す。', async () => {
+    const { lines } = await run('curl resume');
+    assert.ok(lines[0].text.includes(profile.affiliationEn));
+    assert.ok(lines[0].text.includes(profile.focusAreasEn.join(', ')));
+    assert.ok(lines[0].text.includes(profile.coreLanguages.join(', ')));
+    assert.ok(lines[0].text.includes(profile.credentialsEn.join(', ')));
   });
 });
 

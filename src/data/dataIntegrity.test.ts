@@ -11,7 +11,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { VIRTUAL_FILES } from '../components/islands/terminal/virtualFs';
+import {
+  readVirtualFile,
+  VIRTUAL_FILES,
+} from '../components/islands/terminal/virtualFs';
 import { VAULT_SDK_VERSION } from '../components/islands/vault/vaultSdk';
 import { isWasmPath } from '../lib/isolation/wasmPaths';
 import {
@@ -201,12 +204,38 @@ describe('制作物の一覧 (projects.ts)', () => {
     assert.deepEqual(malformed, []);
   });
 
+  test('fidelogic-vault の監査の対象の版 (Verified Target) は、配布している SDK の版と一致する。', () => {
+    // ターミナルは SDK の版を表示し、監査の値は指標と同じ定数を使う。版を上げるときに、値の見直しを漏らさないようにする。
+    const target = projects
+      .find((project) => project.id === 'fidelogic-vault')
+      ?.metrics?.find((metric) => metric.label === 'Verified Target');
+    assert.equal(target?.value, `v${VAULT_SDK_VERSION}`);
+  });
+
   test('非公開の制作物は githubUrl を持たない。', () => {
     // カードは isPublic を見ずに GitHub へのリンクを出すため、非公開のリポジトリでは閲覧者に 404 を見せる。
     const exposed = projects
       .filter((project) => !project.isPublic && project.githubUrl !== undefined)
       .map((project) => project.id);
     assert.deepEqual(exposed, []);
+  });
+});
+
+describe('プロフィール (profile.ts)', () => {
+  test('資格の英語表記は、日本語の一覧と同じ件数である。', () => {
+    // 片方にだけ資格を足すと、英語で出力する略歴から黙って抜ける。
+    assert.equal(profile.credentialsEn.length, profile.credentials.length);
+  });
+
+  test('関心領域は 1 件以上で、英語表記は日本語の一覧と同じ件数である。', () => {
+    assert.ok(profile.focusAreas.length > 0, 'focusAreas が空。');
+    assert.equal(profile.focusAreasEn.length, profile.focusAreas.length);
+  });
+
+  test('about.md の領域は、プロフィールの関心領域を並べる。', () => {
+    const about = VIRTUAL_FILES['about.md']?.content;
+    assert.ok(typeof about === 'string', 'about.md の本文が文字列ではない。');
+    assert.ok(about.includes(`- 領域: ${profile.focusAreas.join('、')}\n`));
   });
 });
 
@@ -527,14 +556,24 @@ describe('Playground の一覧 (playgrounds.ts)', () => {
     );
   });
 
-  test('画面に出す文字列 (title、summary、releaseLabel) と tags の各要素が空でない。', () => {
+  test('画面に出す文字列と、tags, searchKeywords の各要素が空でない。', () => {
     const empty = playgrounds.flatMap((playground) => [
-      ...(['title', 'summary', 'releaseLabel'] as const)
+      ...(
+        [
+          'title',
+          'summary',
+          'releaseLabel',
+          'paletteLabel',
+          'paletteSummary',
+        ] as const
+      )
         .filter((key) => playground[key].trim() === '')
         .map((key) => `${playground.id}: ${key}`),
-      ...playground.tags
-        .filter((tag) => tag.trim() === '')
-        .map(() => `${playground.id}: tags`),
+      ...(['tags', 'searchKeywords'] as const).flatMap((key) =>
+        playground[key]
+          .filter((value) => value.trim() === '')
+          .map(() => `${playground.id}: ${key}`),
+      ),
     ]);
     assert.deepEqual(empty, []);
   });
@@ -663,9 +702,12 @@ describe('ターミナルの仮想ファイル (virtualFs.ts)', () => {
 
   test('description と content が空でない。', () => {
     const empty = Object.entries(VIRTUAL_FILES).flatMap(([key, file]) =>
-      (['description', 'content'] as const)
-        .filter((field) => file[field].trim() === '')
-        .map((field) => `${key}: ${field}`),
+      Object.entries({
+        description: file.description,
+        content: readVirtualFile(file, []),
+      })
+        .filter(([, value]) => value.trim() === '')
+        .map(([field]) => `${key}: ${field}`),
     );
     assert.deepEqual(empty, []);
   });

@@ -35,6 +35,18 @@ describe('whoami', () => {
     assert.ok(lines[0].text.includes(profile.handle));
     assert.ok(lines[0].text.includes(profile.affiliation));
   });
+
+  it('言語の札は、プロフィールの主要言語を順に出す。', async () => {
+    const { lines } = await run('whoami');
+    const tags = findElements(
+      lines[0].raw.node,
+      (type, props) => type === 'span' && typeof props.children === 'string',
+    ).map((props) => props.children);
+    assert.deepEqual(
+      tags.filter((tag) => profile.coreLanguages.includes(tag as string)),
+      profile.coreLanguages,
+    );
+  });
 });
 
 describe('projects', () => {
@@ -219,6 +231,25 @@ describe('history', () => {
   it('-n で件数を変える。', async () => {
     const { lines } = await run('history -n 3');
     assert.equal(countHashes(lines[0].text), 3);
+  });
+
+  it('直近のコミットを、新しい順に並べる。', async () => {
+    const { lines } = await run('history -n 3');
+    const expected = timelineCommits.slice(-3).reverse();
+    const positions = expected.map((commit) =>
+      lines[0].text.indexOf(
+        `${commit.hash}[${commit.timestamp}]${commit.commitMessage}`,
+      ),
+    );
+
+    assert.ok(
+      positions.every((position) => position >= 0),
+      lines[0].text,
+    );
+    assert.deepEqual(
+      positions,
+      [...positions].sort((a, b) => a - b),
+    );
   });
 
   for (const [input, value] of [

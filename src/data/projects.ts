@@ -29,7 +29,7 @@ export type ProjectAccent = 'cyan' | 'green' | 'coral' | 'purple';
 export interface EngineeringMetric {
   /** 指標の項目名(例: 'Latency (p50)', 'Wasm Size')。 */
   label: string;
-  /** 指標の値(例: '12.61 ms', '138.5 KiB')。 */
+  /** 指標の表示文字列 (数値、版、短い語句)。2 つの値を並べる場合は ' / ' で区切る。 */
   value: string;
 }
 
@@ -96,6 +96,33 @@ export function extractProjectSlug(link?: string): string | null {
 }
 
 /**
+ * sokuto のベンチマークの記録のうち、制作物の一覧とターミナルの再現の両方に出る値。
+ * `tier1` と `tier2` は、Tier 1 と Tier 2 のモデルを表す。単位は、キーの名前と使う側で補う。
+ */
+export const sokutoFigures = {
+  /** INT8 のモデルのファイルの大きさ (MiB)。 */
+  int8ModelMib: { tier1: '278.4', tier2: '537.5' },
+  /** Choice (K=3) の 1 問の推論時間の中央値 (ミリ秒)。 */
+  choiceP50Ms: { tier1: '12.88', tier2: '23.47' },
+  /** Banking77-ja の Choice (K=8) の正解率 (%)。 */
+  choiceAccuracy: { tier1: '58.3', tier2: '85.7' },
+  /** Banking77-ja の Choice (K=8) の Adaptive ECE (%)。 */
+  adaptiveEce: { tier1: '27.2', tier2: '32.1' },
+} as const;
+
+/** fidelogic-vault の監査の値のうち、制作物の一覧とターミナルの両方に出るもの。 */
+export const vaultFigures = {
+  /** 本番ビルドの `vault.wasm` の大きさ。括弧の中は、Brotli で圧縮した大きさ。 */
+  wasmSize: '138.5 KiB (53.3 KiB br)',
+  /** 公理の監査を通した定理の数。 */
+  auditedTheorems: '354',
+  /** Rust のテストの件数。 */
+  rustTests: '1,051',
+  /** ブラウザの SDK のテストの件数。 */
+  sdkTests: '1,751',
+} as const;
+
+/**
  * 全制作物のリスト。
  * 看板作品は `featured` で指定する。配列の順は、一覧の群の中の表示順になる。
  */
@@ -117,8 +144,7 @@ export const projects: ProjectItem[] = [
       'WebAssembly',
       'Low-Latency',
     ],
-    summary:
-      '文章生成を排し、ModernBERT-jaの単一フォワードパス(標準の経路)で Choice, Score, Noul の型付き確率決定を返す、Rustと ONNX Runtime による推論エンジン。短い入力のChoice(K=3)の1問の推論は、Apple M4 Pro のCPUで12.88 / 23.47 ms(Tier 1 / Tier 2, p50, HTTPを含まない)である。Banking77-ja(自作の日本語発話154件, 770問, K=8, 説明文あり)の正解率は Tier 1 が58.3%, Tier 2 が85.7% で、Adaptive ECE は27.2% / 32.1%(Tier 1 / Tier 2)と較正に課題が残る。精度と較正の数値も Apple M4 Pro のmacOSでの測定である。入力の順序による結果の変動といった限界も併せて検証した。',
+    summary: `文章生成を排し、ModernBERT-jaの単一フォワードパス(標準の経路)で Choice, Score, Noul の型付き確率決定を返す、Rustと ONNX Runtime による推論エンジン。短い入力のChoice(K=3)の1問の推論は、Apple M4 Pro のCPUで${sokutoFigures.choiceP50Ms.tier1} / ${sokutoFigures.choiceP50Ms.tier2} ms(Tier 1 / Tier 2, p50, HTTPを含まない)である。Banking77-ja(自作の日本語発話154件, 770問, K=8, 説明文あり)の正解率は Tier 1 が${sokutoFigures.choiceAccuracy.tier1}%, Tier 2 が${sokutoFigures.choiceAccuracy.tier2}% で、Adaptive ECE は${sokutoFigures.adaptiveEce.tier1}% / ${sokutoFigures.adaptiveEce.tier2}%(Tier 1 / Tier 2)と較正に課題が残る。精度と較正の数値も Apple M4 Pro のmacOSでの測定である。入力の順序による結果の変動といった限界も併せて検証した。`,
     status: 'OSS',
     accent: 'purple',
     featured: true,
@@ -126,10 +152,22 @@ export const projects: ProjectItem[] = [
     githubUrl: 'https://github.com/MI-1222/sokuto',
     isPublic: true,
     metrics: [
-      { label: 'Choice p50 (K=3, T1/T2)', value: '12.88 / 23.47 ms' },
-      { label: 'Choice Acc (K=8, T1/T2)', value: '58.3% / 85.7%' },
-      { label: 'Adaptive ECE (K=8, T1/T2)', value: '27.2% / 32.1%' },
-      { label: 'INT8 Model (T1/T2)', value: '278.4 / 537.5 MiB' },
+      {
+        label: 'Choice p50 (K=3, T1/T2)',
+        value: `${sokutoFigures.choiceP50Ms.tier1} / ${sokutoFigures.choiceP50Ms.tier2} ms`,
+      },
+      {
+        label: 'Choice Acc (K=8, T1/T2)',
+        value: `${sokutoFigures.choiceAccuracy.tier1}% / ${sokutoFigures.choiceAccuracy.tier2}%`,
+      },
+      {
+        label: 'Adaptive ECE (K=8, T1/T2)',
+        value: `${sokutoFigures.adaptiveEce.tier1}% / ${sokutoFigures.adaptiveEce.tier2}%`,
+      },
+      {
+        label: 'INT8 Model (T1/T2)',
+        value: `${sokutoFigures.int8ModelMib.tier1} / ${sokutoFigures.int8ModelMib.tier2} MiB`,
+      },
     ],
     architectureHighlight:
       'Python学習とRust推論の境界分離(sokuto-wasmクレートは前後処理のみ), 標準の経路では1問につき単一のフォワードパス, Choiceの自由エネルギーによるOOD棄却(ID入力の誤棄却が多いのは課題), インプロセスDAG を備えた非自己回帰型判断基盤。',
@@ -167,9 +205,12 @@ export const projects: ProjectItem[] = [
     link: projectPath('fidelogic-vault'),
     githubUrl: 'https://github.com/MI-1222/fidelogic-vault',
     metrics: [
-      { label: 'Vault Wasm Size', value: '138.5 KiB (53.3 KiB br)' },
-      { label: 'Audited Theorems', value: '354' },
-      { label: 'Rust / SDK Tests', value: '1,051 / 1,751' },
+      { label: 'Vault Wasm Size', value: vaultFigures.wasmSize },
+      { label: 'Audited Theorems', value: vaultFigures.auditedTheorems },
+      {
+        label: 'Rust / SDK Tests',
+        value: `${vaultFigures.rustTests} / ${vaultFigures.sdkTests}`,
+      },
       { label: 'Verified Target', value: 'v0.2.0-beta.1' },
     ],
     architectureHighlight:

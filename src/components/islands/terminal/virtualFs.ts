@@ -1,4 +1,5 @@
-import type { VirtualFile } from './types';
+import type { CommandDefinition, VirtualFile } from './types';
+import { collectAliases } from './commands/commandResolver';
 import { profile } from '../../../data/profile';
 import { skills } from '../../../data/skills';
 import { formatSkillsSummary } from './skillDocuments';
@@ -11,10 +12,10 @@ export const VIRTUAL_FILES: Record<string, VirtualFile> = {
     content: `# ${profile.handle} | Profile & Engineering Focus
 
 - 所属: ${profile.affiliation}
-- 領域: CLI Tooling, Web Development, Cloud Infrastructure
+- 領域: ${profile.focusAreas.join('、')}
 - 関心: 分かりやすい設計、型安全性、仕組みから理解して作ること
 - 言語: ${profile.coreLanguages.join(', ')}
-- 取り組んでいること: 日常や開発の不便を解消する小さなツールの制作、Rust / Go / TypeScript を用いた開発。
+- 取り組んでいること: 日常や開発の不便を解消する小さなツールの制作、${profile.coreLanguages.join(' / ')} を用いた開発。
 `,
   },
   'skills.txt': {
@@ -40,16 +41,33 @@ Note: You found the hidden dotfile. No vulnerabilities here, only determinism!
   '.mishrc': {
     name: '.mishrc',
     description: 'mi-shの起動設定およびエイリアス定義ファイル。',
-    content: `# ~/.mishrc - mi-sh runtime configuration
+    content: (commands) => `# ~/.mishrc - mi-sh runtime configuration
 
 # Prompt & Environment
 export SHELL="mi-sh"
 
 # Command Aliases
-alias fv='fidelogic-vault'
-alias sysinfo='neofetch'
+${collectAliases(commands)
+  .map(({ alias, target }) => `alias ${alias}='${target}'`)
+  .join('\n')}
 
 # Hint: 'alias' コマンドでも登録済みの短縮コマンド一覧を確認できます。
 `,
   },
 };
+
+/**
+ * 仮想ファイルの本文を返す。
+ *
+ * @param file 読むファイル。
+ * @param commands 登録済みのコマンド一覧。コマンドから作る本文で使う。
+ * @returns ファイルの本文。
+ */
+export function readVirtualFile(
+  file: VirtualFile,
+  commands: readonly CommandDefinition[],
+): string {
+  return typeof file.content === 'function'
+    ? file.content(commands)
+    : file.content;
+}

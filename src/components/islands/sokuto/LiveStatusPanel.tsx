@@ -4,7 +4,6 @@ import type { LiveControllerState } from '../../../lib/sokuto/liveController';
 import { liveErrorMessage } from '../../../lib/sokuto/liveController';
 import { TURNSTILE_FOCUS_LOST_EVENT } from '../../../lib/sokuto/turnstileWidget';
 import { LIVE_STATE_INFO } from '../../../lib/sokuto/view';
-import { TOUCH_TARGET_CLASS } from './touchTarget';
 import { unavailableButtonProps } from '../unavailableButton';
 
 /** 状態の色の系統ごとの、点のクラス。 */
@@ -127,7 +126,7 @@ export default function LiveStatusPanel({
             onPrepare(challengeRef.current);
           }
         })}
-        class={`${TOUCH_TARGET_CLASS} inline-flex items-center rounded-lg border border-accent-cyan bg-accent-cyan/10 px-4 py-2 text-sm font-semibold text-text-primary transition-colors not-aria-disabled:cursor-pointer not-aria-disabled:hover:bg-accent-cyan/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-50`}
+        class="inline-flex touch-target-h items-center rounded-lg border border-accent-cyan bg-accent-cyan/10 px-4 py-2 text-sm font-semibold text-text-primary transition-colors not-aria-disabled:cursor-pointer not-aria-disabled:hover:bg-accent-cyan/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
       >
         {preparing ? '確認しています…' : '実行の準備'}
       </button>

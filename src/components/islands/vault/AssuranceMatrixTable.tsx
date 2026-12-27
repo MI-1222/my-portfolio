@@ -17,10 +17,10 @@ import {
   type AssuranceRow,
   type AttackId,
 } from './assuranceMatrix';
+import { VAULT_SDK_VERSION } from './vaultSdk';
 
 /** 題材の保証の範囲の文書 (タグの時点)。 */
-const SCOPE_DOCUMENT_URL =
-  'https://github.com/MI-1222/fidelogic-vault/blob/v0.2.0-beta.1/docs/assurance-scope.md';
+const SCOPE_DOCUMENT_URL = `https://github.com/MI-1222/fidelogic-vault/blob/v${VAULT_SDK_VERSION}/docs/assurance-scope.md`;
 
 /** 末尾の補足。JSX の折り返しで、半角英数字の前後の空白が落ちるため、文字列で持つ。 */
 const MATRIX_NOTES =

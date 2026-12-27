@@ -1,5 +1,5 @@
 /**
- * Playground (制作物をブラウザの中で動かせるページ) の一覧。`/playground/` の目次と、トップの制作物の一覧が使う。
+ * Playground (制作物をブラウザの中で動かせるページ) の一覧。`/playground/` の目次、トップの制作物の一覧、コマンドパレットが使う。
  *
  * 各ページは `src/pages/playground/<id>.astro` に置き、`/playground/<id>/` で開く。
  * 一覧とページの対応は `dataIntegrity.test.ts` が検査する。
@@ -26,6 +26,12 @@ export interface PlaygroundItem {
   readonly tags: readonly string[];
   /** カードのアクセントカラー。 */
   readonly accent: ProjectAccent;
+  /** コマンドパレットの候補の副題に出す、英語の呼び名。後ろにページのパスを添える。 */
+  readonly paletteLabel: string;
+  /** コマンドパレットの詳細の欄に出す、短い要約。 */
+  readonly paletteSummary: string;
+  /** コマンドパレットの検索語。全 Playground に共通の語と id は、パレットの側で足すため書かない。 */
+  readonly searchKeywords: readonly string[];
 }
 
 /** 公開している Playground。目次は、この順に並べる。 */
@@ -39,6 +45,10 @@ export const playgrounds: readonly PlaygroundItem[] = [
     releaseLabel: 'beta (Pre-release)',
     tags: ['WebAssembly', 'Rust', 'Client-side Encryption'],
     accent: 'cyan',
+    paletteLabel: 'Interactive Wasm Sandbox',
+    paletteSummary:
+      'ブラウザ上で vault.wasm を動かし、暗号化操作, L1/L2の攻撃の実行, L3の記録の再生 を体験。',
+    searchKeywords: ['wasm'],
   },
   {
     id: 'sokuto',
@@ -49,6 +59,10 @@ export const playgrounds: readonly PlaygroundItem[] = [
     releaseLabel: 'beta (事前計算, ライブ推論, WASM)',
     tags: ['Rust', 'ONNX Runtime', 'OOD'],
     accent: 'purple',
+    paletteLabel: 'Interactive Inference Demo',
+    paletteSummary:
+      '例文の Tier 1, Tier 2 の確率と、ゲーティングの経路を確認。ライブ推論と WASM では、入力した文の Tier 1 を判定。',
+    searchKeywords: ['wasm', 'onnx', 'inference', '推論'],
   },
 ];
 

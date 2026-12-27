@@ -12,7 +12,7 @@ import {
   parseCellMark,
   type AttackId,
 } from '../src/components/islands/vault/assuranceMatrix';
-import { STICKY_HEADER_HEIGHT } from '../src/components/islands/vault/hexReveal';
+import { STICKY_HEADER_HEIGHT } from '../src/lib/stickyHeader';
 import { expect, test } from './fixtures';
 import { expectTargetSizes } from './targetSizes';
 import {

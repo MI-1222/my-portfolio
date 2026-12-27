@@ -1,5 +1,6 @@
 import type { CommandDefinition, CommandContext } from '../types';
 import { profile } from '../../../../data/profile';
+import { sokutoFigures } from '../../../../data/projects';
 import {
   buildNeofetchInfoLines,
   formatNeofetchOutput,
@@ -74,6 +75,12 @@ function findCurlTarget(args: readonly string[]): string | undefined {
   return undefined;
 }
 
+/** `sokuto` が受け付ける引数。どれも、指定が無い場合と同じ記録を出す。 */
+const SOKUTO_ARGUMENTS = ['benchmark', '--bench'];
+
+/** `sokuto` の使用方法。 */
+const SOKUTO_USAGE = 'sokuto [benchmark | --bench]';
+
 /**
  * ユーモアと技術スタックの深さを表現するイースターエッグコマンド群。
  */
@@ -110,9 +117,21 @@ export const easterEggCommands: CommandDefinition[] = [
     summary: '推論ベンチマークの記録の再現',
     description:
       'sokuto のベンチマークの記録 (2026-12-04、Apple M4 Pro の CPU) を再現する。ブラウザでは推論しない。',
-    usage: 'sokuto [benchmark | --bench]',
-    subCommands: ['benchmark', '--bench'],
-    handler: async (_args: string[], context: CommandContext) => {
+    usage: SOKUTO_USAGE,
+    subCommands: SOKUTO_ARGUMENTS,
+    handler: async (args: string[], context: CommandContext) => {
+      // 引数は、無いか、再現の指定の 1 つだけを受け付ける。ほかのコマンドと同じく、大文字と小文字は区別しない。
+      const rejectedArgument = SOKUTO_ARGUMENTS.includes(args[0]?.toLowerCase())
+        ? args[1]
+        : args[0];
+      if (rejectedArgument !== undefined) {
+        context.addLine({
+          type: 'error',
+          text: `sokuto: 指定できない引数 '${rejectedArgument}'。使用方法: ${SOKUTO_USAGE}`,
+        });
+        return;
+      }
+
       context.setBusy(true);
       try {
         context.addLine({
@@ -131,7 +150,7 @@ export const easterEggCommands: CommandDefinition[] = [
 
         context.addLine({
           type: 'output',
-          text: '[1/3] INT8 ONNX models: Tier 1 (130M) 278.4 MiB | Tier 2 (310M) 537.5 MiB (file size, not resident memory)',
+          text: `[1/3] INT8 ONNX models: Tier 1 (130M) ${sokutoFigures.int8ModelMib.tier1} MiB | Tier 2 (310M) ${sokutoFigures.int8ModelMib.tier2} MiB (file size, not resident memory)`,
         });
 
         await context.wait(300);
@@ -157,9 +176,11 @@ export const easterEggCommands: CommandDefinition[] = [
                     <tr>
                       <td class="pr-3">Choice (K=3)</td>
                       <td class="pr-3 text-accent-green">
-                        12.88 ms (77.6 dec/s)
+                        {sokutoFigures.choiceP50Ms.tier1} ms (77.6 dec/s)
                       </td>
-                      <td class="text-accent-green">23.47 ms (42.6 dec/s)</td>
+                      <td class="text-accent-green">
+                        {sokutoFigures.choiceP50Ms.tier2} ms (42.6 dec/s)
+                      </td>
                     </tr>
                     <tr>
                       <td class="pr-3">Noul</td>
@@ -190,9 +211,7 @@ export const easterEggCommands: CommandDefinition[] = [
             <div class="my-1 space-y-0.5 border-l-2 border-accent-coral bg-accent-coral/5 px-2 py-1 font-mono text-xs">
               <div class="font-bold text-accent-coral">[3/3] Known limits:</div>
               <div class="text-text-secondary">
-                - Banking77-ja Choice (K=8, 770 questions): accuracy 58.3% /
-                85.7%, Adaptive ECE 27.2% / 32.1% (calibration is not
-                sufficient)
+                {`- Banking77-ja Choice (K=8, 770 questions): accuracy ${sokutoFigures.choiceAccuracy.tier1}% / ${sokutoFigures.choiceAccuracy.tier2}%, Adaptive ECE ${sokutoFigures.adaptiveEce.tier1}% / ${sokutoFigures.adaptiveEce.tier2}% (calibration is not sufficient)`}
               </div>
               <div class="text-text-secondary">
                 - Noul does not read the direction of a question reliably. Use a
@@ -289,13 +308,13 @@ export const easterEggCommands: CommandDefinition[] = [
                 - Education: {profile.affiliationEn}
               </div>
               <div class="text-text-secondary">
-                - Core Focus: CLI Tooling, Backend APIs, Edge Web
+                - Core Focus: {profile.focusAreasEn.join(', ')}
               </div>
               <div class="text-text-secondary">
                 - Primary Stack: {profile.coreLanguages.join(', ')}, Astro
               </div>
               <div class="text-text-secondary">
-                - Credentials: AP (Applied Information Technology Engineer)
+                - Credentials: {profile.credentialsEn.join(', ')}
               </div>
               <div class="pt-1 text-[11px] text-text-muted">
                 Full timeline and history available at: /history

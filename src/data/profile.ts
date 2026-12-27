@@ -14,8 +14,14 @@ export interface PublicProfile {
   affiliation: string;
   /** 所属表記(英語)。 */
   affiliationEn: string;
+  /** 関心と開発の中心にする領域(日本語)。 */
+  focusAreas: string[];
+  /** 関心と開発の中心にする領域の英語表記。`focusAreas` と同じ順にする。 */
+  focusAreasEn: string[];
   /** 公開する保有資格一覧。 */
   credentials: string[];
+  /** 公開する保有資格一覧の英語表記。英語で出力するターミナルの略歴が使う。`credentials` と同じ順にする。 */
+  credentialsEn: string[];
   /** 主要プログラミング言語一覧。 */
   coreLanguages: string[];
   /** サイトの構築に使用している Astro の版数表記。 */
@@ -32,7 +38,10 @@ export const profile: PublicProfile = {
   role: 'Student Software Developer',
   affiliation: '東京科学大学 (旧 東京工業大学) 在学',
   affiliationEn: 'Institute of Science Tokyo (formerly Tokyo Tech)',
+  focusAreas: ['低レイヤ', 'クラウド', 'Web基盤'],
+  focusAreasEn: ['Systems', 'Cloud', 'Web'],
   credentials: ['応用情報技術者試験 (AP)'],
+  credentialsEn: ['AP (Applied Information Technology Engineer)'],
   coreLanguages: ['Rust', 'Go', 'TypeScript'],
   astroVersion: 'Astro 7.x',
   githubUrl: 'https://github.com/MI-1222',

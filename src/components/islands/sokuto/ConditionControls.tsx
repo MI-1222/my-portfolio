@@ -1,6 +1,5 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
-import { TOUCH_TARGET_CLASS } from './touchTarget';
 import {
   availableGatingModes,
   TUNED_ENERGY_THRESHOLD,
@@ -94,7 +93,7 @@ export default function ConditionControls({
           aria-expanded={open}
           aria-controls="sokuto-conditions-body"
           onClick={() => setOpen((current) => !current)}
-          class={`${TOUCH_TARGET_CLASS} inline-flex cursor-pointer items-center rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-primary transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring`}
+          class="inline-flex touch-target-h cursor-pointer items-center rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-semibold text-text-primary transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
         >
           条件を変える
           <span
