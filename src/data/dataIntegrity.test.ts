@@ -218,6 +218,13 @@ describe('制作物の一覧 (projects.ts)', () => {
   });
 });
 
+describe('プロフィール (profile.ts)', () => {
+  test('資格の英語表記は、日本語の一覧と同じ件数である。', () => {
+    // 片方にだけ資格を足すと、英語で出力する略歴から黙って抜ける。
+    assert.equal(profile.credentialsEn.length, profile.credentials.length);
+  });
+});
+
 describe('記事 (MDX) と制作物の一覧', () => {
   test('記事のディレクトリから記事を 1 件以上読み込める。', () => {
     // 走査の誤りで記事が 0 件になると、以降の検査が空のまま成功するため、先に確かめる。

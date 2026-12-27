@@ -296,7 +296,7 @@ export const easterEggCommands: CommandDefinition[] = [
                 - Primary Stack: {profile.coreLanguages.join(', ')}, Astro
               </div>
               <div class="text-text-secondary">
-                - Credentials: AP (Applied Information Technology Engineer)
+                - Credentials: {profile.credentialsEn.join(', ')}
               </div>
               <div class="pt-1 text-[11px] text-text-muted">
                 Full timeline and history available at: /history

@@ -35,6 +35,18 @@ describe('whoami', () => {
     assert.ok(lines[0].text.includes(profile.handle));
     assert.ok(lines[0].text.includes(profile.affiliation));
   });
+
+  it('言語の札は、プロフィールの主要言語を順に出す。', async () => {
+    const { lines } = await run('whoami');
+    const tags = findElements(
+      lines[0].raw.node,
+      (type, props) => type === 'span' && typeof props.children === 'string',
+    ).map((props) => props.children);
+    assert.deepEqual(
+      tags.filter((tag) => profile.coreLanguages.includes(tag as string)),
+      profile.coreLanguages,
+    );
+  });
 });
 
 describe('projects', () => {

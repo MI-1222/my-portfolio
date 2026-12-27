@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { executeCommand } from './registry';
 import { NEOFETCH_LOGO } from './neofetch';
 import { sokutoFigures } from '../../../../data/projects';
+import { profile } from '../../../../data/profile';
 import {
   createTestContext,
   runWithMockTimers,
@@ -196,6 +197,15 @@ describe('curl', () => {
     const { lines } = await run('curl');
     assert.equal(lines[0].type, 'error');
     assert.match(lines[0].text, /Could not resolve host: unknown/);
+  });
+});
+
+describe('curl resume の内容', () => {
+  it('所属、主要言語、資格の英語表記は、プロフィールの値を出す。', async () => {
+    const { lines } = await run('curl resume');
+    assert.ok(lines[0].text.includes(profile.affiliationEn));
+    assert.ok(lines[0].text.includes(profile.coreLanguages.join(', ')));
+    assert.ok(lines[0].text.includes(profile.credentialsEn.join(', ')));
   });
 });
 

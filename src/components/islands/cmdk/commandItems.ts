@@ -6,6 +6,7 @@ import {
 import { projects } from '../../../data/projects';
 import { timelineCommits } from '../../../data/history';
 import { HISTORY_PATH } from '../../../data/site';
+import { profile } from '../../../data/profile';
 import { getScrollBehavior } from '../../../scripts/reducedMotion';
 import { toggleTheme } from '../../../scripts/theme';
 import { resolveProjectDestination } from './projectDestination';
@@ -320,22 +321,18 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
     {
       id: 'action-open-github',
       title: '> GitHub を開く',
-      subtitle: 'Open GitHub Profile (github.com/MI-1222)',
+      subtitle: `Open GitHub Profile (${profile.githubUrl.replace('https://', '')})`,
       category: 'actions',
       categoryLabel: 'Quick Actions',
       keywords: ['github', 'profile', 'repository', 'oss', 'git', 'ギットハブ'],
       isExternal: true,
       action: () => {
         closePalette();
-        window.open(
-          'https://github.com/MI-1222',
-          '_blank',
-          'noopener,noreferrer',
-        );
+        window.open(profile.githubUrl, '_blank', 'noopener,noreferrer');
       },
       detail: {
         summary: 'GitHub プロフィールページを新規タブで表示。',
-        linkUrl: 'https://github.com/MI-1222',
+        linkUrl: profile.githubUrl,
       },
     },
     {
@@ -349,10 +346,10 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
         handleNavigate(HISTORY_PATH, closePalette);
       },
       detail: {
-        summary: '東京科学大学在学。低レイヤ、クラウド、Web基盤を中心に開発。',
+        summary: `${profile.affiliation}。低レイヤ、クラウド、Web基盤を中心に開発。`,
         meta: {
-          Handle: 'MI-1222',
-          Affiliation: 'Institute of Science Tokyo',
+          Handle: profile.handle,
+          Affiliation: profile.affiliationEn,
           Focus: 'Systems, Cloud, Web',
         },
       },

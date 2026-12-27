@@ -18,6 +18,11 @@ const categoryIds = categories
   .map((category) => category.id)
   .filter((id) => id !== 'all');
 
+/** `whoami` の言語の札のうち、既定 (シアン) 以外の色にする言語。 */
+const LANGUAGE_TAG_CLASSES: Readonly<Record<string, string>> = {
+  TypeScript: 'text-accent-green',
+};
+
 /**
  * スキルの名前と説明を、1 つずつ行に並べる。
  * 部品ではなく JSX を返す関数として呼ぶ (テストの文字の取り出しが関数の部品を描画しないため)。
@@ -73,15 +78,14 @@ export const contentCommands: CommandDefinition[] = [
               ツールなどをマイペースに作っています。
             </div>
             <div class="flex flex-wrap gap-2 pt-1 text-[11px]">
-              <span class="rounded border border-border-subtle bg-surface px-2 py-0.5 text-accent-cyan">
-                Rust
-              </span>
-              <span class="rounded border border-border-subtle bg-surface px-2 py-0.5 text-accent-cyan">
-                Go
-              </span>
-              <span class="rounded border border-border-subtle bg-surface px-2 py-0.5 text-accent-green">
-                TypeScript
-              </span>
+              {profile.coreLanguages.map((language) => (
+                <span
+                  key={language}
+                  class={`rounded border border-border-subtle bg-surface px-2 py-0.5 ${LANGUAGE_TAG_CLASSES[language] ?? 'text-accent-cyan'}`}
+                >
+                  {language}
+                </span>
+              ))}
               <span class="rounded border border-border-subtle bg-surface px-2 py-0.5 text-accent-coral">
                 Cloudflare Workers
               </span>
