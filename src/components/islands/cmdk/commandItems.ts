@@ -346,11 +346,11 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
         handleNavigate(HISTORY_PATH, closePalette);
       },
       detail: {
-        summary: `${profile.affiliation}。低レイヤ、クラウド、Web基盤を中心に開発。`,
+        summary: `${profile.affiliation}。${profile.focusAreas.join('、')}を中心に開発。`,
         meta: {
           Handle: profile.handle,
           Affiliation: profile.affiliationEn,
-          Focus: 'Systems, Cloud, Web',
+          Focus: profile.focusAreasEn.join(', '),
         },
       },
     },

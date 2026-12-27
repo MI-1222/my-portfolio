@@ -12,7 +12,7 @@ export const VIRTUAL_FILES: Record<string, VirtualFile> = {
     content: `# ${profile.handle} | Profile & Engineering Focus
 
 - 所属: ${profile.affiliation}
-- 領域: CLI Tooling, Web Development, Cloud Infrastructure
+- 領域: ${profile.focusAreas.join('、')}
 - 関心: 分かりやすい設計、型安全性、仕組みから理解して作ること
 - 言語: ${profile.coreLanguages.join(', ')}
 - 取り組んでいること: 日常や開発の不便を解消する小さなツールの制作、${profile.coreLanguages.join(' / ')} を用いた開発。

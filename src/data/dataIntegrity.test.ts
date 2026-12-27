@@ -226,6 +226,17 @@ describe('プロフィール (profile.ts)', () => {
     // 片方にだけ資格を足すと、英語で出力する略歴から黙って抜ける。
     assert.equal(profile.credentialsEn.length, profile.credentials.length);
   });
+
+  test('関心領域は 1 件以上で、英語表記は日本語の一覧と同じ件数である。', () => {
+    assert.ok(profile.focusAreas.length > 0, 'focusAreas が空。');
+    assert.equal(profile.focusAreasEn.length, profile.focusAreas.length);
+  });
+
+  test('about.md の領域は、プロフィールの関心領域を並べる。', () => {
+    const about = VIRTUAL_FILES['about.md']?.content;
+    assert.ok(typeof about === 'string', 'about.md の本文が文字列ではない。');
+    assert.ok(about.includes(`- 領域: ${profile.focusAreas.join('、')}\n`));
+  });
 });
 
 describe('記事 (MDX) と制作物の一覧', () => {

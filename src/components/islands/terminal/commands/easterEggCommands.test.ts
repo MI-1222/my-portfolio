@@ -223,9 +223,10 @@ describe('curl', () => {
 });
 
 describe('curl resume の内容', () => {
-  it('所属、主要言語、資格の英語表記は、プロフィールの値を出す。', async () => {
+  it('所属、関心領域、主要言語、資格は、プロフィールの値を出す。', async () => {
     const { lines } = await run('curl resume');
     assert.ok(lines[0].text.includes(profile.affiliationEn));
+    assert.ok(lines[0].text.includes(profile.focusAreasEn.join(', ')));
     assert.ok(lines[0].text.includes(profile.coreLanguages.join(', ')));
     assert.ok(lines[0].text.includes(profile.credentialsEn.join(', ')));
   });
