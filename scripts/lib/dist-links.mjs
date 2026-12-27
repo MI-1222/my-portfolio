@@ -1,5 +1,5 @@
 /**
- * ビルド成果物 (`dist/`) の HTML から、サイト内のリンク切れとアンカー切れを見つける純粋な関数群。
+ * ビルド成果物 (`dist/`) の HTML から、サイト内のリンク切れ、アンカー切れ、転送になる参照を見つける純粋な関数群。
  *
  * ファイルの読み込みは呼び出し側 (`scripts/check-dist-links.mjs`) が行い、ここでは文字列と集合だけを扱う。
  * パスの解決は、Workers Static Assets の `html_handling: "auto-trailing-slash"` に合わせる。
@@ -42,6 +42,7 @@ const REFERENCE_ATTRIBUTES = new Set([
   'src',
   'poster',
   'srcset',
+  'data-src',
   'component-url',
   'renderer-url',
   'before-hydration-url',
@@ -176,7 +177,7 @@ export function decodeHtmlEntities(value) {
 /**
  * HTML からサイト内のリソースを指しうる属性値を取り出す。
  *
- * 対象は `href`、`src`、`poster`、`srcset` と、Island の `component-url`、`renderer-url`、`before-hydration-url` である。
+ * 対象は `href`、`src`、`data-src`、`poster`、`srcset` と、Island の `component-url`、`renderer-url`、`before-hydration-url` である。
  * `srcset` は候補ごとに分け、URL の部分だけを返す。値は文字参照を復元して返す。空の値は返さない。
  * HTML のコメントと、`<script>`・`<style>` の本文の中は読まない。
  *
@@ -275,17 +276,36 @@ export function candidateFiles(pathname) {
 }
 
 /**
+ * ファイルが、転送を経ずに配信される URL のパスを返す。`auto-trailing-slash` の解決に合わせる。
+ *
+ * `index.html` はディレクトリのパス (末尾が `/`)、ほかの `.html` は拡張子を除いたパス、HTML 以外はファイルのパスになる。
+ *
+ * @param {string} file `dist/` からの相対パス (区切りは `/`)。
+ * @returns {string} 先頭が `/` のパス。
+ */
+export function canonicalPath(file) {
+  if (file === 'index.html') return '/';
+  if (file.endsWith('/index.html')) {
+    return `/${file.slice(0, -'index.html'.length)}`;
+  }
+  if (file.endsWith('.html')) return `/${file.slice(0, -'.html'.length)}`;
+  return `/${file}`;
+}
+
+/**
  * リンク切れの 1 件。
  *
  * @typedef {object} BrokenLink
  * @property {string} page 参照元の HTML の `dist/` からの相対パス。
  * @property {string} reference 属性値 (文字参照を復元したもの)。
- * @property {'missing-file' | 'missing-anchor' | 'invalid-url'} reason 移動先のファイルが無いか、
- *   アンカーが無いか、URL として解釈できないか。
+ * @property {'missing-file' | 'redirect' | 'missing-anchor' | 'invalid-url'} reason 移動先のファイルが無いか、
+ *   配信の転送 (307) を経るか、アンカーが無いか、URL として解釈できないか。
  */
 
 /**
- * すべてのページの参照を調べ、リンク切れとアンカー切れを返す。
+ * すべてのページの参照を調べ、リンク切れ、アンカー切れ、転送になる参照を返す。
+ *
+ * 同じページの中を指す参照 (`#` と `?` で始まるもの) は、転送の検査の対象にしない。
  *
  * アンカーは、移動先が `pages` に含まれる HTML の場合だけ検査する。
  * URL として解釈できない参照は `invalid-url` として返し、残りの参照の検査を続ける。
@@ -332,6 +352,13 @@ export function findBrokenLinks(pages, files) {
         !anchorsOf(target).has(resolved.fragment)
       ) {
         brokenLinks.push({ page, reference, reason: 'missing-anchor' });
+      } else if (
+        target.endsWith('.html') &&
+        // URL の解決は先頭の空白を無視するため、空白の後の `#` と `?` も同じページの参照である。
+        !/^\s*[#?]/.test(reference) &&
+        resolved.pathname !== canonicalPath(target)
+      ) {
+        brokenLinks.push({ page, reference, reason: 'redirect' });
       }
     }
   }

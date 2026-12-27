@@ -89,6 +89,10 @@ for (const theme of THEMES) {
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         await expect(page.locator('h1').first()).toBeVisible();
         await expect(page).toHaveTitle(/\S/);
+        // inline の module スクリプトがあると、Astro がソフト遷移で `data:` のスクリプトを差し込み、CSP に拒まれる。
+        await expect(
+          page.locator('script[type="module"]:not([src])'),
+        ).toHaveCount(0);
         expect(await page.evaluate(() => window.crossOriginIsolated)).toBe(
           pageCase.isolated,
         );
@@ -135,7 +139,7 @@ test.describe('記事の実行ボタン', () => {
   /** ラベルが残っているとみなす、最小の幅。説明に押し潰されて幅 0 になる不具合の再発を検出する。 */
   const MIN_LABEL_WIDTH = 80;
   /** 実行ボタンを置く記事。説明の長さが異なる。 */
-  const ARTICLE_PATHS = ['/projects/sokuto', '/projects/fidelogic-vault'];
+  const ARTICLE_PATHS = ['/projects/sokuto/', '/projects/fidelogic-vault/'];
 
   for (const path of ARTICLE_PATHS) {
     const pageCase = PAGES.find((candidate) => candidate.path === path);
@@ -297,13 +301,80 @@ test.describe('準備中のページの GitHub のボタン', () => {
   }
 });
 
+test.describe('記事の前後のナビゲーション', () => {
+  /** 記事の id、題、公開日。ページの側と同じく、公開日の新しい順に並べる。 */
+  const articles = [...articleIds]
+    .map((id) => {
+      const source = readFileSync(
+        new URL(`../src/content/projects/${id}.mdx`, import.meta.url),
+        'utf8',
+      );
+      const field = (key: string): string =>
+        new RegExp(`^${key}: '(.+)'$`, 'm').exec(source)?.[1] ?? '';
+      return { id, title: field('title'), publishedAt: field('publishedAt') };
+    })
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+
+  test('「前」は 1 つ新しい記事、「次」は 1 つ古い記事を、題を添えて指す。', async ({
+    page,
+  }) => {
+    const nav = page.getByRole('navigation', { name: '前後のナビゲーション' });
+
+    for (const [index, article] of articles.entries()) {
+      expect(article.title).not.toBe('');
+      await page.goto(`/projects/${article.id}`);
+      await expect(nav).toBeVisible();
+
+      for (const [label, neighbor] of [
+        ['PREV DOSSIER', articles[index - 1]],
+        ['NEXT DOSSIER', articles[index + 1]],
+      ] as const) {
+        const link = nav.getByRole('link', { name: label });
+        if (neighbor === undefined) {
+          await expect(link).toHaveCount(0);
+          continue;
+        }
+        await expect(link).toHaveAttribute('href', `/projects/${neighbor.id}/`);
+        await expect(link).toContainText(neighbor.title);
+      }
+    }
+  });
+});
+
+test.describe('準備中のページの本文', () => {
+  for (const { path, slug } of linkedProjects.filter(
+    ({ slug }) => !articleIds.has(slug),
+  )) {
+    test(`${path} に、そのページの案内と、公開中の記事すべてへのリンクが出る。`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+
+      await expect(
+        page.getByRole('region', { name: '記事準備中の案内' }),
+      ).toContainText(`cat /projects/${slug}.mdx`);
+      const links = page
+        .getByRole('region', { name: '公開中の技術解説記事' })
+        .getByRole('link');
+      expect(articleIds.size).toBeGreaterThan(0);
+      await expect(links).toHaveCount(articleIds.size);
+      const hrefs = await links.evaluateAll((elements) =>
+        elements.map((element) => element.getAttribute('href')),
+      );
+      expect([...hrefs].sort()).toEqual(
+        [...articleIds].map((id) => `/projects/${id}/`).sort(),
+      );
+    });
+  }
+});
+
 test.describe('記事の数式', () => {
   test('添字と分子分母の文字が、数式の本文より小さく表示される。', async ({
     page,
     browserIssues,
   }) => {
     const pageCase = PAGES.find(
-      (candidate) => candidate.path === '/projects/sokuto',
+      (candidate) => candidate.path === '/projects/sokuto/',
     );
     if (pageCase === undefined) {
       throw new Error('/projects/sokuto が検査するページの一覧に無い。');

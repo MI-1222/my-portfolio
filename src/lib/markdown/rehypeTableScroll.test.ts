@@ -2,7 +2,7 @@
  * `rehypeTableScroll` (記事の表を横スクロールの枠で包むプラグイン) のテスト。
  *
  * hast の木を手で組み立てて変換し、表が枠で包まれる位置と、枠の属性を検査する。
- * 枠のクラス名は `global.css` の規則と対になるため、規則が残っていることも検査する。
+ * 枠のクラス名は `prose.css` の規則と対になるため、規則が残っていることも検査する。
  * 実際の MDX からの変換 (属性の HTML への書き出し) と画面での見え方は、ビルドしたページをブラウザで確かめる。
  */
 import assert from 'node:assert/strict';
@@ -152,7 +152,7 @@ describe('wrapTables', () => {
   });
 });
 
-describe('枠の属性と global.css の規則', () => {
+describe('枠の属性と prose.css の規則', () => {
   test('枠はクラス table-scroll、role region、aria-label 表、tabindex 0 を持つ', () => {
     const tree = root([table('a')]);
     wrapTables(tree);
@@ -164,9 +164,9 @@ describe('枠の属性と global.css の規則', () => {
     });
   });
 
-  test('global.css に、枠のクラスを横スクロールにする規則がある', () => {
+  test('prose.css に、枠のクラスを横スクロールにする規則がある', () => {
     const css = readFileSync(
-      new URL('../../styles/global.css', import.meta.url),
+      new URL('../../styles/prose.css', import.meta.url),
       'utf8',
     );
     const rule = css.match(

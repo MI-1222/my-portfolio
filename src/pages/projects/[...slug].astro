@@ -7,14 +7,14 @@ import { getCollection, render } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import Container from '../../components/common/Container.astro';
+import ArticlePager from '../../components/projects/ArticlePager.astro';
 import ProjectHeader from '../../components/projects/ProjectHeader.astro';
 import ProjectLead from '../../components/projects/ProjectLead.astro';
 import ProjectLinks from '../../components/projects/ProjectLinks.astro';
 import BackToTopButton from '../../components/projects/BackToTopButton.astro';
 import MobileTableOfContents from '../../components/projects/MobileTableOfContents.astro';
 import TableOfContents from '../../components/projects/TableOfContents.astro';
-import GitHubIcon from '../../components/svg/GitHubIcon.astro';
-import OpenInNewSvg from '../../components/svg/OpenInNew.astro';
+import WipDossier from '../../components/projects/WipDossier.astro';
 import {
   extractProjectSlug,
   projects as catalogProjects,
@@ -22,7 +22,7 @@ import {
   type ProjectItem,
 } from '../../data/projects';
 import { profile } from '../../data/profile';
-import { OG_IMAGE, SITE_NAME, SITE_ORIGIN } from '../../data/site';
+import { OG_IMAGE, SITE_NAME, SITE_ORIGIN, toPageTitle } from '../../data/site';
 import { toAbsoluteUrl, toCanonicalUrl } from '../../lib/seo/pageUrl';
 import {
   buildBreadcrumbJsonLd,
@@ -122,8 +122,8 @@ const renderedArticle =
   props.kind === 'article' ? await render(props.project) : null;
 
 const pageTitle = isWip
-  ? `${props.wipProject.title} (準備中) | MI-1222`
-  : `${props.project.data.title} | MI-1222`;
+  ? toPageTitle(`${props.wipProject.title} (準備中)`)
+  : toPageTitle(props.project.data.title);
 
 // 記事の末尾に、GitHub かデモへの導線を出すか。
 const hasProjectLinks =
@@ -229,45 +229,11 @@ if (props.kind === 'article') {
               </nav>
             )}
 
-            <nav
-              class:list={[
-                'flex flex-col gap-4 border-t border-border-subtle pt-8 font-mono text-xs sm:flex-row sm:items-center sm:justify-between',
-                hasProjectLinks ? 'mt-8' : 'mt-16',
-              ]}
-              aria-label="前後のナビゲーション"
-            >
-              {props.prevProject ? (
-                <a
-                  href={`/projects/${props.prevProject.id}`}
-                  class="group flex flex-col gap-1 rounded-lg border border-border-subtle bg-surface p-4 transition-colors hover:border-border-strong sm:max-w-[48%]"
-                >
-                  <span class="text-text-muted transition-transform group-hover:-translate-x-1">
-                    ← PREV DOSSIER
-                  </span>
-                  <span class="truncate font-sans font-bold text-text-primary group-hover:text-accent-cyan">
-                    {props.prevProject.data.title}
-                  </span>
-                </a>
-              ) : (
-                <div class="hidden sm:block" />
-              )}
-
-              {props.nextProject ? (
-                <a
-                  href={`/projects/${props.nextProject.id}`}
-                  class="group flex flex-col items-end gap-1 rounded-lg border border-border-subtle bg-surface p-4 transition-colors hover:border-border-strong sm:max-w-[48%]"
-                >
-                  <span class="text-text-muted transition-transform group-hover:translate-x-1">
-                    NEXT DOSSIER →
-                  </span>
-                  <span class="max-w-full truncate text-right font-sans font-bold text-text-primary group-hover:text-accent-cyan">
-                    {props.nextProject.data.title}
-                  </span>
-                </a>
-              ) : (
-                <div class="hidden sm:block" />
-              )}
-            </nav>
+            <ArticlePager
+              prevProject={props.prevProject}
+              nextProject={props.nextProject}
+              followsLinks={hasProjectLinks}
+            />
 
             <div class="mt-8 border-t border-border-subtle/40 pt-6 text-center font-mono text-xs">
               <a
@@ -287,118 +253,11 @@ if (props.kind === 'article') {
         </div>
       ) : (
         props.kind === 'wip' && (
-          <div class="mt-12 space-y-10">
-            <section
-              aria-label="記事準備中の案内"
-              class="relative overflow-hidden rounded-xl border border-border-subtle bg-surface/80 p-6 shadow-xl backdrop-blur-md sm:p-10"
-            >
-              <div
-                class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(var(--color-border-subtle)_1px,transparent_1px)] bg-size-[16px_16px] opacity-20"
-                aria-hidden="true"
-              />
-
-              <div class="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle/80 pb-4 font-mono text-xs">
-                <div class="flex items-center gap-2 text-accent-cyan">
-                  <span class="inline-block size-2 rounded-full bg-accent-cyan animate-pulse" />
-                  <span>DOSSIER_STATUS: IN_PREPARATION</span>
-                </div>
-                <span class="text-text-muted">STAGE: DRAFTING_SPEC</span>
-              </div>
-
-              <div class="space-y-4">
-                <h2 class="font-sans text-xl font-bold tracking-tight text-text-primary sm:text-2xl">
-                  技術解説記事は現在準備中です
-                </h2>
-                <p class="max-w-3xl text-sm leading-relaxed text-text-secondary sm:text-base">
-                  {props.wipProject.summary}
-                </p>
-                {props.wipProject.architectureHighlight && (
-                  <p class="max-w-3xl rounded-lg border border-border-subtle bg-canvas/70 px-4 py-3 font-sans text-xs text-text-secondary">
-                    <span class="font-mono text-accent-green">
-                      CORE_NOTE //{' '}
-                    </span>
-                    {props.wipProject.architectureHighlight}
-                  </p>
-                )}
-
-                <div class="rounded-lg border border-border-subtle bg-canvas/90 p-4 font-mono text-xs text-text-secondary">
-                  <div class="space-y-1.5 leading-relaxed">
-                    <p>
-                      <span class="text-accent-cyan">$</span>{' '}
-                      {`cat /projects/${props.slug}.mdx`}
-                    </p>
-                    <p class="text-accent-cyan">
-                      STATUS: 200 OK (Temporary Preview / WIP)
-                    </p>
-                    <p class="text-text-muted">
-                      &gt; Message:
-                      詳細な設計解説と検証記録を執筆中です。ソースコードは
-                      GitHub リポジトリにて参照できます。
-                    </p>
-                  </div>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-4 pt-2 font-mono text-xs">
-                  {props.wipProject.githubUrl && (
-                    <a
-                      href={props.wipProject.githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="inline-flex items-center gap-2 rounded-lg bg-text-primary px-5 py-2.5 font-semibold text-canvas transition-opacity hover:opacity-90"
-                    >
-                      <span class="size-4">
-                        <GitHubIcon inverted />
-                      </span>
-                      <span>View Source on GitHub</span>
-                      <span class="size-3">
-                        <OpenInNewSvg />
-                      </span>
-                    </a>
-                  )}
-                  <a
-                    href="/#works"
-                    class="inline-flex items-center gap-2 rounded-lg border border-border-subtle bg-surface px-4 py-2.5 font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-subtle"
-                  >
-                    <span>← Back to Index of Works</span>
-                  </a>
-                </div>
-              </div>
-            </section>
-
-            {props.publishedArticles.length > 0 && (
-              <section aria-label="公開中の技術解説記事" class="space-y-4">
-                <div class="flex items-center gap-2 font-mono text-xs text-text-muted">
-                  <span>AVAILABLE DOSSIERS //</span>
-                  <span>公開中の技術解説記事</span>
-                </div>
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {props.publishedArticles.map((article) => (
-                    <a
-                      href={`/projects/${article.id}`}
-                      class="group flex flex-col justify-between gap-2 rounded-lg border border-border-subtle bg-surface p-5 transition-colors hover:border-border-strong"
-                    >
-                      <div class="space-y-1.5">
-                        <div class="flex items-center justify-between font-mono text-[11px] max-sm:text-xs text-text-muted">
-                          <span>
-                            {requireProjectById(article.id).categoryLabel}
-                          </span>
-                          <span class="text-accent-cyan transition-transform group-hover:translate-x-0.5">
-                            READ →
-                          </span>
-                        </div>
-                        <h3 class="text-base font-bold text-text-primary group-hover:text-accent-cyan">
-                          {article.data.title}
-                        </h3>
-                        <p class="line-clamp-2 text-xs leading-relaxed text-text-secondary">
-                          {article.data.subtitle}
-                        </p>
-                      </div>
-                    </a>
-                  ))}
-                </div>
-              </section>
-            )}
-          </div>
+          <WipDossier
+            slug={props.slug}
+            project={props.wipProject}
+            publishedArticles={props.publishedArticles}
+          />
         )
       )}
     </Container>
@@ -406,46 +265,5 @@ if (props.kind === 'article') {
 </Layout>
 
 {!isWip && <script>
-  import { renderMermaidElement } from '../../lib/mermaid';
-
-  /** 記事内の Mermaid コードブロックを Pele コンポーネントへ置換描画する。 */
-  async function renderArticleMermaidCharts(): Promise<void> {
-    const codeBlocks = document.querySelectorAll<HTMLElement>(
-      'article.prose pre[data-language="mermaid"], article.prose pre.mermaid, article.prose pre code.language-mermaid',
-    );
-    if (codeBlocks.length === 0) {
-      return;
-    }
-
-    for (const block of Array.from(codeBlocks)) {
-      const pre =
-        block.tagName.toLowerCase() === 'pre' ? block : block.closest('pre');
-      if (!pre || pre.dataset.mermaidRendered === 'true') {
-        continue;
-      }
-      pre.dataset.mermaidRendered = 'true';
-
-      const code = pre.textContent?.trim();
-      if (!code) {
-        continue;
-      }
-
-      /** Pele 描画用のコンテナ要素。 */
-      const container = document.createElement('div');
-      container.className = 'mermaid-block not-prose';
-      container.setAttribute('data-mermaid-code', code);
-
-      pre.parentNode?.replaceChild(container, pre);
-
-      try {
-        await renderMermaidElement(container);
-      } catch (err) {
-        console.warn('Failed to render Mermaid diagram with Pele:', err);
-      }
-    }
-  }
-
-  // 初回ロードおよび Astro ページ遷移時に描画する。
-  renderArticleMermaidCharts();
-  document.addEventListener('astro:page-load', renderArticleMermaidCharts);
+  import '../../scripts/articleMermaid';
 </script>}

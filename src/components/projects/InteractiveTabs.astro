@@ -55,23 +55,11 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
             aria-selected={isSelected ? 'true' : 'false'}
             tabindex={isSelected ? 0 : -1}
             data-tab-target={tab.id}
-            class:list={[
-              'tab-trigger group flex max-w-full flex-wrap items-center gap-1.5 rounded-md px-3 py-1 font-mono text-xs transition-all duration-150 max-sm:min-h-11 pointer-coarse:min-h-11',
-              isSelected
-                ? 'bg-surface text-accent-cyan border border-border-strong font-semibold shadow-xs'
-                : 'text-text-muted hover:text-text-primary hover:bg-surface-subtle/70',
-            ]}
+            class="tab-trigger group flex max-w-full flex-wrap items-center gap-1.5 rounded-md px-3 py-1 font-mono text-xs text-text-muted transition-all duration-150 hover:bg-surface-subtle/70 hover:text-text-primary aria-selected:border aria-selected:border-border-strong aria-selected:bg-surface aria-selected:font-semibold aria-selected:text-accent-cyan aria-selected:shadow-xs touch-target-h"
           >
             <span>{tab.label}</span>
             {tab.badge && (
-              <span
-                class:list={[
-                  'rounded px-1 py-px text-[10px] max-sm:text-xs font-mono uppercase',
-                  isSelected
-                    ? 'bg-accent-cyan/10 text-accent-cyan'
-                    : 'bg-canvas text-text-muted group-hover:text-text-secondary',
-                ]}
-              >
+              <span class="rounded bg-canvas px-1 py-px font-mono text-[10px] text-text-muted uppercase group-hover:text-text-secondary group-aria-selected:bg-accent-cyan/10 group-aria-selected:text-accent-cyan max-sm:text-xs">
                 {tab.badge}
               </span>
             )}
@@ -90,10 +78,8 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
           id={`${containerId}-panel-${tab.id}`}
           aria-labelledby={`${containerId}-tab-${tab.id}`}
           data-tab-panel={tab.id}
-          class:list={[
-            'tab-panel transition-opacity duration-200',
-            isSelected ? 'block opacity-100' : 'hidden opacity-0',
-          ]}
+          class="tab-panel"
+          hidden={!isSelected}
         >
           <slot name={tab.id} />
         </div>
@@ -108,7 +94,7 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
    * 外枠が `not-prose` のため `.prose` の規則が当たらない。コードブロックと強調だけを記事本文と同じ見た目にする。
    * 段落、リスト、インラインコード、リンクは preflight のままなので、タブ内ではユーティリティで書式を指定する。
    */
-  /** コードブロック。文字色は global.css の `.astro-code` の規則がテーマに応じて付ける。 */
+  /** コードブロック。文字色は prose.css の `.astro-code` の規則がテーマに応じて付ける。 */
   .tab-panel :global(pre) {
     background-color: var(--color-surface);
     border: 1px solid var(--color-border-subtle);
@@ -129,18 +115,11 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
 </style>
 
 <script>
+  import { bindOnce } from '../../scripts/bindOnce';
+
   /** タブ切り替えのクリックおよびキーボード操作を設定する。 */
   function setupInteractiveTabs(): void {
-    const containers = document.querySelectorAll<HTMLElement>(
-      '.interactive-tabs-container',
-    );
-
-    containers.forEach((container) => {
-      if (container.dataset.initialized === 'true') {
-        return;
-      }
-      container.dataset.initialized = 'true';
-
+    bindOnce<HTMLElement>('.interactive-tabs-container', (container) => {
       const triggers =
         container.querySelectorAll<HTMLButtonElement>('.tab-trigger');
       const panels = container.querySelectorAll<HTMLElement>('.tab-panel');
@@ -148,51 +127,15 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
       const selectTab = (targetId: string): void => {
         container.dataset.activeTab = targetId;
 
+        // 選択中の見た目は、`aria-selected` のバリアントが付ける。
         triggers.forEach((trigger) => {
           const isTarget = trigger.dataset.tabTarget === targetId;
           trigger.setAttribute('aria-selected', isTarget ? 'true' : 'false');
           trigger.tabIndex = isTarget ? 0 : -1;
-
-          if (isTarget) {
-            trigger.classList.add(
-              'bg-surface',
-              'text-accent-cyan',
-              'border',
-              'border-border-strong',
-              'font-semibold',
-              'shadow-xs',
-            );
-            trigger.classList.remove(
-              'text-text-muted',
-              'hover:text-text-primary',
-              'hover:bg-surface-subtle/70',
-            );
-          } else {
-            trigger.classList.remove(
-              'bg-surface',
-              'text-accent-cyan',
-              'border',
-              'border-border-strong',
-              'font-semibold',
-              'shadow-xs',
-            );
-            trigger.classList.add(
-              'text-text-muted',
-              'hover:text-text-primary',
-              'hover:bg-surface-subtle/70',
-            );
-          }
         });
 
         panels.forEach((panel) => {
-          const isTarget = panel.dataset.tabPanel === targetId;
-          if (isTarget) {
-            panel.classList.remove('hidden');
-            panel.classList.add('block', 'opacity-100');
-          } else {
-            panel.classList.add('hidden');
-            panel.classList.remove('block', 'opacity-100');
-          }
+          panel.hidden = panel.dataset.tabPanel !== targetId;
         });
       };
 
@@ -204,13 +147,21 @@ const containerId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
           }
         });
 
-        // 左右矢印キーによるナビゲーション。
+        // 左右の矢印キーと Home / End キーによるナビゲーション。
         trigger.addEventListener('keydown', (e: KeyboardEvent) => {
+          // 修飾キーを伴う操作 (Alt + 左の「戻る」、Ctrl + End など) は、ブラウザに任せる。
+          if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) {
+            return;
+          }
           let nextIdx: number | null = null;
           if (e.key === 'ArrowRight') {
             nextIdx = (idx + 1) % triggers.length;
           } else if (e.key === 'ArrowLeft') {
             nextIdx = (idx - 1 + triggers.length) % triggers.length;
+          } else if (e.key === 'Home') {
+            nextIdx = 0;
+          } else if (e.key === 'End') {
+            nextIdx = triggers.length - 1;
           }
 
           if (nextIdx !== null) {

@@ -5,7 +5,7 @@
 - **目的**: Vault を自分で作って攻撃し、何が防げて何が防げないかを、実際の結果と根拠で確かめてもらう
 - **最初に見せるもの**: 利用者のパネル。Vault が無い間は作成の欄 (`Vault_Create`)
 - **主な操作**: 作成、解錠、エントリの追加と保存、施錠を一通り行い、同じファイルを攻撃者として読み書きする
-- **実装の入口**: `src/pages/playground/fidelogic-vault.astro`。中身は `src/components/islands/vault/VaultPlayground.tsx`、操作と状態は `src/components/islands/vault/useVaultPlayground.ts`
+- **実装の入口**: `src/pages/playground/fidelogic-vault.astro`。見出しは `src/components/playground/PlaygroundHeader.astro`、中身は `src/components/islands/vault/VaultPlayground.tsx`、操作と状態は `src/components/islands/vault/useVaultPlayground.ts`
 
 ## 状態
 
@@ -344,7 +344,7 @@ flowchart TD
 | 「元に戻す」                                                                       | 押せない間は、施錠すると戻せることを書く                                                                 | 巻き戻したファイルを解錠すると、理由を示さずに押せなくなる。1バイトの改ざんのカードは「元に戻してから」と案内する          |
 | SDK の読み込みの失敗                                                               | 読み込めなかったことと、再読み込みで試し直せることを日本語で示す                                         | ブラウザの英語のエラー文と URL がそのまま出る。`Vault_Hex` には「作成すると」の案内が残る                                  |
 | `Vault_Hex` の色分け                                                               | ダークテーマでも、バイトの文字を 4.5:1 以上で読めるようにする                                            | 区間の枠の濃い色の上で、ヘッダーが 3.46、KEK スロットが 3.83、マニフェストが 4.17                                          |
-| 「Playground 一覧」と「保証の範囲の文書」のリンク                                  | タッチ端末では、押せる高さを 44px 以上にする                                                             | 高さが 16px と 15px                                                                                                        |
+| 「Playground一覧」と「保証の範囲の文書」のリンク                                   | タッチ端末では、押せる高さを 44px 以上にする                                                             | 高さが 16px と 15px                                                                                                        |
 | `Vault_FileAttacks`、`Vault_ApiAttacks`、`Vault_MemoryReplay`、`Vault_PageThreats` | L1 から L4 の段階の見出しを、中のカードの題より強くし、パネルの見出しより弱くする                        | 段階は 11px の標準の太さのラベルで、カードの題 (14px の太さ 600) より弱い。パネルの見出しもカードの題と同じ大きさである    |
 | `Vault_Status` (施錠中)                                                            | 解錠の結果を「解錠」のすぐ下に出し、`Vault_Discard` はその後に置く                                       | 「解錠」と結果の間に、区切り線と「Vault を捨てて作り直す」が挟まる                                                         |
 | `Vault_ApiAttacks`                                                                 | 結果の点の色は、止めた攻撃だけを緑にする。許可してよい操作の成功は、文字で区別する                       | 想定どおりなら、拒否にも成功にも同じ緑の点が付き、点の意味の説明が無い                                                     |

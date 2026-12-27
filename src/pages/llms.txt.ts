@@ -9,8 +9,8 @@ import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { playgroundPath, playgrounds } from '../data/playgrounds';
 import { profile } from '../data/profile';
-import { projects } from '../data/projects';
-import { SITE_NAME, SITE_ORIGIN } from '../data/site';
+import { projectPath, projects } from '../data/projects';
+import { HISTORY_PATH, SITE_NAME, SITE_ORIGIN } from '../data/site';
 import {
   buildLlmsTxt,
   selectRepositoryLinks,
@@ -27,7 +27,7 @@ export const GET: APIRoute = async () => {
 
   const articleLinks: LlmsLink[] = articles.map((entry) => ({
     title: entry.data.title,
-    url: toCanonicalUrl(`/projects/${entry.id}`, SITE_ORIGIN),
+    url: toCanonicalUrl(projectPath(entry.id), SITE_ORIGIN),
     description: entry.data.summary,
   }));
 
@@ -54,7 +54,7 @@ export const GET: APIRoute = async () => {
         links: [
           {
             title: 'History',
-            url: toCanonicalUrl('/history', SITE_ORIGIN),
+            url: toCanonicalUrl(HISTORY_PATH, SITE_ORIGIN),
             description: '学習や個人開発の歩みをまとめた経歴のタイムライン',
           },
           {

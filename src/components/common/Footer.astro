@@ -7,6 +7,7 @@ import Container from './Container.astro';
 import OpenInNewSvg from '../svg/OpenInNew.astro';
 import GitHubIcon from '../svg/GitHubIcon.astro';
 import { profile } from '../../data/profile';
+import { HISTORY_PATH } from '../../data/site';
 ---
 
 <footer class="border-t border-border-subtle bg-surface/50 py-12 transition-colors">
@@ -39,7 +40,7 @@ import { profile } from '../../data/profile';
           <OpenInNewSvg class="size-3.5" interactive={true} ariaHidden={true} />
         </a>
         <a
-          href="/history"
+          href={HISTORY_PATH}
           class="inline-flex min-h-11 items-center text-text-secondary transition-colors hover:text-text-primary sm:min-h-0"
         >
           History / Log

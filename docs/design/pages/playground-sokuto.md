@@ -5,7 +5,7 @@
 - **目的**: sokuto の判定が、入力と条件によってどう変わるかを、自分で操作して確かめてもらう
 - **最初に見せるもの**: 結果の取得の方法 (`Sokuto_Mode`) と、例文に対する判定結果 (`Sokuto_Results`)
 - **主な操作**: 事前計算では例文を選ぶ。ライブ推論と WASM では、準備をしてから文を入力し、「判定する」を押す
-- **実装の入口**: `src/pages/playground/sokuto.astro`。中身は `src/components/islands/sokuto/SokutoPlayground.tsx`、方式ごとの画面は `src/components/islands/sokuto/LivePlayground.tsx` と `src/components/islands/sokuto/WasmPlayground.tsx`。状態と文言は `src/lib/sokuto/liveController.ts`、`src/lib/sokuto/wasmController.ts`、`src/lib/sokuto/view.ts`
+- **実装の入口**: `src/pages/playground/sokuto.astro`。見出しは `src/components/playground/PlaygroundHeader.astro`、中身は `src/components/islands/sokuto/SokutoPlayground.tsx`、方式ごとの画面は `src/components/islands/sokuto/LivePlayground.tsx` と `src/components/islands/sokuto/WasmPlayground.tsx`。状態と文言は `src/lib/sokuto/liveController.ts`、`src/lib/sokuto/wasmController.ts`、`src/lib/sokuto/view.ts`
 
 ## 状態
 

@@ -6,11 +6,12 @@
  * そのため、目次から fidelogic-vault の Playground への遷移は、文書を読み込み直さずに済む。
  * sokuto の Playground は Turnstile 用の CSP が加わるため、目次との間は通常の読み込みになる。
  */
-import Card from '../../components/common/Card.astro';
 import Container from '../../components/common/Container.astro';
+import LinkCard from '../../components/common/LinkCard.astro';
 import { playgroundPath, playgrounds } from '../../data/playgrounds';
 import { requireProjectById } from '../../data/projects';
 import Layout from '../../layouts/Layout.astro';
+import { toPageTitle } from '../../data/site';
 
 /** カードに出す Playground と、題材の制作物の記事へのリンク。 */
 const cards = playgrounds.map((playground) => ({
@@ -21,7 +22,7 @@ const cards = playgrounds.map((playground) => ({
 ---
 
 <Layout
-  title="Playground | MI-1222"
+  title={toPageTitle('Playground')}
   description="制作物の一部を、ブラウザの中で実際に動かして確かめられるページの一覧です。"
 >
   <section class="py-10 sm:py-16">
@@ -43,42 +44,34 @@ const cards = playgrounds.map((playground) => ({
       >
         {cards.map((card) => (
           <div class="h-full" data-animate="work-card">
-            <Card
-              as="article"
-              interactive={true}
+            <LinkCard
               accent={card.accent}
-              class="relative flex h-full flex-col justify-between p-5"
+              href={card.href}
+              linkLabel={`${card.title} を開く`}
+              class="p-5"
             >
-              <a
-                href={card.href}
-                class="absolute inset-0 z-0 rounded-lg"
-                aria-label={`${card.title} を開く`}
-              />
+              <Fragment slot="meta">
+                <span class="rounded bg-surface-subtle px-2 py-0.5 text-text-secondary">
+                  {card.id}
+                </span>
+                <span class="flex items-center gap-1 text-text-secondary">
+                  <span
+                    class="inline-block size-1.5 rounded-full bg-accent-coral"
+                    aria-hidden="true"
+                  ></span>
+                  {card.releaseLabel}
+                </span>
+              </Fragment>
 
-              <div>
-                <div class="mb-3 flex items-center justify-between gap-2 font-mono text-[11px] max-sm:text-xs">
-                  <span class="rounded bg-surface-subtle px-2 py-0.5 text-text-secondary">
-                    {card.id}
-                  </span>
-                  <span class="flex items-center gap-1 text-text-secondary">
-                    <span
-                      class="inline-block size-1.5 rounded-full bg-accent-coral"
-                      aria-hidden="true"
-                    ></span>
-                    {card.releaseLabel}
-                  </span>
-                </div>
+              <h2 class="text-base font-bold text-text-primary">
+                {card.title}
+              </h2>
 
-                <h2 class="text-base font-bold text-text-primary">
-                  {card.title}
-                </h2>
+              <p class="mt-3 text-xs leading-relaxed text-text-secondary">
+                {card.summary}
+              </p>
 
-                <p class="mt-3 text-xs leading-relaxed text-text-secondary">
-                  {card.summary}
-                </p>
-              </div>
-
-              <div class="mt-5 border-t border-border-subtle pt-3">
+              <Fragment slot="footer">
                 <div class="flex flex-wrap gap-1 font-mono text-[10px] max-sm:text-xs">
                   {card.tags.map((tag) => (
                     <span class="rounded bg-surface-subtle px-1.5 py-0.5 text-text-secondary">
@@ -106,8 +99,8 @@ const cards = playgrounds.map((playground) => ({
                     </a>
                   )}
                 </div>
-              </div>
-            </Card>
+              </Fragment>
+            </LinkCard>
           </div>
         ))}
       </div>

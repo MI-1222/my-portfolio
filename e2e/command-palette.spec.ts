@@ -90,6 +90,27 @@ test.describe('コマンドパレット', () => {
     await expect(palette(page)).toBeHidden();
   });
 
+  test('Playgroundの一覧は、語の間の空白の有無によらず検索で選べる。', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, '/');
+    await page.keyboard.press('Control+k');
+
+    for (const query of ['Playground一覧', 'Playground 一覧']) {
+      // 前の検索の選択が残った状態で合格しないように、いったん空にする。
+      await paletteInput(page).fill('');
+      await expect(paletteInput(page)).toHaveAttribute(
+        'aria-activedescendant',
+        'nav-home',
+      );
+      await paletteInput(page).fill(query);
+      await expect(paletteInput(page)).toHaveAttribute(
+        'aria-activedescendant',
+        'nav-playground-index',
+      );
+    }
+  });
+
   test('↓ で選択が次の候補へ移る。', async ({ page }) => {
     await gotoHydrated(page, '/');
     await page.keyboard.press('Control+k');

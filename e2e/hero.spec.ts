@@ -22,7 +22,7 @@ test.describe('トップの最初の画面', () => {
     for (const [index, href] of [
       '#works',
       profile.githubUrl,
-      '/history',
+      '/history/',
     ].entries()) {
       await expect(links.nth(index)).toHaveAttribute('href', href);
     }

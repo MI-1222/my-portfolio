@@ -67,12 +67,7 @@ const rowGroups = [
           type="button"
           aria-pressed={idx === 0 ? 'true' : 'false'}
           data-filter-tab={cat.id}
-          class:list={[
-            'filter-tab rounded-md border px-3 py-1.5 font-mono text-xs transition-colors',
-            idx === 0
-              ? 'border-accent-cyan/60 bg-accent-cyan/10 font-semibold text-accent-cyan'
-              : 'border-border-subtle bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary',
-          ]}
+          class="filter-tab rounded-md border border-border-subtle bg-surface px-3 py-1.5 font-mono text-xs text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary aria-pressed:border-accent-cyan/60 aria-pressed:bg-accent-cyan/10 aria-pressed:font-semibold aria-pressed:text-accent-cyan"
         >
           {cat.label}
         </button>
@@ -110,7 +105,7 @@ const rowGroups = [
 <script>
   /**
    * 制作物の一覧のカテゴリの絞り込みを初期化する。
-   * ボタンの押下時に、選択中のボタンの `aria-pressed` と見た目、制作物と群の表示状態を更新し、`layout-change` イベントを発行して `ScrollTrigger` の位置再計算を促す。
+   * ボタンの押下時に、選択中のボタンの `aria-pressed`、制作物と群の表示状態を更新し、`layout-change` イベントを発行して `ScrollTrigger` の位置再計算を促す。
    */
   function setupWorksFilter(): void {
     const tabs = document.querySelectorAll<HTMLButtonElement>('.filter-tab');
@@ -132,16 +127,9 @@ const rowGroups = [
           return;
         }
 
+        // 選択中の見た目は、`aria-pressed` のバリアントが付ける。
         tabs.forEach((t) => {
-          const isActive = t === tab;
-          t.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-          if (isActive) {
-            t.className =
-              'filter-tab rounded-md border border-accent-cyan/60 bg-accent-cyan/10 px-3 py-1.5 font-mono text-xs font-semibold text-accent-cyan transition-colors';
-          } else {
-            t.className =
-              'filter-tab rounded-md border border-border-subtle bg-surface px-3 py-1.5 font-mono text-xs text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary';
-          }
+          t.setAttribute('aria-pressed', t === tab ? 'true' : 'false');
         });
 
         items.forEach((item) => {

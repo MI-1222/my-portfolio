@@ -2,7 +2,7 @@
 /**
  * 看板の制作物のカード。副題、主な指標 2 件、技術タグ、行き先を出す。
  */
-import Card from '../common/Card.astro';
+import LinkCard from '../common/LinkCard.astro';
 import WorkLinks from './WorkLinks.astro';
 import WorkStatus from './WorkStatus.astro';
 import type { CardDestinations } from '../../data/cardDestinations';
@@ -32,53 +32,43 @@ const metrics = project.metrics?.slice(0, 2) ?? [];
   data-project-category={project.category}
   data-animate="work-card"
 >
-  <Card
-    as="article"
-    interactive={true}
+  <LinkCard
     accent={project.accent}
+    href={project.link}
+    linkLabel={`${project.title}の${destinations.hasArticle ? '記事を読む' : '詳細を見る'}`}
     dataAnimate="card"
     class:list={[
-      'relative flex h-full flex-col justify-between border-t-[3px]',
+      'border-t-[3px]',
       accentTopClasses[project.accent],
       !project.link && 'cursor-default!',
     ]}
   >
-    {project.link && (
-      <a
-        href={project.link}
-        class="absolute inset-0 z-0 rounded-lg"
-        aria-label={`${project.title}の${destinations.hasArticle ? '記事を読む' : '詳細を見る'}`}
-      />
+    <Fragment slot="meta">
+      <span class="rounded bg-surface-subtle px-2 py-0.5 text-text-secondary">
+        {project.categoryLabel}
+      </span>
+      <WorkStatus status={project.status} />
+    </Fragment>
+
+    <h3 class="text-lg font-bold text-text-primary">{project.title}</h3>
+    <p class="mt-2 text-sm leading-relaxed text-text-secondary">
+      {project.subtitle}
+    </p>
+
+    {metrics.length > 0 && (
+      <dl class="mt-4 grid grid-cols-2 gap-2 font-mono">
+        {metrics.map((metric) => (
+          <div class="rounded-md border border-border-subtle px-2 py-1.5">
+            <dt class="text-xs text-text-muted">{metric.label}</dt>
+            <dd class="mt-0.5 text-sm font-bold text-text-primary">
+              {metric.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
     )}
 
-    <div>
-      <div class="mb-3 flex items-center justify-between gap-2 font-mono text-[11px] max-sm:text-xs">
-        <span class="rounded bg-surface-subtle px-2 py-0.5 text-text-secondary">
-          {project.categoryLabel}
-        </span>
-        <WorkStatus status={project.status} />
-      </div>
-
-      <h3 class="text-lg font-bold text-text-primary">{project.title}</h3>
-      <p class="mt-2 text-sm leading-relaxed text-text-secondary">
-        {project.subtitle}
-      </p>
-
-      {metrics.length > 0 && (
-        <dl class="mt-4 grid grid-cols-2 gap-2 font-mono">
-          {metrics.map((metric) => (
-            <div class="rounded-md border border-border-subtle px-2 py-1.5">
-              <dt class="text-xs text-text-muted">{metric.label}</dt>
-              <dd class="mt-0.5 text-sm font-bold text-text-primary">
-                {metric.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
-    </div>
-
-    <div class="mt-5 border-t border-border-subtle pt-3">
+    <Fragment slot="footer">
       <div class="flex flex-wrap gap-1 font-mono text-[10px] text-text-muted max-sm:text-xs">
         {project.tags.slice(0, 3).map((tag) => (
           <span class="rounded bg-surface-subtle px-1.5 py-0.5 text-text-secondary">
@@ -91,6 +81,6 @@ const metrics = project.metrics?.slice(0, 2) ?? [];
       </div>
 
       <WorkLinks project={project} {...destinations} class="mt-1 -mb-3" />
-    </div>
-  </Card>
+    </Fragment>
+  </LinkCard>
 </div>

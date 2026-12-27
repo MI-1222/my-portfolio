@@ -265,7 +265,7 @@ describe('history', () => {
     const record = await run('history');
     clickButton(record, 0, '/history ページを開く');
     assert.equal(record.closeCount, 1);
-    assert.deepEqual(record.navigations, [{ url: '/history' }]);
+    assert.deepEqual(record.navigations, [{ url: '/history/' }]);
   });
 });
 

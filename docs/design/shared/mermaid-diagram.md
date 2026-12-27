@@ -3,7 +3,7 @@
 `Shared_Mermaid`。Mermaid のコードから描いた図を、文章の途中で見せる。制作物の記事 (`/projects/sokuto/`、`/projects/fidelogic-vault/`) と経歴 (`/history/`) に出る。
 
 - 実装: 描画と拡大モーダルは `src/lib/mermaid/renderer.ts`。図の枠は、記事では同じファイル、経歴では `src/components/history/JourneyTimeline.astro` が作る
-- 呼び出し: 記事は `src/pages/projects/[...slug].astro`、経歴は `src/scripts/timelineMermaid.ts`
+- 呼び出し: 記事は `src/scripts/articleMermaid.ts`、経歴は `src/scripts/timelineMermaid.ts`
 
 ## 優先度
 

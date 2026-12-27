@@ -241,12 +241,7 @@ test.describe('記事に埋め込んだ Archify の図の中で押した Esc', (
 
   test('ソフト遷移で開いた別の記事の図でも、全画面表示を終える。', async ({
     page,
-    browserIssues,
   }) => {
-    // ソフト遷移で Astro が差し込む `data:` の script は CSP に拒まれる。このテストの対象ではないため外す。
-    browserIssues.ignore(
-      /data:application\/javascript|script-src(-elem)? が data を拒否/u,
-    );
     await gotoHydrated(page, ARTICLE_PATH);
     await markDocument(page);
     await page.locator('header a[href="/"]').first().click();
@@ -825,6 +820,47 @@ for (const theme of THEMES) {
   });
 }
 
+test('Mermaid の図は、ボタンを押すたびに図かコードの片方だけを表示する。', async ({
+  page,
+}) => {
+  await gotoHydrated(page, ARTICLE_PATH);
+  await waitForMermaidRendered(page, SOKUTO_DIAGRAM_COUNT);
+  const block = page.locator('article.prose .mermaid-block').first();
+  const diagram = block.locator('.mermaid-rendered');
+  const code = block.locator('pre');
+  await expect(diagram).toBeVisible();
+  await expect(diagram).toHaveCSS('display', 'flex');
+  await expect(code).toBeHidden();
+
+  await block.getByRole('button', { name: '図とコードを切り替える' }).click();
+  await expect(diagram).toBeHidden();
+  await expect(code).toBeVisible();
+
+  await block.getByRole('button', { name: '図に切り替え' }).click();
+  await expect(diagram).toBeVisible();
+  await expect(diagram).toHaveCSS('display', 'flex');
+  await expect(code).toBeHidden();
+  await expect(
+    block.getByRole('button', { name: '図とコードを切り替える' }),
+  ).toBeVisible();
+});
+
+test('ソフト遷移で記事を開くたびに、Mermaid の図を描く。', async ({ page }) => {
+  await gotoHydrated(page, '/');
+  await markDocument(page);
+
+  // 2 回目はモジュールが読み込み済みのため、`astro:page-load` の処理だけが描く。
+  for (let visit = 0; visit < 2; visit += 1) {
+    await page.locator('a[href^="/projects/sokuto"]').first().click();
+    await expect(page).toHaveURL(/\/projects\/sokuto/u);
+    await waitForMermaidRendered(page, SOKUTO_DIAGRAM_COUNT);
+    await page.locator('header a[href="/"]').first().click();
+    await expect(page).toHaveURL('/');
+  }
+
+  expect(await hasDocumentMark(page)).toBe(true);
+});
+
 test.describe('記事に埋め込んだ Archify の図のテーマ', () => {
   for (const theme of THEMES) {
     const osScheme = theme === 'dark' ? 'light' : 'dark';
@@ -917,12 +953,7 @@ test.describe('記事に埋め込んだ Archify の図のテーマ', () => {
   test('ソフト遷移で開いた記事の図も、サイトのテーマになる。', async ({
     page,
     context,
-    browserIssues,
   }) => {
-    // ソフト遷移で Astro が差し込む `data:` の script は CSP に拒まれる。このテストの対象ではないため外す。
-    browserIssues.ignore(
-      /data:application\/javascript|script-src(-elem)? が data を拒否/u,
-    );
     await useStoredTheme(context, 'light');
     await gotoHydrated(page, '/');
     await markDocument(page);
@@ -1284,14 +1315,7 @@ test.describe('記事に埋め込んだ Archify の図の、狭い画面とタ�
       await expect(diagramRoot).toHaveAttribute('data-e2e-mark', 'true');
     });
 
-    test('ソフト遷移で開いた記事でも、静止画を出す。', async ({
-      page,
-      browserIssues,
-    }) => {
-      // ソフト遷移で Astro が差し込む `data:` の script は CSP に拒まれる。このテストの対象ではないため外す。
-      browserIssues.ignore(
-        /data:application\/javascript|script-src(-elem)? が data を拒否/u,
-      );
+    test('ソフト遷移で開いた記事でも、静止画を出す。', async ({ page }) => {
       const requests = collectDiagramRequests(page);
       await gotoHydrated(page, '/');
       await markDocument(page);
@@ -1326,12 +1350,7 @@ test.describe('記事に埋め込んだ Archify の図の、狭い画面とタ�
 
   test('幅の広い画面では、ソフト遷移で開いた記事でも静止画を読み込まない。', async ({
     page,
-    browserIssues,
   }) => {
-    // ソフト遷移で Astro が差し込む `data:` の script は CSP に拒まれる。このテストの対象ではないため外す。
-    browserIssues.ignore(
-      /data:application\/javascript|script-src(-elem)? が data を拒否/u,
-    );
     const requests = collectDiagramRequests(page);
     await gotoHydrated(page, '/');
     await markDocument(page);
@@ -1369,12 +1388,7 @@ test.describe('記事に埋め込んだ Archify の図の、狭い画面とタ�
   test('幅の広い画面で 2 回目に開いた記事は、差し替えの直後から今のテーマの iframe になる。', async ({
     page,
     context,
-    browserIssues,
   }) => {
-    // ソフト遷移で Astro が差し込む `data:` の script は CSP に拒まれる。このテストの対象ではないため外す。
-    browserIssues.ignore(
-      /data:application\/javascript|script-src(-elem)? が data を拒否/u,
-    );
     await useStoredTheme(context, 'light');
     // 同じ内容の inline script は、1 回実行すると、以後の遷移では実行されない。
     await gotoHydrated(page, ARTICLE_PATH);
@@ -1407,12 +1421,7 @@ test.describe('記事に埋め込んだ Archify の図の、狭い画面とタ�
 
   test('幅の広い画面で、ソフト遷移で初めて開いた記事は、inline の script だけですべての図が iframe になる。', async ({
     page,
-    browserIssues,
   }) => {
-    // ソフト遷移で Astro が差し込む `data:` の script は CSP に拒まれる。このテストの対象ではないため外す。
-    browserIssues.ignore(
-      /data:application\/javascript|script-src(-elem)? が data を拒否/u,
-    );
     // 部品のモジュールを空にする。Astro は、同じ内容の inline script を 1 回しか実行しない。
     let emptied = 0;
     await page.route(/\/_astro\/ArchifyDiagram[^/]*\.js$/u, (route) => {

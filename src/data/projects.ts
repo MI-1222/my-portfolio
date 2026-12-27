@@ -72,7 +72,17 @@ export interface ProjectItem {
 }
 
 /**
- * `/projects/<slug>` 形式の内部リンクからスラッグを抽出する。
+ * 制作物の記事 (準備中のページを含む) のパスを返す。末尾の `/` は、配信の転送を避けるために付ける。
+ *
+ * @param slug 記事の slug。
+ * @returns `/projects/<slug>/` の形のパス。
+ */
+export function projectPath(slug: string): string {
+  return `/projects/${slug}/`;
+}
+
+/**
+ * `/projects/<slug>/` 形式の内部リンクからスラッグを抽出する。
  * クエリ文字列・ハッシュ・末尾スラッシュを除去し、対象外のリンクの場合は `null` を返す。
  */
 export function extractProjectSlug(link?: string): string | null {
@@ -112,7 +122,7 @@ export const projects: ProjectItem[] = [
     status: 'OSS',
     accent: 'purple',
     featured: true,
-    link: '/projects/sokuto',
+    link: projectPath('sokuto'),
     githubUrl: 'https://github.com/MI-1222/sokuto',
     isPublic: true,
     metrics: [
@@ -154,7 +164,7 @@ export const projects: ProjectItem[] = [
     accent: 'cyan',
     featured: true,
     isPublic: true,
-    link: '/projects/fidelogic-vault',
+    link: projectPath('fidelogic-vault'),
     githubUrl: 'https://github.com/MI-1222/fidelogic-vault',
     metrics: [
       { label: 'Vault Wasm Size', value: '138.5 KiB (53.3 KiB br)' },
@@ -186,7 +196,7 @@ export const projects: ProjectItem[] = [
     status: 'OSS',
     accent: 'green',
     featured: false,
-    link: '/projects/lean4-skills',
+    link: projectPath('lean4-skills'),
     githubUrl: 'https://github.com/MI-1222/lean4-skills',
     isPublic: true,
     metrics: [
@@ -312,7 +322,7 @@ export const projects: ProjectItem[] = [
     status: 'OSS',
     accent: 'cyan',
     featured: false,
-    link: '/projects/patto-md',
+    link: projectPath('patto-md'),
     githubUrl: 'https://github.com/MI-1222/patto-md',
     isPublic: true,
     metrics: [

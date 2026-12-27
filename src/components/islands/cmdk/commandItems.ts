@@ -5,9 +5,11 @@ import {
 } from '../../../data/playgrounds';
 import { projects } from '../../../data/projects';
 import { timelineCommits } from '../../../data/history';
+import { HISTORY_PATH } from '../../../data/site';
 import { getScrollBehavior } from '../../../scripts/reducedMotion';
 import { toggleTheme } from '../../../scripts/theme';
 import { resolveProjectDestination } from './projectDestination';
+import { dispatchOpenTerminal } from '../../../scripts/dispatchOpenTerminal';
 
 /** コマンドアイテムのカテゴリ種別。 */
 export type CommandCategory = 'navigation' | 'projects' | 'history' | 'actions';
@@ -132,20 +134,29 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
         '経歴',
       ],
       action: () => {
-        handleNavigate('/history', closePalette);
+        handleNavigate(HISTORY_PATH, closePalette);
       },
       detail: {
         summary: 'Git コミットログ形式による開発・学習のタイムラインを表示。',
-        linkUrl: '/history',
+        linkUrl: HISTORY_PATH,
       },
     },
     {
       id: 'nav-playground-index',
-      title: 'Playground 一覧へ移動',
+      title: 'Playground一覧へ移動',
       subtitle: `Interactive Demos (${PLAYGROUND_INDEX_PATH})`,
       category: 'navigation',
       categoryLabel: 'Navigation',
-      keywords: ['playground', 'demo', 'sandbox', '一覧', '実験場', 'デモ'],
+      keywords: [
+        'playground',
+        'demo',
+        'sandbox',
+        '一覧',
+        '実験場',
+        'デモ',
+        // 語の間に空白を入れた検索でも見つかるようにする。
+        'playground 一覧へ移動',
+      ],
       action: () => {
         closePalette();
         window.location.assign(PLAYGROUND_INDEX_PATH);
@@ -239,7 +250,7 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
         commit.title,
       ],
       action: () => {
-        handleNavigate('/history', closePalette);
+        handleNavigate(HISTORY_PATH, closePalette);
       },
       detail: {
         summary: commit.context,
@@ -249,7 +260,7 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
           Branch: commit.branch,
           Type: commit.graphType,
         },
-        linkUrl: '/history',
+        linkUrl: HISTORY_PATH,
       },
     });
   }
@@ -275,7 +286,7 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
       ],
       action: () => {
         closePalette();
-        window.dispatchEvent(new CustomEvent('open-terminal'));
+        dispatchOpenTerminal();
       },
       detail: {
         summary: '対話型ターミナルモーダルを起動してコマンドライン操作を行う。',
@@ -335,7 +346,7 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
       categoryLabel: 'Quick Actions',
       keywords: ['whoami', 'profile', 'engineer', 'status', '経歴', '自己紹介'],
       action: () => {
-        handleNavigate('/history', closePalette);
+        handleNavigate(HISTORY_PATH, closePalette);
       },
       detail: {
         summary: '東京科学大学在学。低レイヤ、クラウド、Web基盤を中心に開発。',

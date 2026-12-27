@@ -1,0 +1,28 @@
+---
+/**
+ * 制作物の公開状態を色で示す点。色だけでは伝わらないため、状態の文字と並べて使う。
+ */
+import type { ProjectStatus } from '../../data/projects';
+
+interface Props {
+  /** 制作物の公開状態。 */
+  status: ProjectStatus;
+}
+
+const { status } = Astro.props;
+
+/** 状態ごとの点の背景色。状態を増やすと、対応の漏れが型エラーになる。 */
+const statusDotClasses: Record<ProjectStatus, string> = {
+  OSS: 'bg-accent-green',
+  RESEARCH: 'bg-accent-purple',
+  INTERNAL: 'bg-text-muted',
+  PLANNING: 'bg-accent-coral',
+};
+---
+
+<span
+  class:list={[
+    'inline-block h-1.5 w-1.5 rounded-full',
+    statusDotClasses[status],
+  ]}
+></span>

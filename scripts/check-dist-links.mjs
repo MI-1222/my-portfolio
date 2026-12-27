@@ -1,7 +1,7 @@
 /**
- * ビルド成果物 (`dist/`) の HTML について、サイト内のリンク切れとアンカー切れを検査する。
+ * ビルド成果物 (`dist/`) の HTML について、サイト内のリンク切れ、アンカー切れ、配信の転送 (307) になる参照を検査する。
  *
- * `href`、`src`、`poster`、`srcset` が指すファイルと、フラグメントが指す `id` / `name` の有無を調べる。
+ * `href`、`src`、`data-src`、`poster`、`srcset` が指すファイルと、フラグメントが指す `id` / `name` の有無を調べる。
  * 外部のリンクと、クライアントの JS が実行時に作るリンクは対象外である。
  * 1 件でも見つかれば一覧を出力し、終了コード 1 で終わる。HTML が 1 ページも無い場合も、検査が素通りになるため失敗とする。
  * `404.html` は `/404.html` を基準に解決する。本番では任意のパスで配信されるため、相対パスの参照は正しく検査できない。
@@ -16,6 +16,7 @@ import { findBrokenLinks } from './lib/dist-links.mjs';
 /** 理由ごとの、出力する説明。 */
 const REASON_LABELS = {
   'missing-file': 'ファイルが無い',
+  redirect: '配信の転送 (307) を経る',
   'missing-anchor': 'アンカーが無い',
   'invalid-url': 'URL として解釈できない',
 };
@@ -64,7 +65,7 @@ const sortedPages = new Map([...pages].sort(([a], [b]) => a.localeCompare(b)));
 const brokenLinks = findBrokenLinks(sortedPages, files);
 
 if (brokenLinks.length > 0) {
-  console.error(`リンク切れを ${brokenLinks.length} 件検出。`);
+  console.error(`問題のある参照を ${brokenLinks.length} 件検出。`);
   for (const { page, reference, reason } of brokenLinks) {
     console.error(`  ${page}: ${reference} (${REASON_LABELS[reason]})`);
   }
@@ -72,5 +73,5 @@ if (brokenLinks.length > 0) {
 }
 
 process.stdout.write(
-  `${pages.size} ページ、${files.size} ファイルのリンク検査に成功。リンク切れは 0 件。\n`,
+  `${pages.size} ページ、${files.size} ファイルのリンク検査に成功。問題のある参照は 0 件。\n`,
 );

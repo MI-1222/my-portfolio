@@ -4,7 +4,7 @@
  * 事前計算、ライブ推論、WASM の各モードの縦積みと、2 列への切り替わりを検査する。
  * 結果の取得の方法の選択肢の並びと説明も、ここで確かめる。
  */
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { samples } from '../src/data/sokuto/samples';
 import { TIER_LABELS } from '../src/lib/sokuto/view';
 import { expect, gotoHydrated, test } from './fixtures';
@@ -26,6 +26,36 @@ import {
 async function documentTop(target: Locator): Promise<number> {
   return target.evaluate(
     (element) => element.getBoundingClientRect().top + window.scrollY,
+  );
+}
+
+/**
+ * 上下に並ぶ 2 つの枠の間隔を返す。
+ *
+ * 状態の枠は、配布物などの確認が終わると高さが変わる。
+ * 2 つの位置を別々に測ると、その間の変化が差に混ざるため、1 回の評価でまとめて読む。
+ * 評価は要素を待たないため、両方の見出しが描画された後に呼ぶ。
+ *
+ * @param page 対象のページ。
+ * @param upperHeading 上の枠の見出しのセレクタ。
+ * @param lowerHeading 下の枠の見出しのセレクタ。
+ * @returns 上の枠の下端から、下の枠の上端までの距離 (px)。
+ */
+async function gapBetweenSections(
+  page: Page,
+  upperHeading: string,
+  lowerHeading: string,
+): Promise<number> {
+  return page.evaluate(
+    ([upper, lower]) => {
+      const sectionRect = (selector: string): DOMRect =>
+        document
+          .querySelector(selector)!
+          .closest('section')!
+          .getBoundingClientRect();
+      return sectionRect(lower).top - sectionRect(upper).bottom;
+    },
+    [upperHeading, lowerHeading] as const,
   );
 }
 
@@ -242,30 +272,18 @@ test.describe('sokuto の Playground のライブ推論と WASM の縦積み', (
 
           // 各列の中は、枠の間隔 (24px) で続く。2 列を 1 つの格子に流すと、行の高さがそろい、余白が空く。
           const GAP = 24;
-          const bottomOf = async (heading: string): Promise<number> =>
-            page
-              .locator(heading)
-              .locator('xpath=ancestor::section')
-              .evaluate(
-                (element) =>
-                  element.getBoundingClientRect().bottom + window.scrollY,
-              );
-          const topOf = async (heading: string): Promise<number> =>
-            page
-              .locator(heading)
-              .locator('xpath=ancestor::section')
-              .evaluate(
-                (element) =>
-                  element.getBoundingClientRect().top + window.scrollY,
-              );
           expect(
-            await topOf('#sokuto-live-input-heading'),
+            await gapBetweenSections(
+              page,
+              mode.status,
+              '#sokuto-live-input-heading',
+            ),
             '入力の枠は、状態の枠の 24px 下',
-          ).toBeCloseTo((await bottomOf(mode.status)) + GAP, 0);
+          ).toBeCloseTo(GAP, 0);
           expect(
-            await topOf(mode.results),
+            await gapBetweenSections(page, mode.conditions, mode.results),
             '結果の枠は、条件の枠の 24px 下',
-          ).toBeCloseTo((await bottomOf(mode.conditions)) + GAP, 0);
+          ).toBeCloseTo(GAP, 0);
         });
       });
     });

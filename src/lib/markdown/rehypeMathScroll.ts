@@ -1,7 +1,7 @@
 /**
  * 記事の数式のブロックを、キーボードでもスクロールできる領域にする rehype のプラグイン。
  *
- * KaTeX の数式のブロック (`span.katex-display`) は、本文の列より広いと枠の中で横にスクロールする (`global.css`)。
+ * KaTeX の数式のブロック (`span.katex-display`) は、本文の列より広いと枠の中で横にスクロールする (`prose.css`)。
  * 枠がフォーカスを受け取れないと、キーボードだけで操作する利用者は式の右側を読めない。
  * そのため、`role="region"`、`tabindex="0"`、`aria-label` を付け、記事の表の枠 (`rehypeTableScroll`) と同じ形にする。
  * 数式の中身は変えない。`rehypeKatex` の後に実行する必要がある。

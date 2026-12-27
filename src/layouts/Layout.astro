@@ -190,10 +190,19 @@ const isArticle = ogType === 'article';
       });
     </script>
     <script>
+      import { MOTION_TARGET_SELECTOR } from '../scripts/motion/targets';
+
       let motionModuleLoaded = false;
 
+      /**
+       * 開いているページに演出の対象があれば、演出のモジュールを 1 回だけ読み込む。
+       * 読み込んだ後のページ遷移は、モジュールが自分で処理する。
+       */
       async function loadMotion(): Promise<void> {
-        if (motionModuleLoaded) {
+        if (
+          motionModuleLoaded ||
+          !document.querySelector(MOTION_TARGET_SELECTOR)
+        ) {
           return;
         }
         motionModuleLoaded = true;
@@ -205,13 +214,17 @@ const isArticle = ogType === 'article';
         }
       }
 
+      /** 開いているページと、以後の遷移先で、対象があれば読み込む。 */
+      function watchMotionTargets(): void {
+        document.addEventListener('astro:page-load', loadMotion);
+        loadMotion();
+      }
+
       if (typeof window !== 'undefined') {
         if ('requestIdleCallback' in window) {
-          window.requestIdleCallback(loadMotion, { timeout: 1200 });
+          window.requestIdleCallback(watchMotionTargets, { timeout: 1200 });
         } else {
-          document.addEventListener('astro:page-load', loadMotion, {
-            once: true,
-          });
+          document.addEventListener('astro:page-load', loadMotion);
         }
       }
     </script>

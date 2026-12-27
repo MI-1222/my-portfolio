@@ -4,22 +4,22 @@
  * 存在しないルートへのアクセス時にサイバーミニマル調のHUDエラー画面を表示する。
  */
 import Container from '../components/common/Container.astro';
+import DotBackground from '../components/common/DotBackground.astro';
+import LinkButton from '../components/common/LinkButton.astro';
 import { PLAYGROUND_INDEX_PATH } from '../data/playgrounds';
 import Layout from '../layouts/Layout.astro';
+import { toPageTitle, HISTORY_PATH } from '../data/site';
 ---
 
 <Layout
-  title="404: Route Not Found | MI-1222"
+  title={toPageTitle('404: Route Not Found')}
   description="指定されたリソースまたはパスが見つかりませんでした。"
   noindex
 >
   <div class="flex min-h-[calc(100vh-16rem)] items-center justify-center py-16 sm:py-24">
     <Container size="sm">
       <div class="relative overflow-hidden rounded-xl border border-border-subtle bg-surface/80 p-6 sm:p-10 shadow-2xl backdrop-blur-md">
-        <div
-          class="pointer-events-none absolute inset-0 -z-10 opacity-20 bg-[radial-gradient(var(--color-border-subtle)_1px,transparent_1px)] bg-size-[16px_16px]"
-          aria-hidden="true"
-        ></div>
+        <DotBackground class="bg-size-[16px_16px] opacity-20" />
 
         <div class="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle/80 pb-4 font-mono text-xs">
           <div class="flex items-center gap-2 text-accent-coral">
@@ -66,18 +66,16 @@ import Layout from '../layouts/Layout.astro';
         </div>
 
         <div class="mt-8 flex flex-wrap items-center gap-4 font-mono text-xs">
-          <a
-            href="/"
-            class="inline-flex items-center gap-2 rounded-lg bg-text-primary px-5 py-2.5 font-semibold text-canvas transition-opacity hover:opacity-90"
-          >
+          <LinkButton variant="primary" href="/" class="px-5 py-2.5">
             <span>← Return to Home</span>
-          </a>
-          <a
-            href="/history"
-            class="inline-flex items-center gap-2 rounded-lg border border-border-subtle bg-surface px-4 py-2.5 font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-subtle"
+          </LinkButton>
+          <LinkButton
+            variant="secondary"
+            href={HISTORY_PATH}
+            class="px-4 py-2.5"
           >
             <span>View History / Log</span>
-          </a>
+          </LinkButton>
           <a
             href={PLAYGROUND_INDEX_PATH}
             data-astro-reload

@@ -17,7 +17,7 @@ const MODAL_OVERLAY_ID = 'mermaid-modal';
  * 図の枠の操作ボタンと、拡大モーダルのボタンに付ける。文字を中央に置くため、`inline-flex` と合わせる。
  */
 const TOUCH_TARGET_CLASS =
-  'inline-flex items-center justify-center max-sm:min-h-11 max-sm:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11';
+  'inline-flex items-center justify-center touch-target';
 
 /** 拡大モーダルで、図を画面に収める (全体表示) ときに、図の包みへ付けるクラス。 */
 const FIT_CLASSES = [
@@ -272,7 +272,7 @@ export function openMermaidModal(
 }
 
 /**
- * 単一の `.mermaid-block` 要素を解析し、SVGおよび操作ツールバーを展開する。
+ * 単一の `.mermaid-block` 要素の `data-mermaid-code` を解析し、SVGおよび操作ツールバーを展開する。
  *
  * @param container - 対象の `.mermaid-block` コンテナ要素。
  */
@@ -283,13 +283,7 @@ export async function renderMermaidElement(
     return;
   }
 
-  const rawCode =
-    container.getAttribute('data-mermaid-code') ||
-    container.querySelector('pre.mermaid')?.getAttribute('data-mermaid-code') ||
-    container.querySelector('code')?.textContent ||
-    '';
-
-  const trimmed = rawCode.trim();
+  const trimmed = container.getAttribute('data-mermaid-code')?.trim() ?? '';
   if (!trimmed) {
     return;
   }
@@ -385,13 +379,12 @@ export async function renderMermaidElement(
     const renderedArea = document.createElement('div');
     renderedArea.className = 'mermaid-rendered';
     renderedArea.innerHTML = svg;
-    renderedArea.style.display = 'flex';
     container.appendChild(renderedArea);
 
     /** トグル表示用の原本コードコンテナ要素。 */
     const codeArea = document.createElement('div');
-    codeArea.className = `hidden ${CODE_FRAME_CLASS}`;
-    codeArea.style.display = 'none';
+    codeArea.className = CODE_FRAME_CLASS;
+    codeArea.hidden = true;
     const pre = document.createElement('pre');
     pre.className = 'font-mono text-xs text-text-secondary';
     pre.textContent = trimmed;
@@ -400,28 +393,16 @@ export async function renderMermaidElement(
     // 隠している間は大きさが無く、表示に切り替えたときに判定し直される。
     attachScrollableRegion(codeArea, CODE_REGION_LABEL);
 
-    let isShowingCode = false;
     toggleCodeBtn?.addEventListener('click', () => {
-      isShowingCode = !isShowingCode;
-      if (isShowingCode) {
-        renderedArea.style.display = 'none';
-        renderedArea.classList.add('hidden');
-        codeArea.style.display = 'block';
-        codeArea.classList.remove('hidden');
-        if (toggleCodeBtn) {
-          toggleCodeBtn.textContent = '図に切り替え';
-          toggleCodeBtn.classList.add('bg-surface', 'text-text-primary');
-        }
-      } else {
-        renderedArea.style.display = 'flex';
-        renderedArea.classList.remove('hidden');
-        codeArea.style.display = 'none';
-        codeArea.classList.add('hidden');
-        if (toggleCodeBtn) {
-          toggleCodeBtn.textContent = '図とコードを切り替える';
-          toggleCodeBtn.classList.remove('bg-surface', 'text-text-primary');
-        }
-      }
+      // コードの表示が隠れていれば、これから表示する。
+      const willShowCode = Boolean(codeArea.hidden);
+      renderedArea.hidden = willShowCode;
+      codeArea.hidden = !willShowCode;
+      toggleCodeBtn.textContent = willShowCode
+        ? '図に切り替え'
+        : '図とコードを切り替える';
+      toggleCodeBtn.classList.toggle('bg-surface', willShowCode);
+      toggleCodeBtn.classList.toggle('text-text-primary', willShowCode);
     });
   }
 }

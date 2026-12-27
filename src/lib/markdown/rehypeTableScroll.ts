@@ -5,7 +5,7 @@
  * 表がはみ出してページ全体が横にスクロールする。
  * 各 `<table>` を `overflow-x: auto` の枠 (`div.table-scroll`) で包み、はみ出しを枠の中に閉じ込める。
  * 枠はキーボードでもスクロールできるよう、フォーカスを受け取る領域 (`role="region"`、`tabindex="0"`) にする。
- * 枠の見た目は `global.css` の `.prose .table-scroll` で定める。
+ * 枠の見た目は `prose.css` の `.prose .table-scroll` で定める。
  */
 
 /** hast のノードのうち、このプラグインが読み書きする部分だけを表す型。 */
@@ -16,7 +16,7 @@ export interface HastNode {
   children?: HastNode[];
 }
 
-/** 枠に付けるクラス名。`global.css` の規則と対になる。 */
+/** 枠に付けるクラス名。`prose.css` の規則と対になる。 */
 export const TABLE_SCROLL_CLASS = 'table-scroll';
 
 /** 枠の領域の名前 (`aria-label`)。 */

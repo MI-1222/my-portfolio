@@ -319,14 +319,7 @@ test('経歴の図は、不透明になって表示され、「拡大」でモ�
   );
 });
 
-test('ソフト遷移で経歴へ戻っても、図を描く。', async ({
-  page,
-  browserIssues,
-}) => {
-  // ソフト遷移で Astro が差し込む `data:` の script は CSP に拒まれる。このテストの対象ではないため外す。
-  browserIssues.ignore(
-    /data:application\/javascript|script-src(-elem)? が data を拒否/u,
-  );
+test('ソフト遷移で経歴へ戻っても、図を描く。', async ({ page }) => {
   await gotoHydrated(page, '/history');
   const svg = page.locator('.mermaid-container > svg');
   await expect(svg).toBeVisible();
@@ -475,7 +468,7 @@ test.describe('グラフの線の演出', () => {
     await markDocument(page);
 
     for (let visit = 0; visit < 2; visit += 1) {
-      await page.locator('header a[href="/history"]').first().click();
+      await page.locator('header a[href="/history/"]').first().click();
       await expect(page).toHaveURL(/\/history\/?$/u);
       await expect.poll(() => countAnimatedLines(page)).toBeGreaterThan(0);
       await expect.poll(() => countUndrawnAtBottom(page)).toBe(0);

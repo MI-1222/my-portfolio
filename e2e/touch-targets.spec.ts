@@ -21,6 +21,19 @@ async function heightOf(target: Locator): Promise<number> {
   return target.evaluate((element) => element.getBoundingClientRect().height);
 }
 
+/**
+ * 記事の冒頭と末尾にある、制作物の GitHub と Playground のボタン (`ProjectLinks.astro`)。
+ *
+ * @param page 対象のページ。
+ * @returns 本文の外のボタン。
+ */
+function projectLinks(page: Page): Locator {
+  return page
+    .getByRole('main')
+    .locator('header, nav[aria-label="この制作物へのリンク"]')
+    .getByRole('link', { name: /^(View on GitHub|Playground)/ });
+}
+
 test.describe('幅の狭い画面のタップ対象', () => {
   test.use({ viewport: MOBILE_VIEWPORT });
 
@@ -371,6 +384,49 @@ test.describe('記事内の操作部のタップ対象', () => {
       );
     }
   });
+
+  test('記事の冒頭と末尾の GitHub と Playground のボタンが、44px 以上である。', async ({
+    page,
+  }) => {
+    await page.goto('/projects/sokuto/');
+
+    await expectTargetSizes(
+      projectLinks(page),
+      '制作物へのリンク',
+      // 冒頭と末尾の 2 か所に、2 つずつ。
+      4,
+    );
+  });
+});
+
+test.describe('記事の制作物へのリンクは、幅 640px 以上の表示で大きさが端末に従う', () => {
+  test.use({ viewport: { width: 768, height: 1024 } });
+
+  test('マウス操作では、幅 639px で 44px 以上、640px で 44px より小さい。', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 639, height: 800 });
+    await page.goto('/projects/sokuto/');
+    await expectTargetSizes(projectLinks(page), '制作物へのリンク', 4);
+
+    await page.setViewportSize({ width: 640, height: 800 });
+
+    const links = await projectLinks(page).all();
+    expect(links).toHaveLength(4);
+    for (const link of links) {
+      expect(await heightOf(link)).toBeLessThan(MIN_TARGET_SIZE);
+    }
+  });
+
+  test.describe('タッチ端末', () => {
+    test.use({ hasTouch: true });
+
+    test('44px 以上である。', async ({ page }) => {
+      await page.goto('/projects/sokuto/');
+
+      await expectTargetSizes(projectLinks(page), '制作物へのリンク', 4);
+    });
+  });
 });
 
 test.describe('記事内の操作部は、タッチ端末では幅 640px 以上でも 44px 以上である', () => {
@@ -446,5 +502,10 @@ test.describe('記事内の操作部は、幅 640px 以上のマウス操作で�
       expect(height).toBeGreaterThanOrEqual(20);
       expect(height).toBeLessThanOrEqual(34);
     }
+    // 幅も広げる操作部は、幅も元に戻る。記号だけの「閉じる」で確かめる。
+    const closeWidth = await page
+      .locator('#mermaid-modal-close-btn')
+      .evaluate((element) => element.getBoundingClientRect().width);
+    expect(closeWidth).toBeLessThan(MIN_TARGET_SIZE);
   });
 });

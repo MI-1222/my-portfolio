@@ -4,7 +4,10 @@
  * 名前、紹介文、行き先のボタン、静的な疑似ターミナルを、この順に出す。
  */
 import Container from '../common/Container.astro';
+import DotBackground from '../common/DotBackground.astro';
+import LinkButton from '../common/LinkButton.astro';
 import { profile } from '../../data/profile';
+import { HISTORY_PATH } from '../../data/site';
 ---
 
 <section
@@ -12,10 +15,7 @@ import { profile } from '../../data/profile';
   data-animate="hero-container"
 >
   {/* サイバードットマトリクス背景 (Pure CSS)。 */}
-  <div
-    class="pointer-events-none absolute inset-0 -z-10 opacity-30 bg-[radial-gradient(var(--color-border-subtle)_1px,transparent_1px)] bg-size-[24px_24px]"
-    aria-hidden="true"
-  ></div>
+  <DotBackground class="bg-size-[24px_24px] opacity-30" />
 
   <Container size="default">
     <div class="flex flex-col items-start gap-5">
@@ -43,9 +43,10 @@ import { profile } from '../../data/profile';
 
       {/* 3. アクションボタン群。最初の画面に収まるように、ターミナルより上に置く。 */}
       <div class="flex flex-wrap items-center gap-3">
-        <a
+        <LinkButton
+          variant="primary"
           href="#works"
-          class="group inline-flex min-h-11 items-center gap-2 rounded-lg bg-text-primary px-5 py-2.5 font-mono text-sm font-semibold text-canvas transition-opacity hover:opacity-90"
+          class="group min-h-11 px-5 py-2.5 font-mono text-sm"
         >
           <span>Explore Works</span>
           <span
@@ -54,23 +55,25 @@ import { profile } from '../../data/profile';
           >
             ↓
           </span>
-        </a>
-        <a
+        </LinkButton>
+        <LinkButton
+          variant="secondary"
           href={profile.githubUrl}
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-subtle bg-surface px-5 py-2.5 font-mono text-sm font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-subtle"
+          class="min-h-11 px-5 py-2.5 font-mono text-sm"
         >
           <span>GitHub</span>
           <span aria-hidden="true">↗</span>
-        </a>
-        <a
-          href="/history"
-          class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-subtle bg-surface px-5 py-2.5 font-mono text-sm font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-subtle"
+        </LinkButton>
+        <LinkButton
+          variant="secondary"
+          href={HISTORY_PATH}
+          class="min-h-11 px-5 py-2.5 font-mono text-sm"
         >
           <span>History</span>
           <span aria-hidden="true">→</span>
-        </a>
+        </LinkButton>
       </div>
 
       {/* 4. 静的疑似ターミナルプロンプト (Zero JS / CSS 点滅カーソル)。 */}

@@ -100,7 +100,7 @@ describe('案内と遷移', () => {
       const record = await run(input);
       assert.deepEqual(
         record.navigations,
-        [{ url: '/projects/fidelogic-vault' }],
+        [{ url: '/projects/fidelogic-vault/' }],
         input,
       );
     }
@@ -116,7 +116,7 @@ describe('案内と遷移', () => {
     clickButton(toArticle, 0, '記事を読む');
     assert.equal(toArticle.closeCount, 1);
     assert.deepEqual(toArticle.navigations, [
-      { url: '/projects/fidelogic-vault' },
+      { url: '/projects/fidelogic-vault/' },
     ]);
   });
 
