@@ -2,7 +2,7 @@
  * 幅の狭い画面で、画面の上に貼り付ける状態の帯の、位置の計算。
  * 帯が固定ヘッダーの下に貼り付いているあいだ、画面を移す処理は、ヘッダーと帯の両方の下に収める。
  */
-import { STICKY_HEADER_HEIGHT } from './hexReveal';
+import { STICKY_HEADER_HEIGHT } from '../../../lib/stickyHeader';
 
 /** 状態の帯の属性。帯の要素に付け、位置の計算が探す。 */
 export const STATE_BAND_ATTRIBUTE = 'data-vault-state-band';

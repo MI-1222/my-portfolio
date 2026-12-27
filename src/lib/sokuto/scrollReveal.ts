@@ -2,8 +2,7 @@
  * 判定の完了後に、結果の欄へ画面を移す必要があるかの判定。
  */
 
-/** 固定ヘッダーの高さ (px)。これより上にある見出しは、ヘッダーに隠れている。 */
-export const STICKY_HEADER_HEIGHT = 65;
+import { STICKY_HEADER_HEIGHT } from '../stickyHeader';
 
 /**
  * 見出しの下に、最低限見えていてほしい高さ (px)。見出しだけが下端に見えても、結果が出たと気づけない。

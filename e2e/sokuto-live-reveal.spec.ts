@@ -4,6 +4,7 @@
 import type { Page } from '@playwright/test';
 import { precomputed } from '../src/data/sokuto/precomputedData';
 import { samples } from '../src/data/sokuto/samples';
+import { STICKY_HEADER_HEIGHT } from '../src/lib/stickyHeader';
 import { expect, gotoHydrated, test } from './fixtures';
 import {
   SOKUTO_PATH,
@@ -124,7 +125,7 @@ test.describe('sokuto のライブ推論の判定の完了後の画面の移動'
       await expect
         .poll(async () => {
           const top = await headingTop(page);
-          return top >= 65 && top <= REVEAL_LIMIT;
+          return top >= STICKY_HEADER_HEIGHT && top <= REVEAL_LIMIT;
         })
         .toBe(true);
     });
@@ -145,7 +146,7 @@ test.describe('sokuto のライブ推論の判定の完了後の画面の移動'
       // 固定ヘッダー (65px) に隠れない。
       expect(
         await alert.evaluate((element) => element.getBoundingClientRect().top),
-      ).toBeGreaterThanOrEqual(65);
+      ).toBeGreaterThanOrEqual(STICKY_HEADER_HEIGHT);
     });
 
     test('結果の見出しが画面の中の読める位置にあるときは、画面を移さない。', async ({
@@ -174,7 +175,7 @@ test.describe('sokuto のライブ推論の判定の完了後の画面の移動'
       await expect
         .poll(async () => {
           const top = await headingTop(page);
-          return top >= 65 && top <= REVEAL_LIMIT;
+          return top >= STICKY_HEADER_HEIGHT && top <= REVEAL_LIMIT;
         })
         .toBe(true);
     });

@@ -268,7 +268,7 @@ export default function CommandPalette(): JSX.Element | null {
                 // このボタンは、検索語が空になると消える。
                 inputRef.current?.focus();
               }}
-              class="inline-flex shrink-0 items-center justify-center rounded px-1.5 py-0.5 font-mono text-xs text-text-muted hover:bg-surface-subtle hover:text-text-primary max-sm:min-h-11 max-sm:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+              class="inline-flex touch-target shrink-0 items-center justify-center rounded px-1.5 py-0.5 font-mono text-xs text-text-muted hover:bg-surface-subtle hover:text-text-primary"
             >
               Clear
             </button>

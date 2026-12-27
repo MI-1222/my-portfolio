@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { STICKY_HEADER_HEIGHT } from './hexReveal';
+import { STICKY_HEADER_HEIGHT } from '../../../lib/stickyHeader';
 import { stickyTopInset, type BandElement } from './stickyInset';
 
 /** 帯を 1 つ持つ範囲の代わり。 */

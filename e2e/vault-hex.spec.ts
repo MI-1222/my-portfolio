@@ -4,7 +4,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { ASSURANCE_ROWS } from '../src/components/islands/vault/assuranceMatrix';
-import { STICKY_HEADER_HEIGHT } from '../src/components/islands/vault/hexReveal';
+import { STICKY_HEADER_HEIGHT } from '../src/lib/stickyHeader';
 import { expect, test } from './fixtures';
 import { expectTargetSizes, visibleBoxes } from './targetSizes';
 import { attackCard, openAndCreateVault, showHexPanel } from './vaultSteps';

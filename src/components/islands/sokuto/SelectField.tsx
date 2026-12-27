@@ -1,5 +1,4 @@
 import type { JSX } from 'preact';
-import { TOUCH_TARGET_CLASS } from './touchTarget';
 
 /**
  * 選択欄 (`select`)。標準の見た目をやめ、矢印を重ねて描く。
@@ -17,7 +16,7 @@ export default function SelectField({
     <div class="relative">
       <select
         {...props}
-        class={`${String(className)} ${TOUCH_TARGET_CLASS} cursor-pointer appearance-none pr-9`}
+        class={`${String(className)} touch-target-h cursor-pointer appearance-none pr-9`}
       >
         {children}
       </select>

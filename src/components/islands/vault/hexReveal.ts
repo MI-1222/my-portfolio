@@ -2,8 +2,7 @@
  * hex 表示で区間を選んだとき、説明の欄へ画面を移す必要があるかの判定。
  */
 
-/** 固定ヘッダーの高さ (px)。これより上にある説明は、ヘッダーに隠れている。 */
-export const STICKY_HEADER_HEIGHT = 65;
+import { STICKY_HEADER_HEIGHT } from '../../../lib/stickyHeader';
 
 /**
  * 説明の欄が、画面の中に全部見えているかを調べ、見えていなければ画面を移す必要があると返す。

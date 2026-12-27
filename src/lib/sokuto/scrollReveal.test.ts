@@ -3,11 +3,8 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  MIN_VISIBLE_BELOW_HEADING,
-  shouldRevealResults,
-  STICKY_HEADER_HEIGHT,
-} from './scrollReveal';
+import { MIN_VISIBLE_BELOW_HEADING, shouldRevealResults } from './scrollReveal';
+import { STICKY_HEADER_HEIGHT } from '../stickyHeader';
 
 const VIEWPORT = 664;
 
