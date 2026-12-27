@@ -13,6 +13,7 @@ import {
   hasDocumentMark,
   markDocument,
   test,
+  waitForEffects,
 } from './fixtures';
 import { MIN_TARGET_SIZE } from './targetSizes';
 import {
@@ -61,6 +62,33 @@ test.describe('コマンドパレット', () => {
     await page.keyboard.press('Control+k');
 
     await expect(palette(page)).toBeHidden();
+  });
+
+  test('Ctrl+K で閉じて開き直すと、検索語と選択の位置が初期状態に戻る。', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, '/');
+    await page.keyboard.press('Control+k');
+    await expect(paletteInput(page)).toBeFocused();
+    await paletteInput(page).fill('a');
+    await paletteInput(page).press('ArrowDown');
+    // 選択が、初期状態の先頭の候補から動いたことを確かめる。
+    await expect(paletteInput(page)).not.toHaveAttribute(
+      'aria-activedescendant',
+      'nav-home',
+    );
+
+    await page.keyboard.press('Control+k');
+    await expect(palette(page)).toBeHidden();
+    // キーの購読は描画の後に登録し直されるため、次のキーの前にそれを待つ。
+    await waitForEffects(page);
+    await page.keyboard.press('Control+k');
+
+    await expect(paletteInput(page)).toHaveValue('');
+    await expect(paletteInput(page)).toHaveAttribute(
+      'aria-activedescendant',
+      'nav-home',
+    );
   });
 
   test('ヘッダーのボタンで開ける。', async ({ page }) => {

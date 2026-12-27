@@ -75,12 +75,10 @@ export default function CommandPalette(): JSX.Element | null {
       if (isPaletteShortcut(event)) {
         event.preventDefault();
         if (isOpen) {
-          setIsOpen(false);
-          return;
+          closePalette();
+        } else {
+          openPalette();
         }
-        dispatchCloseTerminal();
-        setIsOpen(true);
-        setTimeout(() => inputRef.current?.focus(), 50);
       }
     };
 
