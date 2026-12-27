@@ -170,7 +170,10 @@ const navItems = [
 </header>
 
 <script>
-  import { dispatchOpenTerminal } from '../../scripts/dispatchOpenTerminal';
+  import {
+    dispatchOpenCommandPalette,
+    dispatchOpenTerminal,
+  } from '../../scripts/overlayEvents';
 
   /** 幅の狭い画面のメニュー (`<details>`)。 */
   const MENU_SELECTOR = 'details[data-mobile-menu]';
@@ -192,7 +195,7 @@ const navItems = [
           menu.open = false;
           menu.querySelector('summary')?.focus();
         }
-        window.dispatchEvent(new CustomEvent('open-cmdk'));
+        dispatchOpenCommandPalette();
       });
     }
   }

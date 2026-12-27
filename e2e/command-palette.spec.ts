@@ -157,6 +157,20 @@ test.describe('コマンドパレット', () => {
     await expect(palette(page)).toBeHidden();
   });
 
+  test('ヘッダーなどからパレットを開くイベントでも、ターミナルが閉じる。', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, '/');
+    await terminalTrigger(page).click();
+    await expect(terminalInput(page)).toBeFocused();
+
+    // ターミナルを開いている間はヘッダーを押せないため、ボタンと同じイベントを直接発行する。
+    await page.evaluate(() => window.dispatchEvent(new Event('open-cmdk')));
+
+    await expect(palette(page)).toBeVisible();
+    await expect(terminal(page)).toBeHidden();
+  });
+
   test('Playground へ移ると、文書を読み込み直してオリジンが分離される。', async ({
     page,
   }) => {

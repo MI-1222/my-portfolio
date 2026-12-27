@@ -11,6 +11,10 @@ import { buildCommandItems } from './commandItems';
 import { filterItems } from './commandFilter';
 import { isPaletteShortcut, resolvePaletteKey } from './paletteKeys';
 import { closeOverlay, openOverlay } from '../../../scripts/overlay';
+import {
+  dispatchCloseTerminal,
+  OVERLAY_EVENTS,
+} from '../../../scripts/overlayEvents';
 
 /** オーバーレイの共通モジュールに登録する、パレットの ID。 */
 const OVERLAY_ID = 'command-palette';
@@ -47,7 +51,7 @@ export default function CommandPalette(): JSX.Element | null {
 
   /** パレットを開く。 */
   const openPalette = useCallback((): void => {
-    window.dispatchEvent(new CustomEvent('close-terminal'));
+    dispatchCloseTerminal();
     setIsOpen(true);
     setSelectedIndex(0);
     setTimeout(() => {
@@ -74,7 +78,7 @@ export default function CommandPalette(): JSX.Element | null {
           setIsOpen(false);
           return;
         }
-        window.dispatchEvent(new CustomEvent('close-terminal'));
+        dispatchCloseTerminal();
         setIsOpen(true);
         setTimeout(() => inputRef.current?.focus(), 50);
       }
@@ -96,16 +100,31 @@ export default function CommandPalette(): JSX.Element | null {
     };
 
     window.addEventListener('keydown', handleGlobalKeyDown);
-    window.addEventListener('open-cmdk', handleCustomOpen);
-    window.addEventListener('close-cmdk', handleCustomClose);
-    window.addEventListener('open-terminal', handleCustomClose);
+    window.addEventListener(
+      OVERLAY_EVENTS.openCommandPalette,
+      handleCustomOpen,
+    );
+    window.addEventListener(
+      OVERLAY_EVENTS.closeCommandPalette,
+      handleCustomClose,
+    );
+    window.addEventListener(OVERLAY_EVENTS.openTerminal, handleCustomClose);
     document.addEventListener('astro:before-swap', handleBeforeSwap);
 
     return () => {
       window.removeEventListener('keydown', handleGlobalKeyDown);
-      window.removeEventListener('open-cmdk', handleCustomOpen);
-      window.removeEventListener('close-cmdk', handleCustomClose);
-      window.removeEventListener('open-terminal', handleCustomClose);
+      window.removeEventListener(
+        OVERLAY_EVENTS.openCommandPalette,
+        handleCustomOpen,
+      );
+      window.removeEventListener(
+        OVERLAY_EVENTS.closeCommandPalette,
+        handleCustomClose,
+      );
+      window.removeEventListener(
+        OVERLAY_EVENTS.openTerminal,
+        handleCustomClose,
+      );
       document.removeEventListener('astro:before-swap', handleBeforeSwap);
     };
   }, [closePalette, openPalette, isOpen]);

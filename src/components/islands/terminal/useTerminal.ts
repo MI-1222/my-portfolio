@@ -17,6 +17,10 @@ import { useViewportInsets } from './useViewportInsets';
 import { isTouchPrimaryInput } from './touchInput';
 import { closeOverlay, openOverlay } from '../../../scripts/overlay';
 import {
+  dispatchCloseCommandPalette,
+  OVERLAY_EVENTS,
+} from '../../../scripts/overlayEvents';
+import {
   getScrollBehavior,
   prefersReducedMotion,
 } from '../../../scripts/reducedMotion';
@@ -213,7 +217,7 @@ export function useTerminal() {
    */
   const openTerminal = useCallback(
     (commandToRun?: string, viaKeyboard = false) => {
-      window.dispatchEvent(new CustomEvent('close-cmdk'));
+      dispatchCloseCommandPalette();
       setIsOpen(true);
       printWelcome();
       clearOpenTimer();
@@ -244,9 +248,10 @@ export function useTerminal() {
 
   /** 外部イベントやショートカットキーの購読。 */
   useEffect(() => {
-    const handleOpenEvent = (e: Event) => {
-      const customEvent = e as CustomEvent<{ command?: string }>;
-      openTerminal(customEvent.detail?.command);
+    const handleOpenEvent = (
+      e: WindowEventMap[typeof OVERLAY_EVENTS.openTerminal],
+    ) => {
+      openTerminal(e.detail?.command);
     };
 
     const handleCloseEvent = () => {
@@ -284,14 +289,17 @@ export function useTerminal() {
       closeTerminal();
     };
 
-    window.addEventListener('open-terminal', handleOpenEvent);
-    window.addEventListener('close-terminal', handleCloseEvent);
+    window.addEventListener(OVERLAY_EVENTS.openTerminal, handleOpenEvent);
+    window.addEventListener(OVERLAY_EVENTS.closeTerminal, handleCloseEvent);
     window.addEventListener('keydown', handleKeyDown);
     document.addEventListener('astro:before-swap', handleBeforeSwap);
 
     return () => {
-      window.removeEventListener('open-terminal', handleOpenEvent);
-      window.removeEventListener('close-terminal', handleCloseEvent);
+      window.removeEventListener(OVERLAY_EVENTS.openTerminal, handleOpenEvent);
+      window.removeEventListener(
+        OVERLAY_EVENTS.closeTerminal,
+        handleCloseEvent,
+      );
       window.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('astro:before-swap', handleBeforeSwap);
     };

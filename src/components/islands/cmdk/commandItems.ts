@@ -10,7 +10,7 @@ import { profile } from '../../../data/profile';
 import { getScrollBehavior } from '../../../scripts/reducedMotion';
 import { toggleTheme } from '../../../scripts/theme';
 import { resolveProjectDestination } from './projectDestination';
-import { dispatchOpenTerminal } from '../../../scripts/dispatchOpenTerminal';
+import { dispatchOpenTerminal } from '../../../scripts/overlayEvents';
 
 /** コマンドアイテムのカテゴリ種別。 */
 export type CommandCategory = 'navigation' | 'projects' | 'history' | 'actions';
