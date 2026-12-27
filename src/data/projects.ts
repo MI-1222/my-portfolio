@@ -29,7 +29,7 @@ export type ProjectAccent = 'cyan' | 'green' | 'coral' | 'purple';
 export interface EngineeringMetric {
   /** 指標の項目名(例: 'Latency (p50)', 'Wasm Size')。 */
   label: string;
-  /** 指標の値(例: '12.61 ms', '138.5 KiB')。 */
+  /** 指標の表示文字列 (数値、版、短い語句)。2 つの値を並べる場合は ' / ' で区切る。 */
   value: string;
 }
 
