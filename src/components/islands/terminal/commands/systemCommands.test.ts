@@ -73,9 +73,10 @@ describe('help', () => {
         : command.name;
       assert.ok(command.summary, `${command.name} に一覧用の説明が無い。`);
       const note = command.name === 'lean' ? '(演出)' : '';
+      const keyHint = command.keyHint ? ` (${command.keyHint})` : '';
       assert.equal(
         rows[index],
-        `${label}${command.summary}${note}`,
+        `${label}${command.summary}${keyHint}${note}`,
         command.name,
       );
     });

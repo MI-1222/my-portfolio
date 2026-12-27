@@ -191,7 +191,7 @@ export default function TerminalModal(): JSX.Element | null {
           </div>
 
           <div class="flex items-center gap-2">
-            <span class="hidden rounded border border-border-subtle px-1.5 py-0.5 text-[11px] text-text-muted sm:inline-block">
+            <span class="hidden rounded border border-border-subtle px-1.5 py-0.5 text-[11px] text-text-muted sm:inline-block pointer-coarse:hidden">
               Esc to exit
             </span>
             <button

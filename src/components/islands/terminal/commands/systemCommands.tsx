@@ -78,6 +78,12 @@ export const systemCommands: CommandDefinition[] = [
                         : command.name}
                     </span>
                     <span class="text-text-secondary">{command.summary}</span>
+                    {command.keyHint && (
+                      <span class="text-text-secondary pointer-coarse:hidden">
+                        {' '}
+                        ({command.keyHint})
+                      </span>
+                    )}
                     {command.simulated && renderSimulatedNote()}
                   </div>
                 ))}
@@ -151,7 +157,8 @@ export const systemCommands: CommandDefinition[] = [
   {
     name: 'clear',
     instant: true,
-    summary: '画面ログの消去 (Ctrl+L)',
+    summary: '画面ログの消去',
+    keyHint: 'Ctrl+L',
     description: 'ターミナルのログ出力をすべて消去する。',
     usage: 'clear',
     handler: (_args: string[], context: CommandContext) => {
@@ -161,7 +168,8 @@ export const systemCommands: CommandDefinition[] = [
   {
     name: 'exit',
     instant: true,
-    summary: 'ターミナルを終了 (Esc)',
+    summary: 'ターミナルを終了',
+    keyHint: 'Esc',
     description: 'ターミナルモーダルを閉じる。',
     usage: 'exit',
     handler: async (_args: string[], context: CommandContext) => {
