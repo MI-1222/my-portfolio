@@ -143,11 +143,20 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
     },
     {
       id: 'nav-playground-index',
-      title: 'Playground 一覧へ移動',
+      title: 'Playground一覧へ移動',
       subtitle: `Interactive Demos (${PLAYGROUND_INDEX_PATH})`,
       category: 'navigation',
       categoryLabel: 'Navigation',
-      keywords: ['playground', 'demo', 'sandbox', '一覧', '実験場', 'デモ'],
+      keywords: [
+        'playground',
+        'demo',
+        'sandbox',
+        '一覧',
+        '実験場',
+        'デモ',
+        // 語の間に空白を入れた検索でも見つかるようにする。
+        'playground 一覧へ移動',
+      ],
       action: () => {
         closePalette();
         window.location.assign(PLAYGROUND_INDEX_PATH);
