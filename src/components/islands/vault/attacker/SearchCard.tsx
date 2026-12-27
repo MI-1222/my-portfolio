@@ -7,6 +7,7 @@ import {
   SECONDARY_BUTTON_CLASS,
 } from '../panelStyles';
 import type { CardProps } from './common';
+import { judgeSearch } from './judgements';
 
 /** 平文の探索で、一覧に出す一致の上限。 */
 const MAX_LISTED_MATCHES = 12;
@@ -77,19 +78,7 @@ export function SearchCard({ attacker }: CardProps): JSX.Element {
               )}
             </ul>
           )}
-          {search.matches.length === 0 ? (
-            <Verdict
-              tone="pending"
-              label="見つからない"
-              basis="追加したエントリの値を探した場合は、平文がファイルに残っていないことを示します (エントリは Wasm が暗号化して書きます)。ファイルに無い文字列を探しても同じ結果になります。なお、docs/assurance-scope.md の表には、ファイルの機密性という独立した項目はありません。"
-            />
-          ) : (
-            <Verdict
-              tone="pending"
-              label="一致あり"
-              basis="ヘッダー、スロットとレコードの枠、未知のレコードは平文で書かれます。短い文字列は、暗号文との偶然の一致も起きます。一致した区間で確かめてください。"
-            />
-          )}
+          <Verdict {...judgeSearch(search.matches.length)} />
         </div>
       )}
     </AttackCard>

@@ -15,6 +15,7 @@ import {
 import { ScrollRegion } from '../ScrollRegion';
 import { unavailableButtonProps } from '../../unavailableButton';
 import type { CardProps } from './common';
+import { judgeDictionary } from './judgements';
 
 /** 数値の中央値。空の場合は `undefined`。 */
 function median(values: readonly number[]): number | undefined {
@@ -192,25 +193,7 @@ export function DictionaryCard({
             を使わず、自分の計算資源で並列に試せます。
             この値から、攻撃者の速度は分かりません。
           </p>
-          {!hit && dictionary.failure ? (
-            <Verdict
-              tone="pending"
-              label="判定できない (攻撃を続けられなかった)"
-              basis="候補を試し終える前に、SDK が失敗を返しました。保管先のファイルが壊れている場合は、元に戻してから試してください。"
-            />
-          ) : (
-            <Verdict
-              tone="notBlocked"
-              label={
-                hit
-                  ? `防げない (「${hit.candidate}」で解錠。エントリ ${dictionary.entryCount ?? '?'} 件を読める)`
-                  : dictionary.cancelled
-                    ? '防げない (中止までの候補では解錠できなかった)'
-                    : '防げない (今回の候補では解錠できなかった)'
-              }
-              basis="保証なし。Argon2id は 1 回ごとの計算を重くするだけで、候補に入る弱いパスワードは見つかります。"
-            />
-          )}
+          <Verdict {...judgeDictionary(dictionary)} />
         </div>
       )}
     </AttackCard>

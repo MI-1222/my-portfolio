@@ -9,21 +9,12 @@ import {
   WRITE_CARD_TITLES,
   type WriteCardProps,
 } from './common';
+import { judgeTamper } from './judgements';
 import {
   focusCardHeading,
   OverwriteStatus,
   writeBlockedReason,
 } from './overwriteControls';
-
-/** 改ざんの後の解錠の失敗の識別子ごとの説明。仕様と、Playground での観測に基づく。 */
-const TAMPER_FAILURE_NOTES: Readonly<Record<string, string>> = {
-  executionFailed:
-    '秘密を使う前の、形式の検査で拒否されました。形式の誤りは、仕様上、認証の失敗と区別して伝えてよい情報です。',
-  unsupportedVersion:
-    '秘密を使う前の、版の検査で拒否されました。版の非対応は、仕様上、認証の失敗と区別して伝えてよい情報です。',
-  authenticationFailed:
-    '解錠の中の認証で拒否されました。誤った秘密と同じ失敗で、原因は区別できません。正しい秘密で解錠した場合に限り、改ざんを検知した結果と言えます。',
-};
 
 /** 1 バイトの改ざんのカード。 */
 export function TamperCard({
@@ -44,8 +35,6 @@ export function TamperCard({
     attacker.overwrite?.kind === 'tamper'
       ? attacker.overwrite.outcome
       : undefined;
-  const failureNote =
-    result && !result.succeeded ? TAMPER_FAILURE_NOTES[result.code] : undefined;
 
   return (
     <AttackCard
@@ -109,27 +98,7 @@ export function TamperCard({
         kind="tamper"
         onGoToUserPanel={onGoToUserPanel}
       />
-      {result &&
-        (result.succeeded ? (
-          <Verdict
-            tone="notBlocked"
-            label="検知されず"
-            basis="改ざんしたファイルを解錠できました。"
-          />
-        ) : failureNote ? (
-          <Verdict
-            tone="blocked"
-            label={`拒否 (${result.code})`}
-            layer="Wasm"
-            basis={`Rust のテスト (Rocq の定理なし)。${failureNote}`}
-          />
-        ) : (
-          <Verdict
-            tone="pending"
-            label={`判定できない (${result.code})`}
-            basis="改ざんの検知とは別の失敗です。元に戻してから、解錠し直してください。"
-          />
-        ))}
+      {result && <Verdict {...judgeTamper(result)} />}
     </AttackCard>
   );
 }

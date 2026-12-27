@@ -10,6 +10,7 @@ import {
   WRITE_CARD_TITLES,
   type WriteCardProps,
 } from './common';
+import { judgeRollback } from './judgements';
 import {
   focusCardHeading,
   OverwriteStatus,
@@ -124,20 +125,7 @@ export function RollbackCard({
         kind="rollback"
         onGoToUserPanel={onGoToUserPanel}
       />
-      {result &&
-        (result.succeeded ? (
-          <Verdict
-            tone="notBlocked"
-            label="検知されず"
-            basis="保証なし。読み込みより前の巻き戻しは、ファイルだけでは検知できません (v1 の保証の外)。最後に見た世代をアプリが覚えて、小さい世代を拒否すれば防げますが、SDK は行いません。"
-          />
-        ) : (
-          <Verdict
-            tone="pending"
-            label={`解錠に失敗 (${result.code})`}
-            basis="巻き戻したファイルを開けませんでした。パスワードを確かめて、解錠し直してください。"
-          />
-        ))}
+      {result && <Verdict {...judgeRollback(result)} />}
     </AttackCard>
   );
 }
