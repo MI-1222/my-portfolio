@@ -1,5 +1,6 @@
 import type { CommandDefinition, CommandContext } from '../types';
 import { profile } from '../../../../data/profile';
+import { sokutoFigures } from '../../../../data/projects';
 import {
   buildNeofetchInfoLines,
   formatNeofetchOutput,
@@ -131,7 +132,7 @@ export const easterEggCommands: CommandDefinition[] = [
 
         context.addLine({
           type: 'output',
-          text: '[1/3] INT8 ONNX models: Tier 1 (130M) 278.4 MiB | Tier 2 (310M) 537.5 MiB (file size, not resident memory)',
+          text: `[1/3] INT8 ONNX models: Tier 1 (130M) ${sokutoFigures.int8ModelMib.tier1} MiB | Tier 2 (310M) ${sokutoFigures.int8ModelMib.tier2} MiB (file size, not resident memory)`,
         });
 
         await context.wait(300);
@@ -157,9 +158,11 @@ export const easterEggCommands: CommandDefinition[] = [
                     <tr>
                       <td class="pr-3">Choice (K=3)</td>
                       <td class="pr-3 text-accent-green">
-                        12.88 ms (77.6 dec/s)
+                        {sokutoFigures.choiceP50Ms.tier1} ms (77.6 dec/s)
                       </td>
-                      <td class="text-accent-green">23.47 ms (42.6 dec/s)</td>
+                      <td class="text-accent-green">
+                        {sokutoFigures.choiceP50Ms.tier2} ms (42.6 dec/s)
+                      </td>
                     </tr>
                     <tr>
                       <td class="pr-3">Noul</td>
@@ -190,9 +193,7 @@ export const easterEggCommands: CommandDefinition[] = [
             <div class="my-1 space-y-0.5 border-l-2 border-accent-coral bg-accent-coral/5 px-2 py-1 font-mono text-xs">
               <div class="font-bold text-accent-coral">[3/3] Known limits:</div>
               <div class="text-text-secondary">
-                - Banking77-ja Choice (K=8, 770 questions): accuracy 58.3% /
-                85.7%, Adaptive ECE 27.2% / 32.1% (calibration is not
-                sufficient)
+                {`- Banking77-ja Choice (K=8, 770 questions): accuracy ${sokutoFigures.choiceAccuracy.tier1}% / ${sokutoFigures.choiceAccuracy.tier2}%, Adaptive ECE ${sokutoFigures.adaptiveEce.tier1}% / ${sokutoFigures.adaptiveEce.tier2}% (calibration is not sufficient)`}
               </div>
               <div class="text-text-secondary">
                 - Noul does not read the direction of a question reliably. Use a

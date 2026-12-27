@@ -1,5 +1,5 @@
 import type { CommandDefinition, CommandContext } from '../types';
-import { projectPath } from '../../../../data/projects';
+import { projectPath, vaultFigures } from '../../../../data/projects';
 import {
   INITIAL_VAULT_SIM_STATE,
   simGetVaultEntry,
@@ -35,8 +35,7 @@ const VAULT_OVERVIEW_TEXT =
   'Rocqの形式モデル, Rustのテスト, WATの逆アセンブル検査, Node.js上の線形メモリ走査 の4層で確かめる、クライアント側で暗号化と復号を完結するVault基盤。';
 
 /** `fv scope` の「Rustのテスト」の説明。 */
-const RUST_TEST_TEXT =
-  '1,051件(ゴールデンベクタ, proptest を含む。CLIを含むワークスペース全体のテスト)';
+const RUST_TEST_TEXT = `${vaultFigures.rustTests}件(ゴールデンベクタ, proptest を含む。CLIを含むワークスペース全体のテスト)`;
 
 /** `fv scope` の「WAT静的検査」の説明。 */
 const WAT_CHECK_TEXT =
@@ -103,7 +102,7 @@ function renderVaultOverview(context: CommandContext): void {
             </span>
           </div>
           <span class="rounded border border-accent-cyan/40 bg-accent-cyan/10 px-1.5 py-0.5 text-[10px] text-accent-cyan">
-            Rocq 354 / Rust 1,051 / SDK 1,751
+            {`Rocq ${vaultFigures.auditedTheorems} / Rust ${vaultFigures.rustTests} / SDK ${vaultFigures.sdkTests}`}
           </span>
         </div>
 
@@ -254,7 +253,7 @@ async function runAuditReplay(context: CommandContext): Promise<void> {
     });
     context.addLine({
       type: 'output',
-      text: '  ==> Auditing registered theorems against kernel axioms... (354/354 passed)',
+      text: `  ==> Auditing registered theorems against kernel axioms... (${vaultFigures.auditedTheorems}/${vaultFigures.auditedTheorems} passed)`,
     });
     context.addLine({
       type: 'output',
@@ -334,14 +333,16 @@ async function runAuditReplay(context: CommandContext): Promise<void> {
           <div class="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
             <div>
               <span class="block text-[10px] text-text-muted">Axiom Audit</span>
-              <span class="font-bold text-accent-green">354 / 354 pass</span>
+              <span class="font-bold text-accent-green">
+                {`${vaultFigures.auditedTheorems} / ${vaultFigures.auditedTheorems} pass`}
+              </span>
             </div>
             <div>
               <span class="block text-[10px] text-text-muted">
                 Vault Wasm Size
               </span>
               <span class="font-bold text-accent-cyan">
-                138.5 KiB (53.3 KiB br)
+                {vaultFigures.wasmSize}
               </span>
             </div>
             <div>
@@ -355,7 +356,7 @@ async function runAuditReplay(context: CommandContext): Promise<void> {
             <div>
               <span class="block text-[10px] text-text-muted">Tests</span>
               <span class="font-bold text-accent-purple">
-                Rust 1,051 / SDK 1,751
+                {`Rust ${vaultFigures.rustTests} / SDK ${vaultFigures.sdkTests}`}
               </span>
             </div>
           </div>
@@ -385,8 +386,7 @@ function renderAssuranceScope(context: CommandContext): void {
           <div>
             <span class="font-bold text-accent-green">Rocq 9.3.0:</span>{' '}
             <span class="text-text-secondary">
-              監査済み354定理
-              (抽出8関数以外は手書きモデル。長さ隠蔽のパディングは未実装)
+              {`監査済み${vaultFigures.auditedTheorems}定理 (抽出8関数以外は手書きモデル。長さ隠蔽のパディングは未実装)`}
             </span>
           </div>
           <div>

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { executeCommand } from './registry';
 import { NEOFETCH_LOGO } from './neofetch';
+import { sokutoFigures } from '../../../../data/projects';
 import {
   createTestContext,
   runWithMockTimers,
@@ -101,6 +102,29 @@ describe('待ちを含む演出のコマンド', () => {
     for (const value of ['12.88 ms', '23.47 ms', '278.4 MiB', '27.2%']) {
       assert.ok(output.includes(value), value);
     }
+  });
+
+  it('sokuto の指標は、制作物の一覧と同じ値を、Tier 1、Tier 2 の順に出す。', async () => {
+    const { lines } = await run('sokuto');
+    const output = lines.map(({ text }) => text).join('\n');
+    const { int8ModelMib, choiceP50Ms, choiceAccuracy, adaptiveEce } =
+      sokutoFigures;
+    assert.ok(
+      output.includes(
+        `Tier 1 (130M) ${int8ModelMib.tier1} MiB | Tier 2 (310M) ${int8ModelMib.tier2} MiB`,
+      ),
+    );
+    assert.match(
+      output,
+      new RegExp(
+        `${choiceP50Ms.tier1} ms \\(77\\.6 dec/s\\)\\s*${choiceP50Ms.tier2} ms \\(42\\.6 dec/s\\)`,
+      ),
+    );
+    assert.ok(
+      output.includes(
+        `accuracy ${choiceAccuracy.tier1}% / ${choiceAccuracy.tier2}%, Adaptive ECE ${adaptiveEce.tier1}% / ${adaptiveEce.tier2}%`,
+      ),
+    );
   });
 
   it('sokuto は、撤回済みの値を出さない。', async () => {

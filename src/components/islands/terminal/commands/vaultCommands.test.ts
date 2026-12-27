@@ -9,6 +9,7 @@ import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { executeCommand } from './registry';
 import { resetVaultSession } from './vaultCommands';
+import { vaultFigures } from '../../../../data/projects';
 import {
   clickButton,
   createTestContext,
@@ -69,6 +70,30 @@ describe('案内と遷移', () => {
       );
       assert.doesNotMatch(text, /sound/, input);
     }
+  });
+
+  it('概要、監査の再生、保証範囲の値は、制作物の一覧と同じ値を出す。', async () => {
+    const { auditedTheorems, rustTests, sdkTests, wasmSize } = vaultFigures;
+    const overview = singleText(await run('fv'));
+    assert.ok(
+      overview.includes(
+        `Rocq ${auditedTheorems} / Rust ${rustTests} / SDK ${sdkTests}`,
+      ),
+    );
+    const audit = (await run('fv audit')).lines
+      .map((line) => line.text)
+      .join('\n');
+    for (const expected of [
+      `(${auditedTheorems}/${auditedTheorems} passed)`,
+      `${auditedTheorems} / ${auditedTheorems} pass`,
+      wasmSize,
+      `Rust ${rustTests} / SDK ${sdkTests}`,
+    ]) {
+      assert.ok(audit.includes(expected), expected);
+    }
+    const scope = singleText(await run('fv scope'));
+    assert.ok(scope.includes(`監査済み${auditedTheorems}定理`));
+    assert.ok(scope.includes(`${rustTests}件`));
   });
 
   it('scope、--scope、matrix は、同じ保証範囲を出す。', async () => {
