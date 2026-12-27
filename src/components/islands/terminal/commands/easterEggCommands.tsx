@@ -75,6 +75,12 @@ function findCurlTarget(args: readonly string[]): string | undefined {
   return undefined;
 }
 
+/** `sokuto` が受け付ける引数。どれも、指定が無い場合と同じ記録を出す。 */
+const SOKUTO_ARGUMENTS = ['benchmark', '--bench'];
+
+/** `sokuto` の使用方法。 */
+const SOKUTO_USAGE = 'sokuto [benchmark | --bench]';
+
 /**
  * ユーモアと技術スタックの深さを表現するイースターエッグコマンド群。
  */
@@ -111,9 +117,21 @@ export const easterEggCommands: CommandDefinition[] = [
     summary: '推論ベンチマークの記録の再現',
     description:
       'sokuto のベンチマークの記録 (2026-12-04、Apple M4 Pro の CPU) を再現する。ブラウザでは推論しない。',
-    usage: 'sokuto [benchmark | --bench]',
-    subCommands: ['benchmark', '--bench'],
-    handler: async (_args: string[], context: CommandContext) => {
+    usage: SOKUTO_USAGE,
+    subCommands: SOKUTO_ARGUMENTS,
+    handler: async (args: string[], context: CommandContext) => {
+      // 引数は、無いか、再現の指定の 1 つだけを受け付ける。ほかのコマンドと同じく、大文字と小文字は区別しない。
+      const rejectedArgument = SOKUTO_ARGUMENTS.includes(args[0]?.toLowerCase())
+        ? args[1]
+        : args[0];
+      if (rejectedArgument !== undefined) {
+        context.addLine({
+          type: 'error',
+          text: `sokuto: 指定できない引数 '${rejectedArgument}'。使用方法: ${SOKUTO_USAGE}`,
+        });
+        return;
+      }
+
       context.setBusy(true);
       try {
         context.addLine({

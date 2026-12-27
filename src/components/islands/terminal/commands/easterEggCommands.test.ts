@@ -86,7 +86,11 @@ describe('待ちを含む演出のコマンド', () => {
 
   it('sokuto は、benchmark と --bench でも同じ記録を出す。', async () => {
     const plain = await run('sokuto');
-    for (const input of ['sokuto benchmark', 'sokuto --bench']) {
+    for (const input of [
+      'sokuto benchmark',
+      'sokuto --bench',
+      'sokuto BENCHMARK',
+    ]) {
       const record = await run(input);
       assert.deepEqual(
         record.lines.map(({ text }) => text),
@@ -95,6 +99,24 @@ describe('待ちを含む演出のコマンド', () => {
       );
     }
   });
+
+  for (const [input, argument] of [
+    ['sokuto unknown', 'unknown'],
+    ['sokuto --help', '--help'],
+    ['sokuto benchmark extra', 'extra'],
+    ['sokuto --bench benchmark', 'benchmark'],
+    ['sokuto ""', ''],
+  ]) {
+    it(`${input} は、記録を出さずに引数のエラーを出す。`, async () => {
+      const record = await run(input);
+
+      assert.equal(record.lines.length, 1);
+      assert.equal(record.lines[0].type, 'error');
+      assert.ok(record.lines[0].text.includes(`'${argument}'`));
+      assert.ok(record.lines[0].text.includes('sokuto [benchmark | --bench]'));
+      assert.deepEqual(record.busyChanges, []);
+    });
+  }
 
   it('sokuto は、記録の再現であることと、測定の値と限界を出す。', async () => {
     const { lines } = await run('sokuto');
