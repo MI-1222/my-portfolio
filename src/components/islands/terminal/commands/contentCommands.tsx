@@ -336,7 +336,8 @@ export const contentCommands: CommandDefinition[] = [
         index += 1;
       }
 
-      const recentCommits = timelineCommits.slice(0, count);
+      // `timelineCommits` は古い順のため、末尾から取り、`/history` と同じ新しい順に並べる。
+      const recentCommits = timelineCommits.slice(-count).reverse();
 
       context.addLine({
         type: 'output',

@@ -233,6 +233,25 @@ describe('history', () => {
     assert.equal(countHashes(lines[0].text), 3);
   });
 
+  it('直近のコミットを、新しい順に並べる。', async () => {
+    const { lines } = await run('history -n 3');
+    const expected = timelineCommits.slice(-3).reverse();
+    const positions = expected.map((commit) =>
+      lines[0].text.indexOf(
+        `${commit.hash}[${commit.timestamp}]${commit.commitMessage}`,
+      ),
+    );
+
+    assert.ok(
+      positions.every((position) => position >= 0),
+      lines[0].text,
+    );
+    assert.deepEqual(
+      positions,
+      [...positions].sort((a, b) => a - b),
+    );
+  });
+
   for (const [input, value] of [
     ['history -n 0', '0'],
     ['history -n -3', '-3'],
