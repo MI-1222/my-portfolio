@@ -184,15 +184,6 @@ export async function gotoHydrated(page: Page, path: string): Promise<void> {
   await page.waitForFunction(
     () => document.querySelector('astro-island[ssr]') === null,
   );
-  await waitForEffects(page);
-}
-
-/**
- * Island の描画の後の処理 (`useEffect`) が走るまで待つ。1 フレームと 1 タスクを待つ。
- *
- * @param page 対象のページ。
- */
-export async function waitForEffects(page: Page): Promise<void> {
   await page.evaluate(
     () =>
       new Promise<void>((resolve) => {

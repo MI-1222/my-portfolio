@@ -14,6 +14,7 @@ import {
   executeCommand,
 } from './commands/registry';
 import { useViewportInsets } from './useViewportInsets';
+import { useOpenState } from '../useOpenState';
 import { isTouchPrimaryInput } from './touchInput';
 import { closeOverlay, openOverlay } from '../../../scripts/overlay';
 import {
@@ -55,7 +56,7 @@ const COVERED_HEIGHT_FOLLOW_THRESHOLD_PX = 2;
  * ターミナル内部の入出力バッファおよびキー操作を管理するカスタムフック。
  */
 export function useTerminal() {
-  const [isOpen, setIsOpen] = useState(false);
+  const { isOpen, isOpenRef, setOpen } = useOpenState();
   const [lines, setLines] = useState<TerminalLine[]>([]);
   const [input, setInput] = useState('');
   const [isBusy, setIsBusy] = useState(false);
@@ -111,8 +112,8 @@ export function useTerminal() {
   const closeTerminal = useCallback(() => {
     clearOpenTimer();
     scheduler.cancelAll();
-    setIsOpen(false);
-  }, [clearOpenTimer, scheduler]);
+    setOpen(false);
+  }, [clearOpenTimer, scheduler, setOpen]);
 
   /** ページ遷移を実行する。 */
   const navigateTo = useCallback(
@@ -218,7 +219,7 @@ export function useTerminal() {
   const openTerminal = useCallback(
     (commandToRun?: string, viaKeyboard = false) => {
       dispatchCloseCommandPalette();
-      setIsOpen(true);
+      setOpen(true);
       printWelcome();
       clearOpenTimer();
       openTimerRef.current = setTimeout(() => {
@@ -234,7 +235,7 @@ export function useTerminal() {
         }
       }, OPEN_FOCUS_DELAY_MS);
     },
-    [printWelcome, runCommand, clearOpenTimer],
+    [printWelcome, runCommand, clearOpenTimer, setOpen],
   );
 
   /** アンマウントのときに、残っているタイマーとコマンドの待ちを取り消す。 */
@@ -268,7 +269,7 @@ export function useTerminal() {
         e.target instanceof HTMLElement ? e.target : null,
       );
       if (shortcut === 'commandPalette') {
-        if (isOpen) {
+        if (isOpenRef.current) {
           closeTerminal();
         }
         return;
@@ -276,7 +277,7 @@ export function useTerminal() {
 
       if (shortcut === 'toggleTerminal') {
         e.preventDefault();
-        if (isOpen) {
+        if (isOpenRef.current) {
           closeTerminal();
         } else {
           openTerminal(undefined, true);
@@ -303,7 +304,7 @@ export function useTerminal() {
       window.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('astro:before-swap', handleBeforeSwap);
     };
-  }, [isOpen, openTerminal, closeTerminal]);
+  }, [openTerminal, closeTerminal, isOpenRef]);
 
   /**
    * 処理中が終わったとき、開いていれば入力欄へフォーカスを戻す。

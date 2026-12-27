@@ -13,7 +13,6 @@ import {
   hasDocumentMark,
   markDocument,
   test,
-  waitForEffects,
 } from './fixtures';
 import { MIN_TARGET_SIZE } from './targetSizes';
 import {
@@ -80,8 +79,6 @@ test.describe('コマンドパレット', () => {
 
     await page.keyboard.press('Control+k');
     await expect(palette(page)).toBeHidden();
-    // キーの購読は描画の後に登録し直されるため、次のキーの前にそれを待つ。
-    await waitForEffects(page);
     await page.keyboard.press('Control+k');
 
     await expect(paletteInput(page)).toHaveValue('');
@@ -176,10 +173,8 @@ test.describe('コマンドパレット', () => {
     await page.keyboard.press('Control+k');
     await expect(palette(page)).toBeVisible();
     await expect(terminal(page)).toBeHidden();
-    // 利用者が操作できる状態 (検索欄にフォーカスが移った後) で、次のキーを押す。
-    // ターミナルのキーの購読は描画の後に登録し直されるため、閉じた直後の同じフレームのキーは、閉じる前の状態で判定される。
-    await expect(paletteInput(page)).toBeFocused();
 
+    // 閉じた直後のキーも、今の開閉の状態で判定する。待ちを入れずに次のキーを押す。
     await page.keyboard.press('Control+Backquote');
     await expect(terminal(page)).toBeVisible();
     await expect(palette(page)).toBeHidden();
@@ -197,6 +192,46 @@ test.describe('コマンドパレット', () => {
 
     await expect(palette(page)).toBeVisible();
     await expect(terminal(page)).toBeHidden();
+  });
+
+  test('開閉した直後の、待ちを入れないキーも取りこぼさない。', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, '/');
+
+    // 再描画は済み、`useEffect` はまだ走っていない時点で次のキーを発行する。マイクロタスクを 1 つ挟むだけで待たない。
+    const opened = await page.evaluate(async () => {
+      const results: string[] = [];
+      const press = async (key: string, code: string) => {
+        window.dispatchEvent(
+          new KeyboardEvent('keydown', { key, code, ctrlKey: true }),
+        );
+        await Promise.resolve();
+        const dialogs = document.querySelectorAll('[role="dialog"]');
+        results.push(
+          Array.from(dialogs, (dialog) =>
+            dialog.getAttribute('aria-label'),
+          ).join(),
+        );
+      };
+      await press('k', 'KeyK');
+      await press('k', 'KeyK');
+      await press('k', 'KeyK');
+      await press('`', 'Backquote');
+      await press('`', 'Backquote');
+      await press('`', 'Backquote');
+      return results;
+    });
+
+    // 1 回ごとに、直前の状態を反転する (パレットとターミナルは、同時には開かない)。
+    expect(opened).toEqual([
+      'コマンドパレット',
+      '',
+      'コマンドパレット',
+      'Interactive Terminal',
+      '',
+      'Interactive Terminal',
+    ]);
   });
 
   test('Playground へ移ると、文書を読み込み直してオリジンが分離される。', async ({

@@ -15,6 +15,7 @@ import {
   dispatchCloseTerminal,
   OVERLAY_EVENTS,
 } from '../../../scripts/overlayEvents';
+import { useOpenState } from '../useOpenState';
 
 /** オーバーレイの共通モジュールに登録する、パレットの ID。 */
 const OVERLAY_ID = 'command-palette';
@@ -27,7 +28,7 @@ const OVERLAY_ID = 'command-palette';
  */
 export default function CommandPalette(): JSX.Element | null {
   /** パレットが開いているかどうか。 */
-  const [isOpen, setIsOpen] = useState(false);
+  const { isOpen, isOpenRef, setOpen } = useOpenState();
   /** 検索入力クエリ。 */
   const [query, setQuery] = useState('');
   /** 選択中アイテムのインデックス番号。 */
@@ -44,20 +45,20 @@ export default function CommandPalette(): JSX.Element | null {
 
   /** パレットを閉じる。 */
   const closePalette = useCallback((): void => {
-    setIsOpen(false);
+    setOpen(false);
     setQuery('');
     setSelectedIndex(0);
-  }, []);
+  }, [setOpen]);
 
   /** パレットを開く。 */
   const openPalette = useCallback((): void => {
     dispatchCloseTerminal();
-    setIsOpen(true);
+    setOpen(true);
     setSelectedIndex(0);
     setTimeout(() => {
       inputRef.current?.focus();
     }, 50);
-  }, []);
+  }, [setOpen]);
 
   const allItems = useMemo(
     () => buildCommandItems(closePalette),
@@ -74,7 +75,7 @@ export default function CommandPalette(): JSX.Element | null {
     const handleGlobalKeyDown = (event: KeyboardEvent): void => {
       if (isPaletteShortcut(event)) {
         event.preventDefault();
-        if (isOpen) {
+        if (isOpenRef.current) {
           closePalette();
         } else {
           openPalette();
@@ -125,7 +126,7 @@ export default function CommandPalette(): JSX.Element | null {
       );
       document.removeEventListener('astro:before-swap', handleBeforeSwap);
     };
-  }, [closePalette, openPalette, isOpen]);
+  }, [closePalette, openPalette, isOpenRef]);
 
   /**
    * 開いている間だけオーバーレイとして登録する。背景のスクロールのロック、外側の `inert`、Esc で閉じること、閉じたときのフォーカスの復帰を共通モジュールが行う。
