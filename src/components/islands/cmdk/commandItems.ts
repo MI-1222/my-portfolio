@@ -2,6 +2,7 @@ import { navigate } from 'astro:transitions/client';
 import {
   PLAYGROUND_INDEX_PATH,
   playgroundPath,
+  playgrounds,
 } from '../../../data/playgrounds';
 import { projects } from '../../../data/projects';
 import { timelineCommits } from '../../../data/history';
@@ -167,32 +168,35 @@ export function buildCommandItems(closePalette: () => void): CommandItem[] {
         linkUrl: PLAYGROUND_INDEX_PATH,
       },
     },
-    {
-      id: 'nav-playground',
-      title: 'fidelogic-vault Playground へ移動',
-      subtitle: `Interactive Wasm Sandbox (${playgroundPath('fidelogic-vault')})`,
+  );
+
+  for (const playground of playgrounds) {
+    const path = playgroundPath(playground.id);
+    items.push({
+      id: `nav-playground-${playground.id}`,
+      title: `${playground.title} へ移動`,
+      subtitle: `${playground.paletteLabel} (${path})`,
       category: 'navigation',
       categoryLabel: 'Navigation',
       keywords: [
         'playground',
         'demo',
         'sandbox',
-        'wasm',
-        'fidelogic-vault',
         '実験場',
         'デモ',
+        playground.id,
+        ...playground.searchKeywords,
       ],
       action: () => {
         closePalette();
-        window.location.assign(playgroundPath('fidelogic-vault'));
+        window.location.assign(path);
       },
       detail: {
-        summary:
-          'ブラウザ上で vault.wasm を動かし、暗号化操作, L1/L2の攻撃の実行, L3の記録の再生 を体験。',
-        linkUrl: playgroundPath('fidelogic-vault'),
+        summary: playground.paletteSummary,
+        linkUrl: path,
       },
-    },
-  );
+    });
+  }
 
   for (const project of projects) {
     const destination = resolveProjectDestination(project);

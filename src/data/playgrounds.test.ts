@@ -22,6 +22,9 @@ const sample: PlaygroundItem = {
   releaseLabel: 'stable',
   tags: ['Tag'],
   accent: 'green',
+  paletteLabel: 'Demo',
+  paletteSummary: '要約',
+  searchKeywords: [],
 };
 
 describe('playgroundPath', () => {

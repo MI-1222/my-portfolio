@@ -16,6 +16,9 @@ const demo: PlaygroundItem = {
   releaseLabel: 'stable',
   tags: [],
   accent: 'green',
+  paletteLabel: 'Demo',
+  paletteSummary: '要約',
+  searchKeywords: [],
 };
 
 const articleIds: ReadonlySet<string> = new Set(['written']);

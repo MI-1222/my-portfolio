@@ -6,7 +6,7 @@
  * モバイルのキーボードに関わる入力欄の属性を実ブラウザで検査する。
  */
 import type { Locator, Page } from '@playwright/test';
-import { playgroundPath } from '../src/data/playgrounds';
+import { playgroundPath, playgrounds } from '../src/data/playgrounds';
 import {
   expect,
   gotoHydrated,
@@ -136,6 +136,36 @@ test.describe('コマンドパレット', () => {
     }
   });
 
+  for (const playground of playgrounds) {
+    test(`${playground.title} は、検索語と題名で見つかり、開ける。`, async ({
+      page,
+    }) => {
+      await gotoHydrated(page, '/');
+      await page.keyboard.press('Control+k');
+
+      for (const keyword of playground.searchKeywords) {
+        await paletteInput(page).fill(keyword);
+        await expect(
+          palette(page).locator(`[id="nav-playground-${playground.id}"]`),
+        ).toBeVisible();
+      }
+
+      await paletteInput(page).fill(playground.title);
+      await expect(paletteInput(page)).toHaveAttribute(
+        'aria-activedescendant',
+        `nav-playground-${playground.id}`,
+      );
+      await expect(
+        palette(page).getByText(playground.paletteSummary),
+      ).toBeVisible();
+      await paletteInput(page).press('Enter');
+
+      await expect(page).toHaveURL(
+        new RegExp(`${playgroundPath(playground.id)}$`),
+      );
+    });
+  }
+
   test('↓ で選択が次の候補へ移る。', async ({ page }) => {
     await gotoHydrated(page, '/');
     await page.keyboard.press('Control+k');
@@ -244,7 +274,7 @@ test.describe('コマンドパレット', () => {
     await paletteInput(page).fill('fidelogic-vault Playground');
     await expect(paletteInput(page)).toHaveAttribute(
       'aria-activedescendant',
-      'nav-playground',
+      'nav-playground-fidelogic-vault',
     );
     await paletteInput(page).press('Enter');
 

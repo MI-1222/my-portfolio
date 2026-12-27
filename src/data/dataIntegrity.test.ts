@@ -556,14 +556,24 @@ describe('Playground の一覧 (playgrounds.ts)', () => {
     );
   });
 
-  test('画面に出す文字列 (title、summary、releaseLabel) と tags の各要素が空でない。', () => {
+  test('画面に出す文字列と、tags, searchKeywords の各要素が空でない。', () => {
     const empty = playgrounds.flatMap((playground) => [
-      ...(['title', 'summary', 'releaseLabel'] as const)
+      ...(
+        [
+          'title',
+          'summary',
+          'releaseLabel',
+          'paletteLabel',
+          'paletteSummary',
+        ] as const
+      )
         .filter((key) => playground[key].trim() === '')
         .map((key) => `${playground.id}: ${key}`),
-      ...playground.tags
-        .filter((tag) => tag.trim() === '')
-        .map(() => `${playground.id}: tags`),
+      ...(['tags', 'searchKeywords'] as const).flatMap((key) =>
+        playground[key]
+          .filter((value) => value.trim() === '')
+          .map(() => `${playground.id}: ${key}`),
+      ),
     ]);
     assert.deepEqual(empty, []);
   });
