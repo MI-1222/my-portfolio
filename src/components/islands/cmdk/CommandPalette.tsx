@@ -268,7 +268,7 @@ export default function CommandPalette(): JSX.Element | null {
                 // このボタンは、検索語が空になると消える。
                 inputRef.current?.focus();
               }}
-              class="rounded px-1.5 py-0.5 font-mono text-xs text-text-muted hover:bg-surface-subtle hover:text-text-primary"
+              class="inline-flex shrink-0 items-center justify-center rounded px-1.5 py-0.5 font-mono text-xs text-text-muted hover:bg-surface-subtle hover:text-text-primary max-sm:min-h-11 max-sm:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
             >
               Clear
             </button>
@@ -433,9 +433,12 @@ export default function CommandPalette(): JSX.Element | null {
 
                 <div class="mt-auto pt-2">
                   <div class="flex items-center justify-between text-[11px] text-text-muted">
-                    <span>Press ↵ to execute</span>
+                    {/* Enter キーの案内は、フッターと同じく、ホバーできる環境だけに出す。 */}
+                    <span class="hidden [@media(hover:hover)]:inline">
+                      Press ↵ to execute
+                    </span>
                     {selectedItem.detail?.linkUrl && (
-                      <span class="text-accent-cyan">
+                      <span class="ml-auto text-accent-cyan">
                         {selectedItem.detail.linkUrl}
                       </span>
                     )}

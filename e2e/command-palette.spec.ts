@@ -371,10 +371,22 @@ test.describe('パレットを閉じる操作', () => {
     await expect(
       palette(page).locator('kbd', { hasText: 'ESC' }),
     ).toBeVisible();
+    await expect(palette(page).getByText('Press ↵ to execute')).toBeVisible();
     await closeButton(page).click();
 
     await expect(palette(page)).toBeHidden();
   });
+
+  /** 検索語を消すボタンが 44px 以上で、押すと消えることを確かめる。 */
+  async function expectClearButton(page: Page): Promise<void> {
+    await paletteInput(page).fill('a');
+    const clearButton = palette(page).getByRole('button', { name: 'Clear' });
+    const box = await layoutSize(clearButton);
+    expect(box.width).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
+    expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
+    await clearButton.click();
+    await expect(paletteInput(page)).toHaveValue('');
+  }
 
   test.describe('幅 390px のタッチ端末', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
@@ -394,6 +406,11 @@ test.describe('パレットを閉じる操作', () => {
 
       await expect(palette(page)).toBeHidden();
     });
+
+    test('検索語を消すボタンも 44px 以上。', async ({ page }) => {
+      await openPalette(page);
+      await expectClearButton(page);
+    });
   });
 
   test.describe('幅 1024px のタッチ端末 (iPad の横向きなど)', () => {
@@ -409,6 +426,18 @@ test.describe('パレットを閉じる操作', () => {
       expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
       await expect(palette(page).locator('kbd:visible')).toHaveCount(0);
     });
+
+    test('検索語を消すボタンは 44px 以上で、Enter キーの案内は出ない。', async ({
+      page,
+    }) => {
+      await openPalette(page);
+      // 詳細の欄が出る幅でも、物理キーが無い端末では Enter キーを案内しない。
+      await expect(palette(page).getByText('Press ↵ to execute')).toHaveCount(
+        1,
+      );
+      await expect(palette(page).getByText('Press ↵ to execute')).toBeHidden();
+      await expectClearButton(page);
+    });
   });
 
   test.describe('幅 640px の境界 (マウス操作)', () => {
@@ -421,8 +450,14 @@ test.describe('パレットを閉じる操作', () => {
       expect(Math.min(narrow.width, narrow.height)).toBeGreaterThanOrEqual(
         MIN_TARGET_SIZE,
       );
+      await paletteInput(page).fill('a');
+      const clearButton = palette(page).getByRole('button', { name: 'Clear' });
+      const narrowClear = await layoutSize(clearButton);
+      expect(narrowClear.height).toBeGreaterThanOrEqual(MIN_TARGET_SIZE);
 
       await page.setViewportSize({ width: 640, height: 800 });
+      const wideClear = await layoutSize(clearButton);
+      expect(wideClear.height).toBeLessThan(MIN_TARGET_SIZE);
 
       expect(await layoutSize(closeButton(page))).toEqual({
         width: 28,
