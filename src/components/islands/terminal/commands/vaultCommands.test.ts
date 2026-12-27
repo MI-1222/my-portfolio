@@ -8,7 +8,7 @@
 import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { executeCommand } from './registry';
-import { resetVaultSession } from './vaultCommands';
+import { resetVaultSession } from './vault/simulatorCli';
 import { vaultFigures } from '../../../../data/projects';
 import { VAULT_SDK_VERSION } from '../../vault/vaultSdk';
 import {

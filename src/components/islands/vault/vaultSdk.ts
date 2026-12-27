@@ -5,7 +5,7 @@
  * 型定義 (`.d.ts`) は、Release の配布物にはあるが、サイトの `public/demos/` には置いていないため、この Playground が使う範囲だけを、ここに書き写している。
  * SDK の版を上げるときは、{@link VAULT_SDK_VERSION} と、ここの型を SDK の公開の型に合わせて直す。
  * 版の表示と文書の URL は定数に追従するため、次の手書きの内容も新しい版に合わせて見直す。
- * `projects.ts` の `vaultFigures` と `Verified Target`、ターミナルの監査の再生 (`vaultCommands.tsx`)、保証マトリクスの表 (`assuranceMatrix.ts`)。
+ * `projects.ts` の `vaultFigures` と `Verified Target`、ターミナルの監査の再生 (`terminal/commands/vault/auditReplay.tsx`)、保証マトリクスの表 (`assuranceMatrix.ts`)。
  */
 
 /**
