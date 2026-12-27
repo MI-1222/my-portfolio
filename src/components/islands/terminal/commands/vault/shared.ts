@@ -2,13 +2,14 @@
  * `fidelogic-vault` のコマンドの各モジュールが共有する、版の表記と Playground への遷移。
  */
 import type { CommandContext } from '../../types';
+import { playgroundPath } from '../../../../../data/playgrounds';
 import { VAULT_SDK_VERSION } from '../../../vault/vaultSdk';
 
 /** 表示する版。配布している SDK の版に、監査の値と同じ形の `v` を付ける。 */
 export const VERSION_LABEL = `v${VAULT_SDK_VERSION}`;
 
 /** Playground ページの URL。 */
-export const PLAYGROUND_URL = '/playground/fidelogic-vault/';
+export const PLAYGROUND_URL = playgroundPath('fidelogic-vault');
 
 /**
  * Playground へブラウザ再読み込みを伴うハード遷移で移動する。

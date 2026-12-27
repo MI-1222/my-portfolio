@@ -2,13 +2,44 @@
 import type { CommandContext } from '../../types';
 import { projectPath, vaultFigures } from '../../../../../data/projects';
 import { openPlayground, VERSION_LABEL } from './shared';
+import type { OverviewRow, VaultSubcommand } from './subcommands';
+
+/** 概要の一覧の列。 */
+const OVERVIEW_COLUMNS: readonly {
+  readonly id: OverviewRow['column'];
+  readonly heading: string;
+  readonly headingClass: string;
+  /** 入力の形の欄の幅。 */
+  readonly labelClass: string;
+}[] = [
+  {
+    id: 'reference',
+    heading: '検証・参照・ページ誘導:',
+    headingClass: 'text-accent-green',
+    labelClass: 'w-24',
+  },
+  {
+    id: 'cli',
+    heading: '擬似 Vault CLI (インメモリ):',
+    headingClass: 'text-accent-purple',
+    labelClass: 'w-28',
+  },
+];
 
 /** `fv` の概要に出す、Vault 基盤の説明。日本語の途中で JSX が空白を挟まないよう、文字列で持つ。 */
 const VAULT_OVERVIEW_TEXT =
   'Rocqの形式モデル, Rustのテスト, WATの逆アセンブル検査, Node.js上の線形メモリ走査 の4層で確かめる、クライアント側で暗号化と復号を完結するVault基盤。';
 
-/** `fidelogic-vault` / `fv` の概要とサブコマンド一覧を表示する。 */
-export function renderVaultOverview(context: CommandContext): void {
+/**
+ * `fidelogic-vault` / `fv` の概要とサブコマンド一覧を表示する。
+ *
+ * @param context コマンド実行環境。
+ * @param subcommands サブコマンドの表。一覧の行は、この順に並べる。
+ */
+export function renderVaultOverview(
+  context: CommandContext,
+  subcommands: readonly VaultSubcommand[],
+): void {
   context.addLine({
     type: 'output',
     node: (
@@ -32,93 +63,27 @@ export function renderVaultOverview(context: CommandContext): void {
         </div>
 
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div class="space-y-1">
-            <div class="text-[11px] font-bold text-accent-green">
-              検証・参照・ページ誘導:
-            </div>
-            <div class="space-y-0.5 text-[11px]">
-              <div>
-                <span class="inline-block w-24 font-bold text-text-primary">
-                  fv audit
-                </span>
-                <span class="text-text-muted">CI監査ゲートの再現</span>
+          {OVERVIEW_COLUMNS.map((column) => (
+            <div key={column.id} class="space-y-1">
+              <div class={`text-[11px] font-bold ${column.headingClass}`}>
+                {column.heading}
               </div>
-              <div>
-                <span class="inline-block w-24 font-bold text-text-primary">
-                  fv scope
-                </span>
-                <span class="text-text-muted">4 層境界と保証しないこと</span>
-              </div>
-              <div>
-                <span class="inline-block w-24 font-bold text-text-primary">
-                  fv playground
-                </span>
-                <span class="text-text-muted">実機 Wasm Playground へ移動</span>
-              </div>
-              <div>
-                <span class="inline-block w-24 font-bold text-text-primary">
-                  fv article
-                </span>
-                <span class="text-text-muted">
-                  設計判断と失敗談の記事へ移動
-                </span>
+              <div class="space-y-0.5 text-[11px]">
+                {subcommands.map(({ name, overview }) =>
+                  overview?.column === column.id ? (
+                    <div key={name}>
+                      <span
+                        class={`inline-block font-bold text-text-primary ${column.labelClass}`}
+                      >
+                        {overview.label}
+                      </span>
+                      <span class="text-text-muted">{overview.summary}</span>
+                    </div>
+                  ) : null,
+                )}
               </div>
             </div>
-          </div>
-
-          <div class="space-y-1">
-            <div class="text-[11px] font-bold text-accent-purple">
-              擬似 Vault CLI (インメモリ):
-            </div>
-            <div class="space-y-0.5 text-[11px]">
-              <div>
-                <span class="inline-block w-28 font-bold text-text-primary">
-                  fv init &lt;pw&gt;
-                </span>
-                <span class="text-text-muted">
-                  Vault 作成 (--force で再作成)
-                </span>
-              </div>
-              <div>
-                <span class="inline-block w-28 font-bold text-text-primary">
-                  fv set &lt;k&gt; &lt;v&gt;
-                </span>
-                <span class="text-text-muted">エントリ保存 (世代 +1)</span>
-              </div>
-              <div>
-                <span class="inline-block w-28 font-bold text-text-primary">
-                  fv get / list
-                </span>
-                <span class="text-text-muted">解錠中エントリの取得・一覧</span>
-              </div>
-              <div>
-                <span class="inline-block w-28 font-bold text-text-primary">
-                  fv lock / unlock
-                </span>
-                <span class="text-text-muted">ハンドル破棄・再解錠</span>
-              </div>
-              <div>
-                <span class="inline-block w-28 font-bold text-text-primary">
-                  fv inspect
-                </span>
-                <span class="text-text-muted">v1 バイナリ区間と Hex 表示</span>
-              </div>
-              <div>
-                <span class="inline-block w-28 font-bold text-text-primary">
-                  fv tamper [種別]
-                </span>
-                <span class="text-text-muted">
-                  record/version/magic/rollback
-                </span>
-              </div>
-              <div>
-                <span class="inline-block w-28 font-bold text-text-primary">
-                  fv status
-                </span>
-                <span class="text-text-muted">現在のセッション状態</span>
-              </div>
-            </div>
-          </div>
+          ))}
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-2 text-[11px]">

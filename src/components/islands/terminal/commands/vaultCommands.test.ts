@@ -7,14 +7,16 @@
  */
 import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { executeCommand } from './registry';
+import { allCommands, executeCommand } from './registry';
 import { resetVaultSession } from './vault/simulatorCli';
 import { vaultFigures } from '../../../../data/projects';
 import { VAULT_SDK_VERSION } from '../../vault/vaultSdk';
 import {
   clickButton,
   createTestContext,
+  findElements,
   runWithMockTimers,
+  vnodeText,
   type TestContextRecord,
 } from './terminalTestContext';
 
@@ -156,9 +158,81 @@ describe('案内と遷移', () => {
   });
 
   it('不明なサブコマンドでは、その名前を含む invalidArgs を出す。', async () => {
-    const text = singleText(await run('fv nosuch'));
-    assert.match(text, /invalidArgs/);
-    assert.match(text, /'nosuch'/);
+    for (const name of ['nosuch', 'constructor', '__proto__']) {
+      const text = singleText(await run(`fv ${name}`));
+      assert.match(text, /invalidArgs/, name);
+      assert.ok(text.includes(`'${name}'`), name);
+    }
+  });
+
+  it('概要の一覧は、登録されたサブコマンドをすべて載せる。', async () => {
+    // 文字を連結した全文では、入力の形と説明の境目が分からないため、入力の形の要素を取り出して照合する。
+    const record = await run('fv');
+    const labels = findElements(
+      record.lines[0].raw.node,
+      (type, props) =>
+        type === 'span' && String(props.class).includes('inline-block'),
+    ).map((props) => vnodeText(props.children));
+    const command = allCommands.find(({ name }) => name === 'fidelogic-vault');
+    assert.ok(command?.subCommands?.length);
+    for (const name of command.subCommands) {
+      // 行にまとめたサブコマンド (`fv get / list`) は、`/ ` の後に現れる。
+      const pattern = new RegExp(`(?:fv |/ )${name}\\b`);
+      assert.ok(
+        labels.some((label) => pattern.test(label)),
+        name,
+      );
+    }
+  });
+
+  it('使用法と補完の候補は、決まった順に並べる。', () => {
+    const command = allCommands.find(({ name }) => name === 'fidelogic-vault');
+    assert.equal(
+      command?.usage,
+      'fidelogic-vault [audit|scope|init|unlock|set|get|list|lock|inspect|tamper|status|playground|article]',
+    );
+    assert.deepEqual(command.subCommandArgs, {
+      tamper: ['record', 'version', 'magic', 'rollback', 'restore'],
+    });
+  });
+
+  it('概要の一覧は、列ごとに決まった順で行を並べる。', async () => {
+    const overview = singleText(await run('fv'));
+    const labels = [
+      'fv audit',
+      'fv scope',
+      'fv playground',
+      'fv article',
+      'fv init <pw>',
+      'fv set <k> <v>',
+      'fv get / list',
+      'fv lock / unlock',
+      'fv inspect',
+      'fv tamper [種別]',
+      'fv status',
+    ];
+    const positions = labels.map((label) => overview.indexOf(label));
+    assert.ok(!positions.includes(-1), labels[positions.indexOf(-1)]);
+    assert.deepEqual(
+      positions,
+      [...positions].sort((left, right) => left - right),
+    );
+    // 復元の `restore` は改ざんではないため、種別の例に載せない。
+    assert.ok(overview.includes('record/version/magic/rollback'));
+    assert.ok(!overview.includes('rollback/restore'));
+  });
+
+  it('playground と article は、移り先を 1 行で知らせる。', async () => {
+    for (const [input, path] of [
+      ['fv playground', '/playground/fidelogic-vault/'],
+      ['fv article', '/projects/fidelogic-vault/'],
+    ]) {
+      assert.equal(
+        singleText(await run(input)),
+        `Navigating to ${path} ...`,
+        input,
+      );
+    }
   });
 });
 

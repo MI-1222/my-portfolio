@@ -14,8 +14,10 @@ import {
   simUnlockVault,
   type TamperAction,
   type VaultSimError,
+  type VaultSimResult,
   type VaultSimState,
 } from '../vaultSimulator';
+import { PLAYGROUND_URL } from './shared';
 
 /** ターミナルセッション内で保持する擬似 Vault の現在状態。 */
 let vaultSessionState: VaultSimState = INITIAL_VAULT_SIM_STATE;
@@ -30,7 +32,7 @@ export function resetVaultSession(): void {
 }
 
 /** 有効な `tamper` アクション一覧。 */
-const VALID_TAMPER_ACTIONS: readonly TamperAction[] = [
+export const VALID_TAMPER_ACTIONS: readonly TamperAction[] = [
   'record',
   'version',
   'magic',
@@ -62,6 +64,25 @@ export function printSimError(
       </div>
     ),
   });
+}
+
+/**
+ * 操作の結果の状態を保持し、失敗の場合はエラーを出力する。
+ *
+ * @param context コマンド実行環境。
+ * @param result 擬似 Vault の操作の結果。
+ * @returns 成功の場合は結果のデータ。失敗の場合は `undefined`。
+ */
+function applySimResult<T extends object>(
+  context: CommandContext,
+  result: VaultSimResult<T>,
+): T | undefined {
+  vaultSessionState = result.state;
+  if (!result.ok) {
+    printSimError(context, result.error);
+    return undefined;
+  }
+  return result.data;
 }
 
 /** 現在の擬似 Vault セッション状態を表示する。 */
@@ -133,10 +154,11 @@ export function runInit(args: string[], context: CommandContext): void {
   const rest = args.slice(1);
   const force = rest.includes('--force') || rest.includes('-f');
   const passphrase = rest.find((arg) => !arg.startsWith('-')) ?? '';
-  const res = simInitVault(vaultSessionState, passphrase, force);
-  vaultSessionState = res.state;
-  if (!res.ok) {
-    printSimError(context, res.error);
+  const data = applySimResult(
+    context,
+    simInitVault(vaultSessionState, passphrase, force),
+  );
+  if (!data) {
     return;
   }
   context.addLine({
@@ -147,11 +169,11 @@ export function runInit(args: string[], context: CommandContext): void {
           [SIMULATION] 擬似 Vault を作成し、解錠状態に移行しました。
         </div>
         <div class="text-[11px] text-text-secondary">
-          epoch: {res.data.epoch.toString()} | handle: {res.data.handleHex} |
-          size: {res.data.byteLength} B (Slot 0 Argon2id + Slot 2 HKDF)
+          epoch: {data.epoch.toString()} | handle: {data.handleHex} | size:{' '}
+          {data.byteLength} B (Slot 0 Argon2id + Slot 2 HKDF)
         </div>
         <div class="text-[11px] text-accent-cyan">
-          Demo Recovery Code: {res.data.recoveryCode}
+          Demo Recovery Code: {data.recoveryCode}
         </div>
         <div class="text-[11px] text-text-muted">
           次は &apos;fv set token demo-123&apos; や &apos;fv inspect&apos;
@@ -166,10 +188,11 @@ export function runInit(args: string[], context: CommandContext): void {
 /** `fv unlock <passphrase>`: 施錠中の擬似 Vault を解錠する。 */
 export function runUnlock(args: string[], context: CommandContext): void {
   const passphrase = args[1] ?? '';
-  const res = simUnlockVault(vaultSessionState, passphrase);
-  vaultSessionState = res.state;
-  if (!res.ok) {
-    printSimError(context, res.error);
+  const data = applySimResult(
+    context,
+    simUnlockVault(vaultSessionState, passphrase),
+  );
+  if (!data) {
     return;
   }
   context.addLine({
@@ -181,18 +204,18 @@ export function runUnlock(args: string[], context: CommandContext): void {
             [SIMULATION] 解錠に成功しました。
           </div>
           <div class="text-[11px] text-text-secondary">
-            epoch: {res.data.epoch.toString()} | new handle:{' '}
-            {res.data.handleHex} | entries: {res.data.entryCount} 件
+            epoch: {data.epoch.toString()} | new handle: {data.handleHex} |
+            entries: {data.entryCount} 件
           </div>
           <div class="mt-1 text-[11px] text-text-muted">
-            ※ 仕様に基づく擬似 CLI 出力です (vault.wasm 実機は
-            /playground/fidelogic-vault/ で動かせます)。
+            ※ 仕様に基づく擬似 CLI 出力です (vault.wasm 実機は {PLAYGROUND_URL}{' '}
+            で動かせます)。
           </div>
         </div>
-        {res.data.rollbackOccurred && (
+        {data.rollbackOccurred && (
           <div class="rounded border border-accent-coral/50 bg-accent-coral/10 p-2.5 text-[11px]">
             <div class="font-bold text-accent-coral">
-              [L1 限界の再現] 旧世代 (epoch {res.data.epoch.toString()})
+              [L1 限界の再現] 旧世代 (epoch {data.epoch.toString()})
               への巻き戻し状態で解錠されました。
             </div>
             <div class="mt-0.5 text-text-secondary">
@@ -209,15 +232,13 @@ export function runUnlock(args: string[], context: CommandContext): void {
 
 /** `fv lock`: 解錠中の擬似 Vault を施錠する。 */
 export function runLock(_args: string[], context: CommandContext): void {
-  const res = simLockVault(vaultSessionState);
-  vaultSessionState = res.state;
-  if (!res.ok) {
-    printSimError(context, res.error);
+  const data = applySimResult(context, simLockVault(vaultSessionState));
+  if (!data) {
     return;
   }
   context.addLine({
     type: 'output',
-    text: `[SIMULATION] ハンドル ${res.data.closedHandleHex} を破棄し、メモリ上の平文エントリを消去して施錠しました (実際のゼロ消去や Wasm 実行ではありません)。`,
+    text: `[SIMULATION] ハンドル ${data.closedHandleHex} を破棄し、メモリ上の平文エントリを消去して施錠しました (実際のゼロ消去や Wasm 実行ではありません)。`,
   });
 }
 
@@ -234,51 +255,51 @@ export function runSet(args: string[], context: CommandContext): void {
     });
     return;
   }
-  const res = simSetVaultEntry(vaultSessionState, key, value);
-  vaultSessionState = res.state;
-  if (!res.ok) {
-    printSimError(context, res.error);
+  const data = applySimResult(
+    context,
+    simSetVaultEntry(vaultSessionState, key, value),
+  );
+  if (!data) {
     return;
   }
   context.addLine({
     type: 'output',
-    text: `[SIMULATION] '${res.data.key}' を${res.data.updated ? '更新' : '追加'}しました (epoch: ${res.data.epoch.toString()}, size: ${res.data.byteLength} B / 実際の暗号化・Wasm 実行ではありません)。`,
+    text: `[SIMULATION] '${data.key}' を${data.updated ? '更新' : '追加'}しました (epoch: ${data.epoch.toString()}, size: ${data.byteLength} B / 実際の暗号化・Wasm 実行ではありません)。`,
   });
 }
 
 /** `fv get <key>`: エントリを取り出す。 */
 export function runGet(args: string[], context: CommandContext): void {
   const key = args[1] ?? '';
-  const res = simGetVaultEntry(vaultSessionState, key);
-  vaultSessionState = res.state;
-  if (!res.ok) {
-    printSimError(context, res.error);
+  const data = applySimResult(
+    context,
+    simGetVaultEntry(vaultSessionState, key),
+  );
+  if (!data) {
     return;
   }
   context.addLine({
     type: 'output',
-    text: `[SIMULATION / withSecretField via ${res.data.handleHex}] ${res.data.key} = "${res.data.value}"`,
+    text: `[SIMULATION / withSecretField via ${data.handleHex}] ${data.key} = "${data.value}"`,
   });
 }
 
 /** `fv list`: エントリのキーを並べる。 */
 export function runList(_args: string[], context: CommandContext): void {
-  const res = simListVaultEntries(vaultSessionState);
-  vaultSessionState = res.state;
-  if (!res.ok) {
-    printSimError(context, res.error);
+  const data = applySimResult(context, simListVaultEntries(vaultSessionState));
+  if (!data) {
     return;
   }
-  if (res.data.keys.length === 0) {
+  if (data.keys.length === 0) {
     context.addLine({
       type: 'output',
-      text: `[SIMULATION] (0 entries, epoch ${res.data.epoch.toString()}) 'fv set <key> <value>' で追加できます。`,
+      text: `[SIMULATION] (0 entries, epoch ${data.epoch.toString()}) 'fv set <key> <value>' で追加できます。`,
     });
     return;
   }
   context.addLine({
     type: 'output',
-    text: `[SIMULATION] Stored keys (epoch ${res.data.epoch.toString()}): ${res.data.keys.join(', ')}`,
+    text: `[SIMULATION] Stored keys (epoch ${data.epoch.toString()}): ${data.keys.join(', ')}`,
   });
 }
 
@@ -290,14 +311,15 @@ export function runTamper(args: string[], context: CommandContext): void {
     printSimError(context, {
       code: 'invalidArgs',
       layer: 'CLI',
-      message: `未知の改ざん種別 '${rawAction}' です。record | version | magic | rollback | restore を指定してください。`,
+      message: `未知の改ざん種別 '${rawAction}' です。${VALID_TAMPER_ACTIONS.join(' | ')} を指定してください。`,
     });
     return;
   }
-  const res = simTamperVault(vaultSessionState, action);
-  vaultSessionState = res.state;
-  if (!res.ok) {
-    printSimError(context, res.error);
+  const data = applySimResult(
+    context,
+    simTamperVault(vaultSessionState, action),
+  );
+  if (!data) {
     return;
   }
   context.addLine({
@@ -305,9 +327,8 @@ export function runTamper(args: string[], context: CommandContext): void {
     node: (
       <div class="my-1 space-y-1 rounded border border-accent-coral/40 bg-accent-coral/10 p-2.5 font-mono text-xs">
         <div class="font-bold text-accent-coral">
-          [SIMULATION /{' '}
-          {res.data.action === 'restore' ? 'RESTORED' : 'L1 ATTACK'}]{' '}
-          {res.data.summary}
+          [SIMULATION / {data.action === 'restore' ? 'RESTORED' : 'L1 ATTACK'}]{' '}
+          {data.summary}
         </div>
         <div class="text-[11px] text-text-muted">
           &apos;fv inspect&apos; で構造の変化を確認するか、&apos;fv unlock
@@ -321,13 +342,11 @@ export function runTamper(args: string[], context: CommandContext): void {
 
 /** `fv inspect`: 擬似バイト列の区間と Hex 表示を出す。 */
 export function runInspect(_args: string[], context: CommandContext): void {
-  const res = simInspectVault(vaultSessionState);
-  vaultSessionState = res.state;
-  if (!res.ok) {
-    printSimError(context, res.error);
+  const data = applySimResult(context, simInspectVault(vaultSessionState));
+  if (!data) {
     return;
   }
-  const { layout, hexPreview, byteLength, epoch, tamperKind } = res.data;
+  const { layout, hexPreview, byteLength, epoch, tamperKind } = data;
   context.addLine({
     type: 'output',
     node: (
