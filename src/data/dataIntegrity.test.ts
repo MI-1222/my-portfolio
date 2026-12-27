@@ -11,7 +11,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { VIRTUAL_FILES } from '../components/islands/terminal/virtualFs';
+import {
+  readVirtualFile,
+  VIRTUAL_FILES,
+} from '../components/islands/terminal/virtualFs';
 import { VAULT_SDK_VERSION } from '../components/islands/vault/vaultSdk';
 import { isWasmPath } from '../lib/isolation/wasmPaths';
 import {
@@ -678,9 +681,12 @@ describe('ターミナルの仮想ファイル (virtualFs.ts)', () => {
 
   test('description と content が空でない。', () => {
     const empty = Object.entries(VIRTUAL_FILES).flatMap(([key, file]) =>
-      (['description', 'content'] as const)
-        .filter((field) => file[field].trim() === '')
-        .map((field) => `${key}: ${field}`),
+      Object.entries({
+        description: file.description,
+        content: readVirtualFile(file, []),
+      })
+        .filter(([, value]) => value.trim() === '')
+        .map(([field]) => `${key}: ${field}`),
     );
     assert.deepEqual(empty, []);
   });

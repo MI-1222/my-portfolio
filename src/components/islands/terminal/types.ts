@@ -23,8 +23,8 @@ export interface VirtualFile {
   name: string;
   /** ファイルの説明。 */
   description: string;
-  /** ファイル本文。 */
-  content: string;
+  /** ファイル本文。登録済みのコマンドから作る本文は、関数にする。 */
+  content: string | ((commands: readonly CommandDefinition[]) => string);
 }
 
 /** ページ遷移時のオプション。 */

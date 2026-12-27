@@ -1,5 +1,5 @@
 import type { CommandDefinition, CommandContext } from '../types';
-import { VIRTUAL_FILES } from '../virtualFs';
+import { readVirtualFile, VIRTUAL_FILES } from '../virtualFs';
 
 /**
  * 仮想ファイルシステム関連コマンド (ls, cat, pwd) の定義。
@@ -83,7 +83,7 @@ export const fsCommands: CommandDefinition[] = [
         type: 'output',
         node: (
           <div class="my-1 border-l-2 border-accent-cyan/40 py-1 pl-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-text-primary">
-            {target.content}
+            {readVirtualFile(target, context.commands ?? [])}
           </div>
         ),
       });
